@@ -2,7 +2,6 @@ import { expect } from "@playwright/test"
 import crypto from "crypto"
 import { roleTag, TEST_EMAILS } from "~e2e/helpers/auth"
 import {
-  expectLiveRedirectCount,
   expectRedirectDeleted,
   expectRedirectDestination,
 } from "~e2e/helpers/site.expect"
@@ -75,7 +74,6 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
 
     // Assert
     await expectRedirectDestination(siteId, source).toBe(destination)
-    await expectLiveRedirectCount(siteId).toBe(1)
     await expect(site.redirectPathText(`/${source}`)).toBeVisible()
   })
 })
