@@ -1,8 +1,9 @@
 import type { IframeCallbackFnProps } from "~/types/dom"
-import { Box } from "@chakra-ui/react"
+import type { DrawerState } from "~/types/editorDrawer"
+import { Box, useDisclosure } from "@chakra-ui/react"
 import { HERO_STYLE } from "@opengovsg/isomer-components"
-import { merge } from "lodash-es"
-import { useCallback } from "react"
+import { isEqual, merge } from "lodash-es"
+import { useCallback, useState } from "react"
 import { createPortal } from "react-dom"
 import { useEditorDrawerContext } from "~/contexts/useEditorDrawerContext"
 import { useBlockFlashHighlight } from "~/features/editing-experience/hooks/useBlockFlashHighlight"
@@ -13,12 +14,18 @@ import { getDrawerStateForBlock } from "~/features/editing-experience/utils/getD
 import { withSuspense } from "~/hocs/withSuspense"
 import { trpc } from "~/utils/trpc"
 
+import { DiscardChangesModal } from "../DiscardChangesModal"
 import { BlockHighlightOverlay } from "./BlockHighlightOverlay"
 import { CarouselPreviewNotice } from "./CarouselPreviewNotice"
 import { LoadingPreview } from "./LoadingPreview"
 import PreviewWithCustomSitemap from "./PreviewWithCustomSitemap"
 import { ViewportContainer } from "./ViewportContainer"
 import { useViewport } from "./ViewportProvider"
+
+interface PendingBlockSelection {
+  index: number
+  drawerState: DrawerState
+}
 
 const LoadingState = (): JSX.Element => {
   return (
@@ -41,6 +48,9 @@ const SuspendableEditPagePreview = (): JSX.Element => {
   const { viewport } = useViewport()
   const {
     previewPageState,
+    setPreviewPageState,
+    savedPageState,
+    currActiveIdx,
     pageId,
     updatedAt,
     siteId,
@@ -60,6 +70,14 @@ const SuspendableEditPagePreview = (): JSX.Element => {
       (block) =>
         block.type === "hero" && block.variant === HERO_STYLE.carousel.key,
     )
+
+  const {
+    isOpen: isDiscardChangesModalOpen,
+    onOpen: onDiscardChangesModalOpen,
+    onClose: onDiscardChangesModalClose,
+  } = useDisclosure()
+  const [pendingBlockSelection, setPendingBlockSelection] =
+    useState<PendingBlockSelection | null>(null)
 
   const [siteMap] = trpc.site.getLocalisedSitemap.useSuspenseQuery({
     siteId,
@@ -91,8 +109,49 @@ const SuspendableEditPagePreview = (): JSX.Element => {
     if (hoveredBlockIndex === null) return
     const block = previewPageState.content[hoveredBlockIndex]
     if (!block) return
-    selectBlock(hoveredBlockIndex, getDrawerStateForBlock(block))
-  }, [hoveredBlockIndex, previewPageState.content, selectBlock])
+    const nextDrawerState = getDrawerStateForBlock(block)
+
+    const hasUnsavedChanges = !isEqual(previewPageState, savedPageState)
+    if (hasUnsavedChanges && hoveredBlockIndex !== currActiveIdx) {
+      setPendingBlockSelection({
+        index: hoveredBlockIndex,
+        drawerState: nextDrawerState,
+      })
+      onDiscardChangesModalOpen()
+      return
+    }
+    selectBlock(hoveredBlockIndex, nextDrawerState)
+  }, [
+    hoveredBlockIndex,
+    previewPageState,
+    savedPageState,
+    currActiveIdx,
+    selectBlock,
+    onDiscardChangesModalOpen,
+  ])
+
+  const handleDiscardChangesModalClose = useCallback(() => {
+    setPendingBlockSelection(null)
+    onDiscardChangesModalClose()
+  }, [onDiscardChangesModalClose])
+
+  const handleDiscardChanges = useCallback(() => {
+    setPreviewPageState(savedPageState)
+    onDiscardChangesModalClose()
+    if (pendingBlockSelection) {
+      selectBlock(
+        pendingBlockSelection.index,
+        pendingBlockSelection.drawerState,
+      )
+      setPendingBlockSelection(null)
+    }
+  }, [
+    savedPageState,
+    setPreviewPageState,
+    onDiscardChangesModalClose,
+    pendingBlockSelection,
+    selectBlock,
+  ])
 
   const { rect: flashRect, label: flashLabel } = useBlockHighlight({
     iframeDocument,
@@ -155,6 +214,11 @@ const SuspendableEditPagePreview = (): JSX.Element => {
           />,
           iframeDocument.body,
         )}
+      <DiscardChangesModal
+        isOpen={isDiscardChangesModalOpen}
+        onClose={handleDiscardChangesModalClose}
+        onDiscard={handleDiscardChanges}
+      />
     </ViewportContainer>
   )
 }
