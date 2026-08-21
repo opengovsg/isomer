@@ -11,11 +11,21 @@ const NON_TEST_DIRS = new Set([
   "test-results",
 ])
 
+// `tests/e2e/page/` is CI-sharded into blocks/settings/flows subdirs — each
+// subdir is its own matrix job, not the parent `page/` directory.
+const PAGE_E2E_SHARD_SUBDIRS = ["blocks", "settings", "flows"] as const
+
 function discoveredUnits(): string[] {
   const units: string[] = []
   for (const entry of readdirSync(E2E_DIR)) {
     if (NON_TEST_DIRS.has(entry)) continue
     const full = join(E2E_DIR, entry)
+    if (entry === "page" && statSync(full).isDirectory()) {
+      for (const sub of PAGE_E2E_SHARD_SUBDIRS) {
+        units.push(join(full, sub))
+      }
+      continue
+    }
     if (statSync(full).isDirectory() || entry.endsWith(".e2e.ts")) {
       units.push(full)
     }
