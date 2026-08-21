@@ -110,6 +110,105 @@ export const mockFailedAssetUpload = async (page: Page) => {
   )
 }
 
+export const E2E_DGS_DATASET_ID = "d_e2ecsvdatasetid0000000000000001"
+export const E2E_DGS_DATASET_NAME = "E2E CSV Dataset"
+export const E2E_DGS_COLUMN_A = "Column A"
+export const E2E_DGS_ROW_VALUE = "Alpha row"
+
+/**
+ * Stub data.gov.sg metadata + datastore_search so Database-layout E2E can
+ * link a dataset without hitting the real (egress-blocked) DGS APIs.
+ */
+export const mockDgsApis = async (
+  page: Page,
+  options?: { datasetId?: string },
+) => {
+  const datasetId = options?.datasetId ?? E2E_DGS_DATASET_ID
+
+  await page.route(
+    (url) =>
+      url.hostname === "api-production.data.gov.sg" &&
+      url.pathname.includes("/metadata"),
+    (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          data: {
+            name: E2E_DGS_DATASET_NAME,
+            format: "CSV",
+            datasetSize: 1024,
+            columnMetadata: {
+              metaMapping: {
+                col_a: {
+                  name: "col_a",
+                  columnTitle: E2E_DGS_COLUMN_A,
+                  index: "0",
+                },
+                col_b: {
+                  name: "col_b",
+                  columnTitle: "Column B",
+                  index: "1",
+                },
+              },
+            },
+          },
+        }),
+      }),
+  )
+
+  await page.route(
+    (url) =>
+      url.hostname === "data.gov.sg" &&
+      url.pathname.includes("/datastore_search"),
+    (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          success: true,
+          result: {
+            records: [{ col_a: E2E_DGS_ROW_VALUE, col_b: "Beta" }],
+            total: 1,
+          },
+        }),
+      }),
+  )
+
+  await page.route(
+    (url) =>
+      url.hostname === "api-open.data.gov.sg" &&
+      url.pathname.includes(`/datasets/${datasetId}`),
+    (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          data: { url: `https://user-content.example.com/${datasetId}.csv` },
+        }),
+      }),
+  )
+}
+
+/**
+ * Drop the in-memory GrowthBook singleton before the next app navigation, and
+ * clear its localStorage feature cache ("gbFeaturesCache"). The GrowthBook JS
+ * SDK reuses that cache instead of re-fetching when it isn't stale — and
+ * Playwright's auth storage state bakes in whatever was cached during the
+ * login flow in global-setup, so without this every test would silently see
+ * the real (unpatched) feature set instead of a route-mocked one.
+ */
+export const resetGrowthBookPage = async (page: Page) => {
+  await page.addInitScript(() => {
+    try {
+      window.localStorage.removeItem("gbFeaturesCache")
+    } catch {
+      // localStorage may be unavailable (e.g. on about:blank); ignore.
+    }
+  })
+  await page.goto("about:blank")
+}
+
 /** Fail `collection.countTagOptionsUsage` so delete warnings fall back to the undo copy. */
 export const failTagOptionsUsageCount = async (page: Page) => {
   await page.route("**/api/trpc/**", (route) => {
