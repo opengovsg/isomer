@@ -1,6 +1,7 @@
 import type { HeroProps } from "~/interfaces/complex/Hero/Hero"
 import { HERO_STYLE } from "~/interfaces/complex/Hero/constants"
 
+import { type ContentBlockIndexProps } from "../../../render/contentBlockIndex"
 import { HeroBlock } from "./HeroBlock"
 import { HeroCarousel } from "./HeroCarousel"
 import { HeroFloating } from "./HeroFloating"
@@ -8,7 +9,9 @@ import { HeroGradient } from "./HeroGradient"
 import { HeroLargeImage } from "./HeroLargeImage"
 import { HeroSearchbar } from "./HeroSearchbar"
 
-export const Hero = (props: HeroProps) => {
+type HeroRenderProps = HeroProps & ContentBlockIndexProps
+
+export const Hero = (props: HeroRenderProps) => {
   const { variant } = props
   switch (variant) {
     case HERO_STYLE.gradient.key:

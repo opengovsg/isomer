@@ -10,12 +10,17 @@ import { useMemo } from "react"
 import { transformDgsField, useDgsData } from "~/hooks/useDgsData"
 import { safeJsonParse } from "~/utils/safeJsonParse"
 
+import { type ContentBlockIndexProps } from "../../../../render/contentBlockIndex"
 import { ContactInformationUI } from "../components"
+
+type DgsContactInformationRenderProps = DgsContactInformationProps &
+  ContentBlockIndexProps
 
 export const DgsContactInformation = ({
   dataSource: { resourceId, filters },
+  contentBlockIndex,
   ...rest
-}: DgsContactInformationProps) => {
+}: DgsContactInformationRenderProps) => {
   const params = useMemo(
     () => ({
       resourceId,
@@ -40,6 +45,7 @@ export const DgsContactInformation = ({
         layout={rest.layout}
         headingLevel={rest.headingLevel}
         acceptHtmlTags
+        contentBlockIndex={contentBlockIndex}
       />
     )
   }
@@ -52,7 +58,13 @@ export const DgsContactInformation = ({
     return null
   }
 
-  return <DgsTransformedContactInformation {...rest} record={record} />
+  return (
+    <DgsTransformedContactInformation
+      {...rest}
+      record={record}
+      contentBlockIndex={contentBlockIndex}
+    />
+  )
 }
 
 export const DgsTransformedContactInformation = ({
@@ -62,8 +74,9 @@ export const DgsTransformedContactInformation = ({
   description: descriptionTemplate,
   methods: methodsTemplate,
   otherInformation: otherInformationTemplate,
+  contentBlockIndex,
   ...rest
-}: DgsTransformedContactInformationProps) => {
+}: DgsTransformedContactInformationProps & ContentBlockIndexProps) => {
   const title = transformDgsField(
     titleTemplate,
     record,
@@ -90,6 +103,7 @@ export const DgsTransformedContactInformation = ({
       methods={methods ?? []}
       otherInformation={otherInformation}
       {...rest}
+      contentBlockIndex={contentBlockIndex}
       acceptHtmlTags
     />
   )

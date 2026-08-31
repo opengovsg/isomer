@@ -10,6 +10,10 @@ import { getHeadingTag } from "~/utils/getHeadingTag"
 import { getReferenceLinkHref } from "~/utils/getReferenceLinkHref"
 import { getTailwindVariantLayout } from "~/utils/getTailwindVariantLayout"
 
+import {
+  contentBlockIndexAttr,
+  type ContentBlockIndexProps,
+} from "../../../render/contentBlockIndex"
 import { LinkButton } from "../../internal/LinkButton"
 import { CarouselWrapperClient } from "./CarouselWrapperClient"
 import { compoundStyles } from "./common"
@@ -18,6 +22,8 @@ import {
   InfoCardWithFullImage,
   InfoCardWithImage,
 } from "./components"
+
+type InfoCardsRenderProps = InfoCardsProps & ContentBlockIndexProps
 
 export const InfoCards = ({
   id,
@@ -33,7 +39,8 @@ export const InfoCards = ({
   site,
   shouldLazyLoad,
   headingLevel,
-}: InfoCardsProps): JSX.Element => {
+  contentBlockIndex,
+}: InfoCardsRenderProps): JSX.Element => {
   const simplifiedLayout = getTailwindVariantLayout(layout)
   const isCarousel =
     layout === "homepage" && display === INFOCARDS_DISPLAY.carousel
@@ -95,6 +102,7 @@ export const InfoCards = ({
       aria-roledescription={isCarousel ? "carousel" : undefined}
       aria-label={isCarousel ? title || "Cards" : undefined}
       className={compoundStyles.container({ layout: simplifiedLayout })}
+      {...contentBlockIndexAttr(contentBlockIndex)}
     >
       {(title || subtitle) && (
         <div
