@@ -13,6 +13,8 @@ reviewing e2e tests to catch deviations — not as a file catalog.
 Update this file when the suite gains a **new enforceable pattern** (a rule or
 smell), not when adding test cases or POs.
 
+Enforced in CI via Oxlint (`eslint-plugin-isomer-e2e` + `no-restricted-imports` override on `tests/e2e/**/*.test.ts` in `apps/studio/.oxlintrc.json`).
+
 ## File layout
 
 Follows [opengovsg/starter-kit](https://github.com/opengovsg/starter-kit/tree/main/apps/web/tests/e2e). Only these filenames belong under `tests/e2e/`:
