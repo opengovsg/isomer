@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test"
-import { toastWithText } from "~e2e/helpers/toast.po"
+import { waitForToastWithText } from "~e2e/helpers/toast.po"
 
 export type SettingsSection =
   | "agency"
@@ -724,9 +724,7 @@ export class SitePO {
    * other success paths without verifying their toast copy.
    */
   async expectChangesPublishedToast() {
-    await toastWithText(this.page, "Changes published").waitFor({
-      state: "visible",
-    })
+    await waitForToastWithText(this.page, "Changes published")
   }
 }
 

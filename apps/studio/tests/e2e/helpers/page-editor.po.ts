@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test"
-import { toastWithText } from "~e2e/helpers/toast.po"
+import { expectAnyVisible } from "~e2e/helpers/locators.po"
+import { waitForToastWithText } from "~e2e/helpers/toast.po"
 
 const RAW_JSON_EDITOR_COMBO = [
   "ArrowUp",
@@ -132,9 +133,7 @@ export class PageEditorPO {
   }
 
   async expectReorderConflictToast() {
-    await toastWithText(this.page, "Failed to update blocks").waitFor({
-      state: "visible",
-    })
+    await waitForToastWithText(this.page, "Failed to update blocks")
     await expect(
       this.page.getByText(
         "Someone on your team has changed this page, refresh the page and try again",
@@ -149,9 +148,7 @@ export class PageEditorPO {
   }
 
   async expectPublishedToast() {
-    await toastWithText(this.page, "Page published successfully").waitFor({
-      state: "visible",
-    })
+    await waitForToastWithText(this.page, "Page published successfully")
   }
 
   async expectPublishButtonVisible() {
@@ -316,12 +313,10 @@ export class PageEditorPO {
     text: string,
     options?: { exact?: boolean; timeout?: number },
   ) {
-    await expect(
-      this.previewFrame()
-        .getByText(text, { exact: options?.exact })
-        .filter({ hasText: text })
-        .first(),
-    ).toBeVisible({ timeout: options?.timeout })
+    await expectAnyVisible(
+      this.previewFrame().getByText(text, { exact: options?.exact }),
+      { timeout: options?.timeout },
+    )
   }
 
   /** `map`/`formsg` render a plain `<iframe title={title}>` directly (no
