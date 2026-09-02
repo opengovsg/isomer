@@ -13,7 +13,7 @@ reviewing e2e tests to catch deviations — not as a file catalog.
 Update this file when the suite gains a **new enforceable pattern** (a rule or
 smell), not when adding test cases or POs.
 
-Enforced in CI via Oxlint (`eslint-plugin-isomer-e2e` + `no-restricted-imports` override on `tests/e2e/**/*.test.ts` in `apps/studio/.oxlintrc.json`). PO locator rules (`isomer-e2e/no-positional-locators-in-po` on `fixtures/po/**/*.ts`, currently `warn` while legacy `.first()`/`.nth()` usages are cleaned up) are enforced separately.
+Enforced in CI via Oxlint (`eslint-plugin-isomer-e2e` + `no-restricted-imports` override on `tests/e2e/**/*.test.ts` in `apps/studio/.oxlintrc.json`). PO locator rules (`isomer-e2e/no-positional-locators-in-po` on `fixtures/po/**/*.ts`) are enforced at error level.
 
 ## File layout
 

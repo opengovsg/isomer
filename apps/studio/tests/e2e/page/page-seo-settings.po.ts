@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test"
+import { toastWithText } from "~e2e/helpers/toast.po"
 
 export class PageSeoSettingsPO {
   constructor(private readonly page: Page) {}
@@ -61,8 +62,6 @@ export class PageSeoSettingsPO {
 
   async saveByBlur() {
     await this.page.getByRole("heading", { name: "Meta settings" }).click()
-    await expect(
-      this.page.getByText("Saved page metadata", { exact: true }).first(),
-    ).toBeVisible()
+    await expect(toastWithText(this.page, "Saved page metadata")).toBeVisible()
   }
 }
