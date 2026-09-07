@@ -185,6 +185,7 @@ catalogs:
     "@atlaskit/pragmatic-drag-and-drop-hitbox": ^3.0.0
   "aws-sdk":
     "@aws-sdk/client-acm": ^3.1188.0
+    "@aws-sdk/client-bedrock-runtime": ^3.1188.0
     "@aws-sdk/client-cloudfront": ^3.1188.0
     "@aws-sdk/client-codebuild": ^3.1188.0
     "@aws-sdk/client-s3": ^3.1188.0
