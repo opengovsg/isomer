@@ -23,6 +23,11 @@ export const IS_CENTRAL_NOTIFICATION_BANNER_ENABLED_FEATURE_KEY =
 // private. OFF by default: uploads then behave as before, and the backfill
 // registers anything uploaded while it is off.
 export const IS_ASSET_REGISTRY_ENABLED_FEATURE_KEY = "is-asset-registry-enabled"
+// Preview iframe block hover/flash highlights and drawer reverse-highlight.
+// OFF by default; enable for allowlisted users via GrowthBook targeting on the
+// `email` attribute (already set client-side in AvatarMenu).
+export const IS_PREVIEW_BLOCK_HIGHLIGHT_ENABLED_FEATURE_KEY =
+  "is-preview-block-highlight-enabled"
 
 export const IS_SINGPASS_ENABLED_FEATURE_KEY_FALLBACK_VALUE = true
 

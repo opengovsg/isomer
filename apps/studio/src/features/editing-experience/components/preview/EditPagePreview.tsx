@@ -8,6 +8,7 @@ import { createPortal } from "react-dom"
 import { useEditorDrawerContext } from "~/contexts/useEditorDrawerContext"
 import { useBlockFlashHighlight } from "~/features/editing-experience/hooks/useBlockFlashHighlight"
 import { useBlockHighlight } from "~/features/editing-experience/hooks/useBlockHighlight"
+import { useIsPreviewBlockHighlightEnabled } from "~/features/editing-experience/hooks/useIsPreviewBlockHighlightEnabled"
 import { usePreviewHoverDetection } from "~/features/editing-experience/hooks/usePreviewHoverDetection"
 import { useSelectBlock } from "~/features/editing-experience/hooks/useSelectBlock"
 import { getDrawerStateForBlock } from "~/features/editing-experience/utils/getDrawerStateForBlock"
@@ -78,7 +79,9 @@ const SuspendableEditPagePreview = (): JSX.Element => {
   } = useDisclosure()
   const [pendingBlockSelection, setPendingBlockSelection] =
     useState<PendingBlockSelection | null>(null)
-  const showPreviewBlockHighlights = viewport !== "fullscreen"
+  const isPreviewBlockHighlightEnabled = useIsPreviewBlockHighlightEnabled()
+  const showPreviewBlockHighlights =
+    isPreviewBlockHighlightEnabled && viewport !== "fullscreen"
 
   const [siteMap] = trpc.site.getLocalisedSitemap.useSuspenseQuery({
     siteId,
