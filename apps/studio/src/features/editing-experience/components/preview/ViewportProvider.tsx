@@ -18,8 +18,12 @@ export function ViewportProvider({ children }: PropsWithChildren) {
   )
 }
 
+export function useOptionalViewport() {
+  return useContext(ViewportContext)
+}
+
 export function useViewport() {
-  const value = useContext(ViewportContext)
+  const value = useOptionalViewport()
   if (!value) {
     throw new Error("useViewport must be used within a ViewportProvider")
   }

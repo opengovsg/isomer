@@ -3,14 +3,14 @@ import type { IframeCallbackFnProps } from "~/types/dom"
 import { Box, useDisclosure } from "@chakra-ui/react"
 import { HERO_STYLE } from "@opengovsg/isomer-components"
 import { isEqual, merge } from "lodash-es"
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useState } from "react"
 import { createPortal } from "react-dom"
 import { useEditorDrawerContext } from "~/contexts/useEditorDrawerContext"
 import { useBlockFlashHighlight } from "~/features/editing-experience/hooks/useBlockFlashHighlight"
 import { useBlockHighlight } from "~/features/editing-experience/hooks/useBlockHighlight"
-import { useIsPreviewBlockHighlightEnabled } from "~/features/editing-experience/hooks/useIsPreviewBlockHighlightEnabled"
 import { usePreviewHoverDetection } from "~/features/editing-experience/hooks/usePreviewHoverDetection"
 import { useSelectBlock } from "~/features/editing-experience/hooks/useSelectBlock"
+import { useShowPreviewBlockHighlight } from "~/features/editing-experience/hooks/useShowPreviewBlockHighlight"
 import { getDrawerStateForBlock } from "~/features/editing-experience/utils/getDrawerStateForBlock"
 import { withSuspense } from "~/hocs/withSuspense"
 import { trpc } from "~/utils/trpc"
@@ -79,9 +79,7 @@ const SuspendableEditPagePreview = (): JSX.Element => {
   } = useDisclosure()
   const [pendingBlockSelection, setPendingBlockSelection] =
     useState<PendingBlockSelection | null>(null)
-  const isPreviewBlockHighlightEnabled = useIsPreviewBlockHighlightEnabled()
-  const showPreviewBlockHighlights =
-    isPreviewBlockHighlightEnabled && viewport !== "fullscreen"
+  const showPreviewBlockHighlight = useShowPreviewBlockHighlight()
 
   const [siteMap] = trpc.site.getLocalisedSitemap.useSuspenseQuery({
     siteId,
@@ -95,17 +93,11 @@ const SuspendableEditPagePreview = (): JSX.Element => {
     [setIframeDocument],
   )
 
-  useEffect(() => {
-    if (!showPreviewBlockHighlights) {
-      setHoveredBlockIndex(null)
-    }
-  }, [showPreviewBlockHighlights, setHoveredBlockIndex])
-
   usePreviewHoverDetection(
     iframeDocument,
     previewPageState.content,
     setHoveredBlockIndex,
-    showPreviewBlockHighlights,
+    showPreviewBlockHighlight,
   )
 
   const { rect: highlightRect, label: highlightLabel } = useBlockHighlight({
@@ -207,7 +199,7 @@ const SuspendableEditPagePreview = (): JSX.Element => {
         (invisible over opaque images/video), and an outline drawn on the
         block itself can only sit inside or across its edge, overlapping
         its content either way. */}
-        {showPreviewBlockHighlights &&
+        {showPreviewBlockHighlight &&
           iframeDocument &&
           highlightRect &&
           createPortal(
@@ -224,7 +216,7 @@ const SuspendableEditPagePreview = (): JSX.Element => {
         on hover would let the timer run out before the block stops being
         hovered, cutting the flash short or skipping it entirely. Overlapping
         the identical hover overlay is visually a no-op. */}
-        {showPreviewBlockHighlights &&
+        {showPreviewBlockHighlight &&
           iframeDocument &&
           flashRect &&
           createPortal(
