@@ -15,6 +15,7 @@ import { getDrawerStateForBlock } from "~/features/editing-experience/utils/getD
 import { withSuspense } from "~/hocs/withSuspense"
 import { trpc } from "~/utils/trpc"
 
+import type { ViewportOptions } from "./IframeToolbar"
 import { DiscardChangesModal } from "../DiscardChangesModal"
 import { BlockHighlightOverlay } from "./BlockHighlightOverlay"
 import { CarouselPreviewNotice } from "./CarouselPreviewNotice"
