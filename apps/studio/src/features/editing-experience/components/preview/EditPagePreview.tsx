@@ -3,7 +3,7 @@ import type { IframeCallbackFnProps } from "~/types/dom"
 import { Box, useDisclosure } from "@chakra-ui/react"
 import { HERO_STYLE } from "@opengovsg/isomer-components"
 import { isEqual, merge } from "lodash-es"
-import { useCallback, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { createPortal } from "react-dom"
 import { useEditorDrawerContext } from "~/contexts/useEditorDrawerContext"
 import { useBlockFlashHighlight } from "~/features/editing-experience/hooks/useBlockFlashHighlight"
@@ -78,6 +78,7 @@ const SuspendableEditPagePreview = (): JSX.Element => {
   } = useDisclosure()
   const [pendingBlockSelection, setPendingBlockSelection] =
     useState<PendingBlockSelection | null>(null)
+  const showPreviewBlockHighlights = viewport !== "fullscreen"
 
   const [siteMap] = trpc.site.getLocalisedSitemap.useSuspenseQuery({
     siteId,
@@ -91,10 +92,17 @@ const SuspendableEditPagePreview = (): JSX.Element => {
     [setIframeDocument],
   )
 
+  useEffect(() => {
+    if (!showPreviewBlockHighlights) {
+      setHoveredBlockIndex(null)
+    }
+  }, [showPreviewBlockHighlights, setHoveredBlockIndex])
+
   usePreviewHoverDetection(
     iframeDocument,
     previewPageState.content,
     setHoveredBlockIndex,
+    showPreviewBlockHighlights,
   )
 
   const { rect: highlightRect, label: highlightLabel } = useBlockHighlight({
@@ -196,7 +204,8 @@ const SuspendableEditPagePreview = (): JSX.Element => {
         (invisible over opaque images/video), and an outline drawn on the
         block itself can only sit inside or across its edge, overlapping
         its content either way. */}
-        {iframeDocument &&
+        {showPreviewBlockHighlights &&
+          iframeDocument &&
           highlightRect &&
           createPortal(
             <BlockHighlightOverlay
@@ -212,7 +221,8 @@ const SuspendableEditPagePreview = (): JSX.Element => {
         on hover would let the timer run out before the block stops being
         hovered, cutting the flash short or skipping it entirely. Overlapping
         the identical hover overlay is visually a no-op. */}
-        {iframeDocument &&
+        {showPreviewBlockHighlights &&
+          iframeDocument &&
           flashRect &&
           createPortal(
             <BlockHighlightOverlay
