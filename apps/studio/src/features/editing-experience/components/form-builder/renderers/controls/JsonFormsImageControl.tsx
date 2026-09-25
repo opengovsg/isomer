@@ -47,7 +47,7 @@ import { trpc } from "~/utils/trpc"
 import { useAdjustmentConfigForField } from "../../hooks/useAdjustmentConfigForField"
 import { useAssetUpload } from "../../hooks/useAssetUpload"
 import { isManagedSiteAsset } from "./isManagedSiteAsset"
-import { getCustomErrorMessage } from "./utils"
+import { getCustomErrorMessage, getImageFieldPaths } from "./utils"
 
 // Covers the WebP VP8X flags and a PNG's acTL chunk, which sits before IDAT.
 const ANIMATION_SNIFF_BYTES = 64 * 1024
@@ -61,24 +61,6 @@ const ImageAdjustmentModal = dynamic(() =>
 )
 
 const SURROUNDING_TEXT_FIELD_DENYLIST = new Set(["src", "alt", "type"])
-
-// This control is bound to a component's `src`. JSON Forms paths are
-// dot-separated ("content.2.src"). `alt` is the sibling field on that same
-// object ("content.2.alt").
-const getImageFieldPaths = (
-  srcPath: string,
-): { parentPath: string; altPath: string | undefined } => {
-  const segments = srcPath.split(".")
-  const fieldName = segments.at(-1)
-  const parentSegments = segments.slice(0, -1)
-  const parentPath = parentSegments.join(".")
-
-  if (fieldName !== "src") {
-    return { parentPath, altPath: undefined }
-  }
-
-  return { parentPath, altPath: [...parentSegments, "alt"].join(".") }
-}
 
 export const jsonFormsImageControlTester: RankedTester = rankWith(
   JSON_FORMS_RANKING.ImageControl,
