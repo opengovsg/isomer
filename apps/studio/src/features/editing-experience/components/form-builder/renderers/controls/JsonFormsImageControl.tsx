@@ -321,12 +321,10 @@ function JsonFormsImageControl({
             }
           }
           const uploadedMimeType = uploadedMimeTypeRef.current
-          if (
-            !isAiAltTextGenerationEnabled ||
-            !pageId ||
-            !altPath ||
-            !uploadedMimeType
-          ) {
+          if (!isAiAltTextGenerationEnabled || !pageId || !altPath) {
+            return
+          }
+          if (!uploadedMimeType) {
             return
           }
 
