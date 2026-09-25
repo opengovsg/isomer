@@ -25,7 +25,6 @@ import { get } from "lodash-es"
 import dynamic from "next/dynamic"
 import { useEffect, useRef, useState } from "react"
 import { AttachmentData } from "~/components/AttachmentData"
-import { PLACEHOLDER_ALT_TEXT } from "~/components/PageEditor/constants"
 import { FileAttachment } from "~/components/PageEditor/FileAttachment"
 import { JSON_FORMS_RANKING } from "~/constants/formBuilder"
 import { BRIEF_TOAST_SETTINGS } from "~/constants/toast"
@@ -47,6 +46,7 @@ import { trpc } from "~/utils/trpc"
 
 import { useAdjustmentConfigForField } from "../../hooks/useAdjustmentConfigForField"
 import { useAssetUpload } from "../../hooks/useAssetUpload"
+import { AltTextSuggestion } from "./AltTextSuggestion"
 import { isManagedSiteAsset } from "./isManagedSiteAsset"
 import {
   getCustomErrorMessage,
@@ -99,21 +99,17 @@ function JsonFormsImageControl({
     | Record<string, unknown>
     | undefined
 
-  const { mutate: generateAltText } = trpc.ai.generateAltText.useMutation({
-    onSuccess: ({ altText }) => {
-      if (!altText || !altPath) return
-      // The generation call takes a few seconds — don't clobber alt text the
-      // editor already typed in while it was in flight. A new image block
-      // starts with placeholder alt, and that should be replaced.
-      const currentAlt = get(ctx.core?.data, altPath) as string | undefined
-      if (currentAlt && currentAlt !== PLACEHOLDER_ALT_TEXT) return
-      handleChange(altPath, altText)
-    },
-    onError: (error) => {
-      // The upload already landed. A forbidden suggestion leaves the image as saved.
-      if (error.data?.code === "FORBIDDEN") return
-    },
-  })
+  const [suggestion, setSuggestion] = useState<string>()
+  const { mutate: generateAltText, isPending: isGeneratingAltText } =
+    trpc.ai.generateAltText.useMutation({
+      onSuccess: ({ altText }) => {
+        setSuggestion(altText)
+      },
+      onError: () => {
+        // The upload already landed. A failed suggestion leaves the image as saved.
+        setSuggestion(undefined)
+      },
+    })
   const {
     isOpen: isAdjustmentModalOpen,
     onOpen: onAdjustmentModalOpen,
@@ -323,6 +319,7 @@ function JsonFormsImageControl({
             return
           }
 
+          setSuggestion(undefined)
           generateAltText({
             siteId,
             pageId,
@@ -497,6 +494,16 @@ function JsonFormsImageControl({
           </Box>
         )
       )}
+      <AltTextSuggestion
+        isGenerating={isGeneratingAltText}
+        suggestion={suggestion}
+        onApply={() => {
+          if (!altPath || !suggestion) return
+          handleChange(altPath, suggestion)
+          setSuggestion(undefined)
+        }}
+        onDismiss={() => setSuggestion(undefined)}
+      />
       {!!errors && (
         <FormErrorMessage>
           {label} {getCustomErrorMessage(errors)}
