@@ -92,9 +92,6 @@ function JsonFormsImageControl({
   const resourceId = (pageId ?? linkId) ? String(pageId ?? linkId) : undefined
   const isAiAltTextGenerationEnabled = useAiAltTextGenerationEnabled()
   const ctx = useJsonForms()
-  // FileAttachment calls setHref from the upload closure, which never sees a
-  // later setState. A ref is updated before that callback runs.
-  const uploadedMimeTypeRef = useRef<string | undefined>(undefined)
 
   const { parentPath, altPath } = getImageFieldPaths(path)
   const parentData = get(ctx.core?.data, parentPath) as
