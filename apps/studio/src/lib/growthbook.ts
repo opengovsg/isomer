@@ -30,7 +30,9 @@ export const IS_ASSET_REGISTRY_ENABLED_FEATURE_KEY = "is-asset-registry-enabled"
 // this same shape — `email` is already a GrowthBook attribute.
 export const ENABLE_AI_ALT_TEXT_GENERATION_FEATURE_KEY =
   "enable-ai-alt-text-generation"
-export interface AiAltTextGenerationFeatureValue {
+// `interface` has no string index signature, so it is not a GrowthBook JSONValue.
+// oxlint-disable-next-line typescript/consistent-type-definitions
+export type AiAltTextGenerationFeatureValue = {
   enabledSites: string[]
 }
 export const ENABLE_AI_ALT_TEXT_GENERATION_FEATURE_KEY_FALLBACK_VALUE: AiAltTextGenerationFeatureValue =
