@@ -278,7 +278,6 @@ function JsonFormsImageControl({
     siteId,
     onUploadedFile: (file: File) => {
       pendingFileRef.current = file
-      uploadedMimeTypeRef.current = file.type
     },
     onUploadSuccess: () => {
       captureSiteEvent("image_upload_completed", siteId, {
@@ -310,7 +309,6 @@ function JsonFormsImageControl({
               file,
             }
           }
-          const uploadedMimeType = uploadedMimeTypeRef.current
           if (!isAiAltTextGenerationEnabled) {
             return
           }
@@ -318,33 +316,12 @@ function JsonFormsImageControl({
           if (!pageId || !altPath) {
             return
           }
-          // Skip until the upload has a stored path and a known MIME type.
-          if (!uploadedMimeType) {
-            return
-          }
-
-          const surroundingText = parentData
-            ? Object.entries(parentData)
-                .filter(
-                  ([key, value]) =>
-                    !SURROUNDING_TEXT_FIELD_DENYLIST.has(key) &&
-                    typeof value === "string" &&
-                    value.trim().length > 0,
-                )
-                .map(([, value]) => value as string)
-                .join(" ")
-            : undefined
 
           generateAltText({
             siteId,
             pageId,
             src,
-            mimeType: uploadedMimeType,
-            componentType:
-              typeof parentData?.type === "string"
-                ? parentData.type
-                : (schema.title ?? "image"),
-            surroundingText: surroundingText || undefined,
+            surroundingText: getSurroundingText(parentData),
           })
         })
         .catch(() => {
