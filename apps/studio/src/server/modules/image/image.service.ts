@@ -1,10 +1,10 @@
-import {
-  generateAltText,
-  isAltTextGenerationSupportedForMimeType,
-} from "~/lib/generateAltText"
 import { ASSETS_BASE_URL } from "~/utils/generateAssetUrl"
 
 import type { Logger } from "@isomer/logging"
+import {
+  generateAltText,
+  isAltTextGenerationSupportedForMimeType,
+} from "@isomer/ai"
 
 interface GenerateAltTextForUploadedImageParams {
   src: string
