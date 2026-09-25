@@ -31,6 +31,7 @@ import { BRIEF_TOAST_SETTINGS } from "~/constants/toast"
 import { useOptionalEditorDrawerContext } from "~/contexts/useOptionalEditorDrawerContext"
 import { fetchImageBlob } from "~/features/editing-experience/components/ImageAdjustmentModal/useSaveImageAdjustment"
 import { pageOrLinkSchema } from "~/features/editing-experience/schema"
+import { useAiAltTextGenerationEnabled } from "~/hooks/useAiAltTextGenerationEnabled"
 import { useQueryParse } from "~/hooks/useQueryParse"
 import { useUploadLinkTarget } from "~/hooks/useUploadLinkTarget"
 import { MAX_IMG_FILE_SIZE_BYTES } from "~/lib/fileUpload"
@@ -95,6 +96,7 @@ function JsonFormsImageControl({
 }: JsonFormsImageControlProps) {
   const { siteId, pageId, linkId } = useQueryParse(pageOrLinkSchema)
   const resourceId = (pageId ?? linkId) ? String(pageId ?? linkId) : undefined
+  const isAiAltTextGenerationEnabled = useAiAltTextGenerationEnabled()
   const ctx = useJsonForms()
   const [uploadedMimeType, setUploadedMimeType] = useState<string>()
 
@@ -316,7 +318,14 @@ function JsonFormsImageControl({
               file,
             }
           }
-          if (!pageId || !altPath || !uploadedMimeType) return
+          if (
+            !isAiAltTextGenerationEnabled ||
+            !pageId ||
+            !altPath ||
+            !uploadedMimeType
+          ) {
+            return
+          }
 
           const surroundingText = parentData
             ? Object.entries(parentData)
