@@ -42,12 +42,12 @@ import {
 } from "~/lib/imageBake"
 import { captureSiteEvent } from "~/lib/posthogCapture"
 import { generateAssetUrl } from "~/utils/generateAssetUrl"
+import { trpc } from "~/utils/trpc"
 
 import { useAdjustmentConfigForField } from "../../hooks/useAdjustmentConfigForField"
 import { useAssetUpload } from "../../hooks/useAssetUpload"
 import { AltTextSuggestion } from "./AltTextSuggestion"
 import { isManagedSiteAsset } from "./isManagedSiteAsset"
-import { useAltTextSuggestion } from "./useAltTextSuggestion"
 import {
   getCustomErrorMessage,
   getImageFieldPaths,
@@ -99,7 +99,15 @@ function JsonFormsImageControl({
     | Record<string, unknown>
     | undefined
 
-  const altTextSuggestion = useAltTextSuggestion()
+  const {
+    mutate: generateAltText,
+    reset: dismissAltText,
+    isPending: isGeneratingAltText,
+    isSuccess: hasAltText,
+    isError: hasAltTextFailed,
+    data: altTextResult,
+  } = trpc.ai.generateAltText.useMutation()
+  const altText = hasAltText ? altTextResult.altText : undefined
   const {
     isOpen: isAdjustmentModalOpen,
     onOpen: onAdjustmentModalOpen,
@@ -309,7 +317,7 @@ function JsonFormsImageControl({
             return
           }
 
-          altTextSuggestion.generate({
+          generateAltText({
             siteId,
             pageId,
             src,
@@ -404,7 +412,7 @@ function JsonFormsImageControl({
               handleChange(path, undefined)
               if (currentAdjustment) handleChange(siblingPath, undefined)
               uploadedOriginalRef.current = null
-              altTextSuggestion.dismiss()
+              dismissAltText()
             }}
           />
           {canAdjust && (
@@ -485,15 +493,15 @@ function JsonFormsImageControl({
         )
       )}
       <AltTextSuggestion
-        isGenerating={altTextSuggestion.isGenerating}
-        suggestion={altTextSuggestion.suggestion}
-        hasFailed={altTextSuggestion.hasFailed}
+        isGenerating={isGeneratingAltText}
+        suggestion={altText}
+        hasFailed={hasAltTextFailed}
         onApply={() => {
-          if (!altPath || !altTextSuggestion.suggestion) return
-          handleChange(altPath, altTextSuggestion.suggestion)
-          altTextSuggestion.dismiss()
+          if (!altPath || !altText) return
+          handleChange(altPath, altText)
+          dismissAltText()
         }}
-        onDismiss={altTextSuggestion.dismiss}
+        onDismiss={dismissAltText}
       />
       {!!errors && (
         <FormErrorMessage>
