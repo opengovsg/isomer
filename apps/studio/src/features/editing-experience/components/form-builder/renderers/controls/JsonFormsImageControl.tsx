@@ -98,7 +98,9 @@ function JsonFormsImageControl({
   const resourceId = (pageId ?? linkId) ? String(pageId ?? linkId) : undefined
   const isAiAltTextGenerationEnabled = useAiAltTextGenerationEnabled()
   const ctx = useJsonForms()
-  const [uploadedMimeType, setUploadedMimeType] = useState<string>()
+  // FileAttachment calls setHref from the upload closure, which never sees a
+  // later setState. A ref is updated before that callback runs.
+  const uploadedMimeTypeRef = useRef<string | undefined>(undefined)
 
   const altPath = getSiblingAltPath(path)
   const parentPath = path.split(".").slice(0, -1).join(".")
@@ -286,7 +288,7 @@ function JsonFormsImageControl({
     siteId,
     onUploadedFile: (file: File) => {
       pendingFileRef.current = file
-      setUploadedMimeType(file.type)
+      uploadedMimeTypeRef.current = file.type
     },
     onUploadSuccess: () => {
       captureSiteEvent("image_upload_completed", siteId, {
@@ -318,6 +320,7 @@ function JsonFormsImageControl({
               file,
             }
           }
+          const uploadedMimeType = uploadedMimeTypeRef.current
           if (
             !isAiAltTextGenerationEnabled ||
             !pageId ||
