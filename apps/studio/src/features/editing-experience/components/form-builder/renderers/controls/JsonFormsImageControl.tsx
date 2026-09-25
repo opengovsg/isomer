@@ -42,12 +42,12 @@ import {
 } from "~/lib/imageBake"
 import { captureSiteEvent } from "~/lib/posthogCapture"
 import { generateAssetUrl } from "~/utils/generateAssetUrl"
-import { trpc } from "~/utils/trpc"
 
 import { useAdjustmentConfigForField } from "../../hooks/useAdjustmentConfigForField"
 import { useAssetUpload } from "../../hooks/useAssetUpload"
 import { AltTextSuggestion } from "./AltTextSuggestion"
 import { isManagedSiteAsset } from "./isManagedSiteAsset"
+import { useAltTextSuggestion } from "./useAltTextSuggestion"
 import {
   getCustomErrorMessage,
   getImageFieldPaths,
@@ -99,17 +99,7 @@ function JsonFormsImageControl({
     | Record<string, unknown>
     | undefined
 
-  const [suggestion, setSuggestion] = useState<string>()
-  const { mutate: generateAltText, isPending: isGeneratingAltText } =
-    trpc.ai.generateAltText.useMutation({
-      onSuccess: ({ altText }) => {
-        setSuggestion(altText)
-      },
-      onError: () => {
-        // The upload already landed. A failed suggestion leaves the image as saved.
-        setSuggestion(undefined)
-      },
-    })
+  const altTextSuggestion = useAltTextSuggestion()
   const {
     isOpen: isAdjustmentModalOpen,
     onOpen: onAdjustmentModalOpen,
@@ -319,9 +309,7 @@ function JsonFormsImageControl({
             return
           }
 
-          setSuggestion(undefined)
-          setHasAltTextFailed(false)
-          generateAltText({
+          altTextSuggestion.generate({
             siteId,
             pageId,
             src,
@@ -416,8 +404,7 @@ function JsonFormsImageControl({
               handleChange(path, undefined)
               if (currentAdjustment) handleChange(siblingPath, undefined)
               uploadedOriginalRef.current = null
-              setSuggestion(undefined)
-              setHasAltTextFailed(false)
+              altTextSuggestion.dismiss()
             }}
           />
           {canAdjust && (
@@ -498,19 +485,15 @@ function JsonFormsImageControl({
         )
       )}
       <AltTextSuggestion
-        isGenerating={isGeneratingAltText}
-        suggestion={suggestion}
-        hasFailed={hasAltTextFailed && !isGeneratingAltText}
+        isGenerating={altTextSuggestion.isGenerating}
+        suggestion={altTextSuggestion.suggestion}
+        hasFailed={altTextSuggestion.hasFailed}
         onApply={() => {
-          if (!altPath || !suggestion) return
-          handleChange(altPath, suggestion)
-          setSuggestion(undefined)
-          setHasAltTextFailed(false)
+          if (!altPath || !altTextSuggestion.suggestion) return
+          handleChange(altPath, altTextSuggestion.suggestion)
+          altTextSuggestion.dismiss()
         }}
-        onDismiss={() => {
-          setSuggestion(undefined)
-          setHasAltTextFailed(false)
-        }}
+        onDismiss={altTextSuggestion.dismiss}
       />
       {!!errors && (
         <FormErrorMessage>
