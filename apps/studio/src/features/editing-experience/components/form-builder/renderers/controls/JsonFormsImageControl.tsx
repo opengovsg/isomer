@@ -47,7 +47,11 @@ import { trpc } from "~/utils/trpc"
 import { useAdjustmentConfigForField } from "../../hooks/useAdjustmentConfigForField"
 import { useAssetUpload } from "../../hooks/useAssetUpload"
 import { isManagedSiteAsset } from "./isManagedSiteAsset"
-import { getCustomErrorMessage, getImageFieldPaths } from "./utils"
+import {
+  getCustomErrorMessage,
+  getImageFieldPaths,
+  getSurroundingText,
+} from "./utils"
 
 // Covers the WebP VP8X flags and a PNG's acTL chunk, which sits before IDAT.
 const ANIMATION_SNIFF_BYTES = 64 * 1024
@@ -59,8 +63,6 @@ const ImageAdjustmentModal = dynamic(() =>
     (mod) => mod.ImageAdjustmentModal,
   ),
 )
-
-const SURROUNDING_TEXT_FIELD_DENYLIST = new Set(["src", "alt", "type"])
 
 export const jsonFormsImageControlTester: RankedTester = rankWith(
   JSON_FORMS_RANKING.ImageControl,
