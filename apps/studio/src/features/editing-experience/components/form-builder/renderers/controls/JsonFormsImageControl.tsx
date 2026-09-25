@@ -320,6 +320,7 @@ function JsonFormsImageControl({
           }
 
           setSuggestion(undefined)
+          setHasAltTextFailed(false)
           generateAltText({
             siteId,
             pageId,
@@ -415,6 +416,8 @@ function JsonFormsImageControl({
               handleChange(path, undefined)
               if (currentAdjustment) handleChange(siblingPath, undefined)
               uploadedOriginalRef.current = null
+              setSuggestion(undefined)
+              setHasAltTextFailed(false)
             }}
           />
           {canAdjust && (
@@ -497,12 +500,17 @@ function JsonFormsImageControl({
       <AltTextSuggestion
         isGenerating={isGeneratingAltText}
         suggestion={suggestion}
+        hasFailed={hasAltTextFailed && !isGeneratingAltText}
         onApply={() => {
           if (!altPath || !suggestion) return
           handleChange(altPath, suggestion)
           setSuggestion(undefined)
+          setHasAltTextFailed(false)
         }}
-        onDismiss={() => setSuggestion(undefined)}
+        onDismiss={() => {
+          setSuggestion(undefined)
+          setHasAltTextFailed(false)
+        }}
       />
       {!!errors && (
         <FormErrorMessage>
