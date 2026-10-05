@@ -15,10 +15,27 @@ export interface EditorDrawerProviderProps extends PropsWithChildren {
   title: string
 }
 
-export interface DrawerContextType extends Pick<
-  EditorDrawerProviderProps,
-  "type" | "permalink" | "siteId" | "pageId" | "updatedAt" | "title"
-> {
+// Preview-iframe interaction state: which block is hovered/active in the
+// editor, and a reference to the preview iframe's document to act on it.
+interface PreviewInteractionState {
+  hoveredBlockIndex: number | null
+  setHoveredBlockIndex: Dispatch<SetStateAction<number | null>>
+  // Block to flash-highlight in the preview after a click-to-scroll — decoupled
+  // from `hoveredBlockIndex` since selecting a block can unmount its hover
+  // source (e.g. switching drawer state) well before the scroll settles.
+  flashBlockIndex: number | null
+  setFlashBlockIndex: Dispatch<SetStateAction<number | null>>
+  iframeDocument: Document | null
+  setIframeDocument: Dispatch<SetStateAction<Document | null>>
+}
+
+export interface DrawerContextType
+  extends
+    PreviewInteractionState,
+    Pick<
+      EditorDrawerProviderProps,
+      "type" | "permalink" | "siteId" | "pageId" | "updatedAt" | "title"
+    > {
   currActiveIdx: number
   setCurrActiveIdx: (currActiveIdx: number) => void
   drawerState: DrawerState
