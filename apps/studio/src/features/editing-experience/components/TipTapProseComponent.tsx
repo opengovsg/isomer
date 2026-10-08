@@ -11,7 +11,7 @@ import { useEditorDrawerContext } from "~/contexts/EditorDrawerContext"
 import { useQueryParse } from "~/hooks/useQueryParse"
 import { trpc } from "~/utils/trpc"
 
-import { useTextEditor } from "../hooks/useTextEditor/useTextEditor"
+import { useTextEditor } from "../hooks/useTextEditor"
 import { pageSchema } from "../schema"
 import { isValidProse } from "../utils/isValidProse"
 import { CHANGES_SAVED_PLEASE_PUBLISH_MESSAGE } from "./constants"
