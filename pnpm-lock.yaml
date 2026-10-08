@@ -1929,6 +1929,9 @@ importers:
         specifier: 'catalog:'
         version: 1.89.0
     devDependencies:
+      '@typescript/native-preview':
+        specifier: 'catalog:'
+        version: 7.0.0-dev.20260707.2
       oxlint:
         specifier: 'catalog:'
         version: 1.97.0(oxlint-tsgolint@7.0.2009)
