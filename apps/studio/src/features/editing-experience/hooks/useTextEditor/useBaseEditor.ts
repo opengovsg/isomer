@@ -1,16 +1,10 @@
-import type { ControlProps } from "@jsonforms/core"
-import type { EditorEvents, Extensions, JSONContent } from "@tiptap/react"
+import type { Extensions, JSONContent } from "@tiptap/react"
 import { useEditor } from "@tiptap/react"
 import TextDirection from "tiptap-text-direction"
 
 import { normalizeProseContentForEditor } from "../../utils/normalizeProseContentForEditor"
+import { type BaseEditorProps } from "./baseEditorTypes"
 import { BASE_EXTENSIONS, HEADING_TYPE, PARAGRAPH_TYPE } from "./constants"
-
-export interface BaseEditorProps {
-  data: ControlProps["data"]
-  handleChange: (content: JSONContent | undefined) => void
-  onContentError?: (props: EditorEvents["contentError"]) => void
-}
 
 export const useBaseEditor = ({
   data,
