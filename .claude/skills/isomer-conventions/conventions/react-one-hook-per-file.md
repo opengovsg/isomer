@@ -40,7 +40,7 @@ export const usePostHogOptionalStep = ...
 
 ## How to detect
 
-Oxlint rule `isomer/one-hook-per-file` from `eslint-plugin-isomer` (enabled in
+Oxlint rule `isomer/one-hook-per-file` from `oxlint-plugin-isomer` (enabled in
 `@isomer/oxlint-config/base.json`) flags any file exporting more than one
 `use[A-Z]…` identifier. Co-locate each hook's test as
 `__tests__/<hookName>.test.ts(x)`, one test file per hook.
