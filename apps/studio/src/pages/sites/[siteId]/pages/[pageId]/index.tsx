@@ -7,10 +7,8 @@ import { EditingLockedOverlay } from "~/features/editing-experience/components/E
 import { EditPageCarouselPreviewProvider } from "~/features/editing-experience/components/preview/EditPageCarouselPreviewProvider"
 import { EditPagePreview } from "~/features/editing-experience/components/preview/EditPagePreview"
 import { ViewportProvider } from "~/features/editing-experience/components/preview/ViewportProvider"
-import {
-  useContentEditTracker,
-  useLeftEditorSurveyTracker,
-} from "~/features/editing-experience/hooks/useContentEditSurvey"
+import { useContentEditTracker } from "~/features/editing-experience/hooks/useContentEditTracker"
+import { useLeftEditorSurveyTracker } from "~/features/editing-experience/hooks/useLeftEditorSurveyTracker"
 import { pageSchema } from "~/features/editing-experience/schema"
 import { useQueryParse } from "~/hooks/useQueryParse"
 import { useResourceLocalViewHistory } from "~/hooks/useResourceLocalViewHistory"
