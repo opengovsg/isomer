@@ -15,8 +15,6 @@ import {
   type ScheduledAction,
 } from "~prisma/generated/generatedEnums"
 
-import { setResourceUpdatedAt } from "./db"
-
 export const SEEDED_PROSE_BLOCK_LABEL = "Test block"
 
 const collectionIndexBlobContent = (
@@ -219,15 +217,10 @@ export const seedPageInFolder = async ({
     parentId: folderId,
     title: pageTitle,
     permalink: pagePermalink ?? `e2e-nested-page-${suffix}`,
+    ...(updatedAt !== undefined ? { updatedAt } : {}),
   })
 
-  if (!updatedAt) {
-    return { page }
-  }
-
-  const updatedPage = await setResourceUpdatedAt(page.id, updatedAt)
-
-  return { page: updatedPage }
+  return { page }
 }
 
 export const seedFolderWithChildPage = async ({
