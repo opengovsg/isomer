@@ -1,11 +1,14 @@
 import { expect, test } from "@playwright/test"
+import { LoginPage } from "~e2e/fixtures/login"
 
 test("go to /sign-in", async ({ page }) => {
+  const loginPage = new LoginPage(page)
+
   // Act
-  await page.goto("/sign-in")
+  await loginPage.gotoSignIn()
 
   // Assert
-  await expect(page.getByText(`Isomer Studio`).first()).toBeVisible()
+  await loginPage.expectStudioTitleVisible()
 })
 
 test("does not start Datadog RUM", async ({ page }) => {
@@ -24,8 +27,10 @@ test("does not start Datadog RUM", async ({ page }) => {
 })
 
 test("test 404", async ({ page }) => {
+  const loginPage = new LoginPage(page)
+
   // Act
-  const res = await page.goto("/not-found")
+  const res = await loginPage.gotoNotFound()
 
   // Assert
   expect(res?.status()).toBe(404)
