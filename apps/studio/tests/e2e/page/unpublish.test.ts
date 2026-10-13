@@ -1,8 +1,8 @@
-import { expect, test } from "@playwright/test"
+import { test } from "@playwright/test"
 import { roleTag, TEST_EMAILS } from "~e2e/fixtures/auth"
 import { openSeededPageEditor } from "~e2e/fixtures/helpers"
 import {
-  getResource,
+  expectResource,
   seedFolder,
   seedPublishedPage,
 } from "~e2e/fixtures/resource"
@@ -43,9 +43,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
 
     // Assert
     await editor.expectUnpublishedToast()
-    await expect
-      .poll(async () => (await getResource(live.id))?.publishedVersionId)
-      .toBeNull()
+    await expectResource(live.id).toMatchObject({ publishedVersionId: null })
   })
 
   test("admin can schedule a live page to unpublish later", async ({
@@ -61,9 +59,9 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
 
     // Assert
     await editor.expectScheduledUnpublishToast()
-    await expect
-      .poll(async () => (await getResource(live.id))?.scheduledAction)
-      .toBe(ScheduledAction.Unpublish)
+    await expectResource(live.id).toMatchObject({
+      scheduledAction: ScheduledAction.Unpublish,
+    })
   })
 
   test("admin can cancel a scheduled unpublish", async ({ page }) => {
@@ -81,9 +79,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await editor.cancelSchedule()
 
     // Assert
-    await expect
-      .poll(async () => (await getResource(live.id))?.scheduledAction)
-      .toBeNull()
+    await expectResource(live.id).toMatchObject({ scheduledAction: null })
   })
 
   test("a landing page with a live child cannot be unpublished", async ({

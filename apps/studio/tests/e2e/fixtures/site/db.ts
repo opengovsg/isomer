@@ -91,16 +91,16 @@ export const getSiteFaviconUrl = async (siteId: number) => {
   return config?.favicon ?? null
 }
 
-export const getSiteNotification = async (siteId: number) => {
+export const getSiteNotificationType = async (siteId: number) => {
   const row = await db
     .selectFrom("Site")
     .where("id", "=", siteId)
     .select("config")
     .executeTakeFirst()
   const config = row?.config as {
-    notification?: { type?: string; title?: string }
-  } | null
-  return config?.notification ?? null
+    notification?: { type?: string }
+  }
+  return config?.notification?.type ?? null
 }
 
 export const getSiteNotificationTitle = async (siteId: number) => {

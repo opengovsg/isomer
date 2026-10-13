@@ -12,6 +12,7 @@ import {
   getSiteLogoUrl,
   getSiteName,
   getSiteNotificationTitle,
+  getSiteNotificationType,
   getSiteThemeBrandColour,
   getSiteVicaId,
   hasSitePublishAuditLog,
@@ -44,6 +45,9 @@ export const expectSiteFaviconUrl = (siteId: number) =>
 
 export const expectSiteNotificationTitle = (siteId: number) =>
   expect.poll(() => getSiteNotificationTitle(siteId))
+
+export const expectSiteNotificationType = (siteId: number) =>
+  expect.poll(() => getSiteNotificationType(siteId))
 
 export const expectNavbarContains = (siteId: number, text: string) =>
   expect.poll(async () => (await getNavbarContentJson(siteId)).includes(text))

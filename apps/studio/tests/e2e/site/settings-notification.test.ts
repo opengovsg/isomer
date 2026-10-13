@@ -4,7 +4,7 @@ import { SitePO } from "~e2e/fixtures/po"
 import { resetSiteNotification } from "~e2e/fixtures/reset"
 import {
   expectSiteNotificationTitle,
-  getSiteNotification,
+  expectSiteNotificationType,
   provisionE2ESite,
 } from "~e2e/fixtures/site"
 import { ensureUserOnboarded } from "~e2e/fixtures/user"
@@ -139,15 +139,8 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await site.expectChangesPublishedToast()
 
     // Assert
-    await expect
-      .poll(async () => {
-        const notification = await getSiteNotification(siteId)
-        return {
-          type: notification?.type ?? null,
-          title: notification?.title || null,
-        }
-      })
-      .toEqual({ type: "antiscam", title: null })
+    await expectSiteNotificationType(siteId).toBe("antiscam")
+    await expectSiteNotificationTitle(siteId).toBeFalsy()
     await site.reloadSettingsSection("notification")
     await expect(site.notificationBannerToggle()).toBeChecked()
     await expect(
