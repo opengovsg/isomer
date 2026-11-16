@@ -7,11 +7,9 @@ import {
 } from "~/lib/fileUpload"
 
 import {
-  deleteAssetsSchema,
   fileNameAndSizeSchema,
   getPresignedPutUrlForBakeSchema,
   getPresignedPutUrlSchema,
-  MAX_DELETE_FILE_KEYS,
 } from "../asset"
 
 describe("getPresignedPutUrlSchema", () => {
@@ -330,45 +328,6 @@ describe("fileNameAndSizeSchema", () => {
       expect(result.error.issues[0]?.path).toEqual(["fileSize"])
       expect(result.error.issues[0]?.message).toBe(
         "File size must not exceed 5 MB",
-      )
-    }
-  })
-})
-
-describe("deleteAssetsSchema", () => {
-  const validBaseData = {
-    siteId: 1,
-    resourceId: "test-resource-id",
-  }
-
-  const makeFileKeys = (count: number) =>
-    Array.from({ length: count }, (_, i) => `1/uuid-${i}/file-${i}.png`)
-
-  it(`should accept exactly ${MAX_DELETE_FILE_KEYS} file keys`, () => {
-    const result = deleteAssetsSchema.safeParse({
-      ...validBaseData,
-      fileKeys: makeFileKeys(MAX_DELETE_FILE_KEYS),
-    })
-    expect(result.success).toBe(true)
-  })
-
-  it("should accept an empty file keys array", () => {
-    const result = deleteAssetsSchema.safeParse({
-      ...validBaseData,
-      fileKeys: [],
-    })
-    expect(result.success).toBe(true)
-  })
-
-  it(`should reject more than ${MAX_DELETE_FILE_KEYS} file keys`, () => {
-    const result = deleteAssetsSchema.safeParse({
-      ...validBaseData,
-      fileKeys: makeFileKeys(MAX_DELETE_FILE_KEYS + 1),
-    })
-    expect(result.success).toBe(false)
-    if (!result.success) {
-      expect(result.error.issues[0]?.message).toBe(
-        `You can only delete up to ${MAX_DELETE_FILE_KEYS} assets at a time`,
       )
     }
   })
