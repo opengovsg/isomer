@@ -13,6 +13,7 @@ export const performUpload = async (
     contentType: config.contentType,
     contentDisposition: config.contentDisposition,
     signal,
+    tagging: config.tagging,
   })
   return `/${fileKey}`
 }
