@@ -22,6 +22,10 @@ vi.mock("~/env.mjs", () => ({
 vi.mock("~/hooks/useQueryParse", () => ({
   useQueryParse: () => ({ siteId: 1, pageId: undefined, linkId: undefined }),
 }))
+vi.mock("~/hooks/useUploadLinkTarget", () => ({
+  useUploadLinkTarget: () => ({ resourceId: "1" }),
+}))
+
 vi.mock("../../../hooks/useAdjustmentConfigForField", () => ({
   useAdjustmentConfigForField: () => ({
     fieldHost: { imageFit: "contain" },
