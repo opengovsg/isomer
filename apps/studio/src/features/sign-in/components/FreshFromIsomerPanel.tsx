@@ -3,6 +3,8 @@ import { Badge, IconButton, Link } from "@opengovsg/design-system-react"
 import { useEffect, useRef, useState } from "react"
 import { BiPause, BiPlay } from "react-icons/bi"
 import { useHover } from "usehooks-ts"
+import { usePostHogCaptureOnceReady } from "~/hooks/usePostHogCaptureOnceReady"
+import { captureEvent } from "~/lib/posthogCapture"
 
 interface Spotlight {
   id: string
@@ -18,6 +20,9 @@ interface Spotlight {
   // goes, e.g. "See all the winners".
   learnMoreLabel?: string
 }
+
+// Shown in the badge and attached to every PostHog event so editions can be compared.
+const EDITION = "Dec 2026"
 
 // Hardcoded login spotlight. Replace these entries (up to 3) when the edition changes.
 const SPOTLIGHTS: Spotlight[] = [
@@ -81,6 +86,15 @@ export const FreshFromIsomerPanel = (): JSX.Element | null => {
   const isMediaHovered = useHover(mediaFrameRef)
   const active = SPOTLIGHTS[activeIndex]
 
+  // Once per mount. The parent column is `display: none` below `lg`, so this
+  // still fires on narrow viewports where the panel is not visible.
+  usePostHogCaptureOnceReady(true, () => {
+    captureEvent("fresh_from_isomer_shown", {
+      edition: EDITION,
+      spotlight_ids: SPOTLIGHTS.map((item) => item.id),
+    })
+  })
+
   useEffect(() => {
     if (active?.media.type !== "video") return
 
@@ -133,6 +147,11 @@ export const FreshFromIsomerPanel = (): JSX.Element | null => {
     const video = videoRef.current
     if (!video) return
     pausedForHoverRef.current = false
+    captureEvent("fresh_from_isomer_playback_toggled", {
+      edition: EDITION,
+      spotlight_id: active.id,
+      action: video.paused ? "play" : "pause",
+    })
     if (video.paused) {
       void video.play()
     } else {
@@ -153,7 +172,7 @@ export const FreshFromIsomerPanel = (): JSX.Element | null => {
             borderRadius="full"
             flexShrink={0}
           >
-            Dec 2026 edition
+            {EDITION} edition
           </Badge>
         </Flex>
 
@@ -190,6 +209,11 @@ export const FreshFromIsomerPanel = (): JSX.Element | null => {
               cursor={isActive ? "default" : "pointer"}
               onClick={() => {
                 if (isActive) return
+                captureEvent("fresh_from_isomer_tab_selected", {
+                  edition: EDITION,
+                  spotlight_id: item.id,
+                  previous_spotlight_id: active.id,
+                })
                 selectSpotlight(index)
               }}
               _focusVisible={{ boxShadow: "outline", outline: "none" }}
@@ -326,6 +350,13 @@ export const FreshFromIsomerPanel = (): JSX.Element | null => {
           isExternal
           variant="inline"
           w="fit-content"
+          onClick={() =>
+            captureEvent("fresh_from_isomer_learn_more_clicked", {
+              edition: EDITION,
+              spotlight_id: active.id,
+              href: active.learnMoreHref,
+            })
+          }
         >
           {active.learnMoreLabel ?? "See how it works"}
         </Link>
