@@ -1,7 +1,16 @@
 "use client"
 
 import type { WogaaSentimentTriggerClientProps } from "~/interfaces"
+import type { SentimentPromptState } from "~/utils/sentimentPromptState"
 import { useEffect } from "react"
+import { getSingaporeDateYYYYMMDD } from "~/utils/getSingaporeDate"
+import {
+  canAskForSentiment,
+  parseSentimentPromptState,
+  recordAsk,
+  recordContentPageView,
+  recordRated,
+} from "~/utils/sentimentPromptState"
 
 declare global {
   interface Window {
@@ -13,28 +22,44 @@ declare global {
   }
 }
 
-export const WOGAA_SENTIMENT_SHOWN_SESSION_KEY = "isomer-wogaa-sentiment-shown"
+// Shared across tabs so the limits apply to the whole visit, not each tab
+export const WOGAA_SENTIMENT_STATE_STORAGE_KEY = "isomer-wogaa-sentiment-prompt"
+
+// Fired by WOGAA's <wog-sentiments> pop-up when a rating is submitted, whether
+// we opened it or the visitor clicked the widget. It bubbles and is composed,
+// so it reaches `document`. Not part of WOGAA's documented API: if it is ever
+// renamed, the limits on how often we ask still apply.
+const WOGAA_RATING_SUBMIT_EVENT = "ratingSubmit"
 
 // wogaa.js is loaded async, so `window.wogaaCustom` may not be ready yet
 // when a trigger fires. Poll briefly before giving up.
 const WOGAA_READY_POLL_INTERVAL_MS = 500
 const WOGAA_READY_MAX_WAIT_MS = 10_000
 
-const hasShownThisSession = () => {
+// Used when localStorage is blocked (e.g. some private modes), so the limits
+// still hold across client-side navigation within this tab
+let inMemoryState: string | null = null
+
+const readState = (): SentimentPromptState => {
+  let raw: string | null = inMemoryState
+
   try {
-    return sessionStorage.getItem(WOGAA_SENTIMENT_SHOWN_SESSION_KEY) !== null
+    raw = localStorage.getItem(WOGAA_SENTIMENT_STATE_STORAGE_KEY)
   } catch {
-    // Storage can be blocked (e.g. some private modes). Fall back to showing
-    // at most once per page view, which the `hasFired` guard below handles.
-    return false
+    // Use the in-memory fallback
   }
+
+  return parseSentimentPromptState(raw, getSingaporeDateYYYYMMDD())
 }
 
-const markShownThisSession = () => {
+const writeState = (state: SentimentPromptState) => {
+  const raw = JSON.stringify(state)
+  inMemoryState = raw
+
   try {
-    sessionStorage.setItem(WOGAA_SENTIMENT_SHOWN_SESSION_KEY, "true")
+    localStorage.setItem(WOGAA_SENTIMENT_STATE_STORAGE_KEY, raw)
   } catch {
-    // Ignore, see `hasShownThisSession`
+    // Use the in-memory fallback
   }
 }
 
@@ -53,16 +78,44 @@ const getScrollDepth = () => {
 
 // Reference: https://docs.wogaa.sg/web-implementation/optional-features/events-triggered-sentiments-pop-up
 export const WogaaSentimentTriggerClient = ({
+  isAutoTriggerPage,
   delayMs,
   scrollDepthThreshold,
+  maxAsks,
+  pagesBetweenAsks,
 }: WogaaSentimentTriggerClientProps) => {
+  // Runs on every page so ratings made via the WOGAA widget also stop the prompts
   useEffect(() => {
-    if (hasShownThisSession()) {
+    const handleRatingSubmit = () => writeState(recordRated(readState()))
+
+    document.addEventListener(WOGAA_RATING_SUBMIT_EVENT, handleRatingSubmit)
+
+    return () => {
+      document.removeEventListener(
+        WOGAA_RATING_SUBMIT_EVENT,
+        handleRatingSubmit,
+      )
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!isAutoTriggerPage) {
+      return
+    }
+
+    const rules = { maxAsks, pagesBetweenAsks }
+    const state = recordContentPageView(readState())
+    writeState(state)
+
+    if (!canAskForSentiment(state, rules)) {
       return
     }
 
     let hasFired = false
     let pollIntervalId: ReturnType<typeof setInterval> | undefined
+    let timeoutId: ReturnType<typeof setTimeout> | undefined
+    let remainingMs = delayMs
+    let timerStartedAt = 0
 
     const showWhenReady = () => {
       const startedAt = Date.now()
@@ -72,11 +125,16 @@ export const WogaaSentimentTriggerClient = ({
 
         if (showRatingPopup) {
           clearInterval(pollIntervalId)
+
+          // Another tab may have asked, or the visitor rated, since this page loaded
+          if (!canAskForSentiment(readState(), rules)) {
+            return
+          }
+
           try {
             showRatingPopup()
-            // Only mark as shown once WOGAA has opened the pop-up, so a failed
-            // call does not suppress the prompt on later pages this session
-            markShownThisSession()
+            // Only count the ask once WOGAA has opened the pop-up
+            writeState(recordAsk(readState()))
           } catch {
             // Ignore errors from the third-party script
           }
@@ -92,15 +150,37 @@ export const WogaaSentimentTriggerClient = ({
       tryShow()
     }
 
-    const fire = () => {
-      if (hasFired) {
+    // The timer only counts time while the tab is visible, so a page opened in
+    // a background tab does not use up an ask before it is seen
+    const startTimer = () => {
+      if (hasFired || timeoutId !== undefined) {
         return
       }
 
-      hasFired = true
+      if (document.visibilityState !== "visible") {
+        return
+      }
+
+      timerStartedAt = Date.now()
+      timeoutId = setTimeout(fire, remainingMs)
+    }
+
+    const pauseTimer = () => {
+      if (timeoutId === undefined) {
+        return
+      }
+
       clearTimeout(timeoutId)
-      window.removeEventListener("scroll", handleScroll)
-      showWhenReady()
+      timeoutId = undefined
+      remainingMs = Math.max(0, remainingMs - (Date.now() - timerStartedAt))
+    }
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        startTimer()
+      } else {
+        pauseTimer()
+      }
     }
 
     const handleScroll = () => {
@@ -109,15 +189,38 @@ export const WogaaSentimentTriggerClient = ({
       }
     }
 
-    const timeoutId = setTimeout(fire, delayMs)
+    const removeListeners = () => {
+      window.removeEventListener("scroll", handleScroll)
+      document.removeEventListener("visibilitychange", handleVisibilityChange)
+    }
+
+    function fire() {
+      if (hasFired) {
+        return
+      }
+
+      hasFired = true
+      pauseTimer()
+      removeListeners()
+      showWhenReady()
+    }
+
     window.addEventListener("scroll", handleScroll, { passive: true })
+    document.addEventListener("visibilitychange", handleVisibilityChange)
+    startTimer()
 
     return () => {
-      clearTimeout(timeoutId)
+      pauseTimer()
       clearInterval(pollIntervalId)
-      window.removeEventListener("scroll", handleScroll)
+      removeListeners()
     }
-  }, [delayMs, scrollDepthThreshold])
+  }, [
+    isAutoTriggerPage,
+    delayMs,
+    scrollDepthThreshold,
+    maxAsks,
+    pagesBetweenAsks,
+  ])
 
   return null
 }

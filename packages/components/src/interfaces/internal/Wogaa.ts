@@ -14,7 +14,14 @@ export interface WogaaSentimentTriggerProps {
 }
 
 export interface WogaaSentimentTriggerClientProps {
+  // Whether this page may open the pop-up automatically. All pages still
+  // listen for ratings so the limits below take them into account.
+  isAutoTriggerPage: boolean
   delayMs: number
   // Fraction of the page (0 to 1) the visitor must scroll through
   scrollDepthThreshold: number
+  // Most times the pop-up is opened automatically per day, across tabs
+  maxAsks: number
+  // Content or article pages that must be viewed between two asks
+  pagesBetweenAsks: number
 }

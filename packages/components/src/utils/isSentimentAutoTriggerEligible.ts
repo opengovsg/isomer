@@ -13,7 +13,7 @@ const AUTO_TRIGGER_LAYOUTS: readonly IsomerPageLayoutType[] = [
 // Remove this allowlist (and the `siteUrl` check below) to roll out to all sites.
 const ROLLOUT_SITE_HOSTNAMES = ["isomer.gov.sg", "www.isomer.gov.sg"]
 
-const isRolloutSite = (siteUrl: string) => {
+export const isSentimentRolloutSite = (siteUrl: string) => {
   try {
     return ROLLOUT_SITE_HOSTNAMES.includes(new URL(siteUrl).hostname)
   } catch {
@@ -61,7 +61,7 @@ export const isSentimentAutoTriggerEligible = ({
   permalink,
   getFooterPageHrefs,
 }: IsSentimentAutoTriggerEligibleParams) => {
-  if (!isRolloutSite(siteUrl)) {
+  if (!isSentimentRolloutSite(siteUrl)) {
     return false
   }
 

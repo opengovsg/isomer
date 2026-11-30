@@ -1,8 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
+import type { SentimentPromptState } from "~/utils/sentimentPromptState"
 import { expect, waitFor, within } from "storybook/test"
+import { getSingaporeDateYYYYMMDD } from "~/utils/getSingaporeDate"
 
 import {
-  WOGAA_SENTIMENT_SHOWN_SESSION_KEY,
+  WOGAA_SENTIMENT_STATE_STORAGE_KEY,
   WogaaSentimentTriggerClient,
 } from "./WogaaSentimentTriggerClient"
 
@@ -28,24 +30,61 @@ const removeMockPopups = () => {
     .forEach((node) => node.remove())
 }
 
+const seedState = (state: Partial<SentimentPromptState>) => {
+  localStorage.setItem(
+    WOGAA_SENTIMENT_STATE_STORAGE_KEY,
+    JSON.stringify({
+      date: getSingaporeDateYYYYMMDD(),
+      hasRated: false,
+      askCount: 0,
+      pagesSinceLastAsk: 0,
+      ...state,
+    }),
+  )
+}
+
+const readState = () =>
+  JSON.parse(
+    localStorage.getItem(WOGAA_SENTIMENT_STATE_STORAGE_KEY) ?? "null",
+  ) as SentimentPromptState | null
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
 const meta: Meta<typeof WogaaSentimentTriggerClient> = {
   title: "Next/Internal Components/WogaaSentimentTrigger",
   component: WogaaSentimentTriggerClient,
   beforeEach: () => {
-    sessionStorage.removeItem(WOGAA_SENTIMENT_SHOWN_SESSION_KEY)
+    localStorage.removeItem(WOGAA_SENTIMENT_STATE_STORAGE_KEY)
     removeMockPopups()
     mockWogaa()
 
     return () => {
       delete window.wogaaCustom
       removeMockPopups()
+      localStorage.removeItem(WOGAA_SENTIMENT_STATE_STORAGE_KEY)
     }
   },
   args: {
+    isAutoTriggerPage: true,
     // Shortened from the real 60s so the story is quick to check
     delayMs: 1000,
     scrollDepthThreshold: 0.75,
+    maxAsks: 2,
+    pagesBetweenAsks: 3,
   },
+  // Seeds the shared state during render rather than in `beforeEach`, as
+  // Storybook's global mockdate decorator only fixes the date while rendering
+  decorators: [
+    (Story, { parameters }) => {
+      const sentimentState = parameters.sentimentState as
+        | Partial<SentimentPromptState>
+        | undefined
+      if (sentimentState) {
+        seedState(sentimentState)
+      }
+      return <Story />
+    },
+  ],
   parameters: {
     themes: {
       themeOverride: "Isomer Next",
@@ -72,6 +111,7 @@ export const TimerTrigger: Story = {
       () => expect(body.getByText(POPUP_SHOWN_TEXT)).toBeInTheDocument(),
       { timeout: 3000 },
     )
+    await expect(readState()).toMatchObject({ askCount: 1 })
   },
 }
 
@@ -93,16 +133,65 @@ export const ScrollTrigger: Story = {
   },
 }
 
-export const AlreadyShownThisSession: Story = {
-  beforeEach: () => {
-    sessionStorage.setItem(WOGAA_SENTIMENT_SHOWN_SESSION_KEY, "true")
-  },
-  args: {
-    delayMs: 200,
-  },
+// Asked once, then 4 more pages: this is the 4th, so 3 pages are in between
+export const SecondAskAfterEnoughPages: Story = {
+  parameters: { sentimentState: { askCount: 1, pagesSinceLastAsk: 3 } },
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
-    await new Promise((resolve) => setTimeout(resolve, 1000))
+    await waitFor(
+      () => expect(body.getByText(POPUP_SHOWN_TEXT)).toBeInTheDocument(),
+      { timeout: 3000 },
+    )
+    await expect(readState()).toMatchObject({
+      askCount: 2,
+      pagesSinceLastAsk: 0,
+    })
+  },
+}
+
+// Asked once, then only 1 more page: too soon to ask again
+export const TooSoonForSecondAsk: Story = {
+  parameters: { sentimentState: { askCount: 1, pagesSinceLastAsk: 0 } },
+  args: { delayMs: 200 },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await wait(1000)
     await expect(body.queryByText(POPUP_SHOWN_TEXT)).not.toBeInTheDocument()
+    await expect(readState()).toMatchObject({ pagesSinceLastAsk: 1 })
+  },
+}
+
+export const AskedTwiceToday: Story = {
+  parameters: { sentimentState: { askCount: 2, pagesSinceLastAsk: 10 } },
+  args: { delayMs: 200 },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await wait(1000)
+    await expect(body.queryByText(POPUP_SHOWN_TEXT)).not.toBeInTheDocument()
+  },
+}
+
+export const AlreadyRated: Story = {
+  parameters: { sentimentState: { hasRated: true } },
+  args: { delayMs: 200 },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await wait(1000)
+    await expect(body.queryByText(POPUP_SHOWN_TEXT)).not.toBeInTheDocument()
+  },
+}
+
+// A page that never opens the pop-up itself, e.g. the homepage, still records
+// ratings made via the WOGAA widget
+export const RatingOnManualPageStopsAsking: Story = {
+  args: { isAutoTriggerPage: false, delayMs: 200 },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    canvasElement.ownerDocument.dispatchEvent(
+      new CustomEvent("ratingSubmit", { bubbles: true, composed: true }),
+    )
+    await wait(1000)
+    await expect(body.queryByText(POPUP_SHOWN_TEXT)).not.toBeInTheDocument()
+    await expect(readState()).toMatchObject({ hasRated: true })
   },
 }
