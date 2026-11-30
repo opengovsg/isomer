@@ -9,18 +9,6 @@ const AUTO_TRIGGER_LAYOUTS: readonly IsomerPageLayoutType[] = [
   ISOMER_PAGE_LAYOUTS.Article,
 ]
 
-// TEMPORARY rollout gate: only enabled on the Isomer site itself for testing.
-// Remove this allowlist (and the `siteUrl` check below) to roll out to all sites.
-const ROLLOUT_SITE_HOSTNAMES = ["isomer.gov.sg", "www.isomer.gov.sg"]
-
-export const isSentimentRolloutSite = (siteUrl: string) => {
-  try {
-    return ROLLOUT_SITE_HOSTNAMES.includes(new URL(siteUrl).hostname)
-  } catch {
-    return false
-  }
-}
-
 const normalisePath = (path: string) => {
   const trimmed = path.replace(/\/+$/, "")
   return trimmed === "" ? "/" : trimmed
@@ -46,11 +34,14 @@ const getSitePath = (href: string, siteUrl: string) => {
 }
 
 interface IsSentimentAutoTriggerEligibleParams {
+  // Used to recognise footer links written as full URLs on this site
   siteUrl: string
   layout: IsomerPageLayoutType
   permalink: string
   // Resolves the hrefs of the footer pages (privacy, terms of use, contact us,
-  // feedback). These use the content layout but should stay manual.
+  // feedback). These pages use the content layout, but visitors usually reach
+  // them for admin reasons rather than to read content, so they keep WOGAA's
+  // manual trigger like the homepage and index pages.
   // Lazy so the links are only resolved for pages that could be eligible.
   getFooterPageHrefs: () => (string | undefined)[]
 }
@@ -61,10 +52,6 @@ export const isSentimentAutoTriggerEligible = ({
   permalink,
   getFooterPageHrefs,
 }: IsSentimentAutoTriggerEligibleParams) => {
-  if (!isSentimentRolloutSite(siteUrl)) {
-    return false
-  }
-
   if (!AUTO_TRIGGER_LAYOUTS.includes(layout)) {
     return false
   }

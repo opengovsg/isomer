@@ -65,6 +65,7 @@ const meta: Meta<typeof WogaaSentimentTriggerClient> = {
     }
   },
   args: {
+    permalink: "/news/story-page",
     isAutoTriggerPage: true,
     // Shortened from the real 60s so the story is quick to check
     delayMs: 1000,
@@ -149,6 +150,24 @@ export const SecondAskAfterEnoughPages: Story = {
   },
 }
 
+// Asked on this page, then the visitor reloads it: not counted as a new page
+export const ReloadIsNotCounted: Story = {
+  parameters: {
+    sentimentState: {
+      askCount: 1,
+      pagesSinceLastAsk: 3,
+      lastCountedPage: "/news/story-page",
+    },
+  },
+  args: { delayMs: 200 },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await wait(1000)
+    await expect(body.queryByText(POPUP_SHOWN_TEXT)).not.toBeInTheDocument()
+    await expect(readState()).toMatchObject({ pagesSinceLastAsk: 3 })
+  },
+}
+
 // Asked once, then only 1 more page: too soon to ask again
 export const TooSoonForSecondAsk: Story = {
   parameters: { sentimentState: { askCount: 1, pagesSinceLastAsk: 0 } },
@@ -168,6 +187,12 @@ export const AskedTwiceToday: Story = {
     const body = within(canvasElement.ownerDocument.body)
     await wait(1000)
     await expect(body.queryByText(POPUP_SHOWN_TEXT)).not.toBeInTheDocument()
+    // The page was still counted, so the limit was checked rather than skipped
+    await expect(readState()).toMatchObject({
+      askCount: 2,
+      pagesSinceLastAsk: 11,
+      lastCountedPage: "/news/story-page",
+    })
   },
 }
 
@@ -178,6 +203,12 @@ export const AlreadyRated: Story = {
     const body = within(canvasElement.ownerDocument.body)
     await wait(1000)
     await expect(body.queryByText(POPUP_SHOWN_TEXT)).not.toBeInTheDocument()
+    // The page was still counted, so the rating was checked rather than skipped
+    await expect(readState()).toMatchObject({
+      hasRated: true,
+      askCount: 0,
+      lastCountedPage: "/news/story-page",
+    })
   },
 }
 

@@ -13,10 +13,14 @@ import {
 const TODAY = "2026-11-30"
 const RULES = { maxAsks: 2, pagesBetweenAsks: 3 }
 
-// Simulates the visitor opening `count` content pages
+// Simulates the visitor opening `count` different content pages
 const viewPages = (state: SentimentPromptState, count: number) =>
   Array.from({ length: count }).reduce<SentimentPromptState>(
-    (current) => recordContentPageView(current),
+    (current, _, index) =>
+      recordContentPageView(
+        current,
+        `/page-${current.pagesSinceLastAsk}-${index}`,
+      ),
     state,
   )
 
@@ -89,7 +93,10 @@ describe("parseSentimentPromptState", () => {
 describe("canAskForSentiment", () => {
   it("asks on the first content page", () => {
     // Arrange
-    const state = recordContentPageView(createSentimentPromptState(TODAY))
+    const state = recordContentPageView(
+      createSentimentPromptState(TODAY),
+      "/first-page",
+    )
 
     // Act / Assert
     expect(canAskForSentiment(state, RULES)).toBe(true)
@@ -143,6 +150,39 @@ describe("canAskForSentiment", () => {
 })
 
 describe("recordContentPageView", () => {
+  it("does not count a reload of the same page", () => {
+    // Arrange
+    const asked = recordAsk(
+      recordContentPageView(createSentimentPromptState(TODAY), "/news"),
+    )
+
+    // Act: reload the page that asked, then open another page and reload it
+    const result = ["/news", "/news", "/about", "/about", "/about"].reduce(
+      recordContentPageView,
+      asked,
+    )
+
+    // Assert
+    expect(result).toMatchObject({
+      pagesSinceLastAsk: 1,
+      lastCountedPage: "/about",
+    })
+  })
+
+  it("counts a page again when the visitor comes back to it later", () => {
+    // Arrange
+    const asked = recordAsk(createSentimentPromptState(TODAY))
+
+    // Act
+    const result = ["/news", "/about", "/news"].reduce(
+      recordContentPageView,
+      asked,
+    )
+
+    // Assert
+    expect(result.pagesSinceLastAsk).toBe(3)
+  })
+
   it("does not count pages before the first ask", () => {
     // Arrange / Act
     const state = viewPages(createSentimentPromptState(TODAY), 5)
@@ -150,7 +190,9 @@ describe("recordContentPageView", () => {
     // Assert
     expect(state.pagesSinceLastAsk).toBe(0)
   })
+})
 
+describe("recordAsk", () => {
   it("resets the page count when asked", () => {
     // Arrange
     const state = viewPages(recordAsk(createSentimentPromptState(TODAY)), 4)

@@ -11,6 +11,8 @@ export interface SentimentPromptState {
   askCount: number
   // Content or article pages viewed since the last ask, including the current one
   pagesSinceLastAsk: number
+  // Permalink of the last page counted, so reloading it is not counted again
+  lastCountedPage?: string
 }
 
 export interface SentimentPromptRules {
@@ -54,11 +56,18 @@ export const parseSentimentPromptState = (
       "pagesSinceLastAsk" in parsed &&
       isNonNegativeInteger(parsed.pagesSinceLastAsk)
     ) {
+      const lastCountedPage =
+        "lastCountedPage" in parsed &&
+        typeof parsed.lastCountedPage === "string"
+          ? parsed.lastCountedPage
+          : undefined
+
       return {
         date: today,
         hasRated: parsed.hasRated,
         askCount: parsed.askCount,
         pagesSinceLastAsk: parsed.pagesSinceLastAsk,
+        lastCountedPage,
       }
     }
   } catch {
@@ -68,13 +77,25 @@ export const parseSentimentPromptState = (
   return createSentimentPromptState(today)
 }
 
-// Only views after an ask are counted, as they decide when the next ask is due
+// Only views after an ask are counted, as they decide when the next ask is due.
+// Viewing the same page again in a row (e.g. a reload) is not counted.
 export const recordContentPageView = (
   state: SentimentPromptState,
-): SentimentPromptState =>
-  state.askCount === 0
-    ? state
-    : { ...state, pagesSinceLastAsk: state.pagesSinceLastAsk + 1 }
+  permalink: string,
+): SentimentPromptState => {
+  if (state.lastCountedPage === permalink) {
+    return state
+  }
+
+  return {
+    ...state,
+    lastCountedPage: permalink,
+    pagesSinceLastAsk:
+      state.askCount === 0
+        ? state.pagesSinceLastAsk
+        : state.pagesSinceLastAsk + 1,
+  }
+}
 
 export const recordAsk = (
   state: SentimentPromptState,

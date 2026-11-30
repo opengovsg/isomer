@@ -36,17 +36,21 @@ const WOGAA_RATING_SUBMIT_EVENT = "ratingSubmit"
 const WOGAA_READY_POLL_INTERVAL_MS = 500
 const WOGAA_READY_MAX_WAIT_MS = 10_000
 
-// Used when localStorage is blocked (e.g. some private modes), so the limits
-// still hold across client-side navigation within this tab
+// Used when localStorage is blocked or full (e.g. some private modes), so the
+// limits still hold across client-side navigation within this tab
 let inMemoryState: string | null = null
+// Once a write fails, stored state may be stale, so keep using memory instead
+let canUseStorage = true
 
 const readState = (): SentimentPromptState => {
   let raw: string | null = inMemoryState
 
-  try {
-    raw = localStorage.getItem(WOGAA_SENTIMENT_STATE_STORAGE_KEY)
-  } catch {
-    // Use the in-memory fallback
+  if (canUseStorage) {
+    try {
+      raw = localStorage.getItem(WOGAA_SENTIMENT_STATE_STORAGE_KEY)
+    } catch {
+      canUseStorage = false
+    }
   }
 
   return parseSentimentPromptState(raw, getSingaporeDateYYYYMMDD())
@@ -56,10 +60,14 @@ const writeState = (state: SentimentPromptState) => {
   const raw = JSON.stringify(state)
   inMemoryState = raw
 
+  if (!canUseStorage) {
+    return
+  }
+
   try {
     localStorage.setItem(WOGAA_SENTIMENT_STATE_STORAGE_KEY, raw)
   } catch {
-    // Use the in-memory fallback
+    canUseStorage = false
   }
 }
 
@@ -78,6 +86,7 @@ const getScrollDepth = () => {
 
 // Reference: https://docs.wogaa.sg/web-implementation/optional-features/events-triggered-sentiments-pop-up
 export const WogaaSentimentTriggerClient = ({
+  permalink,
   isAutoTriggerPage,
   delayMs,
   scrollDepthThreshold,
@@ -104,7 +113,9 @@ export const WogaaSentimentTriggerClient = ({
     }
 
     const rules = { maxAsks, pagesBetweenAsks }
-    const state = recordContentPageView(readState())
+    // Reloads are not counted, which also stops React's development-only
+    // double run of effects from counting a page twice
+    const state = recordContentPageView(readState(), permalink)
     writeState(state)
 
     if (!canAskForSentiment(state, rules)) {
@@ -135,8 +146,9 @@ export const WogaaSentimentTriggerClient = ({
             showRatingPopup()
             // Only count the ask once WOGAA has opened the pop-up
             writeState(recordAsk(readState()))
-          } catch {
-            // Ignore errors from the third-party script
+          } catch (error) {
+            // Don't let the third-party script break the page, but keep a trace
+            console.warn("Failed to show the WOGAA Sentiments pop-up", error)
           }
           return
         }
@@ -215,6 +227,7 @@ export const WogaaSentimentTriggerClient = ({
       removeListeners()
     }
   }, [
+    permalink,
     isAutoTriggerPage,
     delayMs,
     scrollDepthThreshold,

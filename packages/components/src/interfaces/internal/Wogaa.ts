@@ -7,13 +7,19 @@ export interface WogaaProps {
 export interface WogaaSentimentTriggerProps {
   site: Pick<
     IsomerSiteProps,
-    "url" | "footerItems" | "siteMapArray" | "assetsBaseUrl"
+    | "enableSentimentAutoTrigger"
+    | "url"
+    | "footerItems"
+    | "siteMapArray"
+    | "assetsBaseUrl"
   >
   layout: IsomerPageLayoutType
   permalink: string
 }
 
 export interface WogaaSentimentTriggerClientProps {
+  // Used to avoid counting a reload of the same page as a new page
+  permalink: string
   // Whether this page may open the pop-up automatically. All pages still
   // listen for ratings so the limits below take them into account.
   isAutoTriggerPage: boolean

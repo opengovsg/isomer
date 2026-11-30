@@ -12,42 +12,6 @@ const FOOTER_PAGE_HREFS = [
 ]
 
 describe("isSentimentAutoTriggerEligible", () => {
-  describe("rollout gate", () => {
-    it.each(["https://www.isomer.gov.sg", "https://isomer.gov.sg/"])(
-      "returns true for the Isomer site (%s)",
-      (siteUrl) => {
-        // Arrange / Act
-        const result = isSentimentAutoTriggerEligible({
-          siteUrl,
-          layout: "content",
-          permalink: "/about",
-          getFooterPageHrefs: () => FOOTER_PAGE_HREFS,
-        })
-
-        // Assert
-        expect(result).toBe(true)
-      },
-    )
-
-    it.each([
-      "https://www.tech.gov.sg",
-      "https://notisomer.gov.sg",
-      "",
-      "not a url",
-    ])("returns false for other sites (%s)", (siteUrl) => {
-      // Arrange / Act
-      const result = isSentimentAutoTriggerEligible({
-        siteUrl,
-        layout: "content",
-        permalink: "/about",
-        getFooterPageHrefs: () => FOOTER_PAGE_HREFS,
-      })
-
-      // Assert
-      expect(result).toBe(false)
-    })
-  })
-
   describe("page layouts", () => {
     it.each(["content", "article"] as const)(
       "returns true for %s pages",
