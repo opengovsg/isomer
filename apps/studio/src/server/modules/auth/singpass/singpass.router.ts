@@ -20,6 +20,7 @@ import {
   singpassErrorCode,
   singpassLoginLogFields,
   singpassLogMessage,
+  singpassTokenExchangeErrorCategory,
 } from "./singpass.observability"
 import { getAuthorizationUrl, login } from "./singpass.service"
 
@@ -204,8 +205,7 @@ export const singpassRouter = router({
               outcome: "failure",
               reason: "token_exchange",
             }),
-            singpassError: singpassErrorCode(error),
-            err: error,
+            singpassError: singpassTokenExchangeErrorCategory(error),
           },
           singpassLogMessage({
             message: "login failed",
@@ -214,7 +214,6 @@ export const singpassRouter = router({
         throw new TRPCError({
           code: "INTERNAL_SERVER_ERROR",
           message: "Singpass login failed",
-          cause: error,
         })
       }
 
