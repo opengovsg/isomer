@@ -13,6 +13,7 @@ import {
   vi,
 } from "vitest"
 
+import { createEphemeralDpopKey } from "../singpass.fapi"
 import { getAuthorizationUrl, login } from "../singpass.service"
 
 const REQUEST_URI = "urn:ietf:params:oauth:request_uri:integration-test"
@@ -85,7 +86,10 @@ describe("getAuthorizationUrl", () => {
 
 describe("login", () => {
   // login caches its client, so every case must spy on the same issuer
-  const issuer = new Issuer({ issuer: "http://localhost" })
+  const issuer = new Issuer({
+    issuer: "http://localhost",
+    token_endpoint_auth_signing_alg_values_supported: ["ES512"],
+  })
 
   afterEach(() => {
     vi.restoreAllMocks()
@@ -112,6 +116,7 @@ describe("login", () => {
     "logs only safe fields when $name fails",
     async ({ error, singpassError }) => {
       const logger = { info: vi.fn(), error: vi.fn(), warn: vi.fn() }
+      const { privateJwk } = await createEphemeralDpopKey()
       vi.spyOn(Issuer, "discover").mockResolvedValue(issuer)
       vi.spyOn(issuer.Client.prototype, "callback").mockRejectedValue(error)
 
@@ -120,19 +125,19 @@ describe("login", () => {
         codeVerifier: "verifier",
         nonce: "nonce",
         state: "state",
-        useFapi: false,
+        iss: "https://stg-id.singpass.gov.sg/fapi",
+        dpopPrivateJwk: privateJwk,
         logger,
       })
 
       await expect(result).rejects.toBe(error)
       expect(logger.error).toHaveBeenCalledExactlyOnceWith(
         {
-          singpassFlow: "legacy",
           singpassStage: "token_exchange",
           singpassOutcome: "failure",
           singpassError,
         },
-        "Singpass legacy: token exchange failed",
+        "Singpass FAPI: token exchange failed",
       )
     },
   )

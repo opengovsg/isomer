@@ -258,6 +258,7 @@ describe("auth.singpass", () => {
           >["userId"],
           verificationToken: MOCK_SESSION_VERIFICATION_TOKEN,
           codeVerifier: "code-verifier",
+          dpopPrivateJwk: MOCK_DPOP_JWK,
           nonce: "nonce",
           state: CALLBACK_STATE,
         },
@@ -274,7 +275,11 @@ describe("auth.singpass", () => {
       vi.spyOn(LoggerModule, "createBaseLogger").mockReturnValue(logger)
 
       await expect(
-        caller.callback({ state: CALLBACK_STATE, code: "code" }),
+        caller.callback({
+          state: CALLBACK_STATE,
+          code: "code",
+          iss: CALLBACK_ISSUER,
+        }),
       ).rejects.toMatchObject({
         code: "INTERNAL_SERVER_ERROR",
         message: "Singpass login failed",
@@ -282,13 +287,12 @@ describe("auth.singpass", () => {
       })
       expect(logError).toHaveBeenCalledWith(
         {
-          singpassFlow: "legacy",
           singpassStage: "callback",
           singpassOutcome: "failure",
           reason: "token_exchange",
           singpassError: "oidc_client_error",
         },
-        "Singpass legacy: login failed",
+        "Singpass FAPI: login failed",
       )
     })
 

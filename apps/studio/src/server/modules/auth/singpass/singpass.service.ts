@@ -16,7 +16,6 @@ import {
   pushFapiAuthorizationRequest,
 } from "./singpass.fapi"
 import {
-  singpassErrorCode,
   singpassLoginLogFields,
   singpassLogMessage,
   singpassTokenExchangeErrorCategory,
