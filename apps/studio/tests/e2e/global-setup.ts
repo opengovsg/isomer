@@ -1,9 +1,11 @@
 import type { FullConfig } from "@playwright/test"
+import type { JWK } from "jose"
 import { execFileSync } from "child_process"
 import { env } from "~/env.mjs"
 import { db, sql } from "~/server/modules/database"
 
 import { ROLES, TEST_EMAILS, type Role } from "./fixtures/auth"
+import { startFapiStub } from "./fixtures/fapi-stub"
 import { seedRolesForE2E } from "./fixtures/seed"
 import { mintStorageStateForRole } from "./fixtures/session-mint"
 
@@ -85,41 +87,80 @@ const rolesNeededFor = (paths: string[]): Role[] => {
 
 const globalSetup = async (config: FullConfig) => {
   const baseURL = config.projects[0]?.use.baseURL ?? "http://127.0.0.1:3000"
-
-  await resetE2EDatabase()
-  await seedRolesForE2E()
-
-  const testPaths =
-    process.env.PLAYWRIGHT_TEST_PATHS?.split(/\s+/).filter(Boolean) ?? []
-  // Fall back to every role — for a full local run (no PLAYWRIGHT_TEST_PATHS)
-  // and defensively if resolving the shard's roles fails for any reason.
-  // Minting too many roles is just wasted time; minting too few breaks tests,
-  // so the fallback direction only ever over-mints.
-  let roles: readonly Role[] = ROLES
-  if (testPaths.length > 0) {
-    try {
-      roles = rolesNeededFor(testPaths)
-    } catch (error) {
-      console.warn(
-        "Failed to resolve roles needed for PLAYWRIGHT_TEST_PATHS — minting storage state for all roles instead:",
-        error,
+  const issuer = new URL(env.SINGPASS_FAPI_ISSUER_ENDPOINT)
+  if (issuer.protocol !== "http:" || issuer.hostname !== "127.0.0.1") {
+    throw new Error(
+      `E2E Singpass login uses the local FAPI stub, but SINGPASS_FAPI_ISSUER_ENDPOINT is ${issuer.href}`,
+    )
+  }
+  const fapiStub = await startFapiStub({
+    port: Number(issuer.port),
+    pathname: issuer.pathname,
+    encryptionJwk: async () => {
+      const response = await fetch(
+        new URL("/api/sign-in/singpass/jwks", baseURL),
       )
-    }
+      if (!response.ok) {
+        throw new Error(
+          `Studio JWKS request failed with ${response.status}; the FAPI stub cannot encrypt the ID token`,
+        )
+      }
+      const body = (await response.json()) as { keys?: JWK[] }
+      const key = body.keys?.find((item) => item.use === "enc")
+      if (!key) {
+        throw new Error("Studio JWKS response has no encryption key")
+      }
+      return key
+    },
+  })
+  if (fapiStub.issuer !== env.SINGPASS_FAPI_ISSUER_ENDPOINT) {
+    await fapiStub.close()
+    throw new Error(
+      `FAPI stub is listening on ${fapiStub.issuer}, expected ${env.SINGPASS_FAPI_ISSUER_ENDPOINT}`,
+    )
   }
 
-  await Promise.all(
-    roles.map(async (role) => {
+  try {
+    await resetE2EDatabase()
+    await seedRolesForE2E()
+
+    const testPaths =
+      process.env.PLAYWRIGHT_TEST_PATHS?.split(/\s+/).filter(Boolean) ?? []
+    // Fall back to every role — for a full local run (no PLAYWRIGHT_TEST_PATHS)
+    // and defensively if resolving the shard's roles fails for any reason.
+    // Minting too many roles is just wasted time; minting too few breaks tests,
+    // so the fallback direction only ever over-mints.
+    let roles: readonly Role[] = ROLES
+    if (testPaths.length > 0) {
       try {
-        await mintStorageStateForRole({ role, baseURL })
+        roles = rolesNeededFor(testPaths)
       } catch (error) {
-        console.error(
-          `Failed to mint storage state for role=${role} email=${TEST_EMAILS[role]}:`,
+        console.warn(
+          "Failed to resolve roles needed for PLAYWRIGHT_TEST_PATHS — minting storage state for all roles instead:",
           error,
         )
-        throw error
       }
-    }),
-  )
+    }
+
+    await Promise.all(
+      roles.map(async (role) => {
+        try {
+          await mintStorageStateForRole({ role, baseURL })
+        } catch (error) {
+          console.error(
+            `Failed to mint storage state for role=${role} email=${TEST_EMAILS[role]}:`,
+            error,
+          )
+          throw error
+        }
+      }),
+    )
+  } catch (error) {
+    await fapiStub.close()
+    throw error
+  }
+
+  return fapiStub.close
 }
 
 export default globalSetup

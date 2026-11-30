@@ -47,8 +47,8 @@ load those files via `storageStateFor(role)`.
 
 **UI login coverage (root shard only):** `login-flow.test.ts` runs under the
 `login-flow` project (no preloaded `storageState`). One serial happy-path through
-email OTP → Singpass → Mockpass. Use `LoginPage` for actions; keep `expect(...)` in
-the test, not in `fixtures/login.ts`.
+email OTP → Singpass → the local FAPI stub (`fixtures/fapi-stub.ts`). Use `LoginPage`
+for actions; keep `expect(...)` in the test, not in `fixtures/login.ts`.
 
 Do not use `Promise.all` to sign in multiple roles via the UI in setup or login
 coverage — mint in setup, or one browser / serial flow in tests.

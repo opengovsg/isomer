@@ -63,14 +63,10 @@ export class LoginPage {
     })
     await this.singpassButton.waitFor({ state: "visible" })
     await this.singpassButton.click()
-    await this.singpassLoginButton.click()
-    // NOTE: There are 2 login buttons on mockpass -
-    // the first button, once clicked, brings you to a second profile selection component
-    // that also has a login button.
-    // Both of the buttons have the same `name` for `getByRole`, so we have to use a new locator
-    // that doesn't conflict with the original button's locator.
+    // The button hands the browser to the local FAPI stub, which asks for a
+    // uuid and posts it back as the ID token `sub`.
     const filledUuid = uuid || crypto.randomUUID()
     await this.uuidInput.fill(filledUuid)
-    await this.secondaryLoginButton.click()
+    await this.singpassLoginButton.click()
   }
 }
