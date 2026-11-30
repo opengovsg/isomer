@@ -32,8 +32,7 @@ RUN corepack enable && corepack install -g pnpm@12.0.0
 COPY --from=builder /app/out/json/ .
 COPY --from=builder /app/out/pnpm-lock.yaml .
 COPY --from=builder /app/out/pnpm-workspace.yaml .
-RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
-    pnpm install --frozen-lockfile --store-dir /pnpm/store
+RUN pnpm install --frozen-lockfile
 
 COPY --from=builder /app/out/full/ .
 
