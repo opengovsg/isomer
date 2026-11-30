@@ -1,16 +1,15 @@
 "use client"
 
 import type { WogaaSentimentTriggerClientProps } from "~/interfaces"
-import type { SentimentPromptState } from "~/utils/sentimentPromptState"
 import { useEffect } from "react"
 import { getSingaporeDateYYYYMMDD } from "~/utils/getSingaporeDate"
 import {
   canAskForSentiment,
-  parseSentimentPromptState,
   recordAsk,
   recordContentPageView,
   recordRated,
 } from "~/utils/sentimentPromptState"
+import { createSentimentPromptStore } from "~/utils/sentimentPromptStore"
 
 declare global {
   interface Window {
@@ -36,40 +35,13 @@ const WOGAA_RATING_SUBMIT_EVENT = "ratingSubmit"
 const WOGAA_READY_POLL_INTERVAL_MS = 500
 const WOGAA_READY_MAX_WAIT_MS = 10_000
 
-// Used when localStorage is blocked or full (e.g. some private modes), so the
-// limits still hold across client-side navigation within this tab
-let inMemoryState: string | null = null
-// Once a write fails, stored state may be stale, so keep using memory instead
-let canUseStorage = true
-
-const readState = (): SentimentPromptState => {
-  let raw: string | null = inMemoryState
-
-  if (canUseStorage) {
-    try {
-      raw = localStorage.getItem(WOGAA_SENTIMENT_STATE_STORAGE_KEY)
-    } catch {
-      canUseStorage = false
-    }
-  }
-
-  return parseSentimentPromptState(raw, getSingaporeDateYYYYMMDD())
-}
-
-const writeState = (state: SentimentPromptState) => {
-  const raw = JSON.stringify(state)
-  inMemoryState = raw
-
-  if (!canUseStorage) {
-    return
-  }
-
-  try {
-    localStorage.setItem(WOGAA_SENTIMENT_STATE_STORAGE_KEY, raw)
-  } catch {
-    canUseStorage = false
-  }
-}
+const store = createSentimentPromptStore({
+  getStorage: () => window.localStorage,
+  storageKey: WOGAA_SENTIMENT_STATE_STORAGE_KEY,
+  getToday: getSingaporeDateYYYYMMDD,
+})
+const readState = store.read
+const writeState = store.write
 
 const getScrollDepth = () => {
   const { scrollHeight, clientHeight } = document.documentElement
