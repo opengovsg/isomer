@@ -17,6 +17,10 @@ import Suspense from "~/components/Suspense"
 import { VersionWrapper } from "~/components/VersionWrapper"
 import { env } from "~/env.mjs"
 import { LoginStateProvider } from "~/features/auth"
+import {
+  applyGrowthBookOverride,
+  createOfflineGrowthBook,
+} from "~/lib/growthbookOffline"
 import { type NextPageWithLayout } from "~/lib/types"
 import { DefaultLayout } from "~/templates/layouts/DefaultLayout"
 import { theme } from "~/theme"
@@ -26,43 +30,63 @@ type AppPropsWithAuthAndLayout = AppProps & {
   Component: NextPageWithLayout
 }
 
-datadogRum.init({
-  applicationId: "32c64617-51e3-4a6e-a977-ad113021ffae",
-  clientToken: "pub89baaf356268edcb9ed95847d7c5d679",
-  // `site` refers to the Datadog site parameter of your organization
-  // see https://docs.datadoghq.com/getting_started/site/
-  site: "datadoghq.com",
-  service: "isomer-next",
-  env: env.NEXT_PUBLIC_APP_ENV,
-  version: env.NEXT_PUBLIC_APP_VERSION,
-  sessionSampleRate: 100,
-  sessionReplaySampleRate: 100,
-  trackUserInteractions: true,
-  trackResources: true,
-  trackLongTasks: true,
-  defaultPrivacyLevel: "mask-user-input",
-  // inject tracing information inside headers, to correlate RUM with backend traces
-  allowedTracingUrls: [
-    (url) => {
-      if (!env.NEXT_PUBLIC_APP_URL) {
-        return false
-      }
-      return url.includes(env.NEXT_PUBLIC_APP_URL)
-    },
-  ],
-})
+// E2E sessions would otherwise be billed as real RUM sessions.
+if (env.NEXT_PUBLIC_APP_ENV !== "test") {
+  datadogRum.setGlobalContextProperty("team", "isomer")
+  datadogRum.setGlobalContextProperty("product", "isomer")
+  datadogRum.init({
+    applicationId: "32c64617-51e3-4a6e-a977-ad113021ffae",
+    clientToken: "pub89baaf356268edcb9ed95847d7c5d679",
+    // `site` refers to the Datadog site parameter of your organization
+    // see https://docs.datadoghq.com/getting_started/site/
+    site: "datadoghq.com",
+    service: "isomer-next",
+    env: env.NEXT_PUBLIC_APP_ENV,
+    version: env.NEXT_PUBLIC_APP_VERSION,
+    sessionSampleRate: 100,
+    sessionReplaySampleRate: 100,
+    trackUserInteractions: true,
+    trackResources: true,
+    trackLongTasks: true,
+    defaultPrivacyLevel: "mask-user-input",
+    // inject tracing information inside headers, to correlate RUM with backend traces
+    allowedTracingUrls: [
+      (url) => {
+        if (!env.NEXT_PUBLIC_APP_URL) {
+          return false
+        }
+        return url.includes(env.NEXT_PUBLIC_APP_URL)
+      },
+    ],
+  })
+}
 
-// Create a GrowthBook instance
-const gb = new GrowthBook({
-  apiHost: "https://cdn.growthbook.io",
-  clientKey: env.NEXT_PUBLIC_GROWTHBOOK_CLIENT_KEY,
-  enabled: true,
-})
+// Next inlines NEXT_PUBLIC_APP_ENV at build time. E2E builds with .env.test.
+const gb =
+  env.NEXT_PUBLIC_APP_ENV === "test"
+    ? createOfflineGrowthBook()
+    : new GrowthBook({
+        apiHost: "https://cdn.growthbook.io",
+        clientKey: env.NEXT_PUBLIC_GROWTHBOOK_CLIENT_KEY,
+        enabled: true,
+      })
 
-void gb.init({
-  // Optional, enable streaming updates
-  streaming: true,
-})
+if (env.NEXT_PUBLIC_APP_ENV !== "test") {
+  void gb.init({
+    // Optional, enable streaming updates
+    streaming: true,
+  })
+} else if (typeof window !== "undefined") {
+  // E2E uses the offline client, so CDN route stubs never reach feature
+  // reads. Tests call this after load; setForcedFeatures re-renders subscribers.
+  ;(
+    window as Window & {
+      __e2eSetGrowthBookFeature?: (key: string, value: unknown) => void
+    }
+  ).__e2eSetGrowthBookFeature = (key, value) => {
+    applyGrowthBookOverride(gb, key, value)
+  }
+}
 
 const MyApp = ((props: AppPropsWithAuthAndLayout) => {
   // ErrorBoundary keeps the fallback until resetKeys changes. asPath remounts

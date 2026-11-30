@@ -1,17 +1,23 @@
 import type { Node, NodeSpec } from "@tiptap/pm/model"
 import { Schema } from "@tiptap/pm/model"
-import { TableMap } from "@tiptap/pm/tables"
+import { EditorState } from "@tiptap/pm/state"
+import { CellSelection, TableMap } from "@tiptap/pm/tables"
 import { describe, expect, it } from "vitest"
 
 import {
   canMergeCellSelection,
+  canMergeCells,
+  canSplitCell,
   getColumnMovePlan,
   getMovedBlockCellCorners,
   getRowMovePlan,
   getTableSelectionKind,
   selectionIncludesHeaderColumn,
   selectionIncludesHeaderRow,
+  selectionIsFullyMergedColumn,
+  selectionIsFullyMergedRow,
   type TableHeaderOverlapRect,
+  type TableSelectionRect,
 } from "../TableBubbleMenu.utils"
 
 // Builds a minimal rect for header-overlap helpers (no live editor).
@@ -137,6 +143,159 @@ describe("getTableSelectionKind", () => {
 
   it("classifies the remaining selection shape as multi-cell", () => {
     expect(getTableSelectionKind(partialSelection)).toBe("multi-cell")
+  })
+})
+
+const cellNode = (attrs: { colspan?: number; rowspan?: number }) =>
+  ({ attrs: { colspan: 1, rowspan: 1, ...attrs } }) as unknown as Node
+
+const selectionRect = ({
+  width,
+  height,
+  top = 0,
+  bottom,
+  left = 0,
+  right,
+  cell,
+}: {
+  width: number
+  height: number
+  top?: number
+  bottom?: number
+  left?: number
+  right?: number
+  cell: Node
+}): TableSelectionRect => {
+  const resolvedBottom = bottom ?? top + 1
+  const resolvedRight = right ?? width
+
+  return {
+    tableStart: 1,
+    top,
+    bottom: resolvedBottom,
+    left,
+    right: resolvedRight,
+    map: {
+      width,
+      height,
+      map: Array.from({ length: width * height }, () => 0),
+    } as TableMap,
+    table: {
+      nodeAt: () => cell,
+    } as unknown as Node,
+  }
+}
+
+describe("selectionIsFullyMergedRow", () => {
+  it("is true for a full-width row that is one merged cell", () => {
+    // Arrange
+    const rect = selectionRect({
+      width: 3,
+      height: 3,
+      cell: cellNode({ colspan: 3 }),
+    })
+
+    // Act / Assert
+    expect(selectionIsFullyMergedRow(rect)).toBe(true)
+  })
+
+  it("is false when the row still has multiple cells", () => {
+    // Arrange
+    const rect = selectionRect({
+      width: 3,
+      height: 3,
+      cell: cellNode({ colspan: 2 }),
+    })
+
+    // Act / Assert
+    expect(selectionIsFullyMergedRow(rect)).toBe(false)
+  })
+
+  it("is false when the selection does not span the full table width", () => {
+    // Arrange
+    const rect = selectionRect({
+      width: 3,
+      height: 3,
+      left: 0,
+      right: 2,
+      cell: cellNode({ colspan: 2 }),
+    })
+
+    // Act / Assert
+    expect(selectionIsFullyMergedRow(rect)).toBe(false)
+  })
+
+  it("is false when the selection spans multiple rows", () => {
+    // Arrange
+    const rect = selectionRect({
+      width: 3,
+      height: 3,
+      bottom: 2,
+      cell: cellNode({ colspan: 3 }),
+    })
+
+    // Act / Assert
+    expect(selectionIsFullyMergedRow(rect)).toBe(false)
+  })
+})
+
+describe("selectionIsFullyMergedColumn", () => {
+  it("is true for a full-height column that is one merged cell", () => {
+    // Arrange
+    const rect = selectionRect({
+      width: 3,
+      height: 3,
+      bottom: 3,
+      left: 1,
+      right: 2,
+      cell: cellNode({ rowspan: 3 }),
+    })
+
+    // Act / Assert
+    expect(selectionIsFullyMergedColumn(rect)).toBe(true)
+  })
+
+  it("is false when the column still has multiple cells", () => {
+    // Arrange
+    const rect = selectionRect({
+      width: 3,
+      height: 3,
+      left: 1,
+      right: 2,
+      cell: cellNode({ rowspan: 2 }),
+    })
+
+    // Act / Assert
+    expect(selectionIsFullyMergedColumn(rect)).toBe(false)
+  })
+
+  it("is false when the selection does not span the full table height", () => {
+    // Arrange
+    const rect = selectionRect({
+      width: 3,
+      height: 3,
+      top: 1,
+      bottom: 3,
+      left: 1,
+      right: 2,
+      cell: cellNode({ rowspan: 2 }),
+    })
+
+    // Act / Assert
+    expect(selectionIsFullyMergedColumn(rect)).toBe(false)
+  })
+
+  it("is false when the selection spans multiple columns", () => {
+    // Arrange
+    const rect = selectionRect({
+      width: 3,
+      height: 3,
+      right: 2,
+      cell: cellNode({ rowspan: 3 }),
+    })
+
+    // Act / Assert
+    expect(selectionIsFullyMergedColumn(rect)).toBe(false)
   })
 })
 
@@ -352,6 +511,79 @@ describe("canMergeCellSelection", () => {
 
     // Act / Assert
     expect(canMergeCellSelection(columnSelection)).toBe(false)
+  })
+})
+
+const selectionState = (
+  table: Node,
+  anchorIndex: number,
+  headIndex = anchorIndex,
+) => {
+  const doc = tableSchema.nodes.doc.create(null, [table])
+  const positions: number[] = []
+  doc.descendants((node, pos) => {
+    if (node.type.name === "tableCell" || node.type.name === "tableHeader") {
+      positions.push(pos)
+      return false
+    }
+    return true
+  })
+  const anchor = positions[anchorIndex]
+  const head = positions[headIndex]
+  if (anchor === undefined || head === undefined) {
+    throw new Error("Cell index is outside the test table")
+  }
+  return EditorState.create({
+    doc,
+    selection: CellSelection.create(doc, anchor, head),
+  })
+}
+
+describe("canMergeCells and canSplitCell", () => {
+  const tableRow = tableSchema.nodes.tableRow
+  const tableCell = tableSchema.nodes.tableCell
+  const table = tableSchema.nodes.table
+
+  it("merges two cells and refuses to split them", () => {
+    // Arrange
+    const twoCells = table.create(null, [
+      tableRow.create(null, [
+        tableCell.create(null, [paragraph()]),
+        tableCell.create(null, [paragraph()]),
+      ]),
+    ])
+    const state = selectionState(twoCells, 0, 1)
+
+    // Act / Assert
+    expect(canMergeCells(state)).toBe(true)
+    expect(canSplitCell(state)).toBe(false)
+  })
+
+  it("splits one merged cell and refuses to merge it", () => {
+    // Arrange
+    const mergedRow = table.create(null, [
+      tableRow.create(null, [tableCell.create({ colspan: 2 }, [paragraph()])]),
+    ])
+    const state = selectionState(mergedRow, 0)
+
+    // Act / Assert
+    expect(canMergeCells(state)).toBe(false)
+    expect(canSplitCell(state)).toBe(true)
+  })
+
+  it("refuses to split when a merged cell is selected with another cell", () => {
+    // Arrange
+    const mixedRow = table.create(null, [
+      tableRow.create(null, [
+        tableCell.create({ colspan: 2 }, [paragraph()]),
+        tableCell.create(null, [paragraph()]),
+      ]),
+    ])
+    const state = selectionState(mixedRow, 0, 1)
+
+    // Act / Assert
+    expect(canMergeCells(state)).toBe(true)
+    expect(canSplitCell(state)).toBe(false)
   })
 })
 

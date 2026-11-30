@@ -1,24 +1,32 @@
 import type { Static } from "@sinclair/typebox"
 import { Type } from "@sinclair/typebox"
+import { NO_STYLIZED_UNICODE_REGEX } from "~/utils/validation"
 
 import { ARRAY_RADIO_FORMAT } from "../format"
 import { DgsDataSourceSchema, NativeDataSourceSchema } from "../integration"
+import { IsomerString } from "../primitives/IsomerString"
 
 const BaseSearchableTableSchema = Type.Object({
   title: Type.Optional(
-    Type.String({
+    IsomerString({
       title: "Title",
       description: "The title of the table",
     }),
   ),
 })
 
+// Not IsomerString: its per-cell `errorMessage` block makes validating a
+// 100k-row table cost ~4GB (V8 tries to optimise Ajv's single giant validator).
+const TableCellString = Type.String({ pattern: NO_STYLIZED_UNICODE_REGEX })
+
 const NativeSearchableTableSchema = Type.Intersect(
   [
     NativeDataSourceSchema,
     Type.Object({
-      headers: Type.Array(Type.Union([Type.String(), Type.Number()])),
-      items: Type.Array(Type.Array(Type.Union([Type.String(), Type.Number()]))),
+      headers: Type.Array(Type.Union([TableCellString, Type.Number()])),
+      items: Type.Array(
+        Type.Array(Type.Union([TableCellString, Type.Number()])),
+      ),
     }),
   ],
   {
@@ -39,7 +47,7 @@ const DGSSearchableTableSchema = Type.Intersect(
               description: "Column name in DGS table",
             }),
             label: Type.Optional(
-              Type.String({
+              IsomerString({
                 title: "Label",
                 description: "Rename the column's header",
               }),

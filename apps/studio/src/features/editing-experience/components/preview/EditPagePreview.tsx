@@ -1,6 +1,7 @@
 import type { IsomerSchema } from "@opengovsg/isomer-components"
 import type { IframeCallbackFnProps } from "~/types/dom"
 import { Box, useDisclosure } from "@chakra-ui/react"
+import { HERO_STYLE } from "@opengovsg/isomer-components"
 import { isEqual, merge } from "lodash-es"
 import { useCallback, useEffect, useState } from "react"
 import { createPortal } from "react-dom"
@@ -14,12 +15,13 @@ import { getDrawerStateForBlock } from "~/features/editing-experience/utils/getD
 import { withSuspense } from "~/hocs/withSuspense"
 import { trpc } from "~/utils/trpc"
 
-import type { ViewportOptions } from "./IframeToolbar"
 import { DiscardChangesModal } from "../DiscardChangesModal"
 import { BlockHighlightOverlay } from "./BlockHighlightOverlay"
+import { CarouselPreviewNotice } from "./CarouselPreviewNotice"
 import { LoadingPreview } from "./LoadingPreview"
 import PreviewWithCustomSitemap from "./PreviewWithCustomSitemap"
 import { ViewportContainer } from "./ViewportContainer"
+import { useViewport } from "./ViewportProvider"
 
 interface PendingBlockSelection {
   block: IsomerSchema["content"][number]
@@ -70,8 +72,15 @@ const SuspendableEditPagePreview = (): JSX.Element => {
   } = useDisclosure()
   const [pendingBlockSelection, setPendingBlockSelection] =
     useState<PendingBlockSelection | null>(null)
-  const [viewport, setViewport] = useState<ViewportOptions>("responsive")
+  const { viewport } = useViewport()
   const showPreviewBlockHighlight = useShowPreviewBlockHighlight()
+
+  const showCarouselNotice =
+    viewport !== "fullscreen" &&
+    previewPageState.content.some(
+      (block) =>
+        block.type === "hero" && block.variant === HERO_STYLE.carousel.key,
+    )
 
   const [siteMap] = trpc.site.getLocalisedSitemap.useSuspenseQuery({
     siteId,
@@ -180,8 +189,7 @@ const SuspendableEditPagePreview = (): JSX.Element => {
       <ViewportContainer
         siteId={siteId}
         callback={handleIframeMount}
-        viewport={viewport}
-        onViewportChange={setViewport}
+        banner={showCarouselNotice ? <CarouselPreviewNotice /> : null}
       >
         <PreviewWithCustomSitemap
           {...merge(previewPageState, { page: { title } })}

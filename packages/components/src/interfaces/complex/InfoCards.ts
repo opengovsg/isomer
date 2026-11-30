@@ -5,7 +5,8 @@ import { InfoCardsImageFitSchema } from "~/schemas/internal"
 import { LINK_HREF_PATTERN, NON_EMPTY_STRING_REGEX } from "~/utils/validation"
 
 import { ARRAY_RADIO_FORMAT } from "../format"
-import { AltTextSchema, ImageSrcSchema } from "./Image"
+import { IsomerString } from "../primitives/IsomerString"
+import { AltTextSchema, generateAdjustableImageFields } from "./Image"
 
 export const CARDS_WITHOUT_IMAGES = "cardsWithoutImages"
 export const CARDS_WITH_IMAGES = "cardsWithImages"
@@ -19,11 +20,11 @@ export const INFOCARD_VARIANT = {
 type InfoCardVariants = keyof typeof INFOCARD_VARIANT
 
 const SingleCardNoImageSchema = Type.Object({
-  title: Type.String({
+  title: IsomerString({
     title: "Title",
   }),
   description: Type.Optional(
-    Type.String({
+    IsomerString({
       title: "Description",
       description:
         "To make sure your description is readable, keep it under 150 characters.",
@@ -42,7 +43,13 @@ const SingleCardNoImageSchema = Type.Object({
 const SingleCardWithImageSchema = Type.Composite([
   SingleCardNoImageSchema,
   Type.Object({
-    imageUrl: ImageSrcSchema,
+    // imageUrlImageAdjustment, from the spread. The crop is baked into imageUrl
+    // under both fits. focal renders as object-position only under imageFit
+    // "cover"; the editor hides the focal control for "contain", and
+    // InfoCardImage ignores any stale focal there, so a letterboxed image stays
+    // object-center. See the InfoCards AdjustmentConfig entries in Studio's
+    // adjustmentConfigRegistry.
+    ...generateAdjustableImageFields("imageUrl"),
     imageFit: Type.Optional(InfoCardsImageFitSchema),
     imageAlt: AltTextSchema,
   }),
@@ -57,7 +64,7 @@ const InfoCardsBaseSchema = Type.Object({
       format: "hidden",
     }),
   ),
-  title: Type.String({
+  title: IsomerString({
     title: "Title",
     pattern: NON_EMPTY_STRING_REGEX,
     errorMessage: {
@@ -65,7 +72,7 @@ const InfoCardsBaseSchema = Type.Object({
     },
   }),
   subtitle: Type.Optional(
-    Type.String({
+    IsomerString({
       title: "Description",
     }),
   ),
@@ -87,7 +94,7 @@ const InfoCardsBaseSchema = Type.Object({
   // Context: This one is a stopgap measure in lieu of linking collections to the homepage
   // Will be hidden in Studio for now
   label: Type.Optional(
-    Type.String({
+    IsomerString({
       title: "Link text",
       maxLength: 50,
       description:

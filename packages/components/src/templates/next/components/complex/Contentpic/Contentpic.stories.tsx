@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite"
 import type { ContentpicProps } from "~/interfaces"
 import { generateSiteConfig } from "~/stories/helpers"
 
-import { withChromaticModes } from "@isomer/storybook-config"
+import { withArgosModes } from "@isomer/storybook-config"
 
 import { Contentpic } from "./Contentpic"
 
@@ -15,8 +15,8 @@ const meta: Meta<ContentpicProps> = {
     themes: {
       themeOverride: "Isomer Next",
     },
-    chromatic: {
-      ...withChromaticModes(["desktop", "tablet", "mobile"]),
+    argos: {
+      ...withArgosModes(["desktop", "tablet", "mobile"]),
     },
   },
   args: {
@@ -166,8 +166,15 @@ const meta: Meta<ContentpicProps> = {
           content: [
             {
               type: "text",
-              marks: [],
-              text: "<a href='https://www.traffic.org/news/singapore-rhino-horn-smuggler-24/'>Singapore court gets tough on rhino horn smuggler</a>",
+              marks: [
+                {
+                  type: "link",
+                  attrs: {
+                    href: "https://www.traffic.org/news/singapore-rhino-horn-smuggler-24/",
+                  },
+                },
+              ],
+              text: "Singapore court gets tough on rhino horn smuggler",
             },
           ],
         },

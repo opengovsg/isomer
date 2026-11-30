@@ -1,4 +1,5 @@
 import type { HeadingProps } from "~/interfaces"
+import { unescape } from "lodash-es"
 import { getHeadingTag } from "~/utils/getHeadingTag"
 import { getTextAsHtml } from "~/utils/getTextAsHtml"
 
@@ -20,11 +21,13 @@ export const Heading = ({
   contentBlockIndex,
 }: Omit<HeadingProps, "type"> & ContentBlockIndexProps) => {
   const Tag = getHeadingTag(headingLevel)
-  const textContent = getTextAsHtml({
-    site,
-    content,
-    shouldHideEmptyHardBreak: true,
-  })
+  const textContent = unescape(
+    getTextAsHtml({
+      site,
+      content,
+      shouldHideEmptyHardBreak: true,
+    }),
+  )
   const blockIndexAttr = contentBlockIndexAttr(contentBlockIndex)
 
   if (level === 2) {

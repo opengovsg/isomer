@@ -11,14 +11,39 @@ export {
 export { type CardsProps } from "./Cards"
 export { ContentpicSchema, type ContentpicProps } from "./Contentpic"
 export { FormSGSchema, type FormSGProps } from "./FormSG"
-export { HERO_STYLE, HeroSchema, type HeroProps } from "./Hero"
+export {
+  getHeroStyleVariantForBranchTitle,
+  HERO_GRADIENT_ACTION_LAYOUT,
+  HERO_BLOCK_IMAGE_EDGE,
+  HERO_BLOCK_IMAGE_POSITION,
+  HERO_CAROUSEL_CONTENT_ALIGNMENT,
+  HERO_CAROUSEL_LAYOUT,
+  HERO_QUICK_LINKS_LIMITS,
+  HERO_STYLE,
+  HeroCarouselSlideSchema,
+  HeroSchema,
+  type HeroGradientActionLayout,
+  type HeroGradientQuickLinksItem,
+  type HeroGradientQuickLinksProps,
+  type HeroBlockProps,
+  type HeroCarouselProps,
+  type HeroCarouselContentAlignment,
+  type HeroCarouselImagePosition,
+  type HeroCarouselLayout,
+  type HeroGradientButtonsProps,
+  type HeroGradientProps,
+  type HeroProps,
+  type HeroStyleVariant,
+} from "./Hero"
 export { IframeSchema, type IframeProps } from "./Iframe"
 export {
   generateImageSrcSchema,
   ImageSrcSchema,
   AltTextSchema,
   ImageSchema,
+  imageAdjustmentSchema,
   type ImageProps,
+  type ImageAdjustment,
 } from "./Image"
 export {
   InfoCardsSchema,

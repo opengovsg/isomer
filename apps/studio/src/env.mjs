@@ -63,6 +63,7 @@ const singpassSchema = z.object({
   SINGPASS_ENCRYPTION_KEY_ALG: z.string().min(1).default("ECDH-ES+A256KW"),
   SINGPASS_SIGNING_PRIVATE_KEY: z.string().min(1),
   SINGPASS_SIGNING_KEY_ALG: z.string().min(1).default("ES512"),
+  SINGPASS_FAPI_ISSUER_ENDPOINT: z.string().url().min(1),
 })
 
 /**
@@ -74,6 +75,13 @@ const server = z
     DATABASE_URL: z.string().url(),
     CI: z.coerce.boolean().default(false),
     ENABLE_CRON_WORKERS: z.stringbool().optional().default(false),
+    // Skips generating production browser source maps (Datadog RUM only
+    // needs them on real deploys) — set for the e2e CI build to cut build time.
+    SKIP_PRODUCTION_SOURCE_MAPS: z.stringbool().optional().default(false),
+    // Skips the standalone-output dependency trace + copy (only needed for
+    // Docker/start:standalone deploys) — set for the e2e CI build, which runs
+    // via plain `next start` and never touches .next/standalone.
+    SKIP_STANDALONE_OUTPUT: z.stringbool().optional().default(false),
     NODE_ENV: z.enum(["development", "test", "production"]),
     OTP_EXPIRY: z.coerce.number().positive().optional().default(600),
     // WARNING: Setting this bypasses OTP security. For preview environments only — never set in staging or production.
@@ -157,6 +165,8 @@ const processEnv = {
   DD_DELETION_EMAIL: process.env.DD_DELETION_EMAIL,
   CI: process.env.CI,
   ENABLE_CRON_WORKERS: process.env.ENABLE_CRON_WORKERS,
+  SKIP_PRODUCTION_SOURCE_MAPS: process.env.SKIP_PRODUCTION_SOURCE_MAPS,
+  SKIP_STANDALONE_OUTPUT: process.env.SKIP_STANDALONE_OUTPUT,
   NODE_ENV: process.env.NODE_ENV,
   OTP_EXPIRY: process.env.OTP_EXPIRY,
   POSTMAN_API_KEY: process.env.POSTMAN_API_KEY,
@@ -186,6 +196,7 @@ const processEnv = {
   SINGPASS_ENCRYPTION_KEY_ALG: process.env.SINGPASS_ENCRYPTION_KEY_ALG,
   SINGPASS_SIGNING_PRIVATE_KEY: process.env.SINGPASS_SIGNING_PRIVATE_KEY,
   SINGPASS_SIGNING_KEY_ALG: process.env.SINGPASS_SIGNING_KEY_ALG,
+  SINGPASS_FAPI_ISSUER_ENDPOINT: process.env.SINGPASS_FAPI_ISSUER_ENDPOINT,
   STUDIO_SSM_WEBHOOK_API_KEY: process.env.STUDIO_SSM_WEBHOOK_API_KEY,
   DANGEROUSLY_SET_STATIC_OTP: process.env.DANGEROUSLY_SET_STATIC_OTP,
   // Client-side env vars

@@ -1,6 +1,8 @@
 import { InfopicVariants } from "~/interfaces/complex/Infopic"
+import { getFocalObjectPosition } from "~/utils/getFocalObjectPosition"
 import { getHeadingTag } from "~/utils/getHeadingTag"
 import { getReferenceLinkHref } from "~/utils/getReferenceLinkHref"
+import { resolveManagedAssetUrl } from "~/utils/resolveManagedAssetUrl"
 
 import type { InfopicProps } from "../types"
 import {
@@ -20,6 +22,7 @@ export const FullInfopic = ({
   buttonLabel,
   buttonUrl,
   description,
+  imageSrcImageAdjustment: imageAdjustment,
   isTextOnRight,
   site,
   headingLevel,
@@ -32,13 +35,18 @@ export const FullInfopic = ({
     colorScheme: "inverse",
   })
   const hasLinkButton = !!buttonLabel && !!buttonUrl
+  const backgroundPosition = getFocalObjectPosition(imageAdjustment) ?? "center"
+
+  // Resolve the managed-asset URL here (a CSS background can't go through
+  // ImageClient).
+  const backgroundUrl = resolveManagedAssetUrl(imageSrc, site.assetsBaseUrl)
 
   return (
     <section
       style={{
-        backgroundImage: `url('${imageSrc}')`,
+        backgroundImage: `url('${backgroundUrl}')`,
         backgroundSize: "cover",
-        backgroundPosition: "center",
+        backgroundPosition,
       }}
       id={id}
       {...contentBlockIndexAttr(contentBlockIndex)}

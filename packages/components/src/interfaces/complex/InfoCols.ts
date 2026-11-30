@@ -1,37 +1,23 @@
 import type { Static } from "@sinclair/typebox"
 import type { IsomerPageLayoutType, IsomerSiteProps } from "~/types"
 import { Type } from "@sinclair/typebox"
-import { SUPPORTED_ICON_NAMES } from "~/common/icons"
 import { LINK_HREF_PATTERN } from "~/utils/validation"
 
-import { ICON_PICKER_FORMAT } from "../format"
+import { IconPicker } from "../primitives/IconPicker"
+import { IsomerString } from "../primitives/IsomerString"
 
 const InfoBoxSchema = Type.Object({
-  title: Type.String({
+  title: IsomerString({
     title: "Title",
   }),
   description: Type.Optional(
-    Type.String({
+    IsomerString({
       title: "Description",
     }),
   ),
-  icon: Type.Optional(
-    Type.Union(
-      SUPPORTED_ICON_NAMES.map((icon) =>
-        Type.Literal(icon, {
-          title:
-            icon.charAt(0).toUpperCase() + icon.slice(1).replace(/-/g, " "),
-        }),
-      ),
-      {
-        title: "Column icon",
-        type: "string",
-        format: ICON_PICKER_FORMAT,
-      },
-    ),
-  ),
+  icon: Type.Optional(IconPicker()),
   buttonLabel: Type.Optional(
-    Type.String({
+    IsomerString({
       title: "Link text",
       maxLength: 50,
       description:
@@ -58,11 +44,11 @@ export const InfoColsSchema = Type.Object(
         format: "hidden",
       }),
     ),
-    title: Type.String({
+    title: IsomerString({
       title: "Title",
     }),
     subtitle: Type.Optional(
-      Type.String({
+      IsomerString({
         title: "Description",
       }),
     ),

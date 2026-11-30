@@ -1,4 +1,6 @@
 export { getBreadcrumbFromSiteMap } from "./getBreadcrumbFromSiteMap"
+export { getEffectiveImageAdjustment } from "./getEffectiveImageAdjustment"
+export { getFocalObjectPosition } from "./getFocalObjectPosition"
 export { getFormattedDate } from "./getFormattedDate"
 export { getAskgovIdFromString } from "./getAskgovIdFromString"
 export { getNodeFromSiteMap } from "./getNodeFromSiteMap"
@@ -15,6 +17,7 @@ export { isEmail } from "./isEmail"
 export { isPhoneNumber, sanitizePhoneNumber } from "./isPhoneNumber"
 export { isUrl } from "./isUrl"
 export { isExternalUrl } from "./isExternalUrl"
+export { resolveManagedAssetUrl } from "./resolveManagedAssetUrl"
 export { safeJsonParse } from "./safeJsonParse"
 export {
   fetchDgsFileDownloadUrl,
@@ -38,7 +41,8 @@ export {
   TRIMMED_NON_EMPTY_STRING_REGEX,
   TRIMMED_STRING_OR_EMPTY_REGEX,
   GTM_ID_STRING_REGEX,
+  NO_STYLIZED_UNICODE_REGEX,
 } from "./validation"
-
+export { isSiteNotificationActive } from "./isSiteNotificationActive"
 export { createChildrenPagesComparator } from "./createChildrenPagesComparator"
 export { resolveCollectionSortOrder } from "../templates/next/layouts/Collection/utils/collectionSortOrder"

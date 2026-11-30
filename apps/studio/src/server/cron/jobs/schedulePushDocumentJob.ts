@@ -39,7 +39,10 @@ const collectionIndexPageContentSchema = z.object({
   page: z.object({
     tagCategories: z.array(
       z.object({
-        options: z.array(z.object({ id: z.string(), label: z.string() })),
+        // Date filters have no options
+        options: z
+          .array(z.object({ id: z.string(), label: z.string() }))
+          .optional(),
       }),
     ),
   }),
@@ -82,7 +85,7 @@ const extractResourceData = async ({
   const parsed = pushDocumentContentSchema.safeParse(content)
   if (!parsed.success) {
     logger.error(
-      { content, resourceId },
+      { issues: parsed.error.issues, resourceId },
       "Invalid content structure for push document",
     )
     return null
@@ -121,7 +124,7 @@ const extractResourceData = async ({
     collectionIndexPageContentSchema.safeParse(indexPageContent)
   if (!indexParsed.success) {
     logger.error(
-      { indexPageContent, resourceId },
+      { issues: indexParsed.error.issues, resourceId },
       "Invalid index page content structure",
     )
     throw new Error(
@@ -131,7 +134,7 @@ const extractResourceData = async ({
   const { tagCategories } = indexParsed.data.page
   // reduce the tag category options into a single array then we find
   const options =
-    tagCategories?.map((category) => category.options).flat() ?? []
+    tagCategories?.flatMap((category) => category.options ?? []) ?? []
   const subcategory = options.find(
     (option) => option.id === parsed.data.page.tagged[0],
   )
@@ -240,7 +243,10 @@ export const schedulePushDocumentJobHandler = async () => {
       await pushDocumentsForIngestion(documents)
       await deleteProcessedJobs(scheduledAtCutoff)
       logger.info(
-        { count: documents.length, documents },
+        {
+          count: documents.length,
+          documentIds: documents.map(({ documentId }) => documentId),
+        },
         "Completed schedule push document job (SearchSG)",
       )
     } else {
