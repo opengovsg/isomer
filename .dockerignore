@@ -33,3 +33,31 @@ build-storybook.log
 # Build artifacts
 dist/
 
+# Not image inputs. Omitted so docs, tests, and git metadata do not bust COPY.
+.git
+.github
+**/.next
+**/coverage
+**/.turbo
+**/storybook-static
+**/playwright-report
+**/test-results
+**/blob-report
+**/*.md
+**/*.mdx
+**/*.test.ts
+**/*.test.tsx
+**/*.test.js
+**/*.test.jsx
+**/*.spec.ts
+**/*.spec.tsx
+**/*.stories.ts
+**/*.stories.tsx
+**/__tests__
+**/tests
+**/.storybook
+.env
+.env.*
+**/.env
+**/.env.*
+
