@@ -14,7 +14,11 @@ import {
 } from "vitest"
 
 import { createEphemeralDpopKey } from "../singpass.fapi"
-import { getAuthorizationUrl, login } from "../singpass.service"
+import {
+  getAuthorizationUrl,
+  login,
+  resetCachedSingpassClient,
+} from "../singpass.service"
 
 const REQUEST_URI = "urn:ietf:params:oauth:request_uri:integration-test"
 
@@ -88,10 +92,13 @@ describe("login", () => {
   // login caches its client, so every case must spy on the same issuer
   const issuer = new Issuer({
     issuer: "http://localhost",
+    authorization_endpoint: "http://localhost/auth",
+    token_endpoint: "http://localhost/token",
     token_endpoint_auth_signing_alg_values_supported: ["ES512"],
   })
 
   afterEach(() => {
+    resetCachedSingpassClient()
     vi.restoreAllMocks()
   })
 
@@ -117,8 +124,14 @@ describe("login", () => {
     async ({ error, singpassError }) => {
       const logger = { info: vi.fn(), error: vi.fn(), warn: vi.fn() }
       const { privateJwk } = await createEphemeralDpopKey()
+      // getAuthorizationUrl above caches a client for a different issuer.
+      // Each Issuer builds its own Client class, so the stub has to be on
+      // the issuer login will discover.
+      resetCachedSingpassClient()
       vi.spyOn(Issuer, "discover").mockResolvedValue(issuer)
-      vi.spyOn(issuer.Client.prototype, "callback").mockRejectedValue(error)
+      vi.spyOn(issuer.FAPI2Client.prototype, "callback").mockRejectedValue(
+        error,
+      )
 
       const result = login({
         code: "code",

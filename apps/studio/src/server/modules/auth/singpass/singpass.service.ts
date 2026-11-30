@@ -26,6 +26,12 @@ type SingpassAuthLogger = Pick<Logger, "info" | "error" | "warn">
 
 let client: Client | null = null
 
+// The FAPI client is cached for the process. Tests that stub a different
+// issuer have to drop it, or login keeps the client from an earlier case.
+export const resetCachedSingpassClient = (): void => {
+  client = null
+}
+
 // Lazy-initialise so that importing this module doesn't trigger a DNS lookup at
 // module load time. auth.router.ts imports singpass.router.ts unconditionally,
 // meaning every request (including email login when SingPass is skipped) would
