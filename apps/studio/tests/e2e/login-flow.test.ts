@@ -5,7 +5,10 @@ import { TEST_EMAILS } from "./fixtures/auth"
 import { LoginPage } from "./fixtures/login"
 import { setSingpassUuidFor } from "./fixtures/session-mint"
 
-test("email OTP + Singpass signs in editor", async ({ page }) => {
+// Mockpass does not support FAPI 2.0 yet.
+test.skip("email OTP + Singpass + Mockpass signs in editor", async ({
+  page,
+}) => {
   // Arrange
   const email = TEST_EMAILS.editor
   const uuid = crypto.randomUUID()
