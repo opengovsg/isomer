@@ -300,7 +300,7 @@ catalogs:
     "@trpc/server": ^11.31.2
   vitest:
     "@vitejs/plugin-react": ^6.3.0
-    "@vitest/browser-playwright": ^5.1.0
-    "@vitest/coverage-istanbul": ^5.1.0
+    "@vitest/browser-playwright": ^5.1.1
+    "@vitest/coverage-istanbul": ^5.1.1
     vite: ^8.3.6
-    vitest: ^5.1.0
+    vitest: ^5.1.1
