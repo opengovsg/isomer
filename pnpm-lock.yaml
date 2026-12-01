@@ -122,32 +122,32 @@ catalogs:
       version: 3.0.0
   aws-sdk:
     '@aws-sdk/client-acm':
-      specifier: ^3.1175.0
-      version: 3.1175.0
+      specifier: ^3.1176.0
+      version: 3.1176.0
     '@aws-sdk/client-amplify':
-      specifier: ^3.1175.0
-      version: 3.1175.0
+      specifier: ^3.1176.0
+      version: 3.1176.0
     '@aws-sdk/client-cloudfront':
-      specifier: ^3.1175.0
-      version: 3.1175.0
+      specifier: ^3.1176.0
+      version: 3.1176.0
     '@aws-sdk/client-codebuild':
-      specifier: ^3.1175.0
-      version: 3.1175.0
+      specifier: ^3.1176.0
+      version: 3.1176.0
     '@aws-sdk/client-s3':
-      specifier: ^3.1175.0
-      version: 3.1175.0
+      specifier: ^3.1176.0
+      version: 3.1176.0
     '@aws-sdk/credential-providers':
-      specifier: ^3.1175.0
-      version: 3.1175.0
+      specifier: ^3.1176.0
+      version: 3.1176.0
     '@aws-sdk/lib-storage':
-      specifier: ^3.1175.0
-      version: 3.1175.0
+      specifier: ^3.1176.0
+      version: 3.1176.0
     '@aws-sdk/rds-signer':
-      specifier: ^3.1175.0
-      version: 3.1175.0
+      specifier: ^3.1176.0
+      version: 3.1176.0
     '@aws-sdk/s3-request-presigner':
-      specifier: ^3.1175.0
-      version: 3.1175.0
+      specifier: ^3.1176.0
+      version: 3.1176.0
   babel:
     '@babel/plugin-transform-class-properties':
       specifier: ^8.0.1
@@ -798,19 +798,19 @@ importers:
         version: 3.0.0
       '@aws-sdk/client-cloudfront':
         specifier: catalog:aws-sdk
-        version: 3.1175.0
+        version: 3.1176.0
       '@aws-sdk/client-codebuild':
         specifier: catalog:aws-sdk
-        version: 3.1175.0
+        version: 3.1176.0
       '@aws-sdk/client-s3':
         specifier: catalog:aws-sdk
-        version: 3.1175.0
+        version: 3.1176.0
       '@aws-sdk/lib-storage':
         specifier: catalog:aws-sdk
-        version: 3.1175.0(@aws-sdk/client-s3@3.1175.0)
+        version: 3.1176.0(@aws-sdk/client-s3@3.1176.0)
       '@aws-sdk/s3-request-presigner':
         specifier: catalog:aws-sdk
-        version: 3.1175.0
+        version: 3.1176.0
       '@casl/ability':
         specifier: catalog:casl
         version: 7.1.3
@@ -1771,7 +1771,7 @@ importers:
     dependencies:
       '@aws-sdk/client-amplify':
         specifier: catalog:aws-sdk
-        version: 3.1175.0
+        version: 3.1176.0
       dotenv:
         specifier: 'catalog:'
         version: 16.6.1
@@ -1789,7 +1789,7 @@ importers:
     dependencies:
       '@aws-sdk/client-s3':
         specifier: catalog:aws-sdk
-        version: 3.1175.0
+        version: 3.1176.0
       '@opengovsg/isomer-components':
         specifier: workspace:*
         version: link:../../../../packages/components
@@ -1835,10 +1835,10 @@ importers:
     dependencies:
       '@aws-sdk/credential-providers':
         specifier: catalog:aws-sdk
-        version: 3.1175.0
+        version: 3.1176.0
       '@aws-sdk/rds-signer':
         specifier: catalog:aws-sdk
-        version: 3.1175.0
+        version: 3.1176.0
       '@inquirer/prompts':
         specifier: 'catalog:'
         version: 8.7.5(@types/node@26.6.6)
@@ -1872,10 +1872,10 @@ importers:
     dependencies:
       '@aws-sdk/client-acm':
         specifier: catalog:aws-sdk
-        version: 3.1175.0
+        version: 3.1176.0
       '@aws-sdk/client-cloudfront':
         specifier: catalog:aws-sdk
-        version: 3.1175.0
+        version: 3.1176.0
       '@inquirer/prompts':
         specifier: 'catalog:'
         version: 8.7.5(@types/node@26.6.6)
@@ -1926,10 +1926,10 @@ importers:
     dependencies:
       '@aws-sdk/client-codebuild':
         specifier: catalog:aws-sdk
-        version: 3.1175.0
+        version: 3.1176.0
       '@aws-sdk/client-s3':
         specifier: catalog:aws-sdk
-        version: 3.1175.0
+        version: 3.1176.0
       '@inquirer/prompts':
         specifier: 'catalog:'
         version: 8.7.5(@types/node@26.5.1)
@@ -2087,16 +2087,16 @@ importers:
     dependencies:
       '@aws-sdk/client-acm':
         specifier: catalog:aws-sdk
-        version: 3.1175.0
+        version: 3.1176.0
       '@aws-sdk/client-amplify':
         specifier: catalog:aws-sdk
-        version: 3.1175.0
+        version: 3.1176.0
       '@aws-sdk/client-cloudfront':
         specifier: catalog:aws-sdk
-        version: 3.1175.0
+        version: 3.1176.0
       '@aws-sdk/credential-providers':
         specifier: catalog:aws-sdk
-        version: 3.1175.0
+        version: 3.1176.0
       '@inquirer/prompts':
         specifier: 'catalog:'
         version: 8.7.5(@types/node@26.6.6)
@@ -2284,24 +2284,24 @@ packages:
     resolution: {integrity: sha512-OgxgE64MkHNGtt7YJc2Q+d1maGnYcEkCw5r+UO7cM78iVzyMhXFVMgm5un1FZzk4XB8lv436zYduIWLH9ibdBg==}
     engines: {node: '>=20.0.0'}
 
-  '@aws-sdk/client-acm@3.1175.0':
-    resolution: {integrity: sha512-JDucY7wg0Wdum+p1bFYrqpAjqY5avE9xG0+ESRF4MGDjib5AcbKkKozOmktTTulTCLwjB+MbiHPYFOxBpoI1/Q==}
+  '@aws-sdk/client-acm@3.1176.0':
+    resolution: {integrity: sha512-g7bwyBjaEnyq/AfVLXUM5/2ZdmJMkQTxyHniDWDMTu1NlZuHlRCDzjASqEtRmvs2xZDYL9EwIU5lRE6hCHtEkQ==}
     engines: {node: '>=20.0.0'}
 
-  '@aws-sdk/client-amplify@3.1175.0':
-    resolution: {integrity: sha512-xGoDeja+DxsJqfdY1dZjGuINPALHUoPOA23IDpU868PiWpKndVxk7Faa/eRnZw9fXQdzIQyaMF58mGFX1CqgQg==}
+  '@aws-sdk/client-amplify@3.1176.0':
+    resolution: {integrity: sha512-O8XrT0C7tvxkCG9xH8oJQmmYuzOcDecY7Drzs10rU3xKn2HIGamJS3pGJGAn5SUSVMWADWfT1K+w/JXvc+Y65Q==}
     engines: {node: '>=20.0.0'}
 
-  '@aws-sdk/client-cloudfront@3.1175.0':
-    resolution: {integrity: sha512-0qMCSXle2koJz/3J5sqxZvsbACe9YtVOU402a8xFj8V3Wt7h75nSemBYlCt3+F91BSXqwNfOlG5yUM2kX4Ts6g==}
+  '@aws-sdk/client-cloudfront@3.1176.0':
+    resolution: {integrity: sha512-x0ZOLCt749+KQGWX1LvhgOJYhHnGeEtKPqjGfo1cB0rsHOChxL/lAzBKwNNQ80bXopuZAWP7HIPGG9OVnFOLDg==}
     engines: {node: '>=20.0.0'}
 
-  '@aws-sdk/client-codebuild@3.1175.0':
-    resolution: {integrity: sha512-Ps0UXqkDPhFB7nRref75RZVyF40VylO7qyF8TbgrEvIIwT4EDxrOnL6SsL0ZyraBi9ohd4lUBkQ0GjA364NtaQ==}
+  '@aws-sdk/client-codebuild@3.1176.0':
+    resolution: {integrity: sha512-c4jbuIl8pQ2G0KJUYi93DNGb0yvCuf76jKXon3evVj4XCfARFjGmgp6wB8yCAlsLLr4EDrnbUYNZtbZwVlHgdw==}
     engines: {node: '>=20.0.0'}
 
-  '@aws-sdk/client-s3@3.1175.0':
-    resolution: {integrity: sha512-vBbIL3dsLsCLfoq7M8PXAybnPkFz7hbGiy6l+RCA81z6vXS88HfxPuxT+e3iuNjR4gXS7QxRSJa/4oSbsEc/Ag==}
+  '@aws-sdk/client-s3@3.1176.0':
+    resolution: {integrity: sha512-ZD0T/34Rx8cyCF7KjT9DpKbeeUjPvdDTgcOzdn/NOHQIQ3GdMc7NIdfea3GUBI+rFaxvlLsQ4auV1eNR8pvkAQ==}
     engines: {node: '>=20.0.0'}
 
   '@aws-sdk/core@3.981.1':
@@ -2344,15 +2344,15 @@ packages:
     resolution: {integrity: sha512-4k4beWSkxhwKeGMVfgppv/LwCfCd1zAycWgqop7GHkdvdNK9TTkWn299LjUQOgDMfBX2Sv08t+J1mAWKHatttw==}
     engines: {node: '>=20.0.0'}
 
-  '@aws-sdk/credential-providers@3.1175.0':
-    resolution: {integrity: sha512-mlmafV59ByftIS66u4zqU3VLDAYDMRf5wdFGAHWYJpaTM3Z0oZSHc06pQAsRFDk/vbxZxlaci85bqgQLsjvD9A==}
+  '@aws-sdk/credential-providers@3.1176.0':
+    resolution: {integrity: sha512-0j+X4Ou9UJA+E5h+vclSWcPpMJdjYGpPSQyprzdhHq5VnXD7lTJtTXjisr4qlsFklVFVzmNl+P9ER48xHAqcKg==}
     engines: {node: '>=20.0.0'}
 
-  '@aws-sdk/lib-storage@3.1175.0':
-    resolution: {integrity: sha512-lEox/KQ9sJEMsVcpf9likYDustvecaY48vRyFazFvDBTOu41c35+yYu4RmR8qnFLYt4/slpr4ER8bDUl8NJ9Eg==}
+  '@aws-sdk/lib-storage@3.1176.0':
+    resolution: {integrity: sha512-+i1L3pgn9iMWigRPqsjTnKegGI0Oac2lP91yyl/NDnFWAq5jg3nMuNJqfJgj+yZW6+MEQReAuVhBqyV34oYjbA==}
     engines: {node: '>=20.0.0'}
     peerDependencies:
-      '@aws-sdk/client-s3': ^3.1175.0
+      '@aws-sdk/client-s3': ^3.1176.0
 
   '@aws-sdk/middleware-sdk-s3@3.972.91':
     resolution: {integrity: sha512-L4rY9o4i85P/UJ8rGiHH4JYC/PnFwdAbCrXAs3g1UCxnyrnKboYm6blgx38xbOzVaZ1odpkrBRlMNMWI+aTfgg==}
@@ -2362,12 +2362,12 @@ packages:
     resolution: {integrity: sha512-8Vzg3e9ia6eHQStnoSn17asRNWHrf/ozgQslLMGOdM5JifyV+AAk1+lgVXcQMmrzgRhR9phRUEFxAOg/cBh7MQ==}
     engines: {node: '>=20.0.0'}
 
-  '@aws-sdk/rds-signer@3.1175.0':
-    resolution: {integrity: sha512-j8Ec7rxCKv5VXJnXcEdx7JdoCgGjBLGOkfwYgDg2h5FQTmSe765a7Oa0aC502ftcXYnexaL308FrL4TPbA4lJw==}
+  '@aws-sdk/rds-signer@3.1176.0':
+    resolution: {integrity: sha512-YatY74ws1adUkhKSYI1B8lLqDaAJ1k/cCoGX7eJBLGU5MSSwWVciDsXBfIQPJIBfEW4pXXBfPcwa3hp9AnTHFQ==}
     engines: {node: '>=20.0.0'}
 
-  '@aws-sdk/s3-request-presigner@3.1175.0':
-    resolution: {integrity: sha512-jkn1w6k3qRZSGrFORdakExpWgPQTYaEXjIE9NujBZSyHEhK6yqLsVZjHak/8+qmxVy+TPw3/NeU797VHVu0HZg==}
+  '@aws-sdk/s3-request-presigner@3.1176.0':
+    resolution: {integrity: sha512-vpl9t65TJ3dXZpJtEcRPkca/JzadGFbzjDZvXg9fn/eE/TpBp66fOkLTnputHfdvdDKIOjzp2B8SjlZZhxsLiQ==}
     engines: {node: '>=20.0.0'}
 
   '@aws-sdk/signature-v4-multi-region@3.996.52':
@@ -12677,7 +12677,7 @@ snapshots:
       '@smithy/types': 4.20.0
       tslib: 2.8.1
 
-  '@aws-sdk/client-acm@3.1175.0':
+  '@aws-sdk/client-acm@3.1176.0':
     dependencies:
       '@aws-sdk/core': 3.981.1
       '@aws-sdk/credential-provider-node': 3.972.98
@@ -12688,7 +12688,7 @@ snapshots:
       '@smithy/types': 4.20.0
       tslib: 2.8.1
 
-  '@aws-sdk/client-amplify@3.1175.0':
+  '@aws-sdk/client-amplify@3.1176.0':
     dependencies:
       '@aws-sdk/core': 3.981.1
       '@aws-sdk/credential-provider-node': 3.972.98
@@ -12699,7 +12699,7 @@ snapshots:
       '@smithy/types': 4.20.0
       tslib: 2.8.1
 
-  '@aws-sdk/client-cloudfront@3.1175.0':
+  '@aws-sdk/client-cloudfront@3.1176.0':
     dependencies:
       '@aws-sdk/core': 3.981.1
       '@aws-sdk/credential-provider-node': 3.972.98
@@ -12710,7 +12710,7 @@ snapshots:
       '@smithy/types': 4.20.0
       tslib: 2.8.1
 
-  '@aws-sdk/client-codebuild@3.1175.0':
+  '@aws-sdk/client-codebuild@3.1176.0':
     dependencies:
       '@aws-sdk/core': 3.981.1
       '@aws-sdk/credential-provider-node': 3.972.98
@@ -12721,7 +12721,7 @@ snapshots:
       '@smithy/types': 4.20.0
       tslib: 2.8.1
 
-  '@aws-sdk/client-s3@3.1175.0':
+  '@aws-sdk/client-s3@3.1176.0':
     dependencies:
       '@aws-sdk/checksums': 3.1002.6
       '@aws-sdk/core': 3.981.1
@@ -12838,7 +12838,7 @@ snapshots:
       '@smithy/types': 4.20.0
       tslib: 2.8.1
 
-  '@aws-sdk/credential-providers@3.1175.0':
+  '@aws-sdk/credential-providers@3.1176.0':
     dependencies:
       '@aws-sdk/core': 3.981.1
       '@aws-sdk/credential-provider-cognito-identity': 3.972.84
@@ -12857,9 +12857,9 @@ snapshots:
       '@smithy/types': 4.20.0
       tslib: 2.8.1
 
-  '@aws-sdk/lib-storage@3.1175.0(@aws-sdk/client-s3@3.1175.0)':
+  '@aws-sdk/lib-storage@3.1176.0(@aws-sdk/client-s3@3.1176.0)':
     dependencies:
-      '@aws-sdk/client-s3': 3.1175.0
+      '@aws-sdk/client-s3': 3.1176.0
       '@smithy/core': 3.40.0
       '@smithy/types': 4.20.0
       buffer: 5.6.0
@@ -12887,16 +12887,16 @@ snapshots:
       '@smithy/types': 4.20.0
       tslib: 2.8.1
 
-  '@aws-sdk/rds-signer@3.1175.0':
+  '@aws-sdk/rds-signer@3.1176.0':
     dependencies:
       '@aws-sdk/core': 3.981.1
-      '@aws-sdk/credential-providers': 3.1175.0
+      '@aws-sdk/credential-providers': 3.1176.0
       '@smithy/core': 3.40.0
       '@smithy/signature-v4': 5.7.5
       '@smithy/types': 4.20.0
       tslib: 2.8.1
 
-  '@aws-sdk/s3-request-presigner@3.1175.0':
+  '@aws-sdk/s3-request-presigner@3.1176.0':
     dependencies:
       '@aws-sdk/core': 3.981.1
       '@aws-sdk/signature-v4-multi-region': 3.996.52
