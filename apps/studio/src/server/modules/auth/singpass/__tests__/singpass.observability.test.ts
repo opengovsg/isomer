@@ -1,0 +1,49 @@
+import { errors } from "openid-client"
+
+import { singpassTrpcErrorCode } from "../singpass.observability"
+
+// Mirrors the real production messages: `invalid_grant (An error has occurred.)`
+// and `outgoing request timed out after 3500ms`.
+const opError = (error: string) =>
+  new errors.OPError({ error, error_description: "An error has occurred." })
+
+describe("singpassTrpcErrorCode", () => {
+  it("maps a Singpass request timeout to GATEWAY_TIMEOUT", () => {
+    const error = new errors.RPError("outgoing request timed out after 3500ms")
+
+    expect(singpassTrpcErrorCode(error)).toBe("GATEWAY_TIMEOUT")
+  })
+
+  it("maps invalid_grant (stale/reused code, user noise) to UNPROCESSABLE_CONTENT", () => {
+    expect(singpassTrpcErrorCode(opError("invalid_grant"))).toBe(
+      "UNPROCESSABLE_CONTENT",
+    )
+  })
+
+  it.each([
+    "server_error",
+    "temporarily_unavailable",
+    "upstream_dependency_error",
+  ])("maps transient Singpass fault %s to SERVICE_UNAVAILABLE", (code) => {
+    expect(singpassTrpcErrorCode(opError(code))).toBe("SERVICE_UNAVAILABLE")
+  })
+
+  it.each(["invalid_client", "invalid_request", "unsupported_grant_type"])(
+    "keeps actionable config failure %s as INTERNAL_SERVER_ERROR",
+    (code) => {
+      expect(singpassTrpcErrorCode(opError(code))).toBe("INTERNAL_SERVER_ERROR")
+    },
+  )
+
+  it("keeps a non-timeout client error (e.g. PKCE) as INTERNAL_SERVER_ERROR", () => {
+    const error = new errors.RPError("PKCE verification failed")
+
+    expect(singpassTrpcErrorCode(error)).toBe("INTERNAL_SERVER_ERROR")
+  })
+
+  it("keeps an unknown error as INTERNAL_SERVER_ERROR", () => {
+    expect(singpassTrpcErrorCode(new Error("boom"))).toBe(
+      "INTERNAL_SERVER_ERROR",
+    )
+  })
+})

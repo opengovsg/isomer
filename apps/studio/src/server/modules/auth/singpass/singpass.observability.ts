@@ -20,6 +20,49 @@ export const singpassErrorCode = (error: unknown): string | undefined => {
   return undefined
 }
 
+/**
+ * Map a Singpass login failure to the tRPC error code we throw, so monitoring can
+ * segment on the code instead of brittle message matching.
+ *
+ * INTERNAL_SERVER_ERROR (500) is reserved for *actionable* failures (our keys or
+ * params, or an unknown error) and is what the Singpass on-call monitor pages on.
+ * Expected user noise and transient Singpass/network faults get other codes so a
+ * blip can't page:
+ * - invalid_grant: stale/reused auth code, or the user idled past Singpass's 60s
+ *   token-exchange window. User noise, not a system fault.
+ * - server_error / temporarily_unavailable / upstream_dependency_error: Singpass is
+ *   degraded. Retryable, not our bug.
+ * - "outgoing request timed out": Singpass did not respond within 3500ms (an
+ *   openid-client RPError). Transient.
+ */
+export type SingpassTrpcErrorCode =
+  | "UNPROCESSABLE_CONTENT"
+  | "SERVICE_UNAVAILABLE"
+  | "GATEWAY_TIMEOUT"
+  | "INTERNAL_SERVER_ERROR"
+
+export const singpassTrpcErrorCode = (
+  error: unknown,
+): SingpassTrpcErrorCode => {
+  if (
+    error instanceof errors.RPError &&
+    error.message.startsWith("outgoing request timed out")
+  ) {
+    return "GATEWAY_TIMEOUT"
+  }
+
+  switch (singpassErrorCode(error)) {
+    case "invalid_grant":
+      return "UNPROCESSABLE_CONTENT"
+    case "server_error":
+    case "temporarily_unavailable":
+    case "upstream_dependency_error":
+      return "SERVICE_UNAVAILABLE"
+    default:
+      return "INTERNAL_SERVER_ERROR"
+  }
+}
+
 // openid-client errors can carry tokens or nonce values in fields and messages.
 export const singpassTokenExchangeErrorCategory = (error: unknown): string => {
   const code = singpassErrorCode(error)
