@@ -7,6 +7,10 @@ import { tv } from "~/lib/tv"
 import { getHeadingTag } from "~/utils/getHeadingTag"
 import { getReferenceLinkHref } from "~/utils/getReferenceLinkHref"
 
+import {
+  contentBlockIndexAttr,
+  type ContentBlockIndexProps,
+} from "../../../render/contentBlockIndex"
 import { ImageClientWithAdjustment } from "../../internal/ImageClient"
 import { LinkButton } from "../../internal/LinkButton/LinkButton"
 
@@ -124,7 +128,8 @@ export const HeroBlock = ({
   site,
   theme = "default",
   headingLevel,
-}: HeroBlockProps) => {
+  contentBlockIndex,
+}: HeroBlockProps & ContentBlockIndexProps) => {
   const heroTextColour = HERO_THEME_MAPPINGS.text[theme]
   const heroButton = HERO_THEME_MAPPINGS.button[theme]
   const Tag = getHeadingTag(headingLevel)
@@ -135,7 +140,10 @@ export const HeroBlock = ({
   })
 
   return (
-    <section className={styles.section()}>
+    <section
+      className={styles.section()}
+      {...contentBlockIndexAttr(contentBlockIndex)}
+    >
       <div className={styles.textColumn()}>
         <div
           className={`flex w-full max-w-[548px] flex-col justify-center gap-9 ${heroTextColour}`}

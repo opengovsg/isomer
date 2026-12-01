@@ -6,6 +6,10 @@ import { HERO_CAROUSEL_CONTENT_ALIGNMENT } from "~/interfaces/complex/Hero"
 import { tv } from "~/lib/tv"
 
 import type { HeroCarouselSlideView } from "./CarouselSlides"
+import {
+  contentBlockIndexAttr,
+  type ContentBlockIndexProps,
+} from "../../../../render/contentBlockIndex"
 import { ComponentContent } from "../../../internal/customCssClass"
 import {
   CarouselPauseControl,
@@ -61,13 +65,14 @@ export const HeroCarouselGradientClient = ({
   inactiveHeadingTag,
   assetsBaseUrl,
   slides,
+  contentBlockIndex,
 }: {
   contentAlignment?: HeroCarouselContentAlignment
   headingTag: HeadingTag
   inactiveHeadingTag: HeadingTag
   assetsBaseUrl?: string
   slides: HeroCarouselSlideView[]
-}) => {
+} & ContentBlockIndexProps) => {
   const {
     currentIndex,
     controlProps,
@@ -84,6 +89,7 @@ export const HeroCarouselGradientClient = ({
       aria-roledescription="carousel"
       aria-label="Hero carousel"
       {...sectionProps}
+      {...contentBlockIndexAttr(contentBlockIndex)}
     >
       <div
         className="absolute inset-0 overflow-hidden"

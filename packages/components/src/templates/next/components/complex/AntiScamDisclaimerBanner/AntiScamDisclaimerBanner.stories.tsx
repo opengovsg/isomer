@@ -11,9 +11,6 @@ const meta: Meta<typeof AntiScamDisclaimerBanner> = {
     layout: "fullscreen",
     argos: withArgosModes(["mobile", "tablet", "desktop"]),
   },
-  args: {
-    type: "antiscambanner",
-  },
 }
 
 export default meta

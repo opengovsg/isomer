@@ -2,6 +2,10 @@ import type { HeroGradientButtonsProps } from "~/interfaces/complex/Hero"
 import { getHeadingTag } from "~/utils/getHeadingTag"
 import { getReferenceLinkHref } from "~/utils/getReferenceLinkHref"
 
+import {
+  contentBlockIndexAttr,
+  type ContentBlockIndexProps,
+} from "../../../../render/contentBlockIndex"
 import { ComponentContent } from "../../../internal/customCssClass"
 import { ImageClientWithAdjustment } from "../../../internal/ImageClient"
 import { LinkButton } from "../../../internal/LinkButton/LinkButton"
@@ -17,10 +21,14 @@ export const HeroGradientButtons = ({
   backgroundUrlImageAdjustment: imageAdjustment,
   site,
   headingLevel,
-}: HeroGradientButtonsProps) => {
+  contentBlockIndex,
+}: HeroGradientButtonsProps & ContentBlockIndexProps) => {
   const Tag = getHeadingTag(headingLevel)
   return (
-    <section className="relative flex min-h-[15rem] sm:min-h-[22.5rem] lg:min-h-[31.25rem]">
+    <section
+      className="relative flex min-h-[15rem] sm:min-h-[22.5rem] lg:min-h-[31.25rem]"
+      {...contentBlockIndexAttr(contentBlockIndex)}
+    >
       <div
         className="absolute inset-0 min-h-[15rem] min-w-full overflow-hidden sm:min-h-[22.5rem] lg:min-h-[31.25rem]"
         style={{ contain: "layout" }}

@@ -290,6 +290,8 @@ export const AdjustmentPreview = ({
       site: PREVIEW_SITE_STUB,
       permalink: "",
       headingLevel: 1,
+      // The adjustment modal is not a page block, so it has no content index.
+      contentIndex: 0,
     })
     // On a real page the layout styles `.component-content` from an ancestor
     // selector, see Homepage.tsx. Without this wrapper the text and buttons

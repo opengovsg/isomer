@@ -2,6 +2,10 @@ import type { HeroGradientQuickLinksProps } from "~/interfaces/complex/Hero"
 import { twMerge } from "~/lib/twMerge"
 import { getHeadingTag } from "~/utils/getHeadingTag"
 
+import {
+  contentBlockIndexAttr,
+  type ContentBlockIndexProps,
+} from "../../../../../render/contentBlockIndex"
 import { ComponentContent } from "../../../../internal/customCssClass"
 import { ImageClientWithAdjustment } from "../../../../internal/ImageClient"
 import { QuickLinks } from "./QuickLinks"
@@ -14,11 +18,15 @@ export const HeroGradientQuickLinks = ({
   actions,
   site,
   headingLevel,
-}: HeroGradientQuickLinksProps) => {
+  contentBlockIndex,
+}: HeroGradientQuickLinksProps & ContentBlockIndexProps) => {
   const HeroTag = getHeadingTag(headingLevel)
 
   return (
-    <section className="bg-white pb-12 md:pb-16">
+    <section
+      className="bg-white pb-12 md:pb-16"
+      {...contentBlockIndexAttr(contentBlockIndex)}
+    >
       {/*
         Row 1 is the hero copy (py-16 matches the title's inset from the banner top).
         Quick links span rows 2–3, with their top aligned below the description.

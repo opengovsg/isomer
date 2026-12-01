@@ -46,6 +46,7 @@ const renderBlockHtml = (
       site: SITE_STUB,
       permalink: "",
       headingLevel: 1,
+      contentIndex: 0,
     }),
   )
 
@@ -80,6 +81,7 @@ const previewHtml = (
     site: SITE_STUB,
     permalink: "",
     headingLevel: 1,
+    contentIndex: 0,
   })
   return renderToStaticMarkup(built.wrapPreview?.(node) ?? node)
 }
