@@ -199,7 +199,7 @@ jobs:
       - name: Setup
         uses: ./.github/actions/setup
       - name: Test Oxlint plugin
-        run: pnpm --filter oxlint-plugin-isomer test
+        run: pnpm --filter @isomer/oxlint-config test
 
   test-validators:
     name: Test Validators

@@ -219,7 +219,7 @@
         "**/*.stories.tsx"
       ],
       "jsPlugins": [
-        { "name": "isomer", "specifier": "oxlint-plugin-isomer" }
+        { "name": "isomer", "specifier": "@isomer/oxlint-config/plugin" }
       ],
       "rules": {
         "isomer/one-hook-per-file": "error"

@@ -27,7 +27,7 @@
       "dependsOn": ["generate"]
     },
     "lint": {
-      "dependsOn": ["generate", "oxlint-plugin-isomer#build"]
+      "dependsOn": ["generate"]
     },
     "typecheck": {
       "dependsOn": ["generate"]
