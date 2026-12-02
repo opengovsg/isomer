@@ -52,12 +52,12 @@ Auth is wired through Playwright **projects**, not per-file `test.use({ storageS
 
 `roleTag("admin")` emits `@role:admin`. The `role:` prefix keeps role tags from colliding with any other `@…` tag.
 
-| Project                                                        | How tests are selected              | Auth                                            |
-| -------------------------------------------------------------- | ----------------------------------- | ----------------------------------------------- |
-| `unauthenticated`                                              | `testMatch: /smoke\.test\.ts/`      | none                                            |
-| `singpass`                                                     | `testMatch: /singpass\.test\.ts/`   | none (suite skipped)                            |
-| `login-flow`                                                   | `testMatch: /login-flow\.test\.ts/` | none (skipped until Mockpass supports FAPI 2.0) |
-| `admin`, `editor`, `publisher`, `nomember`, `core`, `migrator` | `grep: /@role:<role>\b/`            | `storageState` for that role                    |
+| Project                                                        | How tests are selected              | Auth                                                 |
+| -------------------------------------------------------------- | ----------------------------------- | ---------------------------------------------------- |
+| `unauthenticated`                                              | `testMatch: /smoke\.test\.ts/`      | none                                                 |
+| `singpass`                                                     | `testMatch: /singpass\.test\.ts/`   | none (suite skipped)                                 |
+| `login-flow`                                                   | `testMatch: /login-flow\.test\.ts/` | none (test skipped until Mockpass supports FAPI 2.0) |
+| `admin`, `editor`, `publisher`, `nomember`, `core`, `migrator` | `grep: /@role:<role>\b/`            | `storageState` for that role                         |
 
 **New tests must use `roleTag(...)` on `test.describe`**, not `test.use({ storageState })`:
 

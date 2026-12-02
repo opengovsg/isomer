@@ -118,8 +118,8 @@ in `fixtures/site.po.ts` and extend `settings-permissions.test.ts`.
 ## Role projects and tags
 
 Playwright config defines one project per role plus `unauthenticated` (smoke),
-`singpass` (skipped legacy suite), and `login-flow` (UI sign-in, skipped until
-Mockpass supports FAPI 2.0). Role
+`singpass` (skipped legacy suite), and `login-flow` (UI sign-in; its test is
+skipped until Mockpass supports FAPI 2.0). Role
 projects set `storageState` and filter with `grep: /@role:<role>\b/` (for example
 `/@role:admin\b/`). `roleTag("admin")` emits `@role:admin`.
 

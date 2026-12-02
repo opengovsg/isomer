@@ -9,5 +9,5 @@ export const singpassLoginSchema = z.object({
 export const singpassCallbackSchema = z.object({
   state: z.string(),
   code: z.string(),
-  iss: z.string().min(1, { error: "Singpass issuer is required" }),
+  iss: z.string().min(1, { error: "Enter the Singpass issuer" }),
 })

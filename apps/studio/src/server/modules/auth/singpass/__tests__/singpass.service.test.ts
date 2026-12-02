@@ -129,9 +129,9 @@ describe("login", () => {
       // the issuer login will discover.
       resetCachedSingpassClient()
       vi.spyOn(Issuer, "discover").mockResolvedValue(issuer)
-      vi.spyOn(issuer.FAPI2Client.prototype, "callback").mockRejectedValue(
-        error,
-      )
+      const callback = vi
+        .spyOn(issuer.FAPI2Client.prototype, "callback")
+        .mockRejectedValue(error)
 
       const result = login({
         code: "code",
@@ -144,6 +144,20 @@ describe("login", () => {
       })
 
       await expect(result).rejects.toBe(error)
+      expect(callback).toHaveBeenCalledWith(
+        expect.any(String),
+        {
+          code: "code",
+          state: "state",
+          iss: "https://stg-id.singpass.gov.sg/fapi",
+        },
+        {
+          state: "state",
+          code_verifier: "verifier",
+          nonce: "nonce",
+        },
+        { DPoP: expect.anything() },
+      )
       expect(logger.error).toHaveBeenCalledExactlyOnceWith(
         {
           singpassStage: "token_exchange",

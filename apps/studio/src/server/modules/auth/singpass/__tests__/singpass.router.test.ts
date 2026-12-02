@@ -194,6 +194,36 @@ describe("auth.singpass", () => {
   })
 
   describe("callback", () => {
+    it("rejects a callback that omits the issuer before token exchange", async () => {
+      const login = vi.spyOn(SingpassService, "login")
+
+      // Cast so the missing `iss` is a runtime case, not a type error.
+      const result = caller.callback({
+        state: CALLBACK_STATE,
+        code: "code",
+      } as { state: string; code: string; iss: string })
+
+      await expect(result).rejects.toThrow(
+        "Invalid input: expected string, received undefined",
+      )
+      await expect(result).rejects.toMatchObject({ code: "BAD_REQUEST" })
+      expect(login).not.toHaveBeenCalled()
+    })
+
+    it("rejects a callback with an empty issuer before token exchange", async () => {
+      const login = vi.spyOn(SingpassService, "login")
+
+      const result = caller.callback({
+        state: CALLBACK_STATE,
+        code: "code",
+        iss: "",
+      })
+
+      await expect(result).rejects.toThrow("Enter the Singpass issuer")
+      await expect(result).rejects.toMatchObject({ code: "BAD_REQUEST" })
+      expect(login).not.toHaveBeenCalled()
+    })
+
     it("should throw if the callback state does not match the session", async () => {
       // Arrange
       const user = await db
