@@ -6,6 +6,7 @@ import { getSanitizedLinkHref } from "~/utils/getReferenceLinkHref"
 import { isExternalUrl } from "~/utils/isExternalUrl"
 
 import { Link } from "../Link"
+import { BASE_PARAGRAPH_CLASS_NAME } from "./paragraphClassName"
 
 // This will be tree-shaken out of client bundles
 if (typeof window === "undefined") {
@@ -28,6 +29,26 @@ export const BaseParagraph = ({
   className,
   attrs,
 }: BaseParagraphProps) => {
+  const classNames = twMerge(BASE_PARAGRAPH_CLASS_NAME, className)
+  const dir = attrs?.dir || undefined
+  const isContentEmpty = content.trim() === ""
+
+  if (isContentEmpty) {
+    return (
+      <p className={classNames} dir={dir}>
+        <br />
+      </p>
+    )
+  }
+
+  if (!content.includes("<") && !content.includes("&")) {
+    return (
+      <p className={classNames} dir={dir}>
+        {content}
+      </p>
+    )
+  }
+
   const transform = (node: HTMLElement, children: Node[]): React.ReactNode => {
     if (node.tagName.toLocaleLowerCase() === "a") {
       const href = getSanitizedLinkHref(node.getAttribute("href") ?? undefined)
@@ -46,19 +67,14 @@ export const BaseParagraph = ({
     }
   }
 
-  const isContentEmpty = content.trim() === ""
-
   return (
     <Interweave
       allowList={allowedTags ?? ALLOWED_TAG_LIST_WITHOUT_SPAN}
       attributes={{
-        ...(attrs?.dir && { dir: attrs.dir }),
+        ...(dir && { dir }),
       }}
-      className={twMerge(
-        `[&:not(:first-child)]:mt-6 [&:not(:last-child)]:mb-6 [&_a]:text-link [&_a]:underline [&_a]:outline-none visited:[&_a]:text-link-visited hover:[&_a]:text-link-hover focus-visible:[&_a]:bg-utility-highlight focus-visible:[&_a]:text-base-content-strong focus-visible:[&_a]:decoration-transparent focus-visible:[&_a]:shadow-focus-visible focus-visible:[&_a]:transition-none`,
-        className,
-      )}
-      content={isContentEmpty ? "<br />" : content}
+      className={classNames}
+      content={content}
       transform={transform}
       tagName="p"
     />

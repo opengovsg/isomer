@@ -1,12 +1,13 @@
 import type { ParagraphProps } from "~/interfaces"
-import { getTextAsHtml } from "~/utils/getTextAsHtml"
 
-import { BaseParagraph } from "../../internal/BaseParagraph"
+import { RichTextParagraph } from "../../internal/BaseParagraph"
 
 export const Paragraph = ({ attrs, content, site }: ParagraphProps) => {
   return (
-    <BaseParagraph
-      content={getTextAsHtml({ site, content })}
+    <RichTextParagraph
+      content={content}
+      siteMapArray={site.siteMapArray}
+      assetsBaseUrl={site.assetsBaseUrl}
       className="prose-body-base text-base-content"
       attrs={attrs}
     />

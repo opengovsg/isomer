@@ -13,6 +13,7 @@ import { Heading } from "../../../native/Heading"
 import { Prose } from "../../../native/Prose"
 import { Notification } from "../../Notification"
 import { BaseParagraph } from "../BaseParagraph"
+import { RichTextParagraph } from "../RichTextParagraph"
 
 beforeAll(() => polyfill())
 
@@ -281,5 +282,203 @@ describe("BaseParagraph anchor transformation", () => {
 
     // Assert
     expect(html).toContain('href="https://example.com"')
+  })
+
+  it("renders empty and plain-text content without HTML parsing", () => {
+    // Act
+    const empty = renderToStaticMarkup(<BaseParagraph content="   " />)
+    const plain = renderToStaticMarkup(
+      <BaseParagraph content="Table caption" />,
+    )
+
+    // Assert
+    expect(empty).toContain("<br/>")
+    expect(plain).toContain("Table caption")
+    expect(plain).not.toContain("<br")
+  })
+})
+
+describe("RichTextParagraph", () => {
+  const renderRichText = (
+    content: Parameters<typeof RichTextParagraph>[0]["content"],
+    shouldStripContentHtmlTags?: boolean,
+  ) =>
+    renderToStaticMarkup(
+      <RichTextParagraph
+        content={content}
+        siteMapArray={site.siteMapArray}
+        assetsBaseUrl={site.assetsBaseUrl}
+        shouldStripContentHtmlTags={shouldStripContentHtmlTags}
+      />,
+    )
+
+  it("matches getTextAsHtml + BaseParagraph for marks, hard breaks, and links", () => {
+    // Arrange
+    const content = [
+      {
+        type: "text" as const,
+        text: "A & B < C",
+        marks: [
+          { type: "bold" as const },
+          { type: "link" as const, attrs: { href: "/page?a=1&b=2" } },
+        ],
+      },
+      { type: "hardBreak" as const },
+      {
+        type: "text" as const,
+        text: "End",
+        marks: [{ type: "italic" as const }],
+      },
+    ]
+
+    // Act
+    const html = renderRichText(content)
+    const baseline = renderToStaticMarkup(
+      <BaseParagraph content={getTextAsHtml({ site, content })} />,
+    )
+
+    // Assert
+    expect(html).toBe(baseline)
+  })
+
+  it("wraps contiguous link marks in a single anchor", () => {
+    // Arrange
+    const content = [
+      {
+        type: "text" as const,
+        text: "Create customised ",
+        marks: [
+          {
+            type: "link" as const,
+            attrs: {
+              href: "https://www.google.com",
+              target: "_blank" as const,
+            },
+          },
+        ],
+      },
+      {
+        type: "text" as const,
+        text: "business",
+        marks: [
+          {
+            type: "link" as const,
+            attrs: {
+              href: "https://www.google.com",
+              target: "_blank" as const,
+            },
+          },
+          { type: "superscript" as const },
+          { type: "italic" as const },
+        ],
+      },
+      {
+        type: "text" as const,
+        text: "custom",
+        marks: [
+          {
+            type: "link" as const,
+            attrs: {
+              href: "https://www.google.com",
+              target: "_blank" as const,
+            },
+          },
+          { type: "italic" as const },
+        ],
+      },
+      {
+        type: "text" as const,
+        text: " solutions for growth",
+        marks: [
+          {
+            type: "link" as const,
+            attrs: {
+              href: "https://www.google.com",
+              target: "_blank" as const,
+            },
+          },
+        ],
+      },
+      {
+        type: "text" as const,
+        text: " Another link",
+        marks: [
+          {
+            type: "link" as const,
+            attrs: {
+              href: "https://www.google2.com",
+              target: "_blank" as const,
+            },
+          },
+        ],
+      },
+    ]
+
+    // Act
+    const html = renderRichText(content)
+    const baseline = renderToStaticMarkup(
+      <BaseParagraph content={getTextAsHtml({ site, content })} />,
+    )
+
+    // Assert
+    expect(html).toBe(baseline)
+    expect(html.match(/<a\b/g)).toHaveLength(2)
+  })
+
+  it("renders every non-link mark", () => {
+    // Arrange
+    const content = (
+      [
+        "bold",
+        "code",
+        "italic",
+        "strike",
+        "subscript",
+        "superscript",
+        "underline",
+      ] as const
+    ).map((type) => ({
+      type: "text" as const,
+      text: type,
+      marks: [{ type }],
+    }))
+
+    // Act
+    const html = renderRichText(content)
+
+    // Assert
+    expect(html).toContain("<b>bold</b>")
+    expect(html).toContain("<code>code</code>")
+    expect(html).toContain("<i>italic</i>")
+    expect(html).toContain("<s>strike</s>")
+    expect(html).toContain("<sub>subscript</sub>")
+    expect(html).toContain("<sup>superscript</sup>")
+    expect(html).toContain("<u>underline</u>")
+  })
+
+  it("strips HTML tags the same way as main when shouldStripContentHtmlTags is set", () => {
+    // Arrange
+    const content = [
+      {
+        type: "text" as const,
+        text: 'Before <span style="font-size:99px">label</span> after &amp; &lt;b&gt;<script>alert(1)</script>',
+      },
+    ]
+
+    // Act
+    const html = renderRichText(content, true)
+
+    // Assert
+    expect(unescape(html.replace(/<[^>]*>/g, ""))).toBe(
+      "Before label after & <b>",
+    )
+    expect(html).not.toContain("font-size")
+    expect(html).not.toContain("alert(1)")
+  })
+
+  it("renders a line break for empty content", () => {
+    // Act / Assert
+    expect(renderRichText(undefined)).toContain("<br/>")
+    expect(renderRichText([])).toContain("<br/>")
   })
 })

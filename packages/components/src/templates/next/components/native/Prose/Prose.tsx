@@ -1,8 +1,7 @@
 import type { JSX } from "react"
 import type { ProseProps } from "~/interfaces"
-import { getTextAsHtml } from "~/utils/getTextAsHtml"
 
-import { BaseParagraph } from "../../internal/BaseParagraph"
+import { RichTextParagraph } from "../../internal/BaseParagraph"
 import { Divider } from "../Divider"
 import { Heading } from "../Heading"
 import { OrderedList } from "../OrderedList"
@@ -29,12 +28,11 @@ const ProseComponent = ({
       return <OrderedList {...component} site={site} />
     case "paragraph":
       return (
-        <BaseParagraph
-          content={getTextAsHtml({
-            site,
-            content: component.content,
-            shouldStripContentHtmlTags: shouldStripContentHtmlTags,
-          })}
+        <RichTextParagraph
+          content={component.content}
+          siteMapArray={site.siteMapArray}
+          assetsBaseUrl={site.assetsBaseUrl}
+          shouldStripContentHtmlTags={shouldStripContentHtmlTags}
           className="prose-body-base text-base-content"
           attrs={component.attrs}
         />

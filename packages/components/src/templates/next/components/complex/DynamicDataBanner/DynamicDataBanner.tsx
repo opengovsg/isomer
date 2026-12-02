@@ -1,8 +1,7 @@
 import type { DynamicDataBannerProps } from "~/interfaces"
 import { getReferenceLinkHref } from "~/utils/getReferenceLinkHref"
-import { getTextAsHtml } from "~/utils/getTextAsHtml"
 
-import { BaseParagraph } from "../../internal/BaseParagraph"
+import { RichTextParagraph } from "../../internal/BaseParagraph"
 import { DynamicDataBannerClient } from "./DynamicDataBannerClient"
 
 export const DynamicDataBanner = ({
@@ -22,11 +21,10 @@ export const DynamicDataBanner = ({
       url={getReferenceLinkHref(url, site.siteMapArray, site.assetsBaseUrl)}
       label={label}
       errorMessageBaseParagraph={
-        <BaseParagraph
-          content={getTextAsHtml({
-            site,
-            content: errorMessage,
-          })}
+        <RichTextParagraph
+          content={errorMessage}
+          siteMapArray={site.siteMapArray}
+          assetsBaseUrl={site.assetsBaseUrl}
           className="prose-label-sm-medium [&:not(:first-child)]:mt-0 [&:not(:last-child)]:mb-0"
         />
       }

@@ -1,42 +1,42 @@
 import type { HardBreakProps, NotificationProps, TextProps } from "~/interfaces"
-import { getTextAsHtml } from "~/utils/getTextAsHtml"
 
 import { Prose } from "../../native/Prose"
 import { hasContent } from "../../native/Prose/utils"
-import { BaseParagraph } from "../BaseParagraph"
+import { RichTextParagraph } from "../BaseParagraph"
 import { NotificationClient } from "./NotificationClient"
+
+const ANTISCAM_CONTENT: (HardBreakProps | TextProps)[] = [
+  {
+    type: "text",
+    text: "If you're unsure if something is a scam, call ",
+  },
+  {
+    type: "text",
+    text: "ScamShield",
+    marks: [
+      {
+        type: "link",
+        attrs: {
+          href: "https://www.scamshield.gov.sg",
+          target: "_blank",
+        },
+      },
+    ],
+  },
+  {
+    type: "text",
+    text: " at 1799.",
+  },
+]
 
 export const Notification = ({ site, ...notification }: NotificationProps) => {
   if (notification.type === "antiscam") {
     return (
       <NotificationClient title="Government officials will never ask you to transfer money over a phone call.">
-        <BaseParagraph
-          content={getTextAsHtml({
-            site,
-            content: [
-              {
-                type: "text",
-                text: "If you're unsure if something is a scam, call ",
-              },
-              {
-                type: "text",
-                text: "ScamShield",
-                marks: [
-                  {
-                    type: "link",
-                    attrs: {
-                      href: "https://www.scamshield.gov.sg",
-                      target: "_blank",
-                    },
-                  },
-                ],
-              },
-              {
-                type: "text",
-                text: " at 1799.",
-              },
-            ] satisfies (HardBreakProps | TextProps)[],
-          })}
+        <RichTextParagraph
+          content={ANTISCAM_CONTENT}
+          siteMapArray={site.siteMapArray}
+          assetsBaseUrl={site.assetsBaseUrl}
           className="prose-body-base"
         />
       </NotificationClient>
@@ -46,8 +46,10 @@ export const Notification = ({ site, ...notification }: NotificationProps) => {
   const { title, content } = notification
   const body =
     content instanceof Array ? (
-      <BaseParagraph
-        content={getTextAsHtml({ site, content })}
+      <RichTextParagraph
+        content={content}
+        siteMapArray={site.siteMapArray}
+        assetsBaseUrl={site.assetsBaseUrl}
         className="prose-body-base"
       />
     ) : (
