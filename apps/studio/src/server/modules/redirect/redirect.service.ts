@@ -274,23 +274,6 @@ export const resolveRedirectReferences = async ({
   })
 }
 
-// Takes the caller's executor (tx when called inside an open transaction) so a
-// callsite mid-transaction doesn't open a second connection against the global
-// pool — that second connection can block indefinitely behind locks the open
-// transaction itself holds, hanging until the outer transaction commits.
-const getByUser = async (dbInstance: SafeKysely, byUserId: string) =>
-  dbInstance
-    .selectFrom("User")
-    .selectAll()
-    .where("id", "=", byUserId)
-    .executeTakeFirstOrThrow(
-      () =>
-        new TRPCError({
-          code: "BAD_REQUEST",
-          message: "Please ensure that you are logged in!",
-        }),
-    )
-
 const getLiveRedirectBySource = (
   dbInstance: SafeKysely,
   { siteId, source }: { siteId: number; source: string },
@@ -615,7 +598,7 @@ export const createRedirect = async ({
   byUserId: string
   logger: Logger<string>
 }) => {
-  const byUser = await getByUser(db, byUserId)
+  const by = { id: byUserId }
 
   const created = await db
     .transaction()
@@ -710,7 +693,7 @@ export const createRedirect = async ({
       // delta holds the real before/after rows committed.
       await logRedirectEvent(tx, {
         siteId,
-        by: byUser,
+        by: by,
         eventType: AuditLogEvent.RedirectCreate,
         delta: { before: existing ?? null, after: created },
       })
@@ -718,7 +701,7 @@ export const createRedirect = async ({
       // Every mutation republishes the site; audited as a separate Publish event.
       await logPublishEvent(tx, {
         siteId,
-        by: byUser,
+        by: by,
         delta: { before: null, after: null },
         eventType: AuditLogEvent.Publish,
         metadata: { redirects: { created: [created] } },
@@ -1275,7 +1258,7 @@ export const bulkCreateRedirects = async ({
   byUserId: string
   logger: Logger<string>
 }): Promise<BulkCreateRedirectsResult> => {
-  const byUser = await getByUser(db, byUserId)
+  const by = { id: byUserId }
 
   const { fileError, rows } = await runBulkValidation(siteId, csv)
   if (fileError !== null || rows.some((row) => row.error !== null)) {
@@ -1438,7 +1421,7 @@ export const bulkCreateRedirects = async ({
           before: existingBySource.get(row.source) ?? null,
           after: row,
         },
-        userId: byUser.id,
+        userId: by.id,
         metadata: {},
       }))
       for (const batch of chunk(auditValues, BULK_REDIRECT_INSERT_CHUNK_SIZE)) {
@@ -1451,7 +1434,7 @@ export const bulkCreateRedirects = async ({
       // AuditLog row (thousands of rows on a large upload).
       await logPublishEvent(tx, {
         siteId,
-        by: byUser,
+        by: by,
         delta: { before: null, after: null },
         eventType: AuditLogEvent.Publish,
         metadata: { redirects: { createdCount: insertedRows.length } },
@@ -1534,7 +1517,7 @@ export const createRedirectForPermalinkChange = async (
     siteId: String(siteId),
     resourceId: String(resourceId),
   })
-  const byUser = await getByUser(tx, byUserId)
+  const by = { id: byUserId }
 
   const existing = await tx
     .selectFrom("Redirect")
@@ -1564,7 +1547,7 @@ export const createRedirectForPermalinkChange = async (
 
   await logRedirectEvent(tx, {
     siteId,
-    by: byUser,
+    by: by,
     eventType: AuditLogEvent.RedirectCreate,
     delta: { before: existing ?? null, after: created },
   })
@@ -1700,7 +1683,7 @@ const assertDescendantsNotShadowed = async (
   if (reclaimed.length === 0) {
     return
   }
-  const byUser = await getByUser(tx, byUserId)
+  const by = { id: byUserId }
   const reclaimedIds = reclaimed.map((row) => row.id)
   const afterRows = (
     await Promise.all(
@@ -1723,7 +1706,7 @@ const assertDescendantsNotShadowed = async (
             siteId,
             eventType: AuditLogEvent.RedirectDelete,
             delta: { before, after },
-            userId: byUser.id,
+            userId: by.id,
             metadata: {},
           },
         ]
@@ -1759,7 +1742,7 @@ const softDeleteReclaimedRedirect = async (
     return null
   }
 
-  const byUser = await getByUser(tx, byUserId)
+  const by = { id: byUserId }
   const after = await tx
     .updateTable("Redirect")
     .set({ deletedAt: dbNow })
@@ -1768,7 +1751,7 @@ const softDeleteReclaimedRedirect = async (
     .executeTakeFirstOrThrow()
   await logRedirectEvent(tx, {
     siteId,
-    by: byUser,
+    by: by,
     eventType: AuditLogEvent.RedirectDelete,
     delta: { before: reclaimed, after },
   })
@@ -1975,7 +1958,7 @@ export const deleteRedirect = async ({
   byUserId: string
   logger: Logger<string>
 }): Promise<void> => {
-  const byUser = await getByUser(db, byUserId)
+  const by = { id: byUserId }
 
   await db.transaction().execute(async (tx) => {
     const before = await tx
@@ -2002,7 +1985,7 @@ export const deleteRedirect = async ({
     // delta holds the real before/after rows committed.
     await logRedirectEvent(tx, {
       siteId,
-      by: byUser,
+      by: by,
       eventType: AuditLogEvent.RedirectDelete,
       delta: { before, after: deleted },
     })
@@ -2010,7 +1993,7 @@ export const deleteRedirect = async ({
     // Every mutation republishes the site; audited as a separate Publish event.
     await logPublishEvent(tx, {
       siteId,
-      by: byUser,
+      by: by,
       delta: { before: null, after: null },
       eventType: AuditLogEvent.Publish,
       metadata: { redirects: { deleted: [deleted] } },
@@ -2160,7 +2143,7 @@ export const softDeleteRedirectsPointingToResource = async (
     return []
   }
 
-  const byUser = await getByUser(tx, byUserId)
+  const by = { id: byUserId }
   // Soft-delete the whole set in one statement, then emit a per-redirect audit
   // entry (mirroring deleteRedirect) by pairing each before-row with its
   // committed after-row.
@@ -2181,7 +2164,7 @@ export const softDeleteRedirectsPointingToResource = async (
     if (!after) continue
     await logRedirectEvent(tx, {
       siteId,
-      by: byUser,
+      by: by,
       eventType: AuditLogEvent.RedirectDelete,
       delta: { before, after },
     })
