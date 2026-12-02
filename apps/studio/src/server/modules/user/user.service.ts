@@ -297,10 +297,3 @@ export const updateUserDetails = async ({
   })
 }
 
-export const getUserById = async (userId: string) => {
-  return await db
-    .selectFrom("User")
-    .selectAll()
-    .where("id", "=", userId)
-    .executeTakeFirstOrThrow()
-}
