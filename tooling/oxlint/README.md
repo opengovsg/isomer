@@ -74,7 +74,7 @@ Custom rules use `@oxlint/plugins` (`defineRule`, `eslintCompatPlugin`) and `EST
 
 ### `isomer/one-hook-per-file`
 
-Any TypeScript file may export at most one custom React hook (identifiers matching `use[A-Z0-9]…`, the same shape as Rules of Hooks, so `useFoo` and `use2FA` count and `userId` does not), except barrel files that only re-export hooks via `export { … } from "…"`. Type-only exports are ignored, and `export { useFoo as default }` counts `useFoo`.
+Any TypeScript file outside tests and stories (`*.spec.*`, `*.test.*`, `*.stories.*`) may export at most one custom React hook (identifiers matching `use[A-Z0-9]…`, the same shape as Rules of Hooks, so `useFoo` and `use2FA` count and `userId` does not), except barrel files that only re-export hooks via `export { … } from "…"`. Type-only exports are ignored, and `export { useFoo as default }` counts `useFoo`.
 
 ```bash
 pnpm --filter @isomer/oxlint-config test

@@ -10,7 +10,10 @@ function isCustomHookName(name: string | undefined | null): name is string {
   return typeof name === "string" && HOOK_NAME_PATTERN.test(name)
 }
 
-type HookExport = { name: string; node: ESTree.Node }
+interface HookExport {
+  name: string
+  node: ESTree.Node
+}
 
 function moduleExportName(
   node: ESTree.ModuleExportName | null | undefined,
