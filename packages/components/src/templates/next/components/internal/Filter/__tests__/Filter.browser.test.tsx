@@ -126,7 +126,6 @@ describe("Filter", () => {
     await userEvent.keyboard("{Escape}")
 
     // Assert
-    // The sheet stays up for the 300ms close transition.
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).toBeNull()
     })
