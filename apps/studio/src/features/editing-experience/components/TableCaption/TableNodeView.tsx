@@ -12,7 +12,7 @@ import { TABLE_GUTTER_PX } from "~/features/editing-experience/utils/tableEditor
 import { applyTableColumnWidthsDom } from "./applyTableColumnWidthsDom"
 import { ColumnResizeHandles } from "./ColumnResizeHandles"
 import { TableCaption } from "./TableCaption"
-import { useTableScrollFadeMask } from "./tableScrollFade"
+import { useTableScrollFadeMask } from "./useTableScrollFadeMask"
 
 export const TableNodeView = ({
   node,

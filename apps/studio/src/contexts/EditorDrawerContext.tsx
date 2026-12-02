@@ -1,39 +1,21 @@
 import type { IsomerSchema } from "@opengovsg/isomer-components"
-import type { Dispatch, PropsWithChildren, SetStateAction } from "react"
+import type { SetStateAction } from "react"
 import type { ModifiedAsset } from "~/types/assets"
-import type { ResourceType } from "~prisma/generated/generatedEnums"
-import { createContext, useCallback, useContext, useState } from "react"
+import { useCallback, useState } from "react"
 import { flushSync } from "react-dom"
 import { type DrawerState } from "~/types/editorDrawer"
 
-interface DrawerContextType extends Pick<
-  EditorDrawerProviderProps,
-  "type" | "permalink" | "siteId" | "pageId" | "updatedAt" | "title"
-> {
-  currActiveIdx: number
-  setCurrActiveIdx: (currActiveIdx: number) => void
-  drawerState: DrawerState
-  setDrawerState: (state: DrawerState) => void
-  savedPageState: IsomerSchema
-  setSavedPageState: Dispatch<SetStateAction<IsomerSchema>>
-  previewPageState: IsomerSchema
-  setPreviewPageState: (nextState: SetStateAction<IsomerSchema>) => void
-  modifiedAssets: ModifiedAsset[]
-  setModifiedAssets: Dispatch<SetStateAction<ModifiedAsset[]>>
-  addedBlockIndex: number | null
-  setAddedBlockIndex: Dispatch<SetStateAction<number | null>>
-}
-const EditorDrawerContext = createContext<DrawerContextType | null>(null)
+import {
+  type EditorDrawerProviderProps,
+  editorDrawerContext,
+} from "./editorDrawerContext"
 
-interface EditorDrawerProviderProps extends PropsWithChildren {
-  initialPageState: IsomerSchema
-  type: ResourceType
-  permalink: string
-  siteId: number
-  pageId: number
-  updatedAt: Date
-  title: string
-}
+export type {
+  DrawerContextType,
+  EditorDrawerProviderProps,
+} from "./editorDrawerContext"
+export { useEditorDrawerContext } from "./useEditorDrawerContext"
+export { useOptionalEditorDrawerContext } from "./useOptionalEditorDrawerContext"
 
 export function EditorDrawerProvider({
   children,
@@ -76,7 +58,7 @@ export function EditorDrawerProvider({
   )
 
   return (
-    <EditorDrawerContext.Provider
+    <editorDrawerContext.Provider
       value={{
         currActiveIdx,
         setCurrActiveIdx,
@@ -99,23 +81,6 @@ export function EditorDrawerProvider({
       }}
     >
       {children}
-    </EditorDrawerContext.Provider>
+    </editorDrawerContext.Provider>
   )
-}
-
-// Returns null outside a provider. JsonFormsImageControl also mounts in the
-// navbar, footer and logo settings forms, which have none.
-export const useOptionalEditorDrawerContext = () =>
-  useContext(EditorDrawerContext)
-
-export const useEditorDrawerContext = () => {
-  const editorDrawerContext = useOptionalEditorDrawerContext()
-
-  if (!editorDrawerContext) {
-    throw new Error(
-      "useEditorDrawer must be used within an EditorDrawerContextProvider",
-    )
-  }
-
-  return editorDrawerContext
 }
