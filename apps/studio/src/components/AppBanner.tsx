@@ -8,8 +8,7 @@ export const AppBanner = () => {
   const banner = useBanner()
 
   return (
-    // Guard against malformed GrowthBook values; react-markdown throws on non-strings
-    typeof banner?.message === "string" && (
+    banner && (
       <Box id={APP_BANNER_ID}>
         <Banner variant={banner.variant}>
           {/* Banner lays children out in a row; keep multiple paragraphs stacked */}
