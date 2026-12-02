@@ -1,7 +1,7 @@
 import type { DateFilterDisplayEntry } from "~/interfaces/internal/DateFilter"
 import type { ArticlePagePageProps, CollectionPagePageProps } from "~/types"
-import { format, isSameDay, parseISO } from "date-fns"
 import { isDateFilter } from "~/types/page"
+import { formatShortDate, parseIsoDate } from "~/utils/localDate"
 
 import { buildDateFilterStatusLabels } from "./buildDateFilterStatusLabels"
 
@@ -13,21 +13,27 @@ const formatDateFilterDateText = (
   dateStr: string,
   endDateStr?: string,
 ): string => {
-  const date = parseISO(dateStr)
-
-  if (!endDateStr) {
-    return format(date, "d MMM yyyy")
+  const date = parseIsoDate(dateStr)
+  if (!date) {
+    throw new RangeError(`Invalid ISO date: ${dateStr}`)
   }
 
-  const endDate = parseISO(endDateStr)
+  if (!endDateStr) {
+    return formatShortDate(date)
+  }
 
-  if (isSameDay(date, endDate)) {
-    return format(date, "d MMM yyyy")
+  const endDate = parseIsoDate(endDateStr)
+  if (!endDate) {
+    throw new RangeError(`Invalid ISO date: ${endDateStr}`)
+  }
+
+  if (dateStr === endDateStr) {
+    return formatShortDate(date)
   }
 
   const sameYear = date.getFullYear() === endDate.getFullYear()
 
-  return `${format(date, sameYear ? "d MMM" : "d MMM yyyy")} - ${format(endDate, "d MMM yyyy")}`
+  return `${formatShortDate(date, !sameYear)} - ${formatShortDate(endDate)}`
 }
 
 // NOTE: Shared by getCollectionItems (cards) and Article (article header) so both

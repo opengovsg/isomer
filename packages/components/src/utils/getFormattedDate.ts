@@ -1,15 +1,15 @@
 import type { FormattedDate } from "~/types"
-import { format } from "date-fns"
 
 import { getParsedDate } from "./getParsedDate"
+import { formatLongDate } from "./localDate"
 
 // Standardise the format of dates displayed on the site
 export const getFormattedDate = (dateString?: string): FormattedDate => {
   if (dateString === undefined) {
-    return format(new Date(), "d MMMM yyyy") as FormattedDate
+    return formatLongDate(new Date()) as FormattedDate
   }
 
   const date = getParsedDate(dateString)
 
-  return format(date, "d MMMM yyyy") as FormattedDate
+  return formatLongDate(date) as FormattedDate
 }
