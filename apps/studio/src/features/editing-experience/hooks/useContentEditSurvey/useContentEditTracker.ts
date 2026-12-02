@@ -1,7 +1,7 @@
 import { useStore } from "jotai"
 import { isEqual } from "lodash-es"
 import { useEffect, useRef } from "react"
-import { useEditorDrawerContext } from "~/contexts/EditorDrawerContext"
+import { useEditorDrawerContext } from "~/contexts/useEditorDrawerContext"
 
 import { hasContentEditAtom } from "../../atoms"
 
