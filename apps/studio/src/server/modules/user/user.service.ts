@@ -56,8 +56,6 @@ export const createUserWithPermission = async ({
     })
   }
 
-  const by = { id: byUserId }
-
   const createUserInTransaction = async () => {
     const user = await tx
       .insertInto("User")
@@ -75,7 +73,7 @@ export const createUserWithPermission = async ({
     if (user) {
       await logUserEvent(tx, {
         eventType: AuditLogEvent.UserCreate,
-        by,
+        by: { id: byUserId },
         delta: { before: null, after: user },
       })
       return user
@@ -114,7 +112,7 @@ export const createUserWithPermission = async ({
 
     await logPermissionEvent(tx, {
       eventType: AuditLogEvent.PermissionCreate,
-      by,
+      by: { id: byUserId },
       delta: { before: null, after: resourcePermission },
       siteId,
     })
@@ -198,8 +196,6 @@ export const deleteUserPermission = async ({
   siteId,
 }: DeleteUserPermissionProps) => {
   // Putting outside the tx to reduce unnecessary extended DB locks
-  const by = { id: byUserId }
-
   await db.transaction().execute(async (tx) => {
     const userPermissionsToDelete = await tx
       .selectFrom("ResourcePermission")
@@ -254,7 +250,7 @@ export const deleteUserPermission = async ({
 
       await logPermissionEvent(tx, {
         eventType: AuditLogEvent.PermissionDelete,
-        by,
+        by: { id: byUserId },
         delta: { before, after: deletedUserPermission },
         siteId,
       })
@@ -296,4 +292,3 @@ export const updateUserDetails = async ({
     return updatedUser
   })
 }
-

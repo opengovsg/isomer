@@ -223,8 +223,6 @@ export const updateUserSitewidePermission = async ({
   siteId,
   role,
 }: UpdateUserSitewidePermissionProps) => {
-  const by = { id: byUserId }
-
   return await db.transaction().execute(async (tx) => {
     const sitePermissionToRemove = await tx
       .selectFrom("ResourcePermission")
@@ -261,7 +259,7 @@ export const updateUserSitewidePermission = async ({
 
     await logPermissionEvent(tx, {
       eventType: AuditLogEvent.PermissionDelete,
-      by,
+      by: { id: byUserId },
       delta: { before: sitePermissionToRemove, after: deletedSitePermission },
       siteId,
     })
@@ -283,7 +281,7 @@ export const updateUserSitewidePermission = async ({
 
     await logPermissionEvent(tx, {
       eventType: AuditLogEvent.PermissionCreate,
-      by,
+      by: { id: byUserId },
       delta: { before: null, after: createdSitePermission },
       siteId,
     })

@@ -2218,7 +2218,6 @@ export const publishPageResource = async ({
         // create of the reference one — the destination change isn't otherwise
         // captured, and there's no dedicated RedirectUpdate event.
         if (backfilled.length > 0) {
-          const by = { id: userId }
           for (const rewritten of backfilled) {
             const literalBefore: Redirect = {
               ...rewritten,
@@ -2232,13 +2231,13 @@ export const publishPageResource = async ({
             }
             await logRedirectEvent(tx, {
               siteId,
-              by,
+              by: { id: userId },
               eventType: AuditLogEvent.RedirectDelete,
               delta: { before: literalBefore, after: literalAfter },
             })
             await logRedirectEvent(tx, {
               siteId,
-              by,
+              by: { id: userId },
               eventType: AuditLogEvent.RedirectCreate,
               delta: { before: null, after: rewritten },
             })
