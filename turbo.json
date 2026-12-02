@@ -98,8 +98,7 @@
     "lint": {
       "dependsOn": [
         "generate",
-        "^build",
-        "oxlint-plugin-isomer#build"
+        "^build"
       ],
       "outputs": []
     },

@@ -7,11 +7,26 @@
   "exports": {
     ".": "./package.json",
     "./base": "./base.json",
-    "./base.json": "./base.json"
+    "./base.json": "./base.json",
+    "./plugin": "./plugin/index.ts"
+  },
+  "scripts": {
+    "format": "oxfmt --check plugin vitest.config.ts --ignore-path ../../.gitignore",
+    "format:fix": "oxfmt --write plugin vitest.config.ts --ignore-path ../../.gitignore",
+    "lint": "oxlint plugin",
+    "test": "vitest run",
+    "typecheck": "tsgo --noEmit"
   },
   "dependencies": {
+    "@oxlint/plugins": "catalog:",
     "oxlint": "catalog:",
-    "oxlint-plugin-isomer": "workspace:*",
     "oxlint-tsgolint": "catalog:"
+  },
+  "devDependencies": {
+    "@isomer/tsconfig": "workspace:*",
+    "@typescript/native-preview": "catalog:",
+    "oxfmt": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:vitest"
   }
 }
