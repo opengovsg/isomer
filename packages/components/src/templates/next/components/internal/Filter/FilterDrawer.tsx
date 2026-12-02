@@ -9,13 +9,12 @@ import {
 import { useButton } from "@react-aria/button"
 import { useEffect, useRef, useState } from "react"
 import { BiChevronDown, BiX } from "react-icons/bi"
-import { tv } from "~/lib/tv"
 import { twMerge } from "~/lib/twMerge"
 import {
   DEFAULT_DATE_FILTER_SIDEBAR_VISIBILITY,
   TAG_CATEGORY_TYPE,
 } from "~/types/constants"
-import { focusRing } from "~/utils/tailwind"
+import { focusRingClasses } from "~/utils/tailwind"
 
 import type { AppliedFilter, FilterProps } from "../../../types/Filter"
 import { Button } from "../Button"
@@ -25,10 +24,7 @@ import { DateFilterControls } from "./DateFilterControls"
 import { getFilterPanelIdSuffix } from "./filterPanelIdSuffix"
 import { filterChevronStyles } from "./filterStyles"
 
-const expandFilterButtonStyle = tv({
-  extend: focusRing,
-  base: "prose-headline-base-semibold flex w-full flex-row items-center justify-between gap-4 text-left text-base-content",
-})
+const expandFilterButtonStyle = `${focusRingClasses} prose-headline-base-semibold flex w-full flex-row items-center justify-between gap-4 text-left text-base-content`
 
 interface ExpandFilterButtonProps {
   label: string
@@ -52,7 +48,7 @@ const ExpandFilterButton = ({
       ref={buttonRef}
       aria-expanded={isExpanded}
       aria-controls={panelId}
-      className={twMerge(expandFilterButtonStyle())}
+      className={expandFilterButtonStyle}
     >
       <span>{label}</span>
       <BiChevronDown

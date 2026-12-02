@@ -24,7 +24,7 @@ import { createContext, useContext, useRef } from "react"
 import { BiCheck, BiMinus } from "react-icons/bi"
 import { tv } from "~/lib/tv"
 import { twMerge } from "~/lib/twMerge"
-import { focusRing } from "~/utils/tailwind"
+import { focusRingClasses } from "~/utils/tailwind"
 
 interface CheckboxGroupContextValue {
   state: CheckboxGroupState
@@ -112,8 +112,7 @@ const checkboxStyles = tv({
 })
 
 const boxStyles = tv({
-  extend: focusRing,
-  base: "flex h-5 w-5 flex-shrink-0 items-center justify-center rounded border-2 transition group-has-[:focus-visible]:outline-2",
+  base: `${focusRingClasses} flex h-5 w-5 flex-shrink-0 items-center justify-center rounded border-2 transition group-has-[:focus-visible]:outline-2`,
   variants: {
     isSelected: {
       false:

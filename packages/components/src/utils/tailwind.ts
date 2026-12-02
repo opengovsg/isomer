@@ -10,7 +10,3 @@ export const groupFocusVisibleHighlight = tv({
 
 export const focusRingClasses =
   "outline outline-0 outline-offset-2 outline-link focus-visible:outline-2"
-
-export const focusRing = tv({
-  base: focusRingClasses,
-})
