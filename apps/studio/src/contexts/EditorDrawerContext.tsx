@@ -10,13 +10,6 @@ import {
   editorDrawerContext,
 } from "./editorDrawerContextDefinition"
 
-export type {
-  DrawerContextType,
-  EditorDrawerProviderProps,
-} from "./editorDrawerContextDefinition"
-export { useEditorDrawerContext } from "./useEditorDrawerContext"
-export { useOptionalEditorDrawerContext } from "./useOptionalEditorDrawerContext"
-
 export function EditorDrawerProvider({
   children,
   initialPageState,
