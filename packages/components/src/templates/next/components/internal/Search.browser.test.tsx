@@ -76,8 +76,8 @@ describe("SearchField", () => {
     const fieldGroup = fieldGroupOf(input)
 
     // Assert
-    expect(input).toBeDisabled()
-    expect(input).not.toHaveAttribute("aria-invalid")
+    expect(input.hasAttribute("disabled")).toBe(true)
+    expect(input.getAttribute("aria-invalid")).toBeNull()
     expect(fieldGroup.className).toContain("border-gray-200")
     expect(fieldGroup.className).not.toContain("border-red-600")
   })
@@ -89,8 +89,8 @@ describe("SearchField", () => {
     const fieldGroup = fieldGroupOf(input)
 
     // Assert
-    expect(input).toBeEnabled()
-    expect(input).toHaveAttribute("aria-invalid", "true")
+    expect(input.hasAttribute("disabled")).toBe(false)
+    expect(input.getAttribute("aria-invalid")).toBe("true")
     expect(fieldGroup.className).toContain("border-red-600")
     expect(fieldGroup.className).not.toContain("border-gray-200")
   })
