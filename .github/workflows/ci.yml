@@ -74,6 +74,8 @@ jobs:
       - parallel:
           - name: Lint
             run: pnpm run lint && pnpm run lint:ws
+          - name: Test Oxlint plugin
+            run: pnpm --filter oxlint-plugin-isomer test
           - name: Lint Dockerfile
             uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387
             with:
