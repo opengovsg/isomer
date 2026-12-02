@@ -223,15 +223,33 @@ export const deriveBakeKey = ({
   return `${folder}/${deriveBakeBaseName(originalKey)}-${randomUUID()}.${ext}`
 }
 
+class AssetNotFoundError extends Error {}
+
+// Refuses anything but `<siteId>/<uuid>/<file>`: a key without a folder would
+// make the prefix empty and select every object in the bucket
+export const getAssetFolder = (key: string) => {
+  if (!ASSET_KEY_PATTERN.test(key)) {
+    throw new Error(`Not an asset key: ${key}`)
+  }
+
+  return key.slice(0, key.lastIndexOf("/") + 1)
+}
+
 // Tags every object in the asset's folder, not just the original: CloudFront
 // serves the .webp/.avif renditions in its place, so an untagged rendition
-// keeps the asset live. The original goes last, so a missing original (which
-// still fails loudly) does not stop its renditions from being tagged.
-export const markFileAsDeleted = async ({ key }: { key: string }) => {
-  const folder = key.slice(0, key.lastIndexOf("/") + 1)
-  const folderKeys = await listObjectKeys({ Bucket: bucket, Prefix: folder })
+// keeps the asset live. A folder with renditions but no original still counts
+// as deleted, since nothing in it can be served afterwards.
+const markFileAsDeleted = async ({ key }: { key: string }) => {
+  const folderKeys = await listObjectKeys({
+    Bucket: bucket,
+    Prefix: getAssetFolder(key),
+  })
 
-  for (const Key of new Set([...folderKeys.filter((k) => k !== key), key])) {
+  if (folderKeys.length === 0) {
+    throw new AssetNotFoundError(key)
+  }
+
+  for (const Key of folderKeys) {
     await deleteFile({ Key, Bucket: bucket })
   }
 }
@@ -299,9 +317,8 @@ export const parseAssetUrlToKey = (url: string): string | null => {
   return ASSET_KEY_PATTERN.test(key) ? key : null
 }
 
-// Admin-only counterpart to markFileAsDeleted: takes arbitrary asset URLs
-// (not scoped to a single site the caller is permissioned on) and soft-deletes
-// each one, tolerating per-URL failures so one bad URL doesn't abort the rest.
+// Soft-deletes arbitrary asset URLs across sites (OGP-admin takedowns); one bad
+// URL doesn't abort the rest.
 export const deleteAssetsByUrl = async (
   urls: string[],
 ): Promise<DeleteAssetByUrlResult[]> => {
@@ -316,6 +333,10 @@ export const deleteAssetsByUrl = async (
         await markFileAsDeleted({ key })
         return { url, key, success: true }
       } catch (error) {
+        if (error instanceof AssetNotFoundError) {
+          return { url, key, success: false, error: "Asset not found" }
+        }
+
         logger.error(
           { url, key, error },
           "Failed to soft-delete asset via deleteAssetsByUrl",

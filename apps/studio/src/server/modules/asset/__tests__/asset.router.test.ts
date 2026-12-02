@@ -31,7 +31,9 @@ vi.mock("~/lib/s3", () => ({
     .fn()
     .mockResolvedValue("https://example.com/signed-url"),
   deleteFile: vi.fn().mockResolvedValue(undefined),
-  listObjectKeys: vi.fn().mockResolvedValue([]),
+  listObjectKeys: vi.fn(({ Prefix }: { Prefix: string }) =>
+    Promise.resolve([`${Prefix}original.png`]),
+  ),
   putObjectDirect: vi.fn().mockResolvedValue(undefined),
   isNotFoundError: vi.fn().mockReturnValue(false),
 }))
