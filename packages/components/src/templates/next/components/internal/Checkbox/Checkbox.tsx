@@ -112,7 +112,7 @@ const checkboxStyles = tv({
 })
 
 const boxStyles = tv({
-  base: `${focusRingClasses} flex h-5 w-5 flex-shrink-0 items-center justify-center rounded border-2 transition group-has-[:focus-visible]:outline-2`,
+  base: `${focusRingClasses} flex h-5 w-5 flex-shrink-0 items-center justify-center rounded border-2 transition before:invisible before:w-0 before:content-['hidden'] peer-focus-visible:outline-2`,
   variants: {
     isSelected: {
       false:
@@ -198,25 +198,20 @@ function CheckboxRenderer({
         ref={inputRef}
         type="checkbox"
         checked={isSelected || isIndeterminate}
-        className="sr-only"
+        className="peer sr-only"
       />
       <div
-        // Used to align icon with text
-        className="flex items-center justify-center before:invisible before:w-0 before:content-['hidden']"
+        className={boxStyles({
+          isSelected: isSelected || isIndeterminate,
+          isInvalid,
+          isDisabled: !!isDisabled,
+        })}
       >
-        <div
-          className={boxStyles({
-            isSelected: isSelected || isIndeterminate,
-            isInvalid,
-            isDisabled: !!isDisabled,
-          })}
-        >
-          {isIndeterminate ? (
-            <BiMinus aria-hidden className={iconStyles} />
-          ) : isSelected ? (
-            <BiCheck aria-hidden className={iconStyles} />
-          ) : null}
-        </div>
+        {isIndeterminate ? (
+          <BiMinus aria-hidden className={iconStyles} />
+        ) : isSelected ? (
+          <BiCheck aria-hidden className={iconStyles} />
+        ) : null}
       </div>
       {children}
     </label>
