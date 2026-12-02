@@ -20,7 +20,7 @@ import { format } from "date-fns"
 import { useCallback, useEffect, useState } from "react"
 import { BiX } from "react-icons/bi"
 import Suspense from "~/components/Suspense"
-import { useEditorDrawerContext } from "~/contexts/EditorDrawerContext"
+import { useEditorDrawerContext } from "~/contexts/useEditorDrawerContext"
 import { useSiteThemeCssVars } from "~/hooks/useSiteThemeCssVars"
 import { trpc } from "~/utils/trpc"
 
