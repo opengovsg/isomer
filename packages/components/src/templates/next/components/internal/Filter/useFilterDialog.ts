@@ -16,7 +16,12 @@ export const useFilterDialog = (isOpen: boolean) => {
 
     if (isOpen) {
       if (!dialog.open) dialog.showModal()
-      return
+      const root = dialog.ownerDocument.documentElement
+      const prevOverflow = root.style.overflow
+      root.style.overflow = "hidden"
+      return () => {
+        root.style.overflow = prevOverflow
+      }
     }
 
     if (dialog.open) dialog.close()

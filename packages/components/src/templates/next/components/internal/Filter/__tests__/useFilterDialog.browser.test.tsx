@@ -99,4 +99,37 @@ describe("useFilterDialog", () => {
     // Assert
     expect(screen.getByRole("dialog")).toHaveProperty("open", true)
   })
+
+  it("locks root scroll while open", async () => {
+    // Arrange
+    document.documentElement.style.overflow = "auto"
+    render(<Probe />)
+
+    try {
+      // Act
+      await userEvent.click(screen.getByRole("button", { name: "Open" }))
+
+      // Assert
+      expect(document.documentElement.style.overflow).toBe("hidden")
+    } finally {
+      document.documentElement.style.overflow = ""
+    }
+  })
+
+  it("restores the prior root overflow on close", async () => {
+    // Arrange
+    document.documentElement.style.overflow = "auto"
+    render(<Probe />)
+    await userEvent.click(screen.getByRole("button", { name: "Open" }))
+
+    try {
+      // Act
+      await userEvent.click(screen.getByRole("button", { name: "Close" }))
+
+      // Assert
+      expect(document.documentElement.style.overflow).toBe("auto")
+    } finally {
+      document.documentElement.style.overflow = ""
+    }
+  })
 })

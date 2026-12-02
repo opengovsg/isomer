@@ -263,7 +263,7 @@ const FilterDrawerContent = ({
   )
 }
 
-export const FilterDrawer = (props: FilterDrawerProps): JSX.Element | null => {
+export const FilterDrawer = (props: FilterDrawerProps): JSX.Element => {
   const { isOpen, onOpen } = props
 
   return (
