@@ -1,9 +1,10 @@
+import { TableRow } from "@tiptap/extension-table-row"
+
 import {
   IsomerTable,
   IsomerTableCell,
   IsomerTableHeader,
   PROSE_EXTENSIONS,
-  TableRow,
 } from "./constants"
 import { type BaseEditorProps } from "./types"
 import { useBaseEditor } from "./useBaseEditor"
