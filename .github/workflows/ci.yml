@@ -29,6 +29,7 @@ jobs:
     outputs:
       template_or_components: ${{ steps.filter.outputs.template_or_components }}
       studio_e2e_relevant: ${{ steps.filter.outputs.studio_e2e_relevant }}
+      docker_build: ${{ steps.filter.outputs.docker_build }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d
@@ -53,6 +54,18 @@ jobs:
               - 'pnpm-workspace.yaml'
               - '.github/workflows/ci.yml'
               - '.github/actions/**'
+            # Inputs to apps/studio/Dockerfile (turbo prune + next build).
+            # Doc-only PRs skip the image build; editing this workflow still runs it.
+            docker_build:
+              - 'apps/studio/**'
+              - 'packages/**'
+              - 'tooling/**'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - 'turbo.json'
+              - '.dockerignore'
+              - '.github/workflows/ci.yml'
   build:
     runs-on: ubuntu-latest
     steps:
@@ -377,6 +390,28 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
+  docker-build:
+    name: Docker build
+    needs: [optimize_ci, changes]
+    runs-on: ubuntu-latest
+    if: needs.optimize_ci.outputs.skip == 'false' && needs.changes.outputs.docker_build == 'true'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build Studio image
+        # Same Dockerfile as aws_deploy.yml, without a registry push.
+        # Public build-args are placeholders; `next build` skips env validation.
+        run: |
+          docker build \
+            --file apps/studio/Dockerfile \
+            --build-arg NEXT_PUBLIC_APP_ENV=test \
+            --build-arg NEXT_PUBLIC_APP_URL=http://localhost:3000 \
+            --build-arg NEXT_PUBLIC_APP_NAME="Isomer Studio" \
+            --build-arg NEXT_PUBLIC_APP_VERSION=ci \
+            --build-arg NEXT_PUBLIC_S3_REGION=us-east-1 \
+            --build-arg NEXT_PUBLIC_S3_ASSETS_DOMAIN_NAME=localhost \
+            --build-arg NEXT_PUBLIC_S3_ASSETS_BUCKET_NAME=ci \
+            .
+
   ci-passed:
     name: ✅ CI passed
     if: always()
@@ -394,6 +429,7 @@ jobs:
       - test-pgboss
       - publishing-script-tests
       - e2e-tests
+      - docker-build
     runs-on: ubuntu-latest
     steps:
       - name: Decide whether the needed jobs succeeded or failed
@@ -408,4 +444,5 @@ jobs:
             test-validators,
             test-pgboss,
             publishing-script-tests,
-            e2e-tests
+            e2e-tests,
+            docker-build
