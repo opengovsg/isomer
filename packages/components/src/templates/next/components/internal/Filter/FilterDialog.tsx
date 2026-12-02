@@ -1,4 +1,4 @@
-import type { ReactNode } from "react"
+import type { KeyboardEvent, MouseEvent, ReactNode } from "react"
 import { useId } from "react"
 import { BiX } from "react-icons/bi"
 
@@ -11,6 +11,18 @@ interface FilterDialogProps {
   children: ReactNode
 }
 
+const keepDialogOpenWhenDateFieldEscapes = (
+  event: KeyboardEvent<HTMLDialogElement>,
+) => {
+  if (
+    event.key === "Escape" &&
+    event.target instanceof HTMLInputElement &&
+    event.target.type === "date"
+  ) {
+    event.preventDefault()
+  }
+}
+
 export const FilterDialog = ({
   isOpen,
   onClose,
@@ -19,6 +31,10 @@ export const FilterDialog = ({
   const titleId = useId()
   const dialog = useFilterDialog(isOpen)
 
+  const closeOnBackdropClick = (event: MouseEvent<HTMLDialogElement>) => {
+    if (event.target === event.currentTarget) onClose()
+  }
+
   if (!dialog.isMounted) return null
 
   return (
@@ -26,19 +42,9 @@ export const FilterDialog = ({
       ref={dialog.ref}
       aria-labelledby={titleId}
       className="fixed inset-0 z-40 m-0 hidden h-full max-h-none w-full max-w-none translate-y-full flex-col overflow-y-auto border-0 bg-white p-0 transition-[transform,overlay,display] duration-300 ease-in-out [transition-behavior:allow-discrete] open:flex open:translate-y-0 lg:!hidden [&::backdrop]:bg-black [&::backdrop]:bg-opacity-25 [&::backdrop]:opacity-0 [&::backdrop]:transition-[opacity,overlay,display] [&::backdrop]:duration-300 [&::backdrop]:ease-linear [&::backdrop]:[transition-behavior:allow-discrete] open:[&::backdrop]:opacity-100 [@starting-style]:open:translate-y-full [@starting-style]:open:[&::backdrop]:opacity-0"
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onClose()
-      }}
+      onClick={closeOnBackdropClick}
       onClose={onClose}
-      onKeyDownCapture={(event) => {
-        if (
-          event.key === "Escape" &&
-          event.target instanceof HTMLInputElement &&
-          event.target.type === "date"
-        ) {
-          event.preventDefault()
-        }
-      }}
+      onKeyDownCapture={keepDialogOpenWhenDateFieldEscapes}
     >
       <div className="mx-6 flex items-center justify-between border-b border-b-divider-medium pb-3 pt-12 md:mx-10">
         <h2
