@@ -30,7 +30,7 @@ vi.mock("~/utils/trpc", () => ({
   },
 }))
 
-vi.mock("../../hooks/useTextEditor", () => ({
+vi.mock("../../hooks/useTextEditor/useTextEditor", () => ({
   useTextEditor: () => ({}),
 }))
 
