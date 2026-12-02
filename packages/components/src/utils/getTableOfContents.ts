@@ -31,10 +31,7 @@ export const getTableOfContents = (
       for (const component of block.content) {
         if (component.type === "heading" && component.attrs.level === 2) {
           const content = getHtmlAsPlainText(
-            getTextAsHtml({ site, content: component.content }).replace(
-              /<br\s*\/?>/gi,
-              " ",
-            ),
+            getTextAsHtml({ site, content: component.content }),
           )
             .replace(/\s+/g, " ")
             .trim()

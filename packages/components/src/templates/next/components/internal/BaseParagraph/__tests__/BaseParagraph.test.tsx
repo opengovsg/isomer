@@ -146,7 +146,7 @@ describe("prose text rendering", () => {
 
   for (const [name, element] of containers({
     type: "text",
-    text: "A&nbsp;B &reg; &#169; &#x2122; &amp; R&D; &lt;img src=x&gt;",
+    text: "A&nbsp;B &reg; &#169; &#x2122; &amp; R&D; &copycat; &nbspx; &lt;img src=x&gt;",
   })) {
     it(`renders character references as characters in ${name}`, () => {
       // Act
@@ -154,7 +154,7 @@ describe("prose text rendering", () => {
 
       // Assert
       expect(unescape(html.replace(/<[^>]*>/g, ""))).toContain(
-        "A B ® © ™ & R&D; <img src=x>",
+        "A B ® © ™ & R&D; &copycat; &nbspx; <img src=x>",
       )
       expect(html).not.toMatch(/<img src="?x/i)
     })
@@ -180,6 +180,9 @@ describe("prose text rendering", () => {
       // Assert
       expect(unescape(html.replace(/<[^>]*>/g, ""))).toBe(text)
       expect(html).not.toMatch(/<(span|sup|script)\b/i)
+      if (marks) {
+        expect(html).toContain("<b>Enter &lt;your NRIC&gt;")
+      }
     },
   )
 
@@ -251,14 +254,37 @@ describe("prose text rendering", () => {
     const html = renderToStaticMarkup(
       <Heading
         attrs={{ level: 2 }}
-        content={[{ type: "text", text: "A &amp; B&nbsp;&reg; <b>x</b>" }]}
+        content={[
+          { type: "text", text: "A &amp; B&nbsp;&reg; &copycat; <b>x</b>" },
+        ]}
         site={site}
         headingLevel={2}
       />,
     )
 
     // Assert
-    expect(unescape(html.replace(/<[^>]*>/g, ""))).toBe("A & B ® <b>x</b>")
+    expect(unescape(html.replace(/<[^>]*>/g, ""))).toBe(
+      "A & B ® &copycat; <b>x</b>",
+    )
+  })
+
+  it("separates text around hard breaks in headings", () => {
+    // Act
+    const html = renderToStaticMarkup(
+      <Heading
+        attrs={{ level: 2 }}
+        content={[
+          { type: "text", text: "Line one" },
+          { type: "hardBreak" } as unknown as { type: "text"; text: string },
+          { type: "text", text: "Line two" },
+        ]}
+        site={site}
+        headingLevel={2}
+      />,
+    )
+
+    // Assert
+    expect(unescape(html.replace(/<[^>]*>/g, ""))).toBe("Line one Line two")
   })
 })
 
