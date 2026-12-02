@@ -7,6 +7,9 @@ const featureValue = vi.hoisted(() => ({ current: null as unknown }))
 vi.mock("@growthbook/growthbook-react", () => ({
   useFeatureValue: () => featureValue.current,
 }))
+vi.mock("~/lib/growthbook", () => ({
+  BANNER_FEATURE_KEY: "isomer-next-banner",
+}))
 
 describe("useBanner", () => {
   beforeEach(() => {

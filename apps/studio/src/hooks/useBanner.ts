@@ -26,15 +26,15 @@ const isBannerVariant = (value: unknown): value is string =>
   bannerVariants !== null &&
   Object.hasOwn(bannerVariants, value)
 
-const isBannerFeature = (value: JSONValue): value is BannerFeature => {
+const toBannerFeature = (value: JSONValue): BannerFeature | null => {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    return false
+    return null
   }
-  return typeof value.message === "string" && isBannerVariant(value.variant)
+  const { message, variant } = value
+  if (typeof message !== "string" || !isBannerVariant(variant)) return null
+  return { message, variant }
 }
 
 export const useBanner = (): BannerFeature | null => {
-  const value = useFeatureValue<JSONValue>(BANNER_FEATURE_KEY, null)
-  if (!isBannerFeature(value)) return null
-  return { message: value.message, variant: value.variant }
+  return toBannerFeature(useFeatureValue<JSONValue>(BANNER_FEATURE_KEY, null))
 }
