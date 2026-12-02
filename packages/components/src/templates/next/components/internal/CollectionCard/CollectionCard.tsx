@@ -17,6 +17,7 @@ export const CollectionCard = ({
   isContainNeeded,
   referenceLinkHref,
   imageSrc,
+  title,
   itemTitle,
   siteAssetsBaseUrl,
   shouldShowDate = true,
@@ -30,6 +31,8 @@ export const CollectionCard = ({
   headingLevel: number
 }): JSX.Element => {
   const isExternalLink = !!referenceLinkHref && isExternalUrl(referenceLinkHref)
+  const cardTitle = itemTitle ?? title
+  const cardImageSrc = imageSrc ?? image?.src ?? ""
   const hasDateFilters = (dateFilterDisplayEntries?.length ?? 0) > 0
   const effectiveImageAdjustment = getEffectiveImageAdjustment(
     image?.imageAdjustment,
@@ -57,7 +60,7 @@ export const CollectionCard = ({
           </p>
         )}
         <Title
-          title={itemTitle}
+          title={cardTitle}
           isExternalLink={isExternalLink}
           headingLevel={headingLevel}
         />
@@ -83,7 +86,7 @@ export const CollectionCard = ({
       {image && (
         <div className="relative mt-3 flex h-[160px] w-[200px] shrink-0 items-center justify-center md:ml-4 md:mt-0">
           <ImageClientWithAdjustment
-            src={imageSrc || ""}
+            src={cardImageSrc}
             alt={image.alt}
             width="100%"
             className={cardImageStyles({ contain: isContainNeeded })}

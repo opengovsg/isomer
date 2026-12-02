@@ -17,6 +17,7 @@ export const BlogCard = ({
   isContainNeeded,
   referenceLinkHref,
   imageSrc,
+  title,
   itemTitle,
   siteAssetsBaseUrl,
   shouldShowDate = true,
@@ -30,6 +31,8 @@ export const BlogCard = ({
   headingLevel: number
 }): JSX.Element => {
   const isExternalLink = !!referenceLinkHref && isExternalUrl(referenceLinkHref)
+  const cardTitle = itemTitle ?? title
+  const cardImageSrc = imageSrc ?? image?.src ?? ""
   const hasDateFilters = (dateFilterDisplayEntries?.length ?? 0) > 0
   const effectiveImageAdjustment = getEffectiveImageAdjustment(
     image?.imageAdjustment,
@@ -48,7 +51,7 @@ export const BlogCard = ({
         <div className="relative mb-3 flex aspect-[2/1] h-auto min-h-40 shrink-0 items-center justify-center">
           {
             <ImageClientWithAdjustment
-              src={imageSrc || ""}
+              src={cardImageSrc}
               alt={image.alt}
               width="100%"
               className={cardImageStyles({ contain: isContainNeeded })}
@@ -73,7 +76,7 @@ export const BlogCard = ({
           </p>
         )}
         <Title
-          title={itemTitle}
+          title={cardTitle}
           isExternalLink={isExternalLink}
           headingLevel={headingLevel}
         />

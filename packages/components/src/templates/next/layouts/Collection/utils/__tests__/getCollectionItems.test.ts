@@ -66,8 +66,9 @@ describe("getCollectionItems", () => {
     expect(items[0]).toMatchObject({ variant: "link", url: ref })
     expect(processCollectionItems(items)[0]).toMatchObject({
       referenceLinkHref: ref,
-      itemTitle: "Annual report",
+      title: "Annual report",
     })
+    expect(processCollectionItems(items)[0]).not.toHaveProperty("itemTitle")
   })
 
   describe("showThumbnail is undefined", () => {

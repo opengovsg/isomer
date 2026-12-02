@@ -1,4 +1,3 @@
-import type { Exact } from "type-fest"
 import type {
   AllCardProps,
   ProcessedCollectionCardProps,
@@ -10,41 +9,43 @@ export const processCollectionItems = (
   items: AllCardProps[],
 ): ProcessedCollectionCardProps[] => {
   return items.map((item) => {
-    const {
-      id,
-      site,
-      date,
-      plaintextTags,
-      title,
-      description,
-      image,
-      isContainNeeded,
-      url,
-      tags,
-      pillTags,
-      dateTagged,
-      dateFilterDisplayEntries,
-    } = item
-    return {
-      id,
-      date,
-      plaintextTags,
-      title,
-      description,
-      image,
-      isContainNeeded,
-      tags,
-      pillTags,
-      dateTagged,
-      dateFilterDisplayEntries,
+    const processed: ProcessedCollectionCardProps = {
+      id: item.id,
+      title: item.title,
+      description: item.description,
       referenceLinkHref: getReferenceLinkHref(
-        url,
-        site.siteMapArray,
-        site.assetsBaseUrl,
+        item.url,
+        item.site.siteMapArray,
+        item.site.assetsBaseUrl,
       ),
-      imageSrc: item.image?.src,
-      itemTitle: title,
-      formattedDate: date ? getFormattedDate(date.toISOString()) : undefined,
-    } as Exact<ProcessedCollectionCardProps, ProcessedCollectionCardProps>
+    }
+
+    if (item.date !== undefined) {
+      processed.date = item.date
+      processed.formattedDate = getFormattedDate(item.date.toISOString())
+    }
+    if (item.plaintextTags !== undefined) {
+      processed.plaintextTags = item.plaintextTags
+    }
+    if (item.image !== undefined) {
+      processed.image = item.image
+    }
+    if (item.isContainNeeded) {
+      processed.isContainNeeded = true
+    }
+    if (item.tags !== undefined) {
+      processed.tags = item.tags
+    }
+    if (item.pillTags !== undefined) {
+      processed.pillTags = item.pillTags
+    }
+    if (item.dateTagged !== undefined) {
+      processed.dateTagged = item.dateTagged
+    }
+    if (item.dateFilterDisplayEntries !== undefined) {
+      processed.dateFilterDisplayEntries = item.dateFilterDisplayEntries
+    }
+
+    return processed
   })
 }

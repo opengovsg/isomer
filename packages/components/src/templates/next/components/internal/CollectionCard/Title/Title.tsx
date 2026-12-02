@@ -4,7 +4,7 @@ import { ExternalLinkTitle } from "./ExternalLinkTitle"
 import { InternalLinkTitle } from "./InternalLinkTitle"
 
 interface TitleProps {
-  title: CollectionCardProps["itemTitle"]
+  title: CollectionCardProps["title"]
   isExternalLink: boolean
   headingLevel: number
 }

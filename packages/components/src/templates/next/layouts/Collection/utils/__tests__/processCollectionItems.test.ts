@@ -34,6 +34,7 @@ describe("processCollectionItems", () => {
   // object via destructuring without including date-filter fields, silently
   // dropping them.
   it("carries dateTagged and dateFilterDisplayEntries through to the processed item", () => {
+    // Arrange
     const dateTagged = [{ id: "event-date-filter", date: "2026-09-27" }]
     const dateFilterDisplayEntries = [
       {
@@ -45,18 +46,74 @@ describe("processCollectionItems", () => {
       },
     ]
 
+    // Act
     const [result] = processCollectionItems([
       createArticleItem({ dateTagged, dateFilterDisplayEntries }),
     ])
 
+    // Assert
     expect(result?.dateTagged).toEqual(dateTagged)
     expect(result?.dateFilterDisplayEntries).toEqual(dateFilterDisplayEntries)
   })
 
   it("leaves dateTagged and dateFilterDisplayEntries undefined when the item has none", () => {
+    // Arrange / Act
     const [result] = processCollectionItems([createArticleItem()])
 
+    // Assert
     expect(result?.dateTagged).toBeUndefined()
     expect(result?.dateFilterDisplayEntries).toBeUndefined()
+  })
+
+  it("does not duplicate title or image src, and omits empty optional keys", () => {
+    // Arrange / Act
+    const [result] = processCollectionItems([createArticleItem()])
+
+    // Assert — keys present with undefined still land in the collection
+    // island HTML (`"$undefined"` in the Next Flight payload).
+    expect(result).toMatchObject({
+      id: "article-1",
+      title: "Article 1",
+      description: "Summary",
+      referenceLinkHref: "/collection/article-1",
+    })
+    expect(result).not.toHaveProperty("itemTitle")
+    expect(result).not.toHaveProperty("imageSrc")
+    expect(result).not.toHaveProperty("date")
+    expect(result).not.toHaveProperty("formattedDate")
+    expect(result).not.toHaveProperty("plaintextTags")
+    expect(result).not.toHaveProperty("image")
+    expect(result).not.toHaveProperty("isContainNeeded")
+    expect(result).not.toHaveProperty("tags")
+    expect(result).not.toHaveProperty("pillTags")
+    expect(result).not.toHaveProperty("dateTagged")
+    expect(result).not.toHaveProperty("dateFilterDisplayEntries")
+  })
+
+  it("sets isContainNeeded only when the thumbnail needs contain-fit", () => {
+    // Arrange / Act
+    const [contained] = processCollectionItems([
+      createArticleItem({
+        image: { src: "/logo.svg", alt: "Logo" },
+        isContainNeeded: true,
+      }),
+    ])
+    const [cover] = processCollectionItems([
+      createArticleItem({
+        image: { src: "/photo.jpg", alt: "Photo" },
+        isContainNeeded: false,
+      }),
+    ])
+
+    // Assert
+    expect(contained).toMatchObject({
+      image: { src: "/logo.svg", alt: "Logo" },
+      isContainNeeded: true,
+    })
+    expect(contained).not.toHaveProperty("imageSrc")
+    expect(cover).toMatchObject({
+      image: { src: "/photo.jpg", alt: "Photo" },
+    })
+    expect(cover).not.toHaveProperty("isContainNeeded")
   })
 })

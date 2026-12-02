@@ -184,8 +184,8 @@ describe("getCollectionPages", () => {
     const result = getCollectionPages({ site, collectionParent })
 
     // Assert
-    expect(result[0]?.itemTitle).toEqual(`${collectionId}2 title`)
-    expect(result[1]?.itemTitle).toEqual(`${collectionId}1 title`)
+    expect(result[0]?.title).toEqual(`${collectionId}2 title`)
+    expect(result[1]?.title).toEqual(`${collectionId}1 title`)
   })
 
   describe("thumbnail resolution", () => {
@@ -365,8 +365,8 @@ describe("getCollectionPages", () => {
     const result = getCollectionPages({ site, collectionParent })
 
     // Assert
-    expect(result[0]?.itemTitle).toEqual(`${collectionId}2 title`)
-    expect(result[1]?.itemTitle).toEqual(`${collectionId}1 title`)
+    expect(result[0]?.title).toEqual(`${collectionId}2 title`)
+    expect(result[1]?.title).toEqual(`${collectionId}1 title`)
   })
 
   describe("plaintextTags resolution", () => {

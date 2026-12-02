@@ -70,8 +70,11 @@ export type CollectionCardProps = Pick<
   | "dateFilterDisplayEntries"
 > & {
   referenceLinkHref: string | undefined
-  imageSrc: string | undefined
-  itemTitle: string
+  // Optional aliases kept so Storybook and older callers still work.
+  // processCollectionItems omits them so the collection island does not
+  // duplicate `title` / `image.src` in the HTML payload.
+  imageSrc?: string
+  itemTitle?: string
   formattedDate?: FormattedDate
 }
 
