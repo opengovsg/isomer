@@ -8,11 +8,10 @@ import type { IsomerSiteProps } from "~/types"
 import { useEffect, useState } from "react"
 import { useDismissedCentralNotification } from "~/hooks/useDismissedCentralNotification"
 import { CENTRAL_NOTIFICATION_FILE_NAME } from "~/interfaces"
-import { getTextAsHtml } from "~/utils/getTextAsHtml"
 
 import { Prose } from "../../native/Prose"
 import { hasContent } from "../../native/Prose/utils"
-import { BaseParagraph } from "../BaseParagraph"
+import { RichTextParagraph } from "../BaseParagraph"
 import { NotificationBanner } from "../Notification/NotificationBanner"
 
 interface CentralNotificationClientProps {
@@ -81,8 +80,10 @@ export const CentralNotificationClient = ({
     if (!content) return null
     if (content instanceof Array) {
       return (
-        <BaseParagraph
-          content={getTextAsHtml({ site, content })}
+        <RichTextParagraph
+          content={content}
+          siteMapArray={[]}
+          assetsBaseUrl={assetsBaseUrl}
           className="prose-body-base"
         />
       )

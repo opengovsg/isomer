@@ -1,7 +1,6 @@
 import type { HeadingProps } from "~/interfaces"
-import { unescape } from "lodash-es"
 import { getHeadingTag } from "~/utils/getHeadingTag"
-import { getTextAsHtml } from "~/utils/getTextAsHtml"
+import { getPlainTextFromAst } from "~/utils/getPlainTextFromAst"
 
 // `level` only selects the visual style/font size below — it no longer
 // determines the rendered tag. The tag comes from `headingLevel`, computed
@@ -11,24 +10,18 @@ import { getTextAsHtml } from "~/utils/getTextAsHtml"
 export const Heading = ({
   attrs: { id, level, dir },
   content,
-  site,
   headingLevel,
 }: Omit<HeadingProps, "type">) => {
   const Tag = getHeadingTag(headingLevel)
-  const textContent = unescape(
-    getTextAsHtml({
-      site,
-      content,
-      shouldHideEmptyHardBreak: true,
-    }),
-  )
+  const textContent = getPlainTextFromAst(content)
+  const dirProps = dir ? { dir } : {}
 
   if (level === 2) {
     return (
       <Tag
         id={id}
         className="prose-display-sm text-base-content-strong [&:not(:first-child)]:mt-14 [&:not(:last-child)]:mb-6"
-        dir={dir ?? undefined}
+        {...dirProps}
       >
         {textContent}
       </Tag>
@@ -39,7 +32,7 @@ export const Heading = ({
       <Tag
         id={id}
         className="prose-display-xs text-base-content-strong [&:not(:first-child)]:mt-9 [&:not(:last-child)]:mb-6"
-        dir={dir ?? undefined}
+        {...dirProps}
       >
         {textContent}
       </Tag>
@@ -50,7 +43,7 @@ export const Heading = ({
       <Tag
         id={id}
         className="prose-title-md-semibold text-base-content-strong [&:not(:first-child)]:mt-8 [&:not(:last-child)]:mb-6"
-        dir={dir ?? undefined}
+        {...dirProps}
       >
         {textContent}
       </Tag>
@@ -61,7 +54,7 @@ export const Heading = ({
       <Tag
         id={id}
         className="prose-headline-lg-semibold text-base-content-strong [&:not(:first-child)]:mt-7 [&:not(:last-child)]:mb-6"
-        dir={dir ?? undefined}
+        {...dirProps}
       >
         {textContent}
       </Tag>
@@ -71,7 +64,7 @@ export const Heading = ({
     <Tag
       id={id}
       className="prose-headline-base-semibold text-base-content-strong [&:not(:first-child)]:mt-6 [&:not(:last-child)]:mb-6"
-      dir={dir ?? undefined}
+      {...dirProps}
     >
       {textContent}
     </Tag>
