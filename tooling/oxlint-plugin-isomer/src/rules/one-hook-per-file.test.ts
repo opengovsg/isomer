@@ -10,6 +10,12 @@ tester.run("isomer/one-hook-per-file", oneHookPerFileRule, {
   valid: [
     "export const useFoo = () => {}",
     "export function useFoo() { return 1 }",
+    "export function use2FA() {}",
+    "export const userId = 1",
+    `
+      export const userId = 1
+      export const useFoo = () => {}
+    `,
     `
       const useInternal = () => {}
       export const usePublic = () => useInternal()
@@ -71,6 +77,13 @@ tester.run("isomer/one-hook-per-file", oneHookPerFileRule, {
       code: `
         export const useFoo = () => {}
         export const useBar = () => {}
+      `,
+      errors: [{ messageId: "multipleHooks" }, { messageId: "multipleHooks" }],
+    },
+    {
+      code: `
+        export function use2FA() {}
+        export function useFoo() {}
       `,
       errors: [{ messageId: "multipleHooks" }, { messageId: "multipleHooks" }],
     },

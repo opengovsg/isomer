@@ -15,7 +15,6 @@
     "format": "oxfmt --check . --ignore-path ../../.gitignore",
     "format:fix": "oxfmt --write . --ignore-path ../../.gitignore",
     "lint": "oxlint src",
-    "prepare": "pnpm run build",
     "test": "bash -c 'set -e; for f in $(find src -name \"*.test.ts\" | sort); do tsx \"$f\"; done'",
     "typecheck": "tsgo --noEmit"
   },

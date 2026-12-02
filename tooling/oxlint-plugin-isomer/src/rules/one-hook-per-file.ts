@@ -1,53 +1,41 @@
+import type { ESTree } from "@oxlint/plugins"
 import { defineRule } from "@oxlint/plugins"
 
-// React custom-hook names: `use` plus an uppercase letter (`useFoo`).
-// `userId` and bare `use` are ordinary identifiers, not hooks.
-const HOOK_NAME_PATTERN = /^use[A-Z]/
+// React custom-hook names, same shape as Rules of Hooks: `use` plus an
+// uppercase letter or digit (`useFoo`, `use2FA`). `userId` and bare `use`
+// stay ordinary identifiers.
+const HOOK_NAME_PATTERN = /^use[A-Z0-9]/
 
-function isCustomHookName(name: string | undefined | null): boolean {
+function isCustomHookName(name: string | undefined | null): name is string {
   return typeof name === "string" && HOOK_NAME_PATTERN.test(name)
 }
 
-type HookExport = { name: string; node: object }
-
-type ModuleExportName = {
-  type: string
-  name?: string
-  value?: unknown
-}
+type HookExport = { name: string; node: ESTree.Node }
 
 function moduleExportName(
-  node: ModuleExportName | null | undefined,
+  node: ESTree.ModuleExportName | null | undefined,
 ): string | null {
-  if (node?.type === "Identifier" && typeof node.name === "string") {
+  if (!node) {
+    return null
+  }
+
+  if (node.type === "Identifier") {
     return node.name
   }
 
-  if (node?.type === "Literal" && typeof node.value === "string") {
+  if (node.type === "Literal" && typeof node.value === "string") {
     return node.value
   }
 
   return null
 }
 
-type BindingPattern = {
-  type: string
-  name?: string
-  properties?: BindingProperty[]
-  elements?: (BindingPattern | null)[] | null
-  left?: BindingPattern | null
-  argument?: BindingPattern | null
-  value?: BindingPattern | null
-}
-
-type BindingProperty = {
-  type: string
-  value?: BindingPattern | null
-  argument?: BindingPattern | null
-}
+// Rest elements sit beside binding patterns in object and array patterns.
+// `BindingPattern` itself does not include them.
+type WalkablePattern = ESTree.BindingPattern | ESTree.BindingRestElement
 
 function collectHooksFromPattern(
-  pattern: BindingPattern | null | undefined,
+  pattern: WalkablePattern | null | undefined,
   hooks: HookExport[],
 ): void {
   if (!pattern) {
@@ -57,12 +45,12 @@ function collectHooksFromPattern(
   switch (pattern.type) {
     case "Identifier": {
       if (isCustomHookName(pattern.name)) {
-        hooks.push({ name: pattern.name as string, node: pattern })
+        hooks.push({ name: pattern.name, node: pattern })
       }
       return
     }
     case "ObjectPattern": {
-      for (const property of pattern.properties ?? []) {
+      for (const property of pattern.properties) {
         if (property.type === "RestElement") {
           collectHooksFromPattern(property.argument, hooks)
           continue
@@ -74,7 +62,7 @@ function collectHooksFromPattern(
       return
     }
     case "ArrayPattern": {
-      for (const element of pattern.elements ?? []) {
+      for (const element of pattern.elements) {
         collectHooksFromPattern(element, hooks)
       }
       return
@@ -92,40 +80,26 @@ function collectHooksFromPattern(
   }
 }
 
-function hooksFromExportNamedDeclaration(node: {
-  exportKind?: string
-  declaration?: {
-    type: string
-    id?: { name: string } | null
-    declarations?: { id: BindingPattern }[]
-  } | null
-  specifiers: {
-    exportKind?: string
-    local: ModuleExportName
-    exported: ModuleExportName
-  }[]
-}): HookExport[] {
+function hooksFromExportNamedDeclaration(
+  node: ESTree.ExportNamedDeclaration,
+): HookExport[] {
   if (node.exportKind === "type") {
     return []
   }
 
   const hooks: HookExport[] = []
+  const { declaration } = node
 
-  if (node.declaration) {
-    if (
-      node.declaration.type === "FunctionDeclaration" &&
-      node.declaration.id
-    ) {
-      const { name } = node.declaration.id
-      if (isCustomHookName(name)) {
-        hooks.push({ name, node: node.declaration.id })
-      }
+  if (declaration?.type === "FunctionDeclaration" && declaration.id) {
+    const { name } = declaration.id
+    if (isCustomHookName(name)) {
+      hooks.push({ name, node: declaration.id })
     }
+  }
 
-    if (node.declaration.type === "VariableDeclaration") {
-      for (const declarator of node.declaration.declarations ?? []) {
-        collectHooksFromPattern(declarator.id, hooks)
-      }
+  if (declaration?.type === "VariableDeclaration") {
+    for (const declarator of declaration.declarations) {
+      collectHooksFromPattern(declarator.id, hooks)
     }
   }
 
@@ -147,33 +121,28 @@ function hooksFromExportNamedDeclaration(node: {
         : exportedName
 
     if (isCustomHookName(name)) {
-      hooks.push({ name: name as string, node: specifier })
+      hooks.push({ name, node: specifier })
     }
   }
 
   return hooks
 }
 
-function hooksFromExportDefaultDeclaration(node: {
-  declaration: {
-    type: string
-    id?: { name: string } | null
-    name?: string
-  }
-}): HookExport[] {
+function hooksFromExportDefaultDeclaration(
+  node: ESTree.ExportDefaultDeclaration,
+): HookExport[] {
+  const { declaration } = node
+
   if (
-    node.declaration.type === "FunctionDeclaration" &&
-    node.declaration.id &&
-    isCustomHookName(node.declaration.id.name)
+    declaration.type === "FunctionDeclaration" &&
+    declaration.id &&
+    isCustomHookName(declaration.id.name)
   ) {
-    return [{ name: node.declaration.id.name, node: node.declaration.id }]
+    return [{ name: declaration.id.name, node: declaration.id }]
   }
 
-  if (node.declaration.type === "Identifier") {
-    const { name } = node.declaration
-    if (isCustomHookName(name)) {
-      return [{ name: name as string, node: node.declaration }]
-    }
+  if (declaration.type === "Identifier" && isCustomHookName(declaration.name)) {
+    return [{ name: declaration.name, node: declaration }]
   }
 
   return []
@@ -198,16 +167,12 @@ export const oneHookPerFileRule = defineRule({
 
     return {
       ExportNamedDeclaration(node) {
-        const exportNode = node as Parameters<
-          typeof hooksFromExportNamedDeclaration
-        >[0] & { source?: unknown | null }
-
-        const hooks = hooksFromExportNamedDeclaration(exportNode)
+        const hooks = hooksFromExportNamedDeclaration(node)
         if (hooks.length === 0) {
           return
         }
 
-        if (exportNode.source == null) {
+        if (node.source == null) {
           hasLocalHookExport = true
         }
 
@@ -216,9 +181,7 @@ export const oneHookPerFileRule = defineRule({
         }
       },
       ExportDefaultDeclaration(node) {
-        const hooks = hooksFromExportDefaultDeclaration(
-          node as Parameters<typeof hooksFromExportDefaultDeclaration>[0],
-        )
+        const hooks = hooksFromExportDefaultDeclaration(node)
         if (hooks.length === 0) {
           return
         }
@@ -250,7 +213,7 @@ export const oneHookPerFileRule = defineRule({
           }
 
           context.report({
-            node: hook.node as never,
+            node: hook.node,
             messageId: "multipleHooks",
             data: {
               hookName,
