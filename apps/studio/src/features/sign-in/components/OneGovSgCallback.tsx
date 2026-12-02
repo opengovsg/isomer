@@ -1,9 +1,9 @@
 import { useRouter } from "next/router"
-import posthog from "posthog-js"
 import { useEffect } from "react"
 import { FullscreenSpinner } from "~/components/FullscreenSpinner"
 import { useLoginState } from "~/features/auth"
 import { usePostHogCaptureOnceReady } from "~/hooks/usePostHogCaptureOnceReady"
+import { captureEvent } from "~/lib/posthogCapture"
 import { callbackUrlSchema } from "~/schemas/url"
 import { trpc } from "~/utils/trpc"
 
@@ -46,7 +46,7 @@ const CompleteOneGovSgLogin = (
   })
 
   usePostHogCaptureOnceReady(!!data?.isLoggedIn, () => {
-    posthog.capture("user_logged_in", { method: "one.gov.sg" })
+    captureEvent("user_logged_in", { method: "one.gov.sg" })
   })
 
   useEffect(() => {
