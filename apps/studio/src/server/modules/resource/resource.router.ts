@@ -569,7 +569,7 @@ export const resourceRouter = router({
             throw err
           })
 
-        await publishResource(user.id, result, ctx.logger)
+        await publishResource(ctx.user.id, result, ctx.logger)
         return result
       },
     ),

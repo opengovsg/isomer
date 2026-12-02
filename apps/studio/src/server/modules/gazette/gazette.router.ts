@@ -312,7 +312,7 @@ export const gazetteRouter = router({
               draftBlobId: blob.id,
               type: ResourceType.CollectionLink,
               scheduledAt,
-              scheduledBy: user.id,
+              scheduledBy: ctx.user.id,
             })
             .returningAll()
             .executeTakeFirstOrThrow()
@@ -335,7 +335,7 @@ export const gazetteRouter = router({
             .values({
               resourceId: resource.id,
               scheduledAt,
-              scheduledBy: user.id,
+              scheduledBy: ctx.user.id,
             })
             .executeTakeFirstOrThrow()
 
@@ -368,7 +368,7 @@ export const gazetteRouter = router({
           await sendScheduledPageEmail({
             resource: created,
             scheduledAt,
-            recipientEmail: user.email,
+            recipientEmail: ctx.user.email,
           })
         }
 
@@ -550,7 +550,7 @@ export const gazetteRouter = router({
                 title,
                 scheduledAt,
                 scheduledBy: scheduledAtChanged
-                  ? user.id
+                  ? ctx.user.id
                   : existingResource.scheduledBy,
               },
               tx,
@@ -581,7 +581,7 @@ export const gazetteRouter = router({
                 .updateTable("PushDocumentJob")
                 .set({
                   scheduledAt,
-                  scheduledBy: user.id,
+                  scheduledBy: ctx.user.id,
                 })
                 .where("resourceId", "=", String(gazetteId))
                 .where("resourceId", "in", (eb) =>
@@ -630,7 +630,7 @@ export const gazetteRouter = router({
           await sendScheduledPageEmail({
             resource: updatedResource,
             scheduledAt: updatedResource.scheduledAt,
-            recipientEmail: user.email,
+            recipientEmail: ctx.user.email,
           })
         }
 

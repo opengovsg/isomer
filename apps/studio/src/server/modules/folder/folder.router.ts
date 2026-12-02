@@ -315,7 +315,7 @@ export const folderRouter = router({
           return newResource
         })
 
-        await publishResource(user.id, result, ctx.logger)
+        await publishResource(ctx.user.id, result, ctx.logger)
 
         return pick(result, defaultFolderSelect)
       },
