@@ -60,9 +60,6 @@ const generateArgs = ({
       alt: "placeholder",
     },
     referenceLinkHref: isExternalLink ? "https://www.google.com" : "/",
-    imageSrc: "https://placehold.co/500x500",
-    itemTitle:
-      "A journal on microscopic plastic and their correlation to the number of staycations enjoyed per millennials between the ages of 30-42, substantiated by research from IDK university",
     shouldShowDate,
     pillTags: [],
     ...overrides,

@@ -460,10 +460,7 @@ describe("getTagFilters", () => {
         id: "item2",
         description: "Description 2",
         date: new Date("2023-01-01"),
-        image: undefined,
         referenceLinkHref: undefined,
-        imageSrc: undefined,
-        itemTitle: "Item 2",
       } as ProcessedCollectionCardProps,
       {
         title: "Item 3",
@@ -471,10 +468,7 @@ describe("getTagFilters", () => {
         id: "item3",
         description: "Description 3",
         date: new Date("2023-01-01"),
-        image: undefined,
         referenceLinkHref: undefined,
-        imageSrc: undefined,
-        itemTitle: "Item 3",
       } as unknown as ProcessedCollectionCardProps,
       {
         title: "Item 4",
@@ -484,10 +478,7 @@ describe("getTagFilters", () => {
         id: "item4",
         description: "Description 4",
         date: new Date("2023-01-01"),
-        image: undefined,
         referenceLinkHref: undefined,
-        imageSrc: undefined,
-        itemTitle: "Item 4",
       } as unknown as ProcessedCollectionCardProps,
     ]
 
