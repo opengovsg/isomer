@@ -77,8 +77,6 @@ jobs:
       - parallel:
           - name: Lint
             run: pnpm run lint && pnpm run lint:ws
-          - name: Test Oxlint plugin
-            run: pnpm --filter oxlint-plugin-isomer test
           - name: Lint Dockerfile
             uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387
             with:
@@ -193,6 +191,18 @@ jobs:
           # Required to allow Datadog to trace Vitest tests
           NODE_OPTIONS: -r ${{ env.DD_TRACE_PACKAGE }} --import ${{ env.DD_TRACE_ESM_IMPORT }}
           TZ: Asia/Singapore
+
+  test-oxlint-plugin:
+    name: Test Oxlint plugin
+    needs: optimize_ci
+    runs-on: ubuntu-latest
+    if: needs.optimize_ci.outputs.skip == 'false'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup
+        uses: ./.github/actions/setup
+      - name: Test Oxlint plugin
+        run: pnpm --filter oxlint-plugin-isomer test
 
   test-shared:
     name: Test Shared
@@ -417,6 +427,7 @@ jobs:
       - test-studio
       - test-components
       - test-template
+      - test-oxlint-plugin
       - test-shared
       - test-pgboss
       - publishing-script-tests
@@ -433,6 +444,7 @@ jobs:
             test-studio,
             test-components,
             test-template,
+            test-oxlint-plugin,
             test-shared,
             test-pgboss,
             publishing-script-tests,
