@@ -39,8 +39,9 @@ jobs:
               - 'packages/components/**'
               - 'apps/template/**'
             # Studio app and the workspace packages the image build and e2e
-            # run depend on, plus the CI config for those jobs. A doc-only PR
-            # skips them; editing this workflow still exercises them.
+            # run depend on, plus turbo.json, .dockerignore, and the CI config
+            # for those jobs. A doc-only PR skips them; editing this workflow
+            # still exercises them.
             studio:
               - 'apps/studio/**'
               - 'packages/components/**'
@@ -51,6 +52,8 @@ jobs:
               - 'packages/validators/**'
               - 'pnpm-lock.yaml'
               - 'pnpm-workspace.yaml'
+              - 'turbo.json'
+              - '.dockerignore'
               - '.github/workflows/ci.yml'
               - '.github/actions/**'
   build:
