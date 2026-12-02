@@ -1,11 +1,10 @@
 "use client"
 
 import type { NavbarProps } from "~/interfaces/internal/Navbar"
-import { forwardRef, useRef } from "react"
+import { forwardRef } from "react"
 import { BiChevronDown, BiRightArrowAlt, BiX } from "react-icons/bi"
 import { useScrollLock } from "usehooks-ts"
 import { useRestoreFocusOnUnmount } from "~/hooks/useRestoreFocusOnUnmount"
-import { useTabContainment } from "~/hooks/useTabContainment"
 import { tv } from "~/lib/tv"
 import { isExternalUrl } from "~/utils/isExternalUrl"
 import {
@@ -15,6 +14,7 @@ import {
 
 import { IconButton } from "../IconButton"
 import { Link } from "../Link"
+import { containTabKeyDown } from "./containTabKeyDown"
 
 type NavbarItemProps = NavbarProps["items"][number] & {
   isOpen: boolean
@@ -100,8 +100,6 @@ const Megamenu = ({
 }) => {
   useScrollLock()
   useRestoreFocusOnUnmount()
-  const panelRef = useRef<HTMLDivElement>(null)
-  useTabContainment(panelRef, true)
 
   const renderTitleContent = () => {
     if (!url) {
@@ -132,7 +130,7 @@ const Megamenu = ({
         className="absolute bottom-0 left-0 right-0 top-full z-[1] h-screen bg-canvas-overlay/40"
         onClick={onCloseMegamenu}
       />
-      <div ref={panelRef} className={megamenu()}>
+      <div className={megamenu()} onKeyDown={containTabKeyDown}>
         <div className="mx-auto flex w-full max-w-screen-xl flex-col gap-8 px-10 pb-16 pt-12">
           <div className="flex w-full flex-row items-start">
             <div className="flex flex-col gap-1">

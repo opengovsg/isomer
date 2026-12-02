@@ -1,13 +1,15 @@
-import { useEffect, useRef } from "react"
+import { useEffect } from "react"
 
 export function useRestoreFocusOnUnmount(): void {
-  const restoreTargetRef = useRef<Element | null>(null)
-
   useEffect(() => {
-    restoreTargetRef.current = document.activeElement
+    const target = document.activeElement
     return () => {
-      const target = restoreTargetRef.current
-      if (target instanceof HTMLElement && document.contains(target)) {
+      if (
+        (!document.activeElement || document.activeElement === document.body) &&
+        target instanceof HTMLElement &&
+        target !== document.body &&
+        document.contains(target)
+      ) {
         target.focus()
       }
     }
