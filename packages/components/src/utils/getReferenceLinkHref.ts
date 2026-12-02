@@ -3,11 +3,11 @@ import DOMPurify from "isomorphic-dompurify"
 
 const sanitizedHrefs = new Map<string, string | undefined>()
 
-const sanitizeHrefString = (url: string) => {
-  // We use DOMPurify to create the document fragment as Node.js has no browser 'document' object.
-  const fragment = DOMPurify.sanitize("<a></a>", { RETURN_DOM_FRAGMENT: true })
-  const anchor = fragment.firstElementChild
+const anchor = DOMPurify.sanitize("<a></a>", {
+  RETURN_DOM_FRAGMENT: true,
+}).firstElementChild
 
+const sanitizeHrefString = (url: string) => {
   if (!anchor) {
     return undefined
   }
@@ -24,7 +24,6 @@ const sanitizeHrefString = (url: string) => {
   return sanitizedUrl
 }
 
-// This function returns a sanitized version of the provided URL string
 export const getSanitizedLinkHref = (url?: string) => {
   if (url === undefined) {
     return undefined
