@@ -29,7 +29,6 @@ jobs:
     outputs:
       template_or_components: ${{ steps.filter.outputs.template_or_components }}
       studio_e2e_relevant: ${{ steps.filter.outputs.studio_e2e_relevant }}
-      docker_build: ${{ steps.filter.outputs.docker_build }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d
@@ -54,18 +53,6 @@ jobs:
               - 'pnpm-workspace.yaml'
               - '.github/workflows/ci.yml'
               - '.github/actions/**'
-            # Inputs to apps/studio/Dockerfile (turbo prune + next build).
-            # Doc-only PRs skip the image build; editing this workflow still runs it.
-            docker_build:
-              - 'apps/studio/**'
-              - 'packages/**'
-              - 'tooling/**'
-              - 'package.json'
-              - 'pnpm-lock.yaml'
-              - 'pnpm-workspace.yaml'
-              - 'turbo.json'
-              - '.dockerignore'
-              - '.github/workflows/ci.yml'
   build:
     runs-on: ubuntu-latest
     steps:
@@ -394,7 +381,9 @@ jobs:
     name: Docker build
     needs: [optimize_ci, changes]
     runs-on: ubuntu-latest
-    if: needs.optimize_ci.outputs.skip == 'false' && needs.changes.outputs.docker_build == 'true'
+    # Same path filter as e2e-tests: the Dockerfile lives under apps/studio/**
+    # and the image prunes the same workspace packages.
+    if: needs.optimize_ci.outputs.skip == 'false' && needs.changes.outputs.studio_e2e_relevant == 'true'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Build Studio image
