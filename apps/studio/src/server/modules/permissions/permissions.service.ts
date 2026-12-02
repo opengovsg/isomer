@@ -223,12 +223,7 @@ export const updateUserSitewidePermission = async ({
   siteId,
   role,
 }: UpdateUserSitewidePermissionProps) => {
-  // Putting outside the tx to reduce unnecessary extended DB locks
-  const byUser = await db
-    .selectFrom("User")
-    .where("id", "=", byUserId)
-    .selectAll()
-    .executeTakeFirstOrThrow()
+  const by = { id: byUserId }
 
   return await db.transaction().execute(async (tx) => {
     const sitePermissionToRemove = await tx
@@ -266,7 +261,7 @@ export const updateUserSitewidePermission = async ({
 
     await logPermissionEvent(tx, {
       eventType: AuditLogEvent.PermissionDelete,
-      by: byUser,
+      by,
       delta: { before: sitePermissionToRemove, after: deletedSitePermission },
       siteId,
     })
@@ -288,7 +283,7 @@ export const updateUserSitewidePermission = async ({
 
     await logPermissionEvent(tx, {
       eventType: AuditLogEvent.PermissionCreate,
-      by: byUser,
+      by,
       delta: { before: null, after: createdSitePermission },
       siteId,
     })

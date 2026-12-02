@@ -25,7 +25,6 @@ import {
   UNPUBLISH_PAGE_NOT_FOUND_MESSAGE,
   updatePageById,
 } from "../resource/resource.service"
-import { getUserById } from "../user/user.service"
 
 export const createDefaultPage = ({
   layout,
@@ -122,7 +121,7 @@ export const schedulePublish = async ({
     })
   }
 
-  const by = await getUserById(userId)
+  const by = { id: userId }
 
   return db.transaction().execute(async (tx) => {
     // pageId may be a Folder/Collection id shorthand for its landing page —
@@ -212,7 +211,7 @@ export const scheduleUnpublish = async ({
     })
   }
 
-  const by = await getUserById(userId)
+  const by = { id: userId }
 
   return db.transaction().execute(async (tx) => {
     // pageId may be a Folder/Collection id shorthand for its landing page —
@@ -310,7 +309,7 @@ export const cancelSchedulePublish = async ({
   siteId,
   pageId,
 }: CancelSchedulePublishParams): Promise<Resource> => {
-  const by = await getUserById(userId)
+  const by = { id: userId }
 
   return db.transaction().execute(async (tx) => {
     const resolvedResourceId = await resolveEffectiveResourceId(tx, {
@@ -381,7 +380,7 @@ export const cancelScheduleUnpublish = async ({
   siteId,
   pageId,
 }: CancelScheduleUnpublishParams): Promise<Resource> => {
-  const by = await getUserById(userId)
+  const by = { id: userId }
 
   return db.transaction().execute(async (tx) => {
     const resolvedResourceId = await resolveEffectiveResourceId(tx, {

@@ -287,11 +287,7 @@ export const createAuditLogExportRequestsForSites = async ({
 
     const rows = [...existingRows, ...insertedRows, ...raceLoserRows]
 
-    const requestedBy = await tx
-      .selectFrom("User")
-      .where("id", "=", userId)
-      .selectAll()
-      .executeTakeFirstOrThrow()
+    const requestedBy = { id: userId }
 
     // One AuditLogExportCreate event per site, batched into the same
     // multi-row statement (see `logAuditLogExportEvents`) and the same
