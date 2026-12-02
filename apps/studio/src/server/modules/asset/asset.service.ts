@@ -1,9 +1,6 @@
 import type { z } from "zod"
 import type { getPresignedPutUrlSchema } from "~/schemas/asset"
-import {
-  IMAGE_ACCEPTED_MIME_TYPE_MAPPING,
-  SUPPORTED_OPTIMIZABLE_FORMATS,
-} from "@opengovsg/isomer-components"
+import { IMAGE_ACCEPTED_MIME_TYPE_MAPPING } from "@opengovsg/isomer-components"
 import { TRPCError } from "@trpc/server"
 import { create as createContentDisposition } from "content-disposition"
 import { randomUUID } from "crypto"
@@ -15,7 +12,7 @@ import {
   deleteFile,
   generateSignedGetUrl,
   generateSignedPutUrl,
-  isNotFoundError,
+  listObjectKeys,
   putObjectDirect,
 } from "~/lib/s3"
 import { getServerDomPurify } from "~/lib/server-dom-purify"
@@ -226,35 +223,35 @@ export const deriveBakeKey = ({
   return `${folder}/${deriveBakeBaseName(originalKey)}-${randomUUID()}.${ext}`
 }
 
-// Best-effort delete: the derived format may not exist for every asset
-// (e.g. it was never generated), so a missing key is not an error.
-const deleteFileIfExists = async ({ Key }: { Key: string }) => {
-  try {
-    await deleteFile({ Key, Bucket: bucket })
-  } catch (error) {
-    if (!isNotFoundError(error)) throw error
+class AssetNotFoundError extends Error {}
+
+// Refuses anything but `<siteId>/<uuid>/<file>`: a key without a folder would
+// make the prefix empty and select every object in the bucket
+export const getAssetFolder = (key: string) => {
+  if (!ASSET_KEY_PATTERN.test(key)) {
+    throw new Error(`Not an asset key: ${key}`)
   }
+
+  return key.slice(0, key.lastIndexOf("/") + 1)
 }
 
-// NOTE: Check if the key ends in one of our image optimisation formats.
-// If it does, we need to also delete all of the related formats.
-export const markFileAsDeleted = async ({ key }: { key: string }) => {
-  const _suffix = key.split(".").pop()
-  const suffix = _suffix === "jpg" ? "jpeg" : _suffix
-  if (!suffix) return
+// Tags every object in the asset's folder, not just the original: CloudFront
+// serves the .webp/.avif renditions in its place, so an untagged rendition
+// keeps the asset live. A folder with renditions but no original still counts
+// as deleted, since nothing in it can be served afterwards.
+const markFileAsDeleted = async ({ key }: { key: string }) => {
+  const folderKeys = await listObjectKeys({
+    Bucket: bucket,
+    Prefix: getAssetFolder(key),
+  })
 
-  if (
-    SUPPORTED_OPTIMIZABLE_FORMATS.includes(
-      suffix as (typeof SUPPORTED_OPTIMIZABLE_FORMATS)[number],
-    )
-  ) {
-    // NOTE: We only convert to webp and avif
-    const prefix = key.substring(0, key.lastIndexOf("."))
-    await deleteFileIfExists({ Key: `${prefix}.webp` })
-    await deleteFileIfExists({ Key: `${prefix}.avif` })
+  if (folderKeys.length === 0) {
+    throw new AssetNotFoundError(key)
   }
 
-  await deleteFile({ Key: key, Bucket: bucket })
+  for (const Key of folderKeys) {
+    await deleteFile({ Key, Bucket: bucket })
+  }
 }
 
 export interface DeleteAssetByUrlResult {
@@ -320,9 +317,8 @@ export const parseAssetUrlToKey = (url: string): string | null => {
   return ASSET_KEY_PATTERN.test(key) ? key : null
 }
 
-// Admin-only counterpart to markFileAsDeleted: takes arbitrary asset URLs
-// (not scoped to a single site the caller is permissioned on) and soft-deletes
-// each one, tolerating per-URL failures so one bad URL doesn't abort the rest.
+// Soft-deletes arbitrary asset URLs across sites (OGP-admin takedowns); one bad
+// URL doesn't abort the rest.
 export const deleteAssetsByUrl = async (
   urls: string[],
 ): Promise<DeleteAssetByUrlResult[]> => {
@@ -337,6 +333,10 @@ export const deleteAssetsByUrl = async (
         await markFileAsDeleted({ key })
         return { url, key, success: true }
       } catch (error) {
+        if (error instanceof AssetNotFoundError) {
+          return { url, key, success: false, error: "Asset not found" }
+        }
+
         logger.error(
           { url, key, error },
           "Failed to soft-delete asset via deleteAssetsByUrl",
