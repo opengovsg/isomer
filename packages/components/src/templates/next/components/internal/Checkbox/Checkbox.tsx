@@ -3,7 +3,14 @@
 import type { ReactNode } from "react"
 import { useFocusRing } from "@react-aria/focus"
 import { mergeProps } from "@react-aria/utils"
-import { createContext, useContext, useEffect, useRef, useState } from "react"
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react"
 import { BiCheck, BiMinus } from "react-icons/bi"
 import { tv } from "~/lib/tv"
 import { twMerge } from "~/lib/twMerge"
@@ -58,6 +65,17 @@ export function CheckboxGroup(props: CheckboxGroupProps) {
     onChange?.(next)
   }
 
+  const labelId = useId()
+  const descriptionId = useId()
+  const errorId = useId()
+
+  const describedBy = [
+    description ? descriptionId : null,
+    errorMessage ? errorId : null,
+  ]
+    .filter(Boolean)
+    .join(" ")
+
   return (
     <CheckboxGroupContext.Provider
       value={{
@@ -69,20 +87,30 @@ export function CheckboxGroup(props: CheckboxGroupProps) {
     >
       <div
         role="group"
-        aria-label={ariaLabel}
+        aria-label={label ? undefined : ariaLabel}
+        aria-labelledby={label ? labelId : undefined}
+        aria-describedby={describedBy || undefined}
+        aria-invalid={errorMessage ? true : undefined}
         className={twMerge("flex flex-col gap-4", className)}
       >
         {label && (
-          <div className="prose-body-base-semibold text-base-content-strong">
+          <div
+            id={labelId}
+            className="prose-body-base-semibold text-base-content-strong"
+          >
             {label}
           </div>
         )}
         {description && (
-          <div className="prose-body-base text-base-content">{description}</div>
+          <div id={descriptionId} className="prose-body-base text-base-content">
+            {description}
+          </div>
         )}
         {children}
         {errorMessage && (
-          <div className="prose-body-base text-red-700">{errorMessage}</div>
+          <div id={errorId} className="prose-body-base text-red-700">
+            {errorMessage}
+          </div>
         )}
       </div>
     </CheckboxGroupContext.Provider>
@@ -195,7 +223,7 @@ export function Checkbox(props: CheckboxProps) {
       <input
         {...mergeProps(focusProps, {
           type: "checkbox" as const,
-          checked: selected || !!isIndeterminate,
+          checked: selected,
           disabled: isDisabled,
           readOnly: isReadOnly,
           onChange: () => setSelected(!selected),
