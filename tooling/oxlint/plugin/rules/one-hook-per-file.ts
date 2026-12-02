@@ -1,9 +1,6 @@
 import type { ESTree } from "@oxlint/plugins"
 import { defineRule } from "@oxlint/plugins"
 
-// React custom-hook names, same shape as Rules of Hooks: `use` plus an
-// uppercase letter or digit (`useFoo`, `use2FA`). `userId` and bare `use`
-// stay ordinary identifiers.
 const HOOK_NAME_PATTERN = /^use[A-Z0-9]/
 
 function isCustomHookName(name: string | undefined | null): name is string {
@@ -59,7 +56,6 @@ function collectHooksFromPattern(
           continue
         }
 
-        // Keys are not bindings (`{ useFoo: notAHook }`, computed keys).
         collectHooksFromPattern(property.value, hooks)
       }
       return
@@ -116,8 +112,6 @@ function hooksFromExportNamedDeclaration(
       continue
     }
 
-    // `export { useFoo as default }` — Identifier or `"default"`.
-    // The hook name is the local binding, not the exported name `default`.
     const name =
       exportedName === "default"
         ? moduleExportName(specifier.local)
@@ -166,7 +160,7 @@ export const oneHookPerFileRule = defineRule({
   // Per-file state: `createOnce` would share the hook map across the whole lint run.
   create(context) {
     const exportedHooks = new Map<string, HookExport>()
-    let hasLocalHookExport = false
+    let reexportsHooksOnly = true
 
     return {
       ExportNamedDeclaration(node) {
@@ -176,7 +170,7 @@ export const oneHookPerFileRule = defineRule({
         }
 
         if (node.source == null) {
-          hasLocalHookExport = true
+          reexportsHooksOnly = false
         }
 
         for (const hook of hooks) {
@@ -189,8 +183,7 @@ export const oneHookPerFileRule = defineRule({
           return
         }
 
-        // A default-exported hook is local, so this file is not a barrel.
-        hasLocalHookExport = true
+        reexportsHooksOnly = false
 
         for (const hook of hooks) {
           exportedHooks.set(hook.name, hook)
@@ -201,8 +194,7 @@ export const oneHookPerFileRule = defineRule({
           return
         }
 
-        // Barrel files may re-export multiple hooks via `export { … } from "…"`.
-        if (!hasLocalHookExport) {
+        if (reexportsHooksOnly) {
           return
         }
 
