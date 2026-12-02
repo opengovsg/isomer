@@ -7,13 +7,8 @@
 
 import type { Node as ProseMirrorNode, ResolvedPos } from "@tiptap/pm/model"
 import type { Command } from "@tiptap/pm/state"
-import type {
-  TableMap} from "@tiptap/pm/tables";
-import {
-  CellSelection,
-  moveTableColumn,
-  moveTableRow
-} from "@tiptap/pm/tables"
+import type { TableMap } from "@tiptap/pm/tables"
+import { CellSelection, moveTableColumn, moveTableRow } from "@tiptap/pm/tables"
 
 import type { Axis } from "./axisView"
 
