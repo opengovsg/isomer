@@ -20,6 +20,7 @@ import { IconButton } from "../IconButton"
 import { DateFilterControls } from "./DateFilterControls"
 import { getFilterPanelIdSuffix } from "./filterPanelIdSuffix"
 import { filterChevronStyles } from "./filterStyles"
+import { useFilterDialog } from "./useFilterDialog"
 
 const expandFilterButtonStyle = tv({
   extend: focusRing,
@@ -263,38 +264,16 @@ const FilterDrawerContent = ({
   )
 }
 
-const CLOSE_MS = 300
-
 export const FilterDrawer = (props: FilterDrawerProps): JSX.Element | null => {
   const { isOpen, onOpen } = props
-  const dialogRef = useRef<HTMLDialogElement>(null)
   const titleId = useId()
-  const [mountedThroughClose, setMountedThroughClose] = useState(isOpen)
+  const dialog = useFilterDialog(isOpen)
 
-  useEffect(() => {
-    if (isOpen) setMountedThroughClose(true)
-  }, [isOpen])
-
-  useEffect(() => {
-    const dialog = dialogRef.current
-    if (!dialog) return
-    if (isOpen) {
-      if (!dialog.open) dialog.showModal()
-      return
-    }
-    if (dialog.open) dialog.close()
-    const timeout = window.setTimeout(
-      () => setMountedThroughClose(false),
-      CLOSE_MS,
-    )
-    return () => window.clearTimeout(timeout)
-  }, [isOpen, mountedThroughClose])
-
-  if (!mountedThroughClose) return null
+  if (!dialog.isMounted) return null
 
   return (
     <dialog
-      ref={dialogRef}
+      ref={dialog.ref}
       aria-labelledby={titleId}
       className="fixed inset-0 z-40 m-0 hidden h-full max-h-none w-full max-w-none translate-y-full flex-col overflow-y-auto border-0 bg-white p-0 transition-[transform,overlay,display] duration-300 ease-in-out [transition-behavior:allow-discrete] open:flex open:translate-y-0 lg:!hidden [&::backdrop]:bg-black [&::backdrop]:bg-opacity-25 [&::backdrop]:opacity-0 [&::backdrop]:transition-[opacity,overlay,display] [&::backdrop]:duration-300 [&::backdrop]:ease-linear [&::backdrop]:[transition-behavior:allow-discrete] open:[&::backdrop]:opacity-100 [@starting-style]:open:translate-y-full [@starting-style]:open:[&::backdrop]:opacity-0"
       onClick={(event) => {
