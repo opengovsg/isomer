@@ -133,6 +133,13 @@ tester.run("isomer/one-hook-per-file", oneHookPerFileRule, {
     },
     {
       code: `
+        export default useFoo
+        export const useBar = () => {}
+      `,
+      errors: [{ messageId: "multipleHooks" }, { messageId: "multipleHooks" }],
+    },
+    {
+      code: `
         export type { useFoo }
         export const useBar = () => {}
         export function useBaz() {}
