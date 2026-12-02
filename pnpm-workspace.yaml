@@ -294,10 +294,10 @@ catalogs:
     "@tiptap/pm": ^3.35.0
     "@tiptap/react": ^3.35.0
   trpc:
-    "@trpc/client": ^11.31.2
-    "@trpc/next": ^11.31.2
+    "@trpc/client": ^11.31.3
+    "@trpc/next": ^11.31.3
     "@trpc/react-query": ^11.28.5
-    "@trpc/server": ^11.31.2
+    "@trpc/server": ^11.31.3
   vitest:
     "@vitejs/plugin-react": ^6.3.0
     "@vitest/browser-playwright": ^5.1.2
