@@ -5,8 +5,8 @@ import { userEvent } from "vitest/browser"
 
 import { useFilterDialog } from "../useFilterDialog"
 
-const Probe = () => {
-  const [isOpen, setOpen] = useState(false)
+const Probe = ({ initialOpen = false }: { initialOpen?: boolean }) => {
+  const [isOpen, setOpen] = useState(initialOpen)
   const dialog = useFilterDialog(isOpen)
 
   return (
@@ -26,6 +26,22 @@ const Probe = () => {
 }
 
 describe("useFilterDialog", () => {
+  it("does not mount the dialog while initially closed", () => {
+    // Arrange / Act
+    render(<Probe />)
+
+    // Assert
+    expect(screen.queryByRole("dialog")).toBeNull()
+  })
+
+  it("opens immediately when initially open", () => {
+    // Arrange / Act
+    render(<Probe initialOpen />)
+
+    // Assert
+    expect(screen.getByRole("dialog")).toHaveProperty("open", true)
+  })
+
   it("opens a modal dialog", async () => {
     // Arrange
     render(<Probe />)
@@ -49,5 +65,38 @@ describe("useFilterDialog", () => {
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).toBeNull()
     })
+  })
+
+  it("reopens after unmounting on close", async () => {
+    // Arrange
+    render(<Probe />)
+    await userEvent.click(screen.getByRole("button", { name: "Open" }))
+    await userEvent.click(screen.getByRole("button", { name: "Close" }))
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull()
+    })
+
+    // Act
+    await userEvent.click(screen.getByRole("button", { name: "Open" }))
+
+    // Assert
+    expect(screen.getByRole("dialog")).toHaveProperty("open", true)
+  })
+
+  it("cancels the pending unmount when reopened before the close delay elapses", async () => {
+    // Arrange
+    const Controlled = ({ isOpen }: { isOpen: boolean }) => {
+      const dialog = useFilterDialog(isOpen)
+      return dialog.isMounted ? <dialog ref={dialog.ref}>Filters</dialog> : null
+    }
+    const { rerender } = render(<Controlled isOpen />)
+
+    // Act
+    rerender(<Controlled isOpen={false} />)
+    rerender(<Controlled isOpen />)
+    await new Promise((resolve) => window.setTimeout(resolve, 400))
+
+    // Assert
+    expect(screen.getByRole("dialog")).toHaveProperty("open", true)
   })
 })

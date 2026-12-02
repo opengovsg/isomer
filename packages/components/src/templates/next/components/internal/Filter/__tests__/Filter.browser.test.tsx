@@ -158,4 +158,56 @@ describe("Filter", () => {
     // Assert
     expect(screen.getByRole("dialog", { name: "Filters" })).toBe(dialog)
   })
+
+  it("closes the drawer when the close button is clicked and restores focus to the trigger", async () => {
+    // Arrange
+    renderDateFilter()
+    const trigger = screen.getByRole("button", { name: /filter results/i })
+    await userEvent.click(trigger)
+    const dialog = await screen.findByRole("dialog", { name: "Filters" })
+
+    // Act
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Close filter menu" }),
+    )
+
+    // Assert
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull()
+    })
+    expect(document.activeElement).toBe(trigger)
+  })
+
+  it("keeps the drawer open when clicking inside the filter form", async () => {
+    // Arrange
+    renderDateFilter()
+    const dialog = await openMobileDrawer()
+
+    // Act
+    await userEvent.click(within(dialog).getByText(/Upcoming/i))
+
+    // Assert
+    expect(screen.getByRole("dialog", { name: "Filters" })).toBe(dialog)
+  })
+
+  it("discards unapplied staged edits when closed and reopened", async () => {
+    // Arrange
+    renderDateFilter()
+    const dialog = await openMobileDrawer()
+    fireEvent.change(within(dialog).getByLabelText("From"), {
+      target: { value: "2026-04-05" },
+    })
+
+    // Act
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Close filter menu" }),
+    )
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull()
+    })
+    const reopened = await openMobileDrawer()
+
+    // Assert
+    expect(within(reopened).getByLabelText("From")).toHaveProperty("value", "")
+  })
 })
