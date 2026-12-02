@@ -6,6 +6,7 @@ import {
   MAX_IMG_FILE_SIZE_BYTES,
   MAX_SVG_FILE_SIZE_BYTES,
 } from "~/lib/fileUpload"
+import { BAKEABLE_EXTENSIONS } from "~/lib/imageBake"
 import { formatFileSizeLimit } from "~/utils/formatFileSizeLimit"
 
 // Combine allowed extensions from existing constants
@@ -68,7 +69,7 @@ const fileSizeRefine = (
   if (fileSize <= maxFileSize) return
 
   ctx.addIssue({
-    code: z.ZodIssueCode.custom,
+    code: "custom",
     path: ["fileSize"],
     message: `File size must not exceed ${formatFileSizeLimit({ bytes: maxFileSize })}`,
   })
@@ -122,26 +123,6 @@ export const uploadSvgSchema = z.object({
   tags: z.array(z.object({ key: z.string(), value: z.string() })).optional(),
 })
 
-// Upper bound on how many assets a single deleteAssets call may target.
-// Each key fans out to paid S3 tagging calls, so an uncapped array lets one
-// authenticated caller drive an unbounded number of S3 operations. Legitimate
-// saves only delete a handful of keys, so 100 sits far above real usage.
-export const MAX_DELETE_FILE_KEYS = 100
-
-export const deleteAssetsSchema = z.object({
-  siteId: z.number().min(1),
-  resourceId: z.string(),
-  fileKeys: z
-    .array(
-      z.string({
-        error: "Missing file keys",
-      }),
-    )
-    .max(MAX_DELETE_FILE_KEYS, {
-      error: `You can only delete up to ${MAX_DELETE_FILE_KEYS} assets at a time`,
-    }),
-})
-
 export const getPresignedGetUrlSchema = z.object({
   siteId: z.number().min(1),
   fileKey: z.string({
@@ -150,9 +131,9 @@ export const getPresignedGetUrlSchema = z.object({
 })
 
 // Upper bound on how many asset URLs a single admin deleteAssetsByUrl call
-// may target. Mirrors MAX_DELETE_FILE_KEYS's rationale: each URL fans out to
-// a paid S3 tagging call, so an uncapped array lets one caller drive an
-// unbounded number of S3 operations across every site.
+// may target. Each URL fans out to paid S3 tagging calls, so an uncapped
+// array lets one caller drive an unbounded number of S3 operations across
+// every site.
 export const MAX_DELETE_ASSET_URLS = 50
 
 export const deleteAssetsByUrlSchema = z.object({
@@ -166,4 +147,27 @@ export const deleteAssetsByUrlSchema = z.object({
     .max(MAX_DELETE_ASSET_URLS, {
       error: `You can only delete up to ${MAX_DELETE_ASSET_URLS} assets at a time`,
     }),
+})
+
+export const getPresignedPutUrlForBakeSchema = z.object({
+  siteId: z.number().min(1),
+  resourceId: z.string(),
+  src: z.string({
+    error: "Missing image source",
+  }),
+  // The true original's key — used only to derive the baked file's leaf name so
+  // it keeps the uploader's filename (e.g. "beach-photo-<uuid>.png").
+  originalKey: z
+    .string({
+      error: "Missing original image key",
+    })
+    .max(1024, { error: "Original image key must be at most 1024 characters" }),
+  ext: z.enum(BAKEABLE_EXTENSIONS, {
+    error: "Unsupported image format. Use jpeg, png, or webp.",
+  }),
+  // Baked objects are always images (ext is a BAKEABLE_EXTENSIONS value), so the
+  // image size limit applies unconditionally here.
+  fileSize: fileSizeSchema.max(MAX_IMG_FILE_SIZE_BYTES, {
+    error: `File size must not exceed ${formatFileSizeLimit({ bytes: MAX_IMG_FILE_SIZE_BYTES })}`,
+  }),
 })

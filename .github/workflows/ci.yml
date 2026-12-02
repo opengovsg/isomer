@@ -28,7 +28,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       template_or_components: ${{ steps.filter.outputs.template_or_components }}
-      studio_e2e_relevant: ${{ steps.filter.outputs.studio_e2e_relevant }}
+      studio: ${{ steps.filter.outputs.studio }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d
@@ -38,10 +38,11 @@ jobs:
             template_or_components:
               - 'packages/components/**'
               - 'apps/template/**'
-            # Anything the Studio app or its e2e run actually depend on at
-            # runtime, plus the CI config that runs it — so a doc-only PR
-            # skips e2e-tests, but editing this workflow still exercises it.
-            studio_e2e_relevant:
+            # Studio app and the workspace packages the image build and e2e
+            # run depend on, plus turbo.json, .dockerignore, and the CI config
+            # for those jobs. A doc-only PR skips them; editing this workflow
+            # still exercises them.
+            studio:
               - 'apps/studio/**'
               - 'packages/components/**'
               - 'packages/db/**'
@@ -51,6 +52,8 @@ jobs:
               - 'packages/validators/**'
               - 'pnpm-lock.yaml'
               - 'pnpm-workspace.yaml'
+              - 'turbo.json'
+              - '.dockerignore'
               - '.github/workflows/ci.yml'
               - '.github/actions/**'
   build:
@@ -126,7 +129,7 @@ jobs:
             # Not using test:unit dependency in Turbo because Datadog Test Visibility requires only the test suite to be run
             run: pnpm exec turbo run generate --filter=isomer-studio
           - name: Configure Datadog Test Visibility
-            uses: datadog/test-visibility-github-action@7ce545f228901e4ac4ef0b45d946120f1c4124e0 # v3.3.0
+            uses: datadog/test-visibility-github-action@a54a0fcaa68eb12e11e47b5d379f3e9bd785e4a2 # v3.5.0
             with:
               languages: js
               service: isomer-studio
@@ -154,7 +157,7 @@ jobs:
             # Required by the vitest "browser" project (Vitest Browser Mode).
             run: pnpm --filter @opengovsg/isomer-components exec playwright install chromium
           - name: Configure Datadog Test Visibility
-            uses: datadog/test-visibility-github-action@7ce545f228901e4ac4ef0b45d946120f1c4124e0 # v3.3.0
+            uses: datadog/test-visibility-github-action@a54a0fcaa68eb12e11e47b5d379f3e9bd785e4a2 # v3.5.0
             with:
               languages: js
               service: isomer-studio
@@ -177,7 +180,7 @@ jobs:
       - name: Setup
         uses: ./.github/actions/setup
       - name: Configure Datadog Test Visibility
-        uses: datadog/test-visibility-github-action@7ce545f228901e4ac4ef0b45d946120f1c4124e0 # v3.3.0
+        uses: datadog/test-visibility-github-action@a54a0fcaa68eb12e11e47b5d379f3e9bd785e4a2 # v3.5.0
         with:
           languages: js
           service: isomer-template
@@ -199,7 +202,7 @@ jobs:
       - name: Setup
         uses: ./.github/actions/setup
       - name: Configure Datadog Test Visibility
-        uses: datadog/test-visibility-github-action@7ce545f228901e4ac4ef0b45d946120f1c4124e0 # v3.3.0
+        uses: datadog/test-visibility-github-action@a54a0fcaa68eb12e11e47b5d379f3e9bd785e4a2 # v3.5.0
         with:
           languages: js
           service: isomer-studio
@@ -223,7 +226,7 @@ jobs:
           - name: Start test containers
             run: pnpm exec turbo run setup:test --filter=@isomer/pgboss
           - name: Configure Datadog Test Visibility
-            uses: datadog/test-visibility-github-action@7ce545f228901e4ac4ef0b45d946120f1c4124e0 # v3.3.0
+            uses: datadog/test-visibility-github-action@a54a0fcaa68eb12e11e47b5d379f3e9bd785e4a2 # v3.5.0
             with:
               languages: js
               service: isomer-pgboss
@@ -244,7 +247,7 @@ jobs:
       - name: Setup
         uses: ./.github/actions/setup
       - name: Configure Datadog Test Visibility
-        uses: datadog/test-visibility-github-action@7ce545f228901e4ac4ef0b45d946120f1c4124e0 # v3.3.0
+        uses: datadog/test-visibility-github-action@a54a0fcaa68eb12e11e47b5d379f3e9bd785e4a2 # v3.5.0
         with:
           languages: js
           service: isomer-publishing
@@ -267,7 +270,7 @@ jobs:
     name: E2E tests (${{ matrix.feature }})
     needs: [optimize_ci, changes]
     runs-on: ubuntu-latest
-    if: needs.optimize_ci.outputs.skip == 'false' && needs.changes.outputs.studio_e2e_relevant == 'true'
+    if: needs.optimize_ci.outputs.skip == 'false' && needs.changes.outputs.studio == 'true'
     permissions:
       contents: read
     strategy:
@@ -328,7 +331,7 @@ jobs:
           - name: Start test containers
             run: pnpm run setup:test
           - name: Configure Datadog Test Visibility
-            uses: datadog/test-visibility-github-action@7ce545f228901e4ac4ef0b45d946120f1c4124e0 # v3.3.0
+            uses: datadog/test-visibility-github-action@a54a0fcaa68eb12e11e47b5d379f3e9bd785e4a2 # v3.5.0
             with:
               languages: js
               service: isomer-studio
@@ -377,6 +380,28 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
+  docker-build:
+    name: Docker build
+    needs: [optimize_ci, changes]
+    runs-on: ubuntu-latest
+    if: needs.optimize_ci.outputs.skip == 'false' && needs.changes.outputs.studio == 'true'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build Studio image
+        # Same Dockerfile as aws_deploy.yml, without a registry push.
+        # Public build-args are placeholders; `next build` skips env validation.
+        run: |
+          docker build \
+            --file apps/studio/Dockerfile \
+            --build-arg NEXT_PUBLIC_APP_ENV=test \
+            --build-arg NEXT_PUBLIC_APP_URL=http://localhost:3000 \
+            --build-arg NEXT_PUBLIC_APP_NAME="Isomer Studio" \
+            --build-arg NEXT_PUBLIC_APP_VERSION=ci \
+            --build-arg NEXT_PUBLIC_S3_REGION=us-east-1 \
+            --build-arg NEXT_PUBLIC_S3_ASSETS_DOMAIN_NAME=localhost \
+            --build-arg NEXT_PUBLIC_S3_ASSETS_BUCKET_NAME=ci \
+            .
+
   ci-passed:
     name: ✅ CI passed
     if: always()
@@ -394,6 +419,7 @@ jobs:
       - test-pgboss
       - publishing-script-tests
       - e2e-tests
+      - docker-build
     runs-on: ubuntu-latest
     steps:
       - name: Decide whether the needed jobs succeeded or failed
@@ -408,4 +434,5 @@ jobs:
             test-validators,
             test-pgboss,
             publishing-script-tests,
-            e2e-tests
+            e2e-tests,
+            docker-build
