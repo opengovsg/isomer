@@ -31,11 +31,12 @@ export const BaseParagraph = ({
 }: BaseParagraphProps) => {
   const classNames = twMerge(BASE_PARAGRAPH_CLASS_NAME, className)
   const dir = attrs?.dir || undefined
+  const dirProps = dir ? { dir } : {}
   const isContentEmpty = content.trim() === ""
 
   if (isContentEmpty) {
     return (
-      <p className={classNames} dir={dir}>
+      <p className={classNames} {...dirProps}>
         <br />
       </p>
     )
@@ -43,7 +44,7 @@ export const BaseParagraph = ({
 
   if (!content.includes("<") && !content.includes("&")) {
     return (
-      <p className={classNames} dir={dir}>
+      <p className={classNames} {...dirProps}>
         {content}
       </p>
     )

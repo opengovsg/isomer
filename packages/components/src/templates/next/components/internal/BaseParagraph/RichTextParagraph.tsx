@@ -63,9 +63,10 @@ const withShortKeys = (nodes: ReactNode[]): ReactNode => {
     return nodes[0]
   }
 
-  return nodes.map((node, i) =>
+  let key = 0
+  return nodes.map((node) =>
     isValidElement(node) && node.key == null
-      ? cloneElement(node, { key: i })
+      ? cloneElement(node, { key: key++ })
       : node,
   )
 }
@@ -183,10 +184,11 @@ export const RichTextParagraph = ({
   className,
   attrs,
 }: RichTextParagraphProps) => {
+  const dir = attrs?.dir ?? undefined
   return (
     <p
       className={twMerge(BASE_PARAGRAPH_CLASS_NAME, className)}
-      dir={attrs?.dir ?? undefined}
+      {...(dir ? { dir } : {})}
     >
       {renderContent({
         content,
