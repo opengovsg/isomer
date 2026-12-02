@@ -8,12 +8,12 @@ import { type DrawerState } from "~/types/editorDrawer"
 import {
   type EditorDrawerProviderProps,
   editorDrawerContext,
-} from "./editorDrawerContext"
+} from "./editorDrawerContextDefinition"
 
 export type {
   DrawerContextType,
   EditorDrawerProviderProps,
-} from "./editorDrawerContext"
+} from "./editorDrawerContextDefinition"
 export { useEditorDrawerContext } from "./useEditorDrawerContext"
 export { useOptionalEditorDrawerContext } from "./useOptionalEditorDrawerContext"
 
