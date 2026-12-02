@@ -233,12 +233,6 @@ export const gazetteRouter = router({
           resourceIds: [String(collectionId)],
         })
 
-        const user = await db
-          .selectFrom("User")
-          .where("id", "=", ctx.user.id)
-          .selectAll()
-          .executeTakeFirstOrThrow(() => new TRPCError({ code: "BAD_REQUEST" }))
-
         const blobContent = buildGazetteBlobContent({
           ref,
           category,
@@ -348,7 +342,7 @@ export const gazetteRouter = router({
           await logResourceEvent(tx, {
             siteId,
             eventType: AuditLogEvent.ResourceCreate,
-            by: user,
+            by: ctx.user,
             delta: {
               before: null,
               after: { resource, blob },
@@ -358,7 +352,7 @@ export const gazetteRouter = router({
           await logResourceEvent(tx, {
             siteId,
             eventType: AuditLogEvent.SchedulePublish,
-            by: user,
+            by: ctx.user,
             delta: {
               before: { ...resource, scheduledAt: null, scheduledBy: null },
               after: resource,
@@ -407,12 +401,6 @@ export const gazetteRouter = router({
           userId: ctx.user.id,
           resourceIds: [String(gazetteId)],
         })
-
-        const user = await db
-          .selectFrom("User")
-          .where("id", "=", ctx.user.id)
-          .selectAll()
-          .executeTakeFirstOrThrow(() => new TRPCError({ code: "BAD_REQUEST" }))
 
         // Pre-fetch the existing blob so we know the current ref. Held briefly
         // outside the transaction; the real consistency boundary is the tx
@@ -577,7 +565,7 @@ export const gazetteRouter = router({
             await logResourceEvent(tx, {
               siteId,
               eventType: AuditLogEvent.ResourceUpdate,
-              by: user,
+              by: ctx.user,
               delta: {
                 before: { blob: existingBlob, resource: existingResource },
                 after: { blob: updatedBlob, resource: updated },
@@ -613,7 +601,7 @@ export const gazetteRouter = router({
               await logResourceEvent(tx, {
                 siteId,
                 eventType: AuditLogEvent.SchedulePublish,
-                by: user,
+                by: ctx.user,
                 delta: { before: existingResource, after: updated },
               })
             }
@@ -660,12 +648,6 @@ export const gazetteRouter = router({
         userId: ctx.user.id,
         resourceIds: [String(gazetteId)],
       })
-
-      const user = await db
-        .selectFrom("User")
-        .where("id", "=", ctx.user.id)
-        .selectAll()
-        .executeTakeFirstOrThrow(() => new TRPCError({ code: "BAD_REQUEST" }))
 
       // Pre-fetch the resource and blob for audit delta
       const existingResource = await db
@@ -740,7 +722,7 @@ export const gazetteRouter = router({
           await logResourceEvent(tx, {
             siteId,
             eventType: AuditLogEvent.CancelSchedulePublish,
-            by: user,
+            by: ctx.user,
             delta: { before: job, after: null },
           })
         }
@@ -749,7 +731,7 @@ export const gazetteRouter = router({
         await logResourceEvent(tx, {
           siteId,
           eventType: AuditLogEvent.ResourceDelete,
-          by: user,
+          by: ctx.user,
           delta: {
             before: { resource: existingResource, blob: existingBlob },
             after: null,
@@ -863,12 +845,6 @@ export const gazetteRouter = router({
         resourceIds: [String(gazetteId)],
       })
 
-      const user = await db
-        .selectFrom("User")
-        .where("id", "=", ctx.user.id)
-        .selectAll()
-        .executeTakeFirstOrThrow(() => new TRPCError({ code: "BAD_REQUEST" }))
-
       // Next, fetch the gazettes that they are trying to delete and
       // make sure that the time is within the allowed timeframe.
       // This has to be on the version already cos otherwise they should be able to cancel the publish
@@ -957,7 +933,7 @@ export const gazetteRouter = router({
         await logResourceEvent(tx, {
           siteId,
           eventType: AuditLogEvent.ResourceDelete,
-          by: user,
+          by: ctx.user,
           delta: {
             before: { resource: gazette, blob },
             after: null,
