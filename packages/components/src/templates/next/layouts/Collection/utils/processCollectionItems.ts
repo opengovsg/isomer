@@ -1,5 +1,7 @@
+import type { Exact } from "type-fest"
 import type {
   AllCardProps,
+  CollectionCardProps,
   ProcessedCollectionCardProps,
 } from "~/interfaces/internal/CollectionCard"
 import { getFormattedDate } from "~/utils/getFormattedDate"
@@ -9,7 +11,7 @@ export const processCollectionItems = (
   items: AllCardProps[],
 ): ProcessedCollectionCardProps[] => {
   return items.map((item) => {
-    const processed: ProcessedCollectionCardProps = {
+    const processed: CollectionCardProps = {
       id: item.id,
       title: item.title,
       description: item.description,
@@ -46,6 +48,9 @@ export const processCollectionItems = (
       processed.dateFilterDisplayEntries = item.dateFilterDisplayEntries
     }
 
-    return processed
+    return processed as Exact<
+      ProcessedCollectionCardProps,
+      ProcessedCollectionCardProps
+    >
   })
 }
