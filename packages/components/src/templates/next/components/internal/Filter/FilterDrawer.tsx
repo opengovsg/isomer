@@ -1,15 +1,9 @@
 "use client"
 
-import {
-  Dialog,
-  DialogBackdrop,
-  DialogPanel,
-  DialogTitle,
-} from "@headlessui/react"
 import { useButton } from "@react-aria/button"
 import { useFocusRing } from "@react-aria/focus"
 import { mergeProps } from "@react-aria/utils"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useId, useRef, useState } from "react"
 import { BiChevronDown, BiX } from "react-icons/bi"
 import { tv } from "~/lib/tv"
 import { twMerge } from "~/lib/twMerge"
@@ -269,35 +263,72 @@ const FilterDrawerContent = ({
   )
 }
 
-export const FilterDrawer = (props: FilterDrawerProps): JSX.Element => {
+const CLOSE_MS = 300
+
+export const FilterDrawer = (props: FilterDrawerProps): JSX.Element | null => {
   const { isOpen, onOpen } = props
+  const dialogRef = useRef<HTMLDialogElement>(null)
+  const titleId = useId()
+  // Stay mounted through the close transition, then leave the DOM. A closed
+  // drawer is not a second copy of the filter form.
+  const [rendered, setRendered] = useState(isOpen)
+
+  useEffect(() => {
+    if (isOpen) setRendered(true)
+  }, [isOpen])
+
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (!dialog) return
+    if (isOpen) {
+      if (!dialog.open) dialog.showModal()
+      return
+    }
+    if (dialog.open) dialog.close()
+    const timeout = window.setTimeout(() => setRendered(false), CLOSE_MS)
+    return () => window.clearTimeout(timeout)
+  }, [isOpen, rendered])
+
+  if (!rendered) return null
 
   return (
-    <Dialog open={isOpen} onClose={onOpen} className="relative z-40 lg:hidden">
-      <DialogBackdrop
-        transition
-        className="fixed inset-0 bg-black bg-opacity-25 transition-opacity duration-300 ease-linear data-[closed]:opacity-0"
-      />
-
-      <div className="fixed inset-0 z-40 flex">
-        <DialogPanel
-          transition
-          className="relative ml-auto flex h-full w-full transform flex-col overflow-y-auto bg-white transition duration-300 ease-in-out data-[closed]:translate-y-full"
+    <dialog
+      ref={dialogRef}
+      aria-labelledby={titleId}
+      // Argos sizes the story iframe with `body:has([role="dialog"])`.
+      role="dialog"
+      className="fixed inset-0 z-40 m-0 hidden h-full max-h-none w-full max-w-none translate-y-full flex-col overflow-y-auto border-0 bg-white p-0 transition-[transform,overlay,display] duration-300 ease-in-out [transition-behavior:allow-discrete] open:flex open:translate-y-0 lg:!hidden [&::backdrop]:bg-black [&::backdrop]:bg-opacity-25 [&::backdrop]:opacity-0 [&::backdrop]:transition-[opacity,overlay,display] [&::backdrop]:duration-300 [&::backdrop]:ease-linear [&::backdrop]:[transition-behavior:allow-discrete] open:[&::backdrop]:opacity-100 [@starting-style]:open:translate-y-full [@starting-style]:open:[&::backdrop]:opacity-0"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onOpen(false)
+      }}
+      onClose={() => onOpen(false)}
+      onKeyDownCapture={(event) => {
+        // Date fields stop Escape so the picker can dismiss without this
+        // drawer. stopPropagation does not cancel <dialog>; preventDefault does.
+        if (
+          event.key === "Escape" &&
+          event.target instanceof HTMLInputElement &&
+          event.target.type === "date"
+        ) {
+          event.preventDefault()
+        }
+      }}
+    >
+      <div className="mx-6 flex items-center justify-between border-b border-b-divider-medium pb-3 pt-12 md:mx-10">
+        <h2
+          id={titleId}
+          className="prose-title-lg-medium text-base-content-medium"
         >
-          <div className="mx-6 flex items-center justify-between border-b border-b-divider-medium pb-3 pt-12 md:mx-10">
-            <DialogTitle className="prose-title-lg-medium text-base-content-medium">
-              Filters
-            </DialogTitle>
-            <IconButton
-              icon={BiX}
-              onPress={() => onOpen(false)}
-              aria-label="Close filter menu"
-            />
-          </div>
-
-          <FilterDrawerContent {...props} key={String(isOpen)} />
-        </DialogPanel>
+          Filters
+        </h2>
+        <IconButton
+          icon={BiX}
+          onPress={() => onOpen(false)}
+          aria-label="Close filter menu"
+        />
       </div>
-    </Dialog>
+
+      <FilterDrawerContent {...props} key={String(isOpen)} />
+    </dialog>
   )
 }

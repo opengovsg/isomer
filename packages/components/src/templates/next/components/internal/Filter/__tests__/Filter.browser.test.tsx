@@ -1,6 +1,13 @@
 import type { ComponentProps } from "react"
-import { fireEvent, render, screen, within } from "@testing-library/react"
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
+import { userEvent } from "vitest/browser"
 import { TAG_CATEGORY_TYPE } from "~/types/constants"
 
 import { Filter } from "../Filter"
@@ -110,6 +117,35 @@ describe("Filter", () => {
     ])
   })
 
+  it("closes the drawer when Escape is pressed", async () => {
+    // Arrange
+    renderDateFilter()
+    await openMobileDrawer()
+
+    // Act
+    await userEvent.keyboard("{Escape}")
+
+    // Assert
+    // The sheet stays up for the 300ms close transition.
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull()
+    })
+  })
+
+  it("closes the drawer when the backdrop is clicked", async () => {
+    // Arrange
+    renderDateFilter()
+    const dialog = await openMobileDrawer()
+
+    // Act
+    fireEvent.click(dialog)
+
+    // Assert
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull()
+    })
+  })
+
   it("does not close the drawer when Escape is pressed in a date field", async () => {
     // Arrange
     renderDateFilter()
@@ -117,10 +153,10 @@ describe("Filter", () => {
     const from = within(dialog).getByLabelText("From")
 
     // Act
-    from.focus()
-    fireEvent.keyDown(from, { key: "Escape" })
+    await userEvent.click(from)
+    await userEvent.keyboard("{Escape}")
 
     // Assert
-    screen.getByRole("dialog")
+    expect(screen.getByRole("dialog", { name: "Filters" })).toBe(dialog)
   })
 })
