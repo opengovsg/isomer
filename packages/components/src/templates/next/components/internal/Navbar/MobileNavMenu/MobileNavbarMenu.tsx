@@ -3,9 +3,9 @@
 import type { Dispatch, SetStateAction } from "react"
 import type { NavbarClientProps } from "~/interfaces"
 import { useButton } from "@react-aria/button"
-import { FocusScope } from "@react-aria/focus"
 import { forwardRef, useRef } from "react"
 import { useScrollLock } from "usehooks-ts"
+import { useRestoreFocusOnUnmount } from "~/hooks/useRestoreFocusOnUnmount"
 import { isExternalUrl } from "~/utils/isExternalUrl"
 import { focusVisibleHighlight } from "~/utils/tailwind"
 
@@ -42,6 +42,7 @@ export const MobileNavMenu = forwardRef<HTMLDivElement, MobileNavMenuProps>(
     mobileMenuRef,
   ) => {
     useScrollLock()
+    useRestoreFocusOnUnmount()
     const buttonRef = useRef<HTMLButtonElement>(null)
     const { buttonProps } = useButton({ onPress: onCloseMenu }, buttonRef)
 
@@ -53,88 +54,84 @@ export const MobileNavMenu = forwardRef<HTMLDivElement, MobileNavMenuProps>(
           top,
         }}
       >
-        <FocusScope restoreFocus>
-          <div className="absolute inset-0 overflow-auto border-t border-t-base-divider-subtle bg-white">
-            {isPinned && !!search && (
-              <div className="border-y border-b-base-divider-subtle bg-base-canvas-alt px-6 py-3">
-                {search.type === "localSearch" && (
-                  <LocalSearchInputBox searchUrl={search.searchUrl} />
-                )}
-                {search.type === "searchSG" && (
-                  <NavbarSearchSGInputBox clientId={search.clientId} isOpen />
-                )}
-              </div>
-            )}
-            {!isPinned && !!callToAction && (
-              <div className="border-y border-b-base-divider-subtle bg-base-canvas-alt px-6 py-3">
-                <LinkButton
-                  href={callToAction.url}
-                  isExternal={isExternalUrl(callToAction.url)}
-                  className="h-fit w-full justify-center"
-                  isWithFocusVisibleHighlight
-                  onClick={onCloseMenu}
-                >
-                  {callToAction.label}
-                </LinkButton>
-              </div>
-            )}
+        <div className="absolute inset-0 overflow-auto border-t border-t-base-divider-subtle bg-white">
+          {isPinned && !!search && (
+            <div className="border-y border-b-base-divider-subtle bg-base-canvas-alt px-6 py-3">
+              {search.type === "localSearch" && (
+                <LocalSearchInputBox searchUrl={search.searchUrl} />
+              )}
+              {search.type === "searchSG" && (
+                <NavbarSearchSGInputBox clientId={search.clientId} isOpen />
+              )}
+            </div>
+          )}
+          {!isPinned && !!callToAction && (
+            <div className="border-y border-b-base-divider-subtle bg-base-canvas-alt px-6 py-3">
+              <LinkButton
+                href={callToAction.url}
+                isExternal={isExternalUrl(callToAction.url)}
+                className="h-fit w-full justify-center"
+                isWithFocusVisibleHighlight
+                onClick={onCloseMenu}
+              >
+                {callToAction.label}
+              </LinkButton>
+            </div>
+          )}
 
-            {items.map((item, index) => (
-              <MobileNavItemAccordion
-                key={`${item.name}-${index}`}
-                index={index}
-                isOpen={index === openNavItemIdx}
-                onClick={() =>
-                  setOpenNavItemIdx((currIdx) =>
-                    currIdx === index ? -1 : index,
-                  )
-                }
-                onCloseMenu={onCloseMenu}
-                {...item}
-              />
-            ))}
+          {items.map((item, index) => (
+            <MobileNavItemAccordion
+              key={`${item.name}-${index}`}
+              index={index}
+              isOpen={index === openNavItemIdx}
+              onClick={() =>
+                setOpenNavItemIdx((currIdx) => (currIdx === index ? -1 : index))
+              }
+              onCloseMenu={onCloseMenu}
+              {...item}
+            />
+          ))}
 
-            {!!utility && (
-              <div className="flex flex-col items-start gap-1 self-stretch bg-base-canvas-alt px-6 py-4">
-                {!!utility.label && (
-                  <p className="prose-label-sm-medium text-base-content-strong">
-                    {utility.label}
-                  </p>
-                )}
+          {!!utility && (
+            <div className="flex flex-col items-start gap-1 self-stretch bg-base-canvas-alt px-6 py-4">
+              {!!utility.label && (
+                <p className="prose-label-sm-medium text-base-content-strong">
+                  {utility.label}
+                </p>
+              )}
 
-                <ul className="flex flex-col gap-1">
-                  {utility.items.map((item, index) => (
-                    <li key={`${item.name}-${index}`}>
-                      <Link
-                        className={focusVisibleHighlight({
-                          className:
-                            "prose-label-sm-medium py-1 text-base-content-subtle",
-                        })}
-                        href={item.url}
-                        isExternal={isExternalUrl(item.url)}
-                        showExternalIcon={isExternalUrl(item.url)}
-                        onClick={onCloseMenu}
-                      >
-                        {item.name}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
+              <ul className="flex flex-col gap-1">
+                {utility.items.map((item, index) => (
+                  <li key={`${item.name}-${index}`}>
+                    <Link
+                      className={focusVisibleHighlight({
+                        className:
+                          "prose-label-sm-medium py-1 text-base-content-subtle",
+                      })}
+                      href={item.url}
+                      isExternal={isExternalUrl(item.url)}
+                      showExternalIcon={isExternalUrl(item.url)}
+                      onClick={onCloseMenu}
+                    >
+                      {item.name}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
-            <button
-              {...buttonProps}
-              ref={buttonRef}
-              className={focusVisibleHighlight({
-                className:
-                  "prose-headline-base-medium absolute -left-[100000px] flex h-[1px] w-[1px] items-center justify-between gap-6 overflow-hidden px-6 py-3 text-left text-base-content focus:static focus:h-auto focus:w-full",
-              })}
-            >
-              Exit navigation menu
-            </button>
-          </div>
-        </FocusScope>
+          <button
+            {...buttonProps}
+            ref={buttonRef}
+            className={focusVisibleHighlight({
+              className:
+                "prose-headline-base-medium absolute -left-[100000px] flex h-[1px] w-[1px] items-center justify-between gap-6 overflow-hidden px-6 py-3 text-left text-base-content focus:static focus:h-auto focus:w-full",
+            })}
+          >
+            Exit navigation menu
+          </button>
+        </div>
       </div>
     )
   },
