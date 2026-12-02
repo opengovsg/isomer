@@ -141,12 +141,6 @@ export const collectionRouter = router({
           resourceIds: [!!parentFolderId ? String(parentFolderId) : null],
         })
 
-        const user = await db
-          .selectFrom("User")
-          .where("id", "=", ctx.user.id)
-          .selectAll()
-          .executeTakeFirstOrThrow(() => new TRPCError({ code: "BAD_REQUEST" }))
-
         const result = await db.transaction().execute(async (tx) => {
           if (parentFolderId) {
             const parentFolder = await tx
@@ -198,7 +192,7 @@ export const collectionRouter = router({
             siteId,
             eventType: AuditLogEvent.ResourceCreate,
             delta: { before: null, after: collection },
-            by: user,
+            by: ctx.user,
           })
 
           const indexJson = createCollectionIndexJson(collection.title)
@@ -234,7 +228,7 @@ export const collectionRouter = router({
 
           await logResourceEvent(tx, {
             siteId,
-            by: user,
+            by: ctx.user,
             delta: { before: null, after: indexPage },
             eventType: AuditLogEvent.ResourceCreate,
           })
@@ -257,12 +251,6 @@ export const collectionRouter = router({
         userId: ctx.user.id,
         resourceIds: [!!input.collectionId ? String(input.collectionId) : null],
       })
-
-      const user = await db
-        .selectFrom("User")
-        .where("id", "=", ctx.user.id)
-        .selectAll()
-        .executeTakeFirstOrThrow(() => new TRPCError({ code: "BAD_REQUEST" }))
 
       let newPage: UnwrapTagged<PrismaJson.BlobJsonContent>
       const { title, type, permalink, siteId, collectionId } = input
@@ -321,7 +309,7 @@ export const collectionRouter = router({
         await logResourceEvent(tx, {
           siteId,
           eventType: AuditLogEvent.ResourceCreate,
-          by: user,
+          by: ctx.user,
           delta: {
             before: null,
             after: { resource: addedResource, blob },
@@ -512,12 +500,6 @@ export const collectionRouter = router({
           type: ResourceType.CollectionLink,
         })
 
-        const user = await db
-          .selectFrom("User")
-          .where("id", "=", ctx.user.id)
-          .selectAll()
-          .executeTakeFirstOrThrow(() => new TRPCError({ code: "BAD_REQUEST" }))
-
         return await db.transaction().execute(async (tx) => {
           const resource = await tx
             .selectFrom("Resource")
@@ -563,7 +545,7 @@ export const collectionRouter = router({
               before: { blob: oldBlob, resource },
               after: { blob, resource },
             },
-            by: user,
+            by: ctx.user,
           })
 
           return blob
