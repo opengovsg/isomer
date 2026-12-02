@@ -3,8 +3,8 @@
 import { useButton } from "@react-aria/button"
 import { useFocusRing } from "@react-aria/focus"
 import { mergeProps } from "@react-aria/utils"
-import { useEffect, useId, useRef, useState } from "react"
-import { BiChevronDown, BiX } from "react-icons/bi"
+import { useEffect, useRef, useState } from "react"
+import { BiChevronDown } from "react-icons/bi"
 import { tv } from "~/lib/tv"
 import { twMerge } from "~/lib/twMerge"
 import {
@@ -16,11 +16,10 @@ import { focusRing } from "~/utils/tailwind"
 import type { AppliedFilter, FilterProps } from "../../../types/Filter"
 import { Button } from "../Button"
 import { Checkbox, CheckboxGroup } from "../Checkbox"
-import { IconButton } from "../IconButton"
 import { DateFilterControls } from "./DateFilterControls"
+import { FilterDialog } from "./FilterDialog"
 import { getFilterPanelIdSuffix } from "./filterPanelIdSuffix"
 import { filterChevronStyles } from "./filterStyles"
-import { useFilterDialog } from "./useFilterDialog"
 
 const expandFilterButtonStyle = tv({
   extend: focusRing,
@@ -266,45 +265,10 @@ const FilterDrawerContent = ({
 
 export const FilterDrawer = (props: FilterDrawerProps): JSX.Element | null => {
   const { isOpen, onOpen } = props
-  const titleId = useId()
-  const dialog = useFilterDialog(isOpen)
-
-  if (!dialog.isMounted) return null
 
   return (
-    <dialog
-      ref={dialog.ref}
-      aria-labelledby={titleId}
-      className="fixed inset-0 z-40 m-0 hidden h-full max-h-none w-full max-w-none translate-y-full flex-col overflow-y-auto border-0 bg-white p-0 transition-[transform,overlay,display] duration-300 ease-in-out [transition-behavior:allow-discrete] open:flex open:translate-y-0 lg:!hidden [&::backdrop]:bg-black [&::backdrop]:bg-opacity-25 [&::backdrop]:opacity-0 [&::backdrop]:transition-[opacity,overlay,display] [&::backdrop]:duration-300 [&::backdrop]:ease-linear [&::backdrop]:[transition-behavior:allow-discrete] open:[&::backdrop]:opacity-100 [@starting-style]:open:translate-y-full [@starting-style]:open:[&::backdrop]:opacity-0"
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onOpen(false)
-      }}
-      onClose={() => onOpen(false)}
-      onKeyDownCapture={(event) => {
-        if (
-          event.key === "Escape" &&
-          event.target instanceof HTMLInputElement &&
-          event.target.type === "date"
-        ) {
-          event.preventDefault()
-        }
-      }}
-    >
-      <div className="mx-6 flex items-center justify-between border-b border-b-divider-medium pb-3 pt-12 md:mx-10">
-        <h2
-          id={titleId}
-          className="prose-title-lg-medium text-base-content-medium"
-        >
-          Filters
-        </h2>
-        <IconButton
-          icon={BiX}
-          onPress={() => onOpen(false)}
-          aria-label="Close filter menu"
-        />
-      </div>
-
+    <FilterDialog isOpen={isOpen} onClose={() => onOpen(false)}>
       <FilterDrawerContent {...props} key={String(isOpen)} />
-    </dialog>
+    </FilterDialog>
   )
 }
