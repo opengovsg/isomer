@@ -1,22 +1,21 @@
-// @vitest-environment jsdom
 import { renderHook } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-let featureValue: unknown = null
-vi.mock("@growthbook/growthbook-react", () => ({
-  useFeatureValue: () => featureValue,
-}))
+import { useBanner } from "../useBanner"
 
-import { useBanner } from "./useBanner"
+const featureValue = vi.hoisted(() => ({ current: null as unknown }))
+vi.mock("@growthbook/growthbook-react", () => ({
+  useFeatureValue: () => featureValue.current,
+}))
 
 describe("useBanner", () => {
   beforeEach(() => {
-    featureValue = null
+    featureValue.current = null
   })
 
   it("returns a banner when the message is a string and the variant is known", () => {
     // Arrange
-    featureValue = { message: "Hello **there**", variant: "info" }
+    featureValue.current = { message: "Hello **there**", variant: "info" }
 
     // Act
     const { result } = renderHook(() => useBanner())
@@ -30,7 +29,7 @@ describe("useBanner", () => {
 
   it("returns null when the message is not a string", () => {
     // Arrange
-    featureValue = { message: { text: "Hello" }, variant: "warn" }
+    featureValue.current = { message: { text: "Hello" }, variant: "warn" }
 
     // Act
     const { result } = renderHook(() => useBanner())
@@ -41,7 +40,7 @@ describe("useBanner", () => {
 
   it("returns null when the variant is not a banner variant", () => {
     // Arrange
-    featureValue = { message: "Hello", variant: "nope" }
+    featureValue.current = { message: "Hello", variant: "nope" }
 
     // Act
     const { result } = renderHook(() => useBanner())
