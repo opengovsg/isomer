@@ -20,7 +20,15 @@ export const AppBanner = () => {
             }}
           >
             <Markdown
-              rehypePlugins={[[rehypeExternalLinks, { target: "_blank" }]]}
+              rehypePlugins={[
+                [
+                  rehypeExternalLinks,
+                  {
+                    rel: ["nofollow", "noopener", "noreferrer"],
+                    target: "_blank",
+                  },
+                ],
+              ]}
             >
               {banner.message}
             </Markdown>
