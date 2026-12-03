@@ -326,9 +326,13 @@ const getColumns = (
           onClick={column.getToggleSortingHandler()}
         />
       ),
-      cell: ({ getValue }) => (
+      cell: ({ getValue, row }) => (
         <DestinationCell
-          display={getDestinationDisplay(getValue(), infoByDestination)}
+          display={getDestinationDisplay(
+            getValue(),
+            row.original.source,
+            infoByDestination,
+          )}
           showWarning={shouldWarnDestination(getValue(), infoByDestination)}
         />
       ),
@@ -528,6 +532,7 @@ export const RedirectsTable = ({
             ? destinationLabelFor(
                 getDestinationDisplay(
                   redirectToDelete.destination,
+                  redirectToDelete.source,
                   infoByDestination,
                 ),
               )

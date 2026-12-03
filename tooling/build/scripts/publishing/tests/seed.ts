@@ -387,6 +387,13 @@ export const seedPublishingSite = async () => {
     source: "/ref-root",
     destination: `[resource:${siteId}:${rootPageId}]`,
   })
+  // A wildcard reference resolves without a trailing slash, since the edge
+  // resolver appends "/<remainder>" to it
+  await seedRedirect({
+    siteId,
+    source: "/ref-wildcard/*",
+    destination: `[resource:${siteId}:${ourTeamPageId}]`,
+  })
   // A reference to an unpublished page is dropped
   await seedRedirect({
     siteId,

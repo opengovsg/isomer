@@ -38,9 +38,12 @@ export type DestinationDisplay =
 
 // Maps a stored destination to its display state: a reference resolves to the
 // page's current permalink (or "missing" once we know the page is gone), and is
-// "resolving" until the lookup lands; non-references show verbatim.
+// "resolving" until the lookup lands; non-references show verbatim. A resolved
+// reference gets the trailing "/" publishing adds (see GET_REDIRECTS), except
+// for a wildcard source, whose destination the edge appends "/<remainder>" to.
 export const getDestinationDisplay = (
   destination: string,
+  source: string,
   infoByDestination: Map<string, ResolvedDestination>,
 ): DestinationDisplay => {
   if (!isReferenceDestination(destination)) {
@@ -50,9 +53,14 @@ export const getDestinationDisplay = (
   if (!info) {
     return { status: "resolving" }
   }
-  return info.permalink === null
-    ? { status: "missing" }
-    : { status: "resolved", label: info.permalink }
+  if (info.permalink === null) {
+    return { status: "missing" }
+  }
+  const label =
+    source.endsWith("/*") || info.permalink.endsWith("/")
+      ? info.permalink
+      : `${info.permalink}/`
+  return { status: "resolved", label }
 }
 
 // Whether the table should flag this destination as leading nowhere (missing or
