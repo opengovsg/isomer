@@ -123,9 +123,6 @@ SELECT source, destination FROM (
             -- "||" (not CONCAT) so an unresolved reference stays NULL and is
             -- dropped below; CONCAT would coerce NULL to '' and emit "/".
             -- Strips a trailing "_index"/"_meta" to match getConvertedPermalink.
-            -- Exact redirects get a trailing "/" to match the template's
-            -- trailingSlash: true URLs. Wildcards don't, because the edge
-            -- resolver appends "/<remainder>" to the destination.
             THEN regexp_replace(
                 '/' || regexp_replace(root."fullPermalink", '(^|/)(_index|_meta)$', '')
                     || CASE WHEN RIGHT(redirect.source, 2) = '/*' THEN '' ELSE '/' END,
