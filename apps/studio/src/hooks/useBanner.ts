@@ -9,7 +9,6 @@ export const getBannerHeightInPx = (): number => {
 }
 
 type BannerFeature = Pick<BannerProps, "variant"> & {
-  // Rendered as markdown
   message: string
 }
 export const useBanner = () => {
