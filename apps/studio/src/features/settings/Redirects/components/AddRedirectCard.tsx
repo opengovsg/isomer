@@ -34,6 +34,7 @@ import { normalizeRedirectSource } from "~/schemas/redirect/utils"
 import { useCreateRedirect } from "../api"
 import { WILDCARD_HINT } from "../constants"
 import { addRedirectSchema, type AddRedirectInput } from "../types"
+import { publishedReferencePath } from "../utils"
 import { BulkUploadRedirectsModal } from "./BulkUploadRedirectsModal"
 import { SelectDestinationPageModal } from "./SelectDestinationPageModal"
 
@@ -352,15 +353,10 @@ export const AddRedirectCard = ({
         isOpen={isPageModalOpen}
         siteId={siteId}
         onClose={onPageModalClose}
-        // Show the trailing "/" publishing adds to an exact redirect's page
-        // reference (the schema trims it again on submit, so the stored
-        // reference is unchanged). Wildcards and the homepage stay as-is.
         onSelect={(permalink) =>
           setValue(
             "destination",
-            kind === "wildcard" || permalink === "/"
-              ? permalink
-              : `${permalink}/`,
+            publishedReferencePath(permalink, kind === "wildcard"),
             { shouldValidate: true, shouldDirty: true },
           )
         }
