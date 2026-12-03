@@ -1,5 +1,6 @@
 import { REFERENCE_LINK_REGEX } from "@opengovsg/isomer-components"
 import { differenceInMinutes, format, isToday, isYesterday } from "date-fns"
+import { redirectKind } from "~/schemas/redirect"
 
 // Coarse relative time for the "Added" column, matching the design:
 // "just now" → "today" → "yesterday" → "12 Sep 2024"
@@ -36,11 +37,12 @@ export type DestinationDisplay =
   | { status: "missing" }
   | { status: "resolved"; label: string }
 
-// Maps a stored destination to its display state: a reference resolves to the
-// page's current permalink (or "missing" once we know the page is gone), and is
-// "resolving" until the lookup lands; non-references show verbatim. A resolved
-// reference gets the trailing "/" publishing adds (see GET_REDIRECTS), except
-// for a wildcard source, whose destination the edge appends "/<remainder>" to.
+export const publishedReferencePath = (
+  permalink: string,
+  isWildcard: boolean,
+): string =>
+  isWildcard || permalink.endsWith("/") ? permalink : `${permalink}/`
+
 export const getDestinationDisplay = (
   destination: string,
   source: string,
@@ -56,11 +58,13 @@ export const getDestinationDisplay = (
   if (info.permalink === null) {
     return { status: "missing" }
   }
-  const label =
-    source.endsWith("/*") || info.permalink.endsWith("/")
-      ? info.permalink
-      : `${info.permalink}/`
-  return { status: "resolved", label }
+  return {
+    status: "resolved",
+    label: publishedReferencePath(
+      info.permalink,
+      redirectKind(source) === "wildcard",
+    ),
+  }
 }
 
 // Whether the table should flag this destination as leading nowhere (missing or

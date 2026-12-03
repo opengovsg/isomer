@@ -112,6 +112,15 @@ describe("getDestinationDisplay", () => {
     })
   })
 
+  it("leaves a permalink that already ends with a slash unchanged", () => {
+    const infoByDestination = new Map<string, ResolvedDestination>([
+      ["[resource:1:2]", { permalink: "/about/contact/", warn: false }],
+    ])
+    expect(
+      getDestinationDisplay("[resource:1:2]", "/old", infoByDestination),
+    ).toEqual({ status: "resolved", label: "/about/contact/" })
+  })
+
   it("does not add a trailing slash to the homepage", () => {
     const infoByDestination = new Map<string, ResolvedDestination>([
       ["[resource:1:2]", { permalink: "/", warn: false }],
