@@ -312,8 +312,8 @@ catalogs:
       specifier: ^6.24.0
       version: 6.25.0
     dotenv:
-      specifier: ^16.6.1
-      version: 16.6.1
+      specifier: ^18.0.10
+      version: 18.0.10
     dotenv-cli:
       specifier: ^11.1.0
       version: 11.1.0
@@ -1240,7 +1240,7 @@ importers:
         version: 15.1.0
       dotenv:
         specifier: 'catalog:'
-        version: 16.6.1
+        version: 18.0.10
       dotenv-cli:
         specifier: 'catalog:'
         version: 11.1.0
@@ -1765,7 +1765,7 @@ importers:
         version: 0.5.0
       dotenv:
         specifier: 'catalog:'
-        version: 16.6.1
+        version: 18.0.10
 
   tooling/build/amplify:
     dependencies:
@@ -1774,7 +1774,7 @@ importers:
         version: 3.1182.0
       dotenv:
         specifier: 'catalog:'
-        version: 16.6.1
+        version: 18.0.10
 
   tooling/build/github:
     dependencies:
@@ -1783,7 +1783,7 @@ importers:
         version: 22.0.1
       dotenv:
         specifier: 'catalog:'
-        version: 16.6.1
+        version: 18.0.10
 
   tooling/build/scripts/publishing:
     dependencies:
@@ -1801,7 +1801,7 @@ importers:
         version: 3.2.0(date-fns@4.4.0)
       dotenv:
         specifier: 'catalog:'
-        version: 16.6.1
+        version: 18.0.10
       pg:
         specifier: catalog:pg
         version: 8.23.1
@@ -1844,7 +1844,7 @@ importers:
         version: 8.7.5(@types/node@26.6.6)
       dotenv:
         specifier: 'catalog:'
-        version: 16.6.1
+        version: 18.0.10
       pg:
         specifier: catalog:pg
         version: 8.23.1
@@ -1950,7 +1950,7 @@ importers:
         version: 3.2.0(date-fns@4.4.0)
       dotenv:
         specifier: 'catalog:'
-        version: 16.6.1
+        version: 18.0.10
       dotenv-cli:
         specifier: 'catalog:'
         version: 11.1.0
@@ -2059,7 +2059,7 @@ importers:
         version: 1.11.23
       dotenv:
         specifier: 'catalog:'
-        version: 16.6.1
+        version: 18.0.10
       pg:
         specifier: catalog:pg
         version: 8.23.1
@@ -8124,6 +8124,11 @@ packages:
   dotenv@17.4.2:
     resolution: {integrity: sha512-nI4U3TottKAcAD9LLud4Cb7b2QztQMUEfHbvhTH09bqXTxnSie8WnjPALV/WMCrJZ6UV/qHJ6L03OqO3LcdYZw==}
     engines: {node: '>=12'}
+
+  dotenv@18.0.10:
+    resolution: {integrity: sha512-89FAA1xchzK2mxVWdr5F/0rldwiueXs6zJM86rO66EzekR1iBdiXRthyG+m5GvkJaFH3C2LESzamTkgndmLT2A==}
+    engines: {node: '>=12'}
+    hasBin: true
 
   downshift@7.6.2:
     resolution: {integrity: sha512-iOv+E1Hyt3JDdL9yYcOgW7nZ7GQ2Uz6YbggwXvKUSleetYhU2nXD482Rz6CzvM4lvI1At34BYruKAL4swRGxaA==}
@@ -18691,6 +18696,8 @@ snapshots:
   dotenv@16.6.1: {}
 
   dotenv@17.4.2: {}
+
+  dotenv@18.0.10: {}
 
   downshift@7.6.2(react@18.3.1):
     dependencies:
