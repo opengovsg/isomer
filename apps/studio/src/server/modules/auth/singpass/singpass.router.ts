@@ -281,7 +281,8 @@ export const singpassRouter = router({
         )
 
         throw new TRPCError({
-          // TODO: Change to SERVICE_UNAVAILABLE when TRPC is upgraded to 11.x
+          // Token exchange succeeded but the ID token carried no user UUID —
+          // a contract/our-side fault, so it stays an actionable 500.
           code: "INTERNAL_SERVER_ERROR",
           message: "Singpass login failed",
         })

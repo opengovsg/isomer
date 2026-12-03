@@ -28,6 +28,33 @@ describe("singpassTrpcErrorCode", () => {
     expect(singpassTrpcErrorCode(opError(code))).toBe("SERVICE_UNAVAILABLE")
   })
 
+  it("maps a 5xx with no OAuth body ('expected 200 OK, got: 5xx') to SERVICE_UNAVAILABLE", () => {
+    const error = new errors.OPError({
+      error: "expected 200 OK, got: 503 Service Unavailable",
+    })
+
+    expect(singpassTrpcErrorCode(error)).toBe("SERVICE_UNAVAILABLE")
+  })
+
+  it.each(["ECONNRESET", "ENOTFOUND", "ETIMEDOUT"])(
+    "maps a dropped/refused connection (%s) to SERVICE_UNAVAILABLE",
+    (nodeCode) => {
+      const error = Object.assign(new Error("socket hang up"), {
+        code: nodeCode,
+      })
+
+      expect(singpassTrpcErrorCode(error)).toBe("SERVICE_UNAVAILABLE")
+    },
+  )
+
+  it("keeps a 4xx with no OAuth body (our bad request) as INTERNAL_SERVER_ERROR", () => {
+    const error = new errors.OPError({
+      error: "expected 200 OK, got: 400 Bad Request",
+    })
+
+    expect(singpassTrpcErrorCode(error)).toBe("INTERNAL_SERVER_ERROR")
+  })
+
   it.each(["invalid_client", "invalid_request", "unsupported_grant_type"])(
     "keeps actionable config failure %s as INTERNAL_SERVER_ERROR",
     (code) => {
