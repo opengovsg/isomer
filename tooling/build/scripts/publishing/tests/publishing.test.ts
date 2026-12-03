@@ -331,13 +331,14 @@ describe("redirects.json", () => {
       expect.arrayContaining([
         { source: "/old-about", destination: "/about" },
         { source: "/old-news", destination: "/news" },
-        { source: "/ref-page", destination: "/about/our-team" },
-        { source: "/ref-index", destination: "/about" },
-        { source: "/ref-folder", destination: "/about" },
+        { source: "/ref-page", destination: "/about/our-team/" },
+        { source: "/ref-index", destination: "/about/" },
+        { source: "/ref-folder", destination: "/about/" },
         { source: "/ref-root", destination: "/" },
+        { source: "/ref-wildcard/*", destination: "/about/our-team" },
       ]),
     )
-    expect(redirects).toHaveLength(6)
+    expect(redirects).toHaveLength(7)
   })
 
   it("drops a redirect whose referenced page is unpublished", () => {

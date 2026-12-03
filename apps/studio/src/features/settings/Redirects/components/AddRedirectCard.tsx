@@ -352,11 +352,17 @@ export const AddRedirectCard = ({
         isOpen={isPageModalOpen}
         siteId={siteId}
         onClose={onPageModalClose}
+        // Show the trailing "/" publishing adds to an exact redirect's page
+        // reference (the schema trims it again on submit, so the stored
+        // reference is unchanged). Wildcards and the homepage stay as-is.
         onSelect={(permalink) =>
-          setValue("destination", permalink, {
-            shouldValidate: true,
-            shouldDirty: true,
-          })
+          setValue(
+            "destination",
+            kind === "wildcard" || permalink === "/"
+              ? permalink
+              : `${permalink}/`,
+            { shouldValidate: true, shouldDirty: true },
+          )
         }
       />
 
