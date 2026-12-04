@@ -336,6 +336,11 @@ export const seedPublishingSite = async () => {
   await seedRedirect({ siteId, source: "/old-news", destination: "/news" })
   await seedRedirect({
     siteId,
+    source: "/old-file",
+    destination: "/files/report.pdf",
+  })
+  await seedRedirect({
+    siteId,
     source: "/deleted",
     destination: "/gone",
     deletedAt: new Date(),
