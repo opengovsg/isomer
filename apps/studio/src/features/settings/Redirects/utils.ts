@@ -1,5 +1,6 @@
 import { REFERENCE_LINK_REGEX } from "@opengovsg/isomer-components"
 import { differenceInMinutes, format, isToday, isYesterday } from "date-fns"
+import { redirectKind } from "~/schemas/redirect"
 
 // Coarse relative time for the "Added" column, matching the design:
 // "just now" → "today" → "yesterday" → "12 Sep 2024"
@@ -36,23 +37,52 @@ export type DestinationDisplay =
   | { status: "missing" }
   | { status: "resolved"; label: string }
 
+const publishedReferencePath = (
+  permalink: string,
+  isWildcard: boolean,
+): string =>
+  isWildcard || permalink.endsWith("/") ? permalink : `${permalink}/`
+
+// A literal internal path with no query/fragment, trailing slash or file
+// extension in its last segment. Keep in sync with the literal-path case of
+// GET_REDIRECTS in tooling/build/scripts/publishing/queries.ts.
+const SLASHABLE_LITERAL_PATH_REGEX = /^\/([^?#]*\/)?[^/?#.]+$/
+
+const publishedLiteralPath = (path: string, isWildcard: boolean): string =>
+  !isWildcard && SLASHABLE_LITERAL_PATH_REGEX.test(path) ? `${path}/` : path
+
 // Maps a stored destination to its display state: a reference resolves to the
 // page's current permalink (or "missing" once we know the page is gone), and is
-// "resolving" until the lookup lands; non-references show verbatim.
+// "resolving" until the lookup lands. Resolved paths show as published, with
+// the trailing slash an exact redirect gets.
 export const getDestinationDisplay = (
   destination: string,
+  source: string,
   infoByDestination: Map<string, ResolvedDestination>,
 ): DestinationDisplay => {
   if (!isReferenceDestination(destination)) {
-    return { status: "resolved", label: destination }
+    return {
+      status: "resolved",
+      label: publishedLiteralPath(
+        destination,
+        redirectKind(source) === "wildcard",
+      ),
+    }
   }
   const info = infoByDestination.get(destination)
   if (!info) {
     return { status: "resolving" }
   }
-  return info.permalink === null
-    ? { status: "missing" }
-    : { status: "resolved", label: info.permalink }
+  if (info.permalink === null) {
+    return { status: "missing" }
+  }
+  return {
+    status: "resolved",
+    label: publishedReferencePath(
+      info.permalink,
+      redirectKind(source) === "wildcard",
+    ),
+  }
 }
 
 // Whether the table should flag this destination as leading nowhere (missing or

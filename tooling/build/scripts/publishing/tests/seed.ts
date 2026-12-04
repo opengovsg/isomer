@@ -336,6 +336,11 @@ export const seedPublishingSite = async () => {
   await seedRedirect({ siteId, source: "/old-news", destination: "/news" })
   await seedRedirect({
     siteId,
+    source: "/old-file",
+    destination: "/files/report.pdf",
+  })
+  await seedRedirect({
+    siteId,
     source: "/deleted",
     destination: "/gone",
     deletedAt: new Date(),
@@ -386,6 +391,11 @@ export const seedPublishingSite = async () => {
     siteId,
     source: "/ref-root",
     destination: `[resource:${siteId}:${rootPageId}]`,
+  })
+  await seedRedirect({
+    siteId,
+    source: "/ref-wildcard/*",
+    destination: `[resource:${siteId}:${ourTeamPageId}]`,
   })
   // A reference to an unpublished page is dropped
   await seedRedirect({
