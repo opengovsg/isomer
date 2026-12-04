@@ -34,7 +34,6 @@ import { normalizeRedirectSource } from "~/schemas/redirect/utils"
 import { useCreateRedirect } from "../api"
 import { WILDCARD_HINT } from "../constants"
 import { addRedirectSchema, type AddRedirectInput } from "../types"
-import { publishedReferencePath } from "../utils"
 import { BulkUploadRedirectsModal } from "./BulkUploadRedirectsModal"
 import { SelectDestinationPageModal } from "./SelectDestinationPageModal"
 
@@ -354,11 +353,10 @@ export const AddRedirectCard = ({
         siteId={siteId}
         onClose={onPageModalClose}
         onSelect={(permalink) =>
-          setValue(
-            "destination",
-            publishedReferencePath(permalink, kind === "wildcard"),
-            { shouldValidate: true, shouldDirty: true },
-          )
+          setValue("destination", permalink, {
+            shouldValidate: true,
+            shouldDirty: true,
+          })
         }
       />
 
