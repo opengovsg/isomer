@@ -129,6 +129,13 @@ SELECT source, destination FROM (
                 '/+$',
                 '/'
             )
+            -- A literal internal path (no query/fragment, no file extension in
+            -- its last segment) gets the same trailing slash for exact sources.
+            -- Keep in sync with getDestinationDisplay in
+            -- apps/studio/src/features/settings/Redirects/utils.ts.
+            WHEN RIGHT(redirect.source, 2) <> '/*'
+                AND redirect.destination ~ '^/([^?#]*/)?[^/?#.]+$'
+            THEN redirect.destination || '/'
             ELSE redirect.destination
         END AS destination
     FROM public."Redirect" redirect

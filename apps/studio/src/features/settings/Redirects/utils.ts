@@ -37,11 +37,19 @@ export type DestinationDisplay =
   | { status: "missing" }
   | { status: "resolved"; label: string }
 
-export const publishedReferencePath = (
+const publishedReferencePath = (
   permalink: string,
   isWildcard: boolean,
 ): string =>
   isWildcard || permalink.endsWith("/") ? permalink : `${permalink}/`
+
+// A literal internal path with no query/fragment, trailing slash or file
+// extension in its last segment. Keep in sync with the literal-path case of
+// GET_REDIRECTS in tooling/build/scripts/publishing/queries.ts.
+const SLASHABLE_LITERAL_PATH_REGEX = /^\/([^?#]*\/)?[^/?#.]+$/
+
+const publishedLiteralPath = (path: string, isWildcard: boolean): string =>
+  !isWildcard && SLASHABLE_LITERAL_PATH_REGEX.test(path) ? `${path}/` : path
 
 export const getDestinationDisplay = (
   destination: string,
@@ -49,7 +57,13 @@ export const getDestinationDisplay = (
   infoByDestination: Map<string, ResolvedDestination>,
 ): DestinationDisplay => {
   if (!isReferenceDestination(destination)) {
-    return { status: "resolved", label: destination }
+    return {
+      status: "resolved",
+      label: publishedLiteralPath(
+        destination,
+        redirectKind(source) === "wildcard",
+      ),
+    }
   }
   const info = infoByDestination.get(destination)
   if (!info) {

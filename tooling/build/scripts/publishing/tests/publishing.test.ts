@@ -329,8 +329,9 @@ describe("redirects.json", () => {
     // other-site redirects are all excluded
     expect(redirects).toEqual(
       expect.arrayContaining([
-        { source: "/old-about", destination: "/about" },
-        { source: "/old-news", destination: "/news" },
+        { source: "/old-about", destination: "/about/" },
+        { source: "/old-news", destination: "/news/" },
+        { source: "/old-file", destination: "/files/report.pdf" },
         { source: "/ref-page", destination: "/about/our-team/" },
         { source: "/ref-index", destination: "/about/" },
         { source: "/ref-folder", destination: "/about/" },
@@ -338,7 +339,7 @@ describe("redirects.json", () => {
         { source: "/ref-wildcard/*", destination: "/about/our-team" },
       ]),
     )
-    expect(redirects).toHaveLength(7)
+    expect(redirects).toHaveLength(8)
   })
 
   it("drops a redirect whose referenced page is unpublished", () => {
