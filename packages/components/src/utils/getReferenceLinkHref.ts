@@ -1,9 +1,10 @@
 import type { IsomerSitemap } from "~/types"
 import DOMPurify from "isomorphic-dompurify"
 
-const anchor = DOMPurify.sanitize("<a></a>", {
-  RETURN_DOM_FRAGMENT: true,
-}).firstElementChild
+const anchor =
+  DOMPurify.sanitize("<a></a>", {
+    RETURN_DOM_FRAGMENT: true,
+  })?.firstElementChild ?? null
 
 export const getSanitizedLinkHref = (url?: string) => {
   if (url === undefined || !anchor) {

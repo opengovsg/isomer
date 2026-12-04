@@ -34,11 +34,14 @@ const MAX_DECODED_REFERENCE_LENGTH = 2
 
 // Decodes HTML into plain text, with hard breaks as spaces,
 // e.g. "A &amp; B<br />C&reg;" -> "A & B C®"
-export const getHtmlAsPlainText = (html: string) =>
-  DOMPurify.sanitize(html.replace(/<br\s*\/?>/gi, " "), {
+export const getHtmlAsPlainText = (html: string) => {
+  const fragment = DOMPurify.sanitize(html.replace(/<br\s*\/?>/gi, " "), {
     ALLOWED_TAGS: [],
     RETURN_DOM_FRAGMENT: true,
-  }).textContent
+  })
+
+  return fragment?.textContent ?? ""
+}
 
 // Stored text uses references such as "&nbsp;". Decode the valid ones before
 // escaping, so the HTML parser never sees a raw reference it could misread.
