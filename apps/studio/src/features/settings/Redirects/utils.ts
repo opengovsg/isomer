@@ -51,6 +51,10 @@ const SLASHABLE_LITERAL_PATH_REGEX = /^\/([^?#]*\/)?[^/?#.]+$/
 const publishedLiteralPath = (path: string, isWildcard: boolean): string =>
   !isWildcard && SLASHABLE_LITERAL_PATH_REGEX.test(path) ? `${path}/` : path
 
+// Maps a stored destination to its display state: a reference resolves to the
+// page's current permalink (or "missing" once we know the page is gone), and is
+// "resolving" until the lookup lands. Resolved paths show as published, with
+// the trailing slash an exact redirect gets.
 export const getDestinationDisplay = (
   destination: string,
   source: string,
