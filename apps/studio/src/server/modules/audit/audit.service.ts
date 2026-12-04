@@ -20,6 +20,8 @@ import type {
 
 type WithoutMeta<T> = Omit<T, "createdAt" | "updatedAt">
 
+export type AuditActor = Pick<User, "id">
+
 // NOTE: Either a folder/collection that doesn't have a blob
 // or a page w/ blob
 export type FullResource =
@@ -70,7 +72,7 @@ interface ResourceEventDeltaMap {
 }
 
 interface BaseResourceEventLogProps {
-  by: User
+  by: AuditActor
   ip?: string
   siteId: Site["id"]
   metadata?: Record<string, unknown>
@@ -126,7 +128,7 @@ type ConfigEventLogProps =
 interface FooterUpdateEventLogProps {
   eventType: Extract<AuditLogEvent, "FooterUpdate">
   delta: FooterUpdateDelta
-  by: User
+  by: AuditActor
   ip?: string
   siteId: Site["id"]
 }
@@ -134,7 +136,7 @@ interface FooterUpdateEventLogProps {
 interface NavbarUpdateEventLogProps {
   eventType: Extract<AuditLogEvent, "NavbarUpdate">
   delta: NavbarUpdateDelta
-  by: User
+  by: AuditActor
   ip?: string
   siteId: Site["id"]
 }
@@ -142,7 +144,7 @@ interface NavbarUpdateEventLogProps {
 interface SiteConfigUpdateEventLogProps {
   eventType: Extract<AuditLogEvent, "SiteConfigUpdate">
   delta: SiteConfigUpdateDelta
-  by: User
+  by: AuditActor
   ip?: string
   siteId: Site["id"]
 }
@@ -184,7 +186,7 @@ export type RedirectEventLogProps = {
   [K in keyof RedirectEventDeltaMap]: {
     eventType: K
     delta: RedirectEventDeltaMap[K]
-    by: User
+    by: AuditActor
     ip?: string
     siteId: Site["id"]
   }
@@ -222,7 +224,7 @@ interface LogoutDelta {
 interface AuthEventLogProps {
   eventType: Extract<AuditLogEvent, "Login" | "Logout">
   delta: LoginDelta | LogoutDelta
-  by: User
+  by: AuditActor
   ip?: string
 }
 export const logAuthEvent: AuditLogger<AuthEventLogProps> = async (
@@ -259,7 +261,7 @@ interface PublishEventLogProps<
   After,
   Meta extends Record<string, unknown> | null,
 > {
-  by: User
+  by: AuditActor
   delta: {
     before: Before extends null ? null : WithoutMeta<Before>
     after: After extends null ? null : WithoutMeta<After>
@@ -337,7 +339,7 @@ interface UpdateUserDelta {
 }
 
 interface UserEventLogProps {
-  by: User
+  by: AuditActor
   delta: CreateUserDelta | DeleteUserDelta | UpdateUserDelta
   eventType: Extract<AuditLogEvent, "UserCreate" | "UserUpdate" | "UserDelete">
   metadata?: Record<string, unknown>
@@ -384,7 +386,7 @@ interface PermissionEventLogProps {
     AuditLogEvent,
     "PermissionUpdate" | "PermissionDelete" | "PermissionCreate"
   >
-  by: User
+  by: AuditActor
   delta: CreatePermissionDelta | DeletePermissionDelta | UpdatePermissionDelta
   metadata?: Record<string, unknown>
   ip?: string
@@ -419,7 +421,7 @@ interface AuditLogExportCreateDelta {
 interface AuditLogExportEventLogProps {
   eventType: Extract<AuditLogEvent, "AuditLogExportCreate">
   delta: AuditLogExportCreateDelta
-  by: User
+  by: AuditActor
   ip?: string
   siteId: Site["id"]
 }

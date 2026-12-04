@@ -280,20 +280,6 @@ export const setSiteNotification = async ({
   notification,
 }: SetSiteNotificationParams) => {
   return await db.transaction().execute(async (tx) => {
-    const user = await tx
-      .selectFrom("User")
-      .where("id", "=", userId)
-      .selectAll()
-      .executeTakeFirst()
-
-    if (!user) {
-      // NOTE: This shouldn't happen as the user is already logged in
-      throw new TRPCError({
-        code: "NOT_FOUND",
-        message: "The user could not be found",
-      })
-    }
-
     const oldSite = await tx
       .selectFrom("Site")
       .where("id", "=", siteId)
@@ -334,7 +320,7 @@ export const setSiteNotification = async ({
         before: oldSite,
         after: newSite,
       },
-      by: user,
+      by: { id: userId },
     })
 
     return newSite
