@@ -123,19 +123,13 @@ SELECT source, destination FROM (
             -- "||" (not CONCAT) so an unresolved reference stays NULL and is
             -- dropped below; CONCAT would coerce NULL to '' and emit "/".
             -- Strips a trailing "_index"/"_meta" to match getConvertedPermalink.
+            -- The published trailing slash is added afterwards by
+            -- publishedRedirectDestination (@isomer/redirects).
             THEN regexp_replace(
-                '/' || regexp_replace(root."fullPermalink", '(^|/)(_index|_meta)$', '')
-                    || CASE WHEN RIGHT(redirect.source, 2) = '/*' THEN '' ELSE '/' END,
+                '/' || regexp_replace(root."fullPermalink", '(^|/)(_index|_meta)$', ''),
                 '/+$',
                 '/'
             )
-            -- A literal internal path (no query/fragment, no file extension in
-            -- its last segment) gets the same trailing slash for exact sources.
-            -- Keep in sync with getDestinationDisplay in
-            -- apps/studio/src/features/settings/Redirects/utils.ts.
-            WHEN RIGHT(redirect.source, 2) <> '/*'
-                AND redirect.destination ~ '^/([^?#]*/)?[^/?#.]+$'
-            THEN redirect.destination || '/'
             ELSE redirect.destination
         END AS destination
     FROM public."Redirect" redirect

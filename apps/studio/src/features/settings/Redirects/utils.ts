@@ -1,6 +1,7 @@
 import { REFERENCE_LINK_REGEX } from "@opengovsg/isomer-components"
 import { differenceInMinutes, format, isToday, isYesterday } from "date-fns"
-import { redirectKind } from "~/schemas/redirect"
+
+import { publishedRedirectDestination } from "@isomer/redirects"
 
 // Coarse relative time for the "Added" column, matching the design:
 // "just now" → "today" → "yesterday" → "12 Sep 2024"
@@ -37,20 +38,6 @@ export type DestinationDisplay =
   | { status: "missing" }
   | { status: "resolved"; label: string }
 
-const publishedReferencePath = (
-  permalink: string,
-  isWildcard: boolean,
-): string =>
-  isWildcard || permalink.endsWith("/") ? permalink : `${permalink}/`
-
-// A literal internal path with no query/fragment, trailing slash or file
-// extension in its last segment. Keep in sync with the literal-path case of
-// GET_REDIRECTS in tooling/build/scripts/publishing/queries.ts.
-const SLASHABLE_LITERAL_PATH_REGEX = /^\/([^?#]*\/)?[^/?#.]+$/
-
-const publishedLiteralPath = (path: string, isWildcard: boolean): string =>
-  !isWildcard && SLASHABLE_LITERAL_PATH_REGEX.test(path) ? `${path}/` : path
-
 export const getDestinationDisplay = (
   destination: string,
   source: string,
@@ -59,10 +46,7 @@ export const getDestinationDisplay = (
   if (!isReferenceDestination(destination)) {
     return {
       status: "resolved",
-      label: publishedLiteralPath(
-        destination,
-        redirectKind(source) === "wildcard",
-      ),
+      label: publishedRedirectDestination(destination, source),
     }
   }
   const info = infoByDestination.get(destination)
@@ -74,10 +58,7 @@ export const getDestinationDisplay = (
   }
   return {
     status: "resolved",
-    label: publishedReferencePath(
-      info.permalink,
-      redirectKind(source) === "wildcard",
-    ),
+    label: publishedRedirectDestination(info.permalink, source),
   }
 }
 

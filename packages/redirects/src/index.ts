@@ -1,0 +1,1 @@
+export { publishedRedirectDestination } from "./publishedRedirectDestination"

@@ -5,6 +5,8 @@ import { performance } from "perf_hooks"
 import { Client } from "pg"
 import { ResourceType } from "~generated/generatedEnums"
 
+import { publishedRedirectDestination } from "@isomer/redirects"
+
 import type { PageResourceType } from "./constants"
 import type { PageOnlySitemapEntry, Resource, SitemapEntry } from "./types"
 import { FOLDER_RESOURCE_TYPES, PAGE_RESOURCE_TYPES } from "./constants"
@@ -570,7 +572,12 @@ async function fetchAndWriteSiteData(client: Client) {
 async function fetchAndWriteRedirects(client: Client) {
   try {
     const result = await client.query(GET_REDIRECTS, [SITE_ID])
-    const redirects = result.rows as { source: string; destination: string }[]
+    const redirects = (
+      result.rows as { source: string; destination: string }[]
+    ).map(({ source, destination }) => ({
+      source,
+      destination: publishedRedirectDestination(destination, source),
+    }))
     const filePath = path.join(OUTPUT_DIR, "redirects.json")
     fs.writeFileSync(filePath, JSON.stringify(redirects), "utf-8")
     logDebug(`Successfully wrote redirects: ${filePath}`)

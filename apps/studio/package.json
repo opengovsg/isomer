@@ -84,6 +84,7 @@
     "@isomer/db": "workspace:*",
     "@isomer/logging": "workspace:*",
     "@isomer/pgboss": "workspace:*",
+    "@isomer/redirects": "workspace:*",
     "@jsonforms/core": "catalog:jsonforms",
     "@jsonforms/react": "catalog:jsonforms",
     "@opengovsg/design-system-react": "catalog:",
