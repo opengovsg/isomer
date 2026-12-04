@@ -111,7 +111,7 @@ catalog:
   start-server-and-test: ^3.0.13
   tailwindcss: ^3.4.19
   testcontainers: ^12.2.1
-  tsc-alias: ^1.9.9
+  tsc-alias: ^1.9.11
   "@typescript/native-preview": 7.0.0-dev.20260707.2
   type-fest: ^6.0.3
   tsx: ^4.23.15
@@ -184,8 +184,8 @@ catalog:
 
 catalogs:
   argos:
-    "@argos-ci/cli": ^6.15.0
-    "@argos-ci/storybook": ^6.5.2
+    "@argos-ci/cli": ^6.16.0
+    "@argos-ci/storybook": ^6.5.3
   atlaskitPragmaticDnd:
     "@atlaskit/pragmatic-drag-and-drop": ^4.0.0
     "@atlaskit/pragmatic-drag-and-drop-hitbox": ^3.0.0
@@ -302,5 +302,5 @@ catalogs:
     "@vitejs/plugin-react": ^6.3.0
     "@vitest/browser-playwright": ^5.1.2
     "@vitest/coverage-istanbul": ^5.1.2
-    vite: ^8.3.6
+    vite: ^8.4.0
     vitest: ^5.1.2
