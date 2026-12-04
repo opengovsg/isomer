@@ -1,0 +1,31 @@
+{
+  "name": "@isomer/redirects",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "clean": "git clean -xdf .cache .turbo node_modules",
+    "format": "oxfmt --check . --ignore-path ../../.gitignore",
+    "format:fix": "oxfmt --write . --ignore-path ../../.gitignore",
+    "lint": "oxlint --type-aware .",
+    "lint:fix": "oxlint --type-aware --fix .",
+    "test": "vitest run",
+    "test-ci:unit": "vitest run --coverage",
+    "test:unit": "vitest run",
+    "test:watch": "vitest watch",
+    "typecheck": "tsgo"
+  },
+  "devDependencies": {
+    "@isomer/oxlint-config": "workspace:*",
+    "@isomer/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "@typescript/native-preview": "catalog:",
+    "@vitest/coverage-istanbul": "catalog:vitest",
+    "typescript": "catalog:",
+    "vitest": "catalog:vitest"
+  }
+}
