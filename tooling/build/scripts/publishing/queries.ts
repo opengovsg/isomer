@@ -125,11 +125,7 @@ SELECT source, destination FROM (
             -- Strips a trailing "_index"/"_meta" to match getConvertedPermalink.
             -- The published trailing slash is added afterwards by
             -- publishedRedirectDestination (@isomer/redirects).
-            THEN regexp_replace(
-                '/' || regexp_replace(root."fullPermalink", '(^|/)(_index|_meta)$', ''),
-                '/+$',
-                '/'
-            )
+            THEN '/' || regexp_replace(root."fullPermalink", '(^|/)(_index|_meta)$', '')
             ELSE redirect.destination
         END AS destination
     FROM public."Redirect" redirect
