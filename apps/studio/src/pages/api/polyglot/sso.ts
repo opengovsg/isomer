@@ -12,9 +12,10 @@ import { createBaseLogger } from "~/lib/logger"
 import { SIGN_IN } from "~/lib/routes"
 import { type SessionData } from "~/lib/types/session"
 import { generateSessionOptions } from "~/server/modules/auth/session"
+import { getActiveSessionUser } from "~/server/modules/auth/sessionUser.service"
 import { db } from "~/server/modules/database"
 import { getResourcePermission } from "~/server/modules/permissions/permissions.service"
-import { isEmailWhitelisted } from "~/server/modules/whitelist/whitelist.service"
+import { appendWithRedirect } from "~/utils/url"
 
 // The sidebar's Polyglot icon links here. We mint a short-lived, single-use
 // ES256 token and 302 to Polyglot's `/api/sso/isomer`, which signs the user in
@@ -26,7 +27,13 @@ import { isEmailWhitelisted } from "~/server/modules/whitelist/whitelist.service
 // Polyglot rejects anything over 120s
 const TOKEN_LIFETIME_SECS = 60
 
-const querySchema = z.object({ siteId: z.coerce.number().int().positive() })
+const querySchema = z.object({
+  siteId: z
+    .string()
+    .regex(/^\d+$/)
+    .transform(Number)
+    .pipe(z.int32().positive()),
+})
 
 const logger = createBaseLogger({ path: "api/polyglot/sso" })
 
@@ -48,36 +55,38 @@ export default async function handler(
     generateSessionOptions(),
   )
   const userId = session.userId
+  const parsed = querySchema.safeParse(req.query)
   if (!userId) {
-    return res.redirect(302, SIGN_IN)
+    const redirectTo = parsed.success
+      ? appendWithRedirect(
+          SIGN_IN,
+          encodeURIComponent(`/api/polyglot/sso?siteId=${parsed.data.siteId}`),
+        )
+      : SIGN_IN
+    return res.redirect(302, redirectTo)
   }
 
-  const parsed = querySchema.safeParse(req.query)
   if (!parsed.success) {
     return fallback()
   }
   const { siteId } = parsed.data
 
   try {
-    // Same gate as protectedProcedure: we're vouching for this user to Polyglot
-    const user = await db
-      .selectFrom("User")
-      .where("id", "=", userId)
-      .where("deletedAt", "is", null)
-      .select("email")
+    const user = await getActiveSessionUser(userId)
+    if (!user) return res.redirect(302, SIGN_IN)
+
+    const privateKey = env.POLYGLOT_SSO_PRIVATE_KEY
+    if (!privateKey || !env.POLYGLOT_STUDIO_URL) return fallback()
+
+    const site = await db
+      .selectFrom("Site")
+      .select("id")
+      .where("id", "=", siteId)
       .executeTakeFirst()
-    if (!user || !(await isEmailWhitelisted(user.email))) {
-      return res.redirect(302, SIGN_IN)
-    }
+    if (!site) return fallback()
 
     const roles = await getResourcePermission({ userId, siteId })
     if (!roles.some(({ role }) => POLYGLOT_SSO_ROLES.includes(role))) {
-      return fallback()
-    }
-
-    const privateKey = env.POLYGLOT_SSO_PRIVATE_KEY
-    if (!privateKey || !env.POLYGLOT_STUDIO_URL) {
-      logger.warn("Polyglot SSO not configured, falling back to plain link")
       return fallback()
     }
 

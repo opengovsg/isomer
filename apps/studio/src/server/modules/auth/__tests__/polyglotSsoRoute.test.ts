@@ -36,6 +36,7 @@ vi.mock("~/env.mjs", () => ({ env: mockEnv }))
 
 import { DEFAULT_POLYGLOT_STUDIO_URL } from "~/constants/polyglot"
 import handler from "~/pages/api/polyglot/sso"
+import { IsomerAdminRole } from "~prisma/generated/generatedEnums"
 
 const POLYGLOT_URL = "https://staging-studio.polyglot.gov.sg"
 let publicKeyPem: string
@@ -46,7 +47,7 @@ const callRoute = async ({
   siteId,
 }: {
   userId?: string
-  siteId: number
+  siteId?: number | string | string[]
 }) => {
   const cookie = userId
     ? `auth.session-token=${await sealData(
@@ -57,7 +58,7 @@ const callRoute = async ({
   const { req, res }: { req: NextApiRequest; res: NextApiResponse } =
     createMocks({
       method: "GET",
-      query: { siteId: String(siteId) },
+      query: { siteId: typeof siteId === "number" ? String(siteId) : siteId },
       headers: { cookie },
     })
   await handler(req, res)
@@ -111,16 +112,47 @@ describe("GET /api/polyglot/sso", () => {
     expect(payload.exp! - payload.iat!).toBeLessThanOrEqual(120)
   })
 
-  it("lets an Isomer admin with no site role through", async () => {
-    const { site } = await setupSite()
+  it.each([IsomerAdminRole.Core, IsomerAdminRole.Migrator])(
+    "lets a %s admin with no site role through",
+    async (role) => {
+      const { site } = await setupSite()
+      const user = await setupWhitelistedUser()
+      await setupIsomerAdmin({ userId: user.id, role })
+
+      const payload = await verifyToken(
+        await callRoute({ userId: user.id, siteId: site.id }),
+      )
+
+      expect(payload.email).toBe(user.email)
+    },
+  )
+
+  it("falls back for an Isomer admin requesting a nonexistent site", async () => {
     const user = await setupWhitelistedUser()
     await setupIsomerAdmin({ userId: user.id })
-
-    const payload = await verifyToken(
-      await callRoute({ userId: user.id, siteId: site.id }),
+    expect(await callRoute({ userId: user.id, siteId: 2147483647 })).toBe(
+      POLYGLOT_URL,
     )
+  })
 
-    expect(payload.email).toBe(user.email)
+  it.each(
+    [undefined, "abc", "0", "-1", "1.5", ["1", "2"], "2147483648"].map(
+      (siteId) => ({
+        siteId,
+      }),
+    ),
+  )("falls back for invalid siteId $siteId", async ({ siteId }) => {
+    const user = await setupWhitelistedUser()
+    expect(await callRoute({ userId: user.id, siteId })).toBe(POLYGLOT_URL)
+    expect(await callRoute({ siteId })).toBe("/sign-in")
+  })
+
+  it("rejects a non-GET request", async () => {
+    const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
+      method: "POST",
+    })
+    await handler(req, res)
+    expect(res._getStatusCode()).toBe(405)
   })
 
   it("falls back to plain Polyglot for an Editor", async () => {
@@ -133,17 +165,26 @@ describe("GET /api/polyglot/sso", () => {
     )
   })
 
-  it("falls back to plain Polyglot when SSO isn't configured", async () => {
-    mockEnv.POLYGLOT_SSO_PRIVATE_KEY = undefined
-    mockEnv.POLYGLOT_STUDIO_URL = undefined
-    const { site } = await setupSite()
-    const user = await setupWhitelistedUser()
-    await setupPublisherPermissions({ userId: user.id, siteId: site.id })
+  it.each([
+    { keyConfigured: false, url: undefined },
+    { keyConfigured: true, url: undefined },
+    { keyConfigured: false, url: POLYGLOT_URL },
+  ])(
+    "falls back when SSO is incomplete (key=$keyConfigured, URL=$url)",
+    async ({ keyConfigured, url }) => {
+      mockEnv.POLYGLOT_SSO_PRIVATE_KEY = keyConfigured
+        ? privateKeyPem
+        : undefined
+      mockEnv.POLYGLOT_STUDIO_URL = url
+      const { site } = await setupSite()
+      const user = await setupWhitelistedUser()
+      await setupPublisherPermissions({ userId: user.id, siteId: site.id })
 
-    expect(await callRoute({ userId: user.id, siteId: site.id })).toBe(
-      DEFAULT_POLYGLOT_STUDIO_URL,
-    )
-  })
+      expect(await callRoute({ userId: user.id, siteId: site.id })).toBe(
+        url ?? DEFAULT_POLYGLOT_STUDIO_URL,
+      )
+    },
+  )
 
   // A Studio cookie can outlive the account's access; never vouch for it
   it.each([
@@ -179,9 +220,16 @@ describe("GET /api/polyglot/sso", () => {
     },
   )
 
-  it("redirects to sign-in without a session", async () => {
+  it("resumes SSO for the selected site after sign-in", async () => {
     const { site } = await setupSite()
 
-    expect(await callRoute({ siteId: site.id })).toBe("/sign-in")
+    const redirect = new URL(
+      await callRoute({ siteId: site.id }),
+      "https://studio.example",
+    )
+    expect(redirect.pathname).toBe("/sign-in")
+    expect(redirect.searchParams.get("callbackUrl")).toBe(
+      `/api/polyglot/sso?siteId=${site.id}`,
+    )
   })
 })

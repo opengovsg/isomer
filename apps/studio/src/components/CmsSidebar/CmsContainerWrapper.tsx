@@ -80,7 +80,6 @@ export const CmsContainerWrapper = ({
           {
             icon: PolyglotIcon,
             label: "Polyglot Studio",
-            // Mints a Polyglot SSO token server-side, then redirects
             href: `/api/polyglot/sso?siteId=${siteId}`,
             isExternal: true,
             // Let Polyglot see the request came from Studio (origin only,
