@@ -1444,9 +1444,6 @@ importers:
       algoliasearch:
         specifier: 'catalog:'
         version: 4.27.0
-      date-fns:
-        specifier: 'catalog:'
-        version: 4.4.0
       interweave:
         specifier: 'catalog:'
         version: 13.1.1(react@18.3.1)

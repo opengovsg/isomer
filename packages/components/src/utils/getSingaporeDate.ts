@@ -1,4 +1,4 @@
-import { format } from "date-fns"
+import { formatIsoDate } from "./localDate"
 
 export const SINGAPORE_TIME_ZONE = "Asia/Singapore"
 
@@ -11,10 +11,10 @@ const toSingaporeLocalDate = (date: Date): Date => {
 }
 
 // Canonical "yyyy-MM-dd" in Asia/Singapore for comparison/sorting — not for display.
-// Uses date-fns with a fixed offset instead of an Intl locale trick (en-CA) so output
+// Uses a fixed UTC+8 offset instead of an Intl locale trick (en-CA) so output
 // stays deterministic on minimal-ICU runtimes.
 export const getSingaporeDateYYYYMMDD = (date = new Date()): string =>
-  format(toSingaporeLocalDate(date), "yyyy-MM-dd")
+  formatIsoDate(toSingaporeLocalDate(date))
 
 // Human-readable date for display — locale formatting is appropriate here.
 export const getSingaporeDateLong = (date = new Date()): string =>
