@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { expect, within } from "storybook/test"
 
-import { Checkbox } from "./Checkbox"
+import { Checkbox, CheckboxGroup } from "./Checkbox"
 
 const meta: Meta<typeof Checkbox> = {
   title: "Next/Internal Components/Checkbox",
@@ -54,6 +54,49 @@ export const Checked: Story = {
 export const Indeterminate: Story = {
   args: {
     isIndeterminate: true,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const checkbox = canvas.getByRole("checkbox")
+    await expect(checkbox).not.toBeChecked()
+  },
+}
+
+export const GroupWithLabel: Story = {
+  render: () => (
+    <CheckboxGroup
+      label="Filter options"
+      description="Select one or more"
+      defaultValue={["a"]}
+    >
+      <Checkbox value="a">Option A</Checkbox>
+      <Checkbox value="b">Option B</Checkbox>
+    </CheckboxGroup>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(
+      canvas.getByRole("group", { name: "Filter options" }),
+    ).toBeInTheDocument()
+    const checkboxes = canvas.getAllByRole("checkbox")
+    await expect(checkboxes[0]).toBeChecked()
+    await expect(checkboxes[1]).not.toBeChecked()
+  },
+}
+
+export const GroupIndeterminateItem: Story = {
+  render: () => (
+    <CheckboxGroup label="Permissions" defaultValue={[]}>
+      <Checkbox value="read" isIndeterminate>
+        Read (partial)
+      </Checkbox>
+      <Checkbox value="write">Write</Checkbox>
+    </CheckboxGroup>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const checkboxes = canvas.getAllByRole("checkbox")
+    await expect(checkboxes[0]).not.toBeChecked()
   },
 }
 
