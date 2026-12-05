@@ -234,6 +234,9 @@ export interface IsomerGeneratedSiteProps {
   lastUpdated: string
   assetsBaseUrl?: string
   isomerMsClarityId?: string
+  // Set per site via the NEXT_PUBLIC_ISOMER_ENABLE_SENTIMENT_AUTO_TRIGGER
+  // build environment variable
+  enableSentimentAutoTrigger?: boolean
 }
 
 export interface IsomerDerivedSiteProps {

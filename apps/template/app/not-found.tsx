@@ -72,6 +72,9 @@ const NotFound = () => {
           // @ts-ignore to fix when types are proper
           footerItems: footer,
           assetsBaseUrl: process.env.NEXT_PUBLIC_ASSETS_BASE_URL,
+          enableSentimentAutoTrigger:
+            process.env.NEXT_PUBLIC_ISOMER_ENABLE_SENTIMENT_AUTO_TRIGGER ===
+            "true",
         }}
         layout="notfound"
         meta={{
