@@ -74,7 +74,7 @@ catalog:
   algoliasearch: ^4.27.0
   ajv: ^8.20.0
   autoprefixer: ^10.6.2
-  axios: ^1.21.0
+  axios: ^1.21.1
   bootstrap-icons: ^1.13.2
   browserslist-useragent-regexp: ^4.1.4
   cheerio: ^1.2.0
@@ -134,7 +134,7 @@ catalog:
   "@formkit/auto-animate": ^0.10.0
   "@headlessui/react": ^2.2.10
   "@hello-pangea/dnd": ^18.0.1
-  "@hookform/resolvers": ^7.0.1
+  "@hookform/resolvers": ^7.0.9
   "@intercom/messenger-js-sdk": ^0.0.20
   "@uidotdev/usehooks": ^2.4.1
   ajv-errors: ^3.0.0
@@ -150,7 +150,7 @@ catalog:
   interweave: ^13.1.1
   interweave-ssr: ^2.0.0
   iron-session: ^9.0.1
-  jose: ^6.2.15
+  jose: ^6.2.18
   jotai: ^3.0.1
   js-md5: ^0.10.0
   kysely: ^0.29.7
@@ -164,7 +164,7 @@ catalog:
   papaparse: ^5.7.1
   pg-boss: ^12.38.0
   postcss-load-config: ^6.0.1
-  posthog-js: ^1.441.2
+  posthog-js: ^1.455.4
   posthog-node: ^5.56.4
   rate-limiter-flexible: ^11.2.3
   react-error-boundary: ^6.1.6
@@ -232,7 +232,7 @@ catalogs:
     "@prisma/adapter-pg": 7.10.1
     "@prisma/client": 7.10.1
     prisma: 7.10.1
-    prisma-json-types-generator: 5.1.1
+    prisma-json-types-generator: 6.0.1
     prisma-kysely: 3.2.1
   react:
     react: ^18.3.1
