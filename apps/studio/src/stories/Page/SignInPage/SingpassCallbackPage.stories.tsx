@@ -25,6 +25,7 @@ const meta: Meta<typeof SingpassCallbackPage> = {
         query: {
           state: "state",
           code: "code",
+          iss: "https://stg-id.singpass.gov.sg/fapi",
         },
       },
     },

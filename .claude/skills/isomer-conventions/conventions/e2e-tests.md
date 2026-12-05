@@ -46,9 +46,9 @@ callback) and sets client `localStorage` `is-logged-in`. Role Playwright project
 load those files via `storageStateFor(role)`.
 
 **UI login coverage (root shard only):** `login-flow.test.ts` runs under the
-`login-flow` project (no preloaded `storageState`). One serial happy-path through
-email OTP → Singpass → Mockpass. Use `LoginPage` for actions; keep `expect(...)` in
-the test, not in `fixtures/login.ts`.
+`login-flow` project (no preloaded `storageState`). The happy-path through email
+OTP → Singpass → Mockpass is skipped until Mockpass supports FAPI 2.0. Use
+`LoginPage` for actions; keep `expect(...)` in the test, not in `fixtures/login.ts`.
 
 Do not use `Promise.all` to sign in multiple roles via the UI in setup or login
 coverage — mint in setup, or one browser / serial flow in tests.
@@ -118,7 +118,8 @@ in `fixtures/site.po.ts` and extend `settings-permissions.test.ts`.
 ## Role projects and tags
 
 Playwright config defines one project per role plus `unauthenticated` (smoke),
-`singpass` (skipped legacy suite), and `login-flow` (full UI sign-in). Role
+`singpass` (skipped legacy suite), and `login-flow` (UI sign-in; its test is
+skipped until Mockpass supports FAPI 2.0). Role
 projects set `storageState` and filter with `grep: /@role:<role>\b/` (for example
 `/@role:admin\b/`). `roleTag("admin")` emits `@role:admin`.
 
