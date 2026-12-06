@@ -10,6 +10,7 @@ import { collectionRouter } from "./collection/collection.router"
 import { folderRouter } from "./folder/folder.router"
 import { gazetteRouter } from "./gazette/gazette.router"
 import { globalRouter } from "./global/global.router"
+import { mcpRouter } from "./mcp/mcp.router"
 import { meRouter } from "./me/me.router"
 import { pageRouter } from "./page/page.router"
 import { redirectRouter } from "./redirect/redirect.router"
@@ -23,6 +24,7 @@ import { whitelistRouter } from "./whitelist/whitelist.router"
 export const appRouter = router({
   healthcheck: publicProcedure.query(() => "yay!"),
   me: meRouter,
+  mcp: mcpRouter,
   auth: authRouter,
   asset: assetRouter,
   audit: auditRouter,
