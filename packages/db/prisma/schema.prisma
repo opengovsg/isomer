@@ -155,6 +155,7 @@ model User {
   pushDocumentJobs      PushDocumentJob[]
   AuditLogExportRequest AuditLogExportRequest[]
   Asset                 Asset[]
+  McpGrant              McpGrant[]
 
   // This unique index is subsequently replaced with a custom index that
   // treats nulls as not distinct.
@@ -189,6 +190,7 @@ model Site {
   Redirect              Redirect[]
   AuditLogExportRequest AuditLogExportRequest[]
   Asset                 Asset[]
+  McpGrant McpGrant[]
 }
 
 model Redirect {
@@ -526,4 +528,20 @@ model AssetLink {
   // The migration creates this index NULLS NOT DISTINCT, which Prisma cannot express
   @@unique([assetId, source, resourceId])
   @@index([resourceId])
+}
+
+// A user's opt-in for external AI agents (via MCP) to act as them on a site.
+// Granted in Studio's web UI, behind the full sign-in including Singpass,
+// because one.gov.sg-issued MCP tokens carry no second-factor signal.
+model McpGrant {
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  siteId    Int
+  site      Site     @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  // false = read only; true = may also create and edit drafts
+  canEdit   Boolean
+  grantedAt DateTime @default(now())
+
+  @@id([userId, siteId])
+  @@index([siteId])
 }

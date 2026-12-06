@@ -118,6 +118,12 @@ export interface IsomerAdmin {
   createdAt: Generated<Timestamp>
   updatedAt: Generated<Timestamp>
 }
+export interface McpGrant {
+  userId: string
+  siteId: number
+  canEdit: boolean
+  grantedAt: Generated<Timestamp>
+}
 export interface Navbar {
   id: GeneratedAlways<number>
   siteId: number
@@ -237,6 +243,7 @@ export interface DB {
   CodeBuildJobs: CodeBuildJobs
   Footer: Footer
   IsomerAdmin: IsomerAdmin
+  McpGrant: McpGrant
   Navbar: Navbar
   PushDocumentJob: PushDocumentJob
   RateLimiterFlexible: RateLimiterFlexible

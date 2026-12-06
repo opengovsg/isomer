@@ -11,6 +11,7 @@ export type Blob = Selectable<T.Blob>
 export type CodeBuildJobs = Selectable<T.CodeBuildJobs>
 export type Footer = Selectable<T.Footer>
 export type IsomerAdmin = Selectable<T.IsomerAdmin>
+export type McpGrant = Selectable<T.McpGrant>
 export type Navbar = Selectable<T.Navbar>
 export type PushDocumentJob = Selectable<T.PushDocumentJob>
 export type RateLimiterFlexible = Selectable<T.RateLimiterFlexible>

@@ -24,6 +24,9 @@ export const ENABLE_SEARCHSG_GAZETTE_INGESTION =
 export const IS_CENTRAL_NOTIFICATION_BANNER_ENABLED_FEATURE_KEY =
   "is-central-notification-banner-enabled"
 
+// Kill switch for /api/mcp and the AI access settings. OFF by default.
+export const IS_MCP_ENABLED_FEATURE_KEY = "is-mcp-enabled"
+
 export const IS_SINGPASS_ENABLED_FEATURE_KEY_FALLBACK_VALUE = true
 
 interface GetIsSingpassEnabledProps {
