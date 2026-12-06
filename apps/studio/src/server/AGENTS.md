@@ -14,6 +14,7 @@ server/
     └── <area>/
         ├── <area>.router.ts    # tRPC router — endpoints only, no business logic
         ├── <area>.service.ts   # Pure functions — business logic + DB queries
+        ├── <area>.commands.ts  # Authorized operations shared by tRPC and MCP (optional)
         ├── <area>.select.ts    # Reusable Kysely select projections (optional)
         ├── <area>.types.ts     # Shared module-internal types (optional)
         └── __tests__/          # Vitest unit + integration tests
@@ -44,6 +45,7 @@ Never write your own auth middleware in a router. If you need a new auth shape, 
 
 - Routers wire input → service. The router performs the permission check (`bulkValidateUserPermissionsForResources` and friends) **before** mutating and calling services.
 - Do not gate purely on the existence of a session — that only proves the caller is logged in, not authorised for the resource.
+- Exception: an operation called from more than one entry point (browser tRPC and MCP) lives in `<area>.commands.ts`, which owns the permission check, transaction and audit. Routers and MCP tools call the command and add only their entry-point-specific checks.
 
 ### Audit-log every state change
 
