@@ -1,6 +1,7 @@
 import type { UnwrapTagged } from "type-fest"
 import { TRPCError } from "@trpc/server"
 import { get } from "lodash-es"
+import { createHash } from "node:crypto"
 import { AuditLogEvent, ResourceType } from "~prisma/generated/generatedEnums"
 
 import type { AuditActor } from "../audit/audit.service"
@@ -19,11 +20,20 @@ import { createDefaultPage } from "./page.service"
 // Commands shared by the browser tRPC routes and the MCP tools, so both entry
 // points get identical permission checks, validation and audit.
 
+// Content hash rather than blob ID or updatedAt: the draft blob ID is stable
+// across saves, and updatedAt loses microseconds when read into a JS Date.
+export const getPageRevision = (
+  content: UnwrapTagged<PrismaJson.BlobJsonContent>,
+) => createHash("sha256").update(JSON.stringify(content)).digest("hex")
+
 interface UpdatePageDraftParams {
   actor: AuditActor
   siteId: number
   pageId: number
   content: UnwrapTagged<PrismaJson.BlobJsonContent>
+  // Rejects the save if the page changed since this revision was read.
+  expectedRevision?: string
+  rejectScheduled?: boolean
 }
 
 export const updatePageDraft = async ({
@@ -31,6 +41,8 @@ export const updatePageDraft = async ({
   siteId,
   pageId,
   content,
+  expectedRevision,
+  rejectScheduled = false,
 }: UpdatePageDraftParams) => {
   await bulkValidateUserPermissionsForResources({
     siteId,
@@ -45,10 +57,37 @@ export const updatePageDraft = async ({
   }
 
   return db.transaction().execute(async (tx) => {
+    // Serialises concurrent writers so the revision check and save are atomic.
+    const { scheduledAt } = await tx
+      .selectFrom("Resource")
+      .where("id", "=", String(pageId))
+      .where("siteId", "=", siteId)
+      .select("scheduledAt")
+      .forUpdate()
+      .executeTakeFirstOrThrow()
+
+    if (rejectScheduled && scheduledAt) {
+      throw new TRPCError({
+        code: "CONFLICT",
+        message: "This page is scheduled. Cancel the schedule in Studio first.",
+      })
+    }
+
     const oldBlob = await getBlobOfResource({
       db: tx,
       resourceId: String(pageId),
     })
+
+    if (
+      expectedRevision !== undefined &&
+      getPageRevision(oldBlob.content) !== expectedRevision
+    ) {
+      throw new TRPCError({
+        code: "CONFLICT",
+        message: "This page has changed since it was read. Read it again.",
+      })
+    }
+
     const updatedBlob = await updateBlobById(tx, { pageId, content, siteId })
 
     await logResourceEvent(tx, {
@@ -61,7 +100,7 @@ export const updatePageDraft = async ({
       eventType: AuditLogEvent.ResourceUpdate,
     })
 
-    return updatedBlob
+    return { ...updatedBlob, revision: getPageRevision(updatedBlob.content) }
   })
 }
 
