@@ -5,7 +5,7 @@ import { schema } from "@opengovsg/isomer-components"
 import { TRPCError } from "@trpc/server"
 import { z } from "zod"
 import { USER_LINKABLE_RESOURCE_TYPES } from "~/constants/resources"
-import { createPageSchema } from "~/schemas/page"
+import { createPageSchema, NEW_PAGE_LAYOUT_VALUES } from "~/schemas/page"
 import { ajv } from "~/utils/ajv"
 import { ResourceType } from "~prisma/generated/generatedEnums"
 
@@ -27,7 +27,26 @@ import {
   listSitesForUser,
   validateUserPermissionsForSite,
 } from "../site/site.service"
+import {
+  getAllowedComponentTypes,
+  getComponentSchemas,
+  listComponents,
+} from "./mcp.components"
 import { mcpLogger } from "./mcp.http"
+
+// Read by agents on connect; most know nothing about Isomer.
+const SERVER_INSTRUCTIONS = `Isomer Studio builds Singapore Government websites. Each site is a tree of folders and pages; a page's URL is its folders' permalinks plus its own.
+
+You act as the signed-in user, on the sites where they have a Studio role. You can read pages, create pages and edit drafts. You cannot publish: a Studio publisher reviews and publishes every change.
+
+To write a page:
+1. list_sites, then list_folder to choose where it belongs. Prefer an existing folder over the site root.
+2. list_components to see the blocks a page can use, then get_component_schema for the ones you need. Copy each example's shape.
+3. create_page with title, permalink and content. To change an existing page, get_page, edit the content, then update_page with the revision.
+
+Page content is JSON: { layout, page, content: [blocks], version }. Text goes in a "prose" block of headings (levels 2 to 6), paragraphs, lists and tables. Link to another page with href "[resource:<siteId>:<pageId>]". You cannot upload images or files: reuse paths already on the site, or leave images out.
+
+Write in plain English for the public: short sentences, everyday words, the most important information first.`
 
 const PAGE_SIZE = 50
 const SEARCH_PAGE_SIZE = 20
@@ -115,7 +134,10 @@ const runTool = async (
 const siteIdSchema = z.number().int().min(1).describe("Site ID from list_sites")
 
 export const createStudioMcpServer = (principal: McpPrincipal) => {
-  const server = new McpServer({ name: "isomer-studio", version: "1.0.0" })
+  const server = new McpServer(
+    { name: "isomer-studio", version: "1.0.0" },
+    { instructions: SERVER_INSTRUCTIONS },
+  )
   const actor = principal.user
 
   server.registerTool(
@@ -281,10 +303,66 @@ export const createStudioMcpServer = (principal: McpPrincipal) => {
     mcpSessionId: principal.sessionId,
   }
 
+  const layoutSchema = z
+    .enum(NEW_PAGE_LAYOUT_VALUES)
+    .default("content")
+    .describe("Page layout. Pages from create_page are content pages.")
+
+  server.registerTool(
+    "list_components",
+    {
+      description:
+        "List the blocks a page of this layout can contain, with what each is for, plus an example of the page's top-level fields. Call get_component_schema for the exact shape of the blocks you choose.",
+      inputSchema: z.object({ layout: layoutSchema }),
+      annotations: { readOnlyHint: true },
+    },
+    ({ layout }) =>
+      runTool("list_components", principal, () =>
+        Promise.resolve(listComponents(layout)),
+      ),
+  )
+
+  server.registerTool(
+    "get_component_schema",
+    {
+      description:
+        "Get the JSON schema and a valid example for one or more block types from list_components. Schemas reference shared definitions (such as paragraphs and lists) by $ref; those are returned once under definitions.",
+      inputSchema: z.object({
+        types: z
+          .array(z.string())
+          .min(1)
+          .max(10)
+          .describe(
+            'Block types from list_components, such as ["prose", "callout"]',
+          ),
+        layout: layoutSchema,
+      }),
+      annotations: { readOnlyHint: true },
+    },
+    ({ types, layout }) =>
+      runTool("get_component_schema", principal, () => {
+        const allowed = getAllowedComponentTypes(layout)
+        const unknown = types.filter((type) => !allowed.some((a) => a === type))
+        if (unknown.length > 0) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: `Not available on ${layout} pages: ${unknown.join(", ")}. Choose from: ${allowed.join(", ")}`,
+          })
+        }
+
+        return Promise.resolve(
+          getComponentSchemas(
+            allowed.filter((type) => types.includes(type)),
+            layout,
+          ),
+        )
+      }),
+  )
+
   server.registerTool(
     "create_page",
     {
-      description: `Create an unpublished content page in a folder, or at the site root when folderId is omitted. Pass content to write the page in the same call; otherwise it starts from the default template. Returns the revision update_page expects. The title and permalink cannot be changed later through this connection. Minimal valid content: ${JSON.stringify(CONTENT_PAGE_EXAMPLE)}`,
+      description: `Create an unpublished content page in a folder, or at the site root when folderId is omitted. Pass content to write the page in the same call; otherwise it starts from the default template. Returns the revision update_page expects. Use list_components and get_component_schema for blocks beyond text. The title and permalink cannot be changed later through this connection. Minimal valid content: ${JSON.stringify(CONTENT_PAGE_EXAMPLE)}`,
       inputSchema: createPageSchema
         .pick({ title: true, permalink: true })
         .extend({
