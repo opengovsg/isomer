@@ -198,6 +198,15 @@ const config = {
         ]
       : [],
   },
+  // MCP hosts discover the authorization server at this well-known path.
+  async rewrites() {
+    return [
+      {
+        source: "/.well-known/oauth-protected-resource/api/mcp",
+        destination: "/api/mcp/protected-resource",
+      },
+    ]
+  },
   async headers() {
     return [
       {
