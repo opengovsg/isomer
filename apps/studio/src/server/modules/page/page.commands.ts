@@ -34,6 +34,8 @@ interface UpdatePageDraftParams {
   // Rejects the save if the page changed since this revision was read.
   expectedRevision?: string
   rejectScheduled?: boolean
+  // Records the entry point, e.g. which MCP connection made the change.
+  auditMetadata?: Record<string, unknown>
 }
 
 export const updatePageDraft = async ({
@@ -43,6 +45,7 @@ export const updatePageDraft = async ({
   content,
   expectedRevision,
   rejectScheduled = false,
+  auditMetadata,
 }: UpdatePageDraftParams) => {
   await bulkValidateUserPermissionsForResources({
     siteId,
@@ -98,6 +101,7 @@ export const updatePageDraft = async ({
         after: { blob: updatedBlob, resource },
       },
       eventType: AuditLogEvent.ResourceUpdate,
+      metadata: auditMetadata,
     })
 
     return { ...updatedBlob, revision: getPageRevision(updatedBlob.content) }
@@ -111,6 +115,9 @@ interface CreatePageParams {
   title: string
   permalink: string
   layout: Parameters<typeof createDefaultPage>[0]["layout"]
+  /** Validated initial content; the layout's default template when omitted. */
+  content?: UnwrapTagged<PrismaJson.BlobJsonContent>
+  auditMetadata?: Record<string, unknown>
 }
 
 export const createPage = async ({
@@ -120,6 +127,8 @@ export const createPage = async ({
   title,
   permalink,
   layout,
+  content,
+  auditMetadata,
 }: CreatePageParams) => {
   await bulkValidateUserPermissionsForResources({
     siteId,
@@ -128,7 +137,7 @@ export const createPage = async ({
     resourceIds: [!!folderId ? String(folderId) : null],
   })
 
-  const newPage = createDefaultPage({ layout })
+  const newPage = content ?? createDefaultPage({ layout })
 
   return db
     .transaction()
@@ -148,9 +157,10 @@ export const createPage = async ({
         by: actor,
         delta: { before: null, after: { blob, resource } },
         eventType: AuditLogEvent.ResourceCreate,
+        metadata: auditMetadata,
       })
 
-      return resource
+      return { ...resource, revision: getPageRevision(blob.content) }
     })
     .catch((err) => {
       if (get(err, "code") === PG_ERROR_CODES.uniqueViolation) {
