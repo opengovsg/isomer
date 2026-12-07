@@ -52,6 +52,9 @@ const CompleteSingpassLogin = ({
     },
     {
       staleTime: Infinity,
+      // A Singpass auth code is single-use, even when the earlier exchange
+      // failed — a retry with the same code only ever gets invalid_grant.
+      retry: false,
     },
   )
 
