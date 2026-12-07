@@ -85,7 +85,7 @@ catalog:
   dotenv-cli: ^11.1.0
   jsdom: ^31.0.1
   is-animated: ^3.0.20
-  isomorphic-dompurify: ^4.5.0
+  isomorphic-dompurify: ^4.9.0
   mockdate: ^3.0.5
   msw: ^3.0.7
   msw-storybook-addon: ^3.0.3
