@@ -9,6 +9,7 @@ import {
   setupSite,
   setupUser,
 } from "tests/integration/helpers/seed"
+import { generateSignedPutUrl } from "~/lib/s3"
 
 import type { User } from "../../database"
 import type { McpPrincipal } from "../mcp.auth"
@@ -17,6 +18,13 @@ import { getPageRevision } from "../../page/page.commands"
 import { getBlobOfResource } from "../../resource/resource.service"
 import { SEARCH_PAGE_BLOB } from "../../site/constants"
 import { CONTENT_PAGE_EXAMPLE, createStudioMcpServer } from "../mcp.tools"
+
+// Presigning needs AWS credentials, which CI does not have.
+vi.mock("~/lib/s3", () => ({
+  generateSignedPutUrl: vi.fn(),
+}))
+
+const SIGNED_URL = "https://isomer-assets.s3.amazonaws.com/signed"
 
 const connect = async (principal: McpPrincipal) => {
   const server = createStudioMcpServer(principal)
@@ -397,6 +405,84 @@ describe("mcp.tools", () => {
       // Assert
       expect(result.isError).toBe(true)
       expect(result.text).toMatch(/cannot be edited/)
+    })
+  })
+
+  describe("create_asset_upload", () => {
+    beforeEach(() => {
+      vi.mocked(generateSignedPutUrl).mockResolvedValue(SIGNED_URL)
+    })
+
+    it("returns an upload URL and the path page content uses", async () => {
+      // Arrange
+      const { page, site } = await setupPageResource({ resourceType: "Page" })
+      await setupEditorPermissions({ userId: user.id, siteId: site.id })
+
+      // Act
+      const result = await callTool(principalFor(), "create_asset_upload", {
+        siteId: site.id,
+        pageId: Number(page.id),
+        fileName: "poster.png",
+        fileSize: 1234,
+      })
+
+      // Assert
+      expect(result.isError).toBe(false)
+      const upload = result.json() as {
+        path: string
+        uploadUrl: string
+        headers: Record<string, string>
+        curlCommand: string
+      }
+      expect(upload.path).toMatch(
+        new RegExp(`^/${site.id}/[0-9a-f-]{36}/poster\\.png$`),
+      )
+      expect(upload.uploadUrl).toBe(SIGNED_URL)
+      expect(upload.headers).toMatchObject({ "Content-Type": "image/png" })
+      expect(upload.curlCommand).toContain(`'${SIGNED_URL}'`)
+      // The same key and exact size the browser upload signs.
+      expect(vi.mocked(generateSignedPutUrl)).toHaveBeenCalledWith(
+        expect.objectContaining({
+          Key: upload.path.slice(1),
+          ContentLength: 1234,
+        }),
+      )
+    })
+
+    it("refuses a site the user has no role on", async () => {
+      // Arrange
+      const { page, site } = await setupPageResource({ resourceType: "Page" })
+
+      // Act
+      const result = await callTool(principalFor(), "create_asset_upload", {
+        siteId: site.id,
+        pageId: Number(page.id),
+        fileName: "poster.png",
+        fileSize: 1234,
+      })
+
+      // Assert
+      expect(result.isError).toBe(true)
+      expect(result.text).toMatch(/permissions/)
+      expect(vi.mocked(generateSignedPutUrl)).not.toHaveBeenCalled()
+    })
+
+    it("refuses SVGs, which Studio must sanitise", async () => {
+      // Arrange
+      const { page, site } = await setupPageResource({ resourceType: "Page" })
+      await setupEditorPermissions({ userId: user.id, siteId: site.id })
+
+      // Act
+      const result = await callTool(principalFor(), "create_asset_upload", {
+        siteId: site.id,
+        pageId: Number(page.id),
+        fileName: "logo.svg",
+        fileSize: 1234,
+      })
+
+      // Assert
+      expect(result.isError).toBe(true)
+      expect(vi.mocked(generateSignedPutUrl)).not.toHaveBeenCalled()
     })
   })
 })
