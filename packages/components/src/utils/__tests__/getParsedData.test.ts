@@ -49,4 +49,17 @@ describe("getParsedDate", () => {
     expect(result).toBeInstanceOf(Date)
     expect(result.getTime()).toBeCloseTo(new Date().getTime(), -3) // Allow 1 second difference
   })
+
+  it("parses English month names case-insensitively", () => {
+    expect(getParsedDate("5 jan 2023")).toStrictEqual(new Date(2023, 0, 5))
+    expect(getParsedDate("15 MARCH 2023")).toStrictEqual(new Date(2023, 2, 15))
+  })
+
+  it("returns current date for invalid ISO timestamps", () => {
+    const invalidCalendar = getParsedDate("2023-02-30T16:00:00.000Z")
+    const invalidHour = getParsedDate("2023-07-20T25:00:00.000Z")
+
+    expect(invalidCalendar.getTime()).toBeCloseTo(new Date().getTime(), -3)
+    expect(invalidHour.getTime()).toBeCloseTo(new Date().getTime(), -3)
+  })
 })
