@@ -192,6 +192,18 @@ jobs:
           NODE_OPTIONS: -r ${{ env.DD_TRACE_PACKAGE }} --import ${{ env.DD_TRACE_ESM_IMPORT }}
           TZ: Asia/Singapore
 
+  test-oxlint-plugin:
+    name: Test Oxlint plugin
+    needs: optimize_ci
+    runs-on: ubuntu-latest
+    if: needs.optimize_ci.outputs.skip == 'false'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup
+        uses: ./.github/actions/setup
+      - name: Test Oxlint plugin
+        run: pnpm --filter @isomer/oxlint-config test
+
   test-validators:
     name: Test Validators
     needs: optimize_ci
@@ -415,6 +427,7 @@ jobs:
       - test-studio
       - test-components
       - test-template
+      - test-oxlint-plugin
       - test-validators
       - test-pgboss
       - publishing-script-tests
@@ -431,6 +444,7 @@ jobs:
             test-studio,
             test-components,
             test-template,
+            test-oxlint-plugin,
             test-validators,
             test-pgboss,
             publishing-script-tests,
