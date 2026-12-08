@@ -246,6 +246,28 @@ describe("mcp.tools", () => {
     })
   })
 
+  describe("page building guidance", () => {
+    it("tells agents how Isomer pages work when they connect", async () => {
+      // Act
+      const client = await connect(principalFor())
+
+      // Assert
+      expect(client.getInstructions()).toMatch(/list_components/)
+    })
+
+    it("refuses a block the layout does not allow, naming the allowed ones", async () => {
+      // Act
+      const result = await callTool(principalFor(), "get_component_schema", {
+        types: ["prose", "hero"],
+      })
+
+      // Assert
+      expect(result.isError).toBe(true)
+      expect(result.text).toMatch(/Not available on content pages: hero/)
+      expect(result.text).toMatch(/callout/)
+    })
+  })
+
   describe("update_page", () => {
     const setupEditablePage = async () => {
       const { page, site } = await setupPageResource({ resourceType: "Page" })
