@@ -1,5 +1,5 @@
 import type { ContactInformationProps } from "~/interfaces"
-import { DATA_SOURCE_TYPE } from "~/interfaces/integration"
+import { DATA_SOURCE_TYPE } from "~/interfaces/integration/dataSource"
 import { getReferenceLinkHref } from "~/utils/getReferenceLinkHref"
 
 import { DgsContactInformation } from "./DgsContactInformation"
