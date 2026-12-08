@@ -2,7 +2,9 @@ import { Client } from "@modelcontextprotocol/client"
 import { InMemoryTransport } from "@modelcontextprotocol/server"
 import { resetTables } from "tests/integration/helpers/db"
 import {
+  setupCollection,
   setupEditorPermissions,
+  setupFolder,
   setupPageResource,
   setupSite,
   setupUser,
@@ -10,10 +12,11 @@ import {
 
 import type { User } from "../../database"
 import type { McpPrincipal } from "../mcp.auth"
-import { db } from "../../database"
+import { db, jsonb } from "../../database"
 import { getPageRevision } from "../../page/page.commands"
 import { getBlobOfResource } from "../../resource/resource.service"
-import { createStudioMcpServer } from "../mcp.tools"
+import { SEARCH_PAGE_BLOB } from "../../site/constants"
+import { CONTENT_PAGE_EXAMPLE, createStudioMcpServer } from "../mcp.tools"
 
 const connect = async (principal: McpPrincipal) => {
   const server = createStudioMcpServer(principal)
@@ -113,6 +116,265 @@ describe("mcp.tools", () => {
       // Assert
       expect(result.isError).toBe(true)
       expect(result.text).toMatch(/permissions/)
+    })
+  })
+  describe("create_page", () => {
+    it("refuses a site the user has no role on", async () => {
+      // Arrange
+      const { site } = await setupSite()
+
+      // Act
+      const result = await callTool(principalFor(), "create_page", {
+        siteId: site.id,
+        title: "How to apply",
+        permalink: "how-to-apply",
+      })
+
+      // Assert
+      expect(result.isError).toBe(true)
+      expect(result.text).toMatch(/permissions/)
+    })
+
+    it("creates a draft page and audits it as an MCP change", async () => {
+      // Arrange
+      const { site } = await setupSite()
+      const { folder } = await setupFolder({ siteId: site.id })
+      await setupEditorPermissions({ userId: user.id, siteId: site.id })
+
+      // Act
+      const result = await callTool(principalFor(), "create_page", {
+        siteId: site.id,
+        folderId: Number(folder.id),
+        title: "How to apply",
+        permalink: "how-to-apply",
+      })
+
+      // Assert
+      expect(result.isError).toBe(false)
+      const { pageId } = result.json() as { pageId: number }
+      const audit = await db
+        .selectFrom("AuditLog")
+        .where("eventType", "=", "ResourceCreate")
+        .select("metadata")
+        .executeTakeFirstOrThrow()
+      expect(audit.metadata).toMatchObject({
+        via: "mcp",
+        mcpClientId: "https://claude.ai/oauth/claude-code-client-metadata",
+        mcpSessionId: "session",
+      })
+      expect(pageId).toBeGreaterThan(0)
+    })
+  })
+
+  describe("create_page with initial content", () => {
+    // The example in the tool description doubles as the fixture, so it
+    // cannot drift from the schema unnoticed.
+    const initialContent = CONTENT_PAGE_EXAMPLE
+
+    it("saves the content and returns the revision update_page expects", async () => {
+      // Arrange
+      const { site } = await setupSite()
+      const { folder } = await setupFolder({ siteId: site.id })
+      await setupEditorPermissions({ userId: user.id, siteId: site.id })
+      const principal = principalFor()
+
+      // Act
+      const created = await callTool(principal, "create_page", {
+        siteId: site.id,
+        folderId: Number(folder.id),
+        title: "How to apply",
+        permalink: "how-to-apply",
+        content: initialContent,
+      })
+      const { pageId, revision } = created.json() as {
+        pageId: number
+        revision: string
+      }
+      const read = await callTool(principal, "get_page", {
+        siteId: site.id,
+        pageId,
+      })
+
+      // Assert
+      expect(created.isError).toBe(false)
+      expect(read.json()).toMatchObject({ content: initialContent, revision })
+    })
+
+    it("refuses invalid content without creating a page", async () => {
+      // Arrange
+      const { site } = await setupSite()
+      await setupEditorPermissions({ userId: user.id, siteId: site.id })
+
+      // Act
+      const result = await callTool(principalFor(), "create_page", {
+        siteId: site.id,
+        title: "How to apply",
+        permalink: "how-to-apply",
+        content: { layout: "content" },
+      })
+
+      // Assert
+      expect(result.isError).toBe(true)
+      expect(result.text).toMatch(/Invalid page content/)
+      const pages = await db
+        .selectFrom("Resource")
+        .where("siteId", "=", site.id)
+        .where("permalink", "=", "how-to-apply")
+        .select("id")
+        .execute()
+      expect(pages).toEqual([])
+    })
+
+    it("refuses a layout other than content", async () => {
+      // Arrange
+      const { site } = await setupSite()
+      const { folder } = await setupFolder({ siteId: site.id })
+      await setupEditorPermissions({ userId: user.id, siteId: site.id })
+
+      // Act
+      const result = await callTool(principalFor(), "create_page", {
+        siteId: site.id,
+        folderId: Number(folder.id),
+        title: "Search",
+        permalink: "search-2",
+        content: SEARCH_PAGE_BLOB,
+      })
+
+      // Assert
+      expect(result.isError).toBe(true)
+      expect(result.text).toMatch(/content layout/)
+    })
+  })
+
+  describe("update_page", () => {
+    const setupEditablePage = async () => {
+      const { page, site } = await setupPageResource({ resourceType: "Page" })
+      await setupEditorPermissions({ userId: user.id, siteId: site.id })
+      const read = await callTool(principalFor(), "get_page", {
+        siteId: site.id,
+        pageId: Number(page.id),
+      })
+      const { revision, content } = read.json() as {
+        revision: string
+        content: Record<string, unknown>
+      }
+      return { page, site, revision, content }
+    }
+
+    it("saves the draft and returns a new revision", async () => {
+      // Arrange
+      const { page, site, revision, content } = await setupEditablePage()
+      const edited = { ...content, content: [] }
+
+      // Act
+      const result = await callTool(principalFor(), "update_page", {
+        siteId: site.id,
+        pageId: Number(page.id),
+        revision,
+        content: edited,
+      })
+
+      // Assert
+      expect(result.isError).toBe(false)
+      expect(result.json()).toMatchObject({ pageId: Number(page.id) })
+      const saved = await getBlobOfResource({ db, resourceId: page.id })
+      expect(saved.content.content).toEqual([])
+    })
+
+    it("refuses a stale revision", async () => {
+      // Arrange
+      const { page, site, content } = await setupEditablePage()
+
+      // Act
+      const result = await callTool(principalFor(), "update_page", {
+        siteId: site.id,
+        pageId: Number(page.id),
+        revision: "stale",
+        content,
+      })
+
+      // Assert
+      expect(result.isError).toBe(true)
+      expect(result.text).toMatch(/changed since/)
+    })
+
+    it("refuses content that fails the page schema", async () => {
+      // Arrange
+      const { page, site, revision } = await setupEditablePage()
+
+      // Act
+      const result = await callTool(principalFor(), "update_page", {
+        siteId: site.id,
+        pageId: Number(page.id),
+        revision,
+        content: { layout: "content" },
+      })
+
+      // Assert
+      expect(result.isError).toBe(true)
+      expect(result.text).toMatch(/Invalid page content/)
+    })
+
+    it("refuses collection pages", async () => {
+      // Arrange
+      const { site, collection } = await setupCollection()
+      await setupEditorPermissions({ userId: user.id, siteId: site.id })
+      const { page } = await setupPageResource({
+        resourceType: "CollectionPage",
+        siteId: site.id,
+        parentId: collection.id,
+      })
+
+      // Act
+      const result = await callTool(principalFor(), "update_page", {
+        siteId: site.id,
+        pageId: Number(page.id),
+        revision: "any",
+        content: {},
+      })
+
+      // Assert
+      expect(result.isError).toBe(true)
+      expect(result.text).toMatch(/Only ordinary pages/)
+    })
+
+    it("refuses to change the page's layout", async () => {
+      // Arrange
+      const { page, site, revision, content } = await setupEditablePage()
+
+      // Act
+      const result = await callTool(principalFor(), "update_page", {
+        siteId: site.id,
+        pageId: Number(page.id),
+        revision,
+        content: { ...content, layout: "article" },
+      })
+
+      // Assert
+      expect(result.isError).toBe(true)
+      expect(result.text).toMatch(/layout cannot change/)
+    })
+
+    it("refuses the search page", async () => {
+      // Arrange
+      const { page, site } = await setupEditablePage()
+      await db
+        .updateTable("Blob")
+        .set({ content: jsonb(SEARCH_PAGE_BLOB) })
+        .where("id", "=", page.draftBlobId)
+        .execute()
+
+      // Act
+      const result = await callTool(principalFor(), "update_page", {
+        siteId: site.id,
+        pageId: Number(page.id),
+        revision: getPageRevision(SEARCH_PAGE_BLOB),
+        content: SEARCH_PAGE_BLOB,
+      })
+
+      // Assert
+      expect(result.isError).toBe(true)
+      expect(result.text).toMatch(/cannot be edited/)
     })
   })
 })
