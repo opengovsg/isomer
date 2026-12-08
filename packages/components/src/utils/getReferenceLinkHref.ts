@@ -3,9 +3,10 @@ import DOMPurify from "isomorphic-dompurify"
 
 const sanitizedHrefs = new Map<string, string | undefined>()
 
-const anchor = DOMPurify.sanitize("<a></a>", {
-  RETURN_DOM_FRAGMENT: true,
-}).firstElementChild
+const anchor =
+  DOMPurify.sanitize("<a></a>", {
+    RETURN_DOM_FRAGMENT: true,
+  })?.firstElementChild ?? null
 
 const sanitizeHrefString = (url: string) => {
   if (!anchor) {

@@ -374,18 +374,6 @@ export const resourceRouter = router({
           })
         }
 
-        const user = await db
-          .selectFrom("User")
-          .selectAll()
-          .where("id", "=", ctx.user.id)
-          .executeTakeFirstOrThrow(
-            () =>
-              new TRPCError({
-                code: "BAD_REQUEST",
-                message: "Please ensure that you are logged in",
-              }),
-          )
-
         const result = await db
           .transaction()
           .execute(async (tx) => {
@@ -525,7 +513,7 @@ export const resourceRouter = router({
               siteId,
               eventType: AuditLogEvent.ResourceUpdate,
               delta: { before: toMove, after: moved },
-              by: user,
+              by: ctx.user,
             })
 
             // Keep redirects consistent with the new URL. Page/CollectionPage
@@ -542,7 +530,7 @@ export const resourceRouter = router({
                 resourceId: movedResourceId,
                 isPublished: toMove.publishedVersionId !== null,
                 shouldCreateRedirect,
-                byUserId: user.id,
+                byUserId: ctx.user.id,
               })
             }
 
@@ -565,7 +553,7 @@ export const resourceRouter = router({
                   siteId,
                   resourceId: movedResourceId,
                 }),
-                byUserId: user.id,
+                byUserId: ctx.user.id,
               })
             }
 
@@ -581,7 +569,7 @@ export const resourceRouter = router({
             throw err
           })
 
-        await publishResource(user.id, result, ctx.logger)
+        await publishResource(ctx.user.id, result, ctx.logger)
         return result
       },
     ),
@@ -826,18 +814,6 @@ export const resourceRouter = router({
         siteId: Number(siteId),
       })
 
-      const user = await db
-        .selectFrom("User")
-        .selectAll()
-        .where("id", "=", ctx.user.id)
-        .executeTakeFirstOrThrow(
-          () =>
-            new TRPCError({
-              code: "BAD_REQUEST",
-              message: "Please ensure that you are logged in",
-            }),
-        )
-
       const result = await db.transaction().execute(async (tx) => {
         const before = await tx
           .selectFrom("Resource")
@@ -898,7 +874,7 @@ export const resourceRouter = router({
             after: null,
             before,
           },
-          by: user,
+          by: ctx.user,
           eventType: AuditLogEvent.ResourceDelete,
         })
 
@@ -909,7 +885,7 @@ export const resourceRouter = router({
         await softDeleteRedirectsPointingToResource(tx, {
           siteId: Number(siteId),
           resourceId: String(resourceId),
-          byUserId: user.id,
+          byUserId: ctx.user.id,
         })
 
         return tx

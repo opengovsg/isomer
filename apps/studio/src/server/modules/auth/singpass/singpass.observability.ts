@@ -20,6 +20,77 @@ export const singpassErrorCode = (error: unknown): string | undefined => {
   return undefined
 }
 
+// Node error codes for a connection that never completed (reset, refused, DNS,
+// unreachable). openid-client surfaces these raw, not as OPError/RPError.
+const TRANSIENT_NETWORK_CODES = new Set([
+  "ECONNRESET",
+  "ECONNREFUSED",
+  "ETIMEDOUT",
+  "EPIPE",
+  "ENOTFOUND",
+  "EAI_AGAIN",
+  "EHOSTUNREACH",
+  "ENETUNREACH",
+])
+
+/**
+ * Map a Singpass login failure to the tRPC error code we throw, so monitoring can
+ * segment on the code instead of brittle message matching.
+ *
+ * INTERNAL_SERVER_ERROR (500) is reserved for *actionable* failures (our keys or
+ * params, or an unknown error) and is what the Singpass on-call monitor pages on
+ * per request. Expected user noise and transient Singpass/network faults get other
+ * codes so a single blip can't page — a sustained rate of those is caught by a
+ * separate rate-based monitor instead:
+ * - invalid_grant: stale/reused auth code, or the user idled past Singpass's 60s
+ *   token-exchange window. User noise, not a system fault.
+ * - server_error / temporarily_unavailable / upstream_dependency_error, or a 5xx
+ *   with no OAuth body (openid-client reports it as "expected 200 OK, got: 5xx"):
+ *   Singpass is degraded. Retryable, not our bug.
+ * - a timeout or a dropped/refused/DNS-failed connection to Singpass. Transient.
+ */
+type SingpassTrpcErrorCode =
+  | "UNPROCESSABLE_CONTENT"
+  | "SERVICE_UNAVAILABLE"
+  | "GATEWAY_TIMEOUT"
+  | "INTERNAL_SERVER_ERROR"
+
+export const singpassTrpcErrorCode = (
+  error: unknown,
+): SingpassTrpcErrorCode => {
+  // shortcut: matches openid-client's internal timeout message; re-check on upgrade.
+  if (
+    error instanceof errors.RPError &&
+    error.message.startsWith("outgoing request timed out")
+  ) {
+    return "GATEWAY_TIMEOUT"
+  }
+
+  if (error instanceof Error) {
+    const nodeCode = (error as NodeJS.ErrnoException).code
+    if (typeof nodeCode === "string" && TRANSIENT_NETWORK_CODES.has(nodeCode)) {
+      return "SERVICE_UNAVAILABLE"
+    }
+  }
+
+  const code = singpassErrorCode(error)
+  switch (code) {
+    case "invalid_grant":
+      return "UNPROCESSABLE_CONTENT"
+    case "server_error":
+    case "temporarily_unavailable":
+    case "upstream_dependency_error":
+      return "SERVICE_UNAVAILABLE"
+    default:
+      // A non-2xx with no standard OAuth body surfaces as OPError.error
+      // "expected 200 OK, got: <status> …". A 5xx there is Singpass-side; a 4xx
+      // (or any other error) is our integration → actionable 500.
+      return code && /got: 5\d\d/.test(code)
+        ? "SERVICE_UNAVAILABLE"
+        : "INTERNAL_SERVER_ERROR"
+  }
+}
+
 // openid-client errors can carry tokens or nonce values in fields and messages.
 export const singpassTokenExchangeErrorCategory = (error: unknown): string => {
   const code = singpassErrorCode(error)

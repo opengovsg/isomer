@@ -23,20 +23,43 @@ interface GetTextAsHtmlArgs {
   site: IsomerSiteProps
   content?: (HardBreakProps | TextProps)[]
   shouldHideEmptyHardBreak?: boolean
-  shouldStripContentHtmlTags?: boolean
 }
 
-// DOMPurify returns HTML with entities escaped, ready for the HTML consumer.
-function stripHtmlTags(input: string): string {
-  return DOMPurify.sanitize(input, { ALLOWED_TAGS: [] })
+// Matches a character reference, e.g. "&nbsp;", "&#39;" or "&#x27;"
+const CHARACTER_REFERENCE_REGEX = /&(?:#\d+|#x[\da-f]+|[a-z][a-z\d]*);/gi
+
+// A valid reference decodes to at most two characters. An unknown name such as
+// "&copycat;" only has its legacy prefix decoded ("©cat;"), so it is kept as typed.
+const MAX_DECODED_REFERENCE_LENGTH = 2
+
+// Decodes HTML into plain text, with hard breaks as spaces,
+// e.g. "A &amp; B<br />C&reg;" -> "A & B C®"
+export const getHtmlAsPlainText = (html: string) => {
+  const fragment = DOMPurify.sanitize(html.replace(/<br\s*\/?>/gi, " "), {
+    ALLOWED_TAGS: [],
+    RETURN_DOM_FRAGMENT: true,
+  })
+
+  return fragment?.textContent ?? ""
 }
+
+// Stored text uses references such as "&nbsp;". Decode the valid ones before
+// escaping, so the HTML parser never sees a raw reference it could misread.
+const decodeCharacterReferences = (text: string) =>
+  text.replace(CHARACTER_REFERENCE_REGEX, (reference) => {
+    const decoded = getHtmlAsPlainText(reference)
+    const isValid =
+      decoded !== reference &&
+      [...decoded].length <= MAX_DECODED_REFERENCE_LENGTH
+
+    return isValid ? decoded : reference
+  })
 
 // Converts the text node with marks into the appropriate HTML
 export const getTextAsHtml = ({
   site,
   content,
   shouldHideEmptyHardBreak,
-  shouldStripContentHtmlTags = false,
 }: GetTextAsHtmlArgs) => {
   if (!content) {
     // Note: We need to return a <br /> tag to ensure that the paragraph is not collapsed
@@ -61,9 +84,7 @@ export const getTextAsHtml = ({
       return
     }
 
-    const text = shouldStripContentHtmlTags
-      ? stripHtmlTags(node.text)
-      : escape(node.text)
+    const text = escape(decodeCharacterReferences(node.text))
 
     const currentNodeLinkMark = node.marks?.find((mark) => mark.type === "link")
     const isLinkMarkNew =
