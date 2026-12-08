@@ -9,6 +9,7 @@ import {
   setupSite,
   setupUser,
 } from "tests/integration/helpers/seed"
+import { posthogServer } from "~/lib/posthogServer"
 import { generateSignedPutUrl } from "~/lib/s3"
 
 import type { User } from "../../database"
@@ -22,6 +23,10 @@ import { CONTENT_PAGE_EXAMPLE, createStudioMcpServer } from "../mcp.tools"
 // Presigning needs AWS credentials, which CI does not have.
 vi.mock("~/lib/s3", () => ({
   generateSignedPutUrl: vi.fn(),
+}))
+
+vi.mock("~/lib/posthogServer", () => ({
+  posthogServer: { capture: vi.fn() },
 }))
 
 const SIGNED_URL = "https://isomer-assets.s3.amazonaws.com/signed"
@@ -87,6 +92,52 @@ describe("mcp.tools", () => {
       expect(result.json()).toEqual([
         expect.objectContaining({ siteId: withRole.id, role: "Editor" }),
       ])
+    })
+  })
+
+  describe("usage analytics", () => {
+    it("captures each tool call against the user and site", async () => {
+      // Arrange
+      const { page, site } = await setupPageResource({ resourceType: "Page" })
+      await setupEditorPermissions({ userId: user.id, siteId: site.id })
+      vi.mocked(posthogServer!.capture).mockClear()
+
+      // Act
+      await callTool(principalFor(), "get_page", {
+        siteId: site.id,
+        pageId: Number(page.id),
+      })
+
+      // Assert
+      expect(vi.mocked(posthogServer!.capture)).toHaveBeenCalledWith({
+        distinctId: user.id,
+        event: "mcp_tool_called",
+        properties: {
+          tool: "get_page",
+          client_id: principalFor().clientId,
+          is_error: false,
+        },
+        groups: { site: String(site.id) },
+      })
+    })
+
+    it("marks refused calls as errors", async () => {
+      // Arrange
+      const { page, site } = await setupPageResource({ resourceType: "Page" })
+      vi.mocked(posthogServer!.capture).mockClear()
+
+      // Act
+      await callTool(principalFor(), "get_page", {
+        siteId: site.id,
+        pageId: Number(page.id),
+      })
+
+      // Assert
+      expect(vi.mocked(posthogServer!.capture)).toHaveBeenCalledWith(
+        expect.objectContaining({
+          properties: expect.objectContaining({ is_error: true }),
+        }),
+      )
     })
   })
 
