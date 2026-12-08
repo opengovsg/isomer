@@ -205,8 +205,8 @@ catalogs:
     "@babel/preset-env": ^8.1.4
     "@babel/preset-typescript": ^8.0.7
   casl:
-    "@casl/ability": ^7.1.2
-    "@casl/react": ^7.1.0
+    "@casl/ability": ^7.1.4
+    "@casl/react": ^7.1.1
   chakra:
     "@chakra-ui/anatomy": ^2.3.4
     "@chakra-ui/cli": ^2.5.8
