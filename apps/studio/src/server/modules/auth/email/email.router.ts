@@ -2,31 +2,59 @@ import type { SessionData } from "~/lib/types/session"
 import type { GrowthbookAttributes } from "~/types/growthbook"
 import { TRPCError } from "@trpc/server"
 import { pick, set } from "lodash-es"
+import { OTP_SEND_FAILED_ERROR_MESSAGE } from "~/constants/customErrorMessage"
 import { ISOMER_SUPPORT_EMAIL } from "~/constants/misc"
 import { env } from "~/env.mjs"
 import { sendLoginAlertEmail } from "~/features/mail/service"
 import {
+  getIsEmailOtpEnabled,
   getIsSingpassDisabledInNonPreview,
   getIsSingpassEnabled,
 } from "~/lib/growthbook"
 import { sendMail } from "~/lib/mail"
+import { sendSms } from "~/lib/sms"
 import {
   emailSignInSchema,
   emailVerifyOtpSchema,
 } from "~/schemas/auth/email/sign-in"
 import { publicProcedure, router } from "~/server/trpc"
 import { getBaseUrl } from "~/utils/getBaseUrl"
+import { maskPhoneNumber } from "~/utils/maskPhoneNumber"
 
 import { db } from "../../database"
 import { defaultUserSelect } from "../../me/me.select"
+import {
+  consumeSmsCooldown,
+  releaseSmsCooldown,
+} from "../../rate-limit/rate-limit.service"
 import { isUserDeleted } from "../../user/user.service"
 import { isEmailWhitelisted } from "../../whitelist/whitelist.service"
 import { VerificationError } from "../auth.error"
-import { recordUserLogin, verifyToken } from "../auth.service"
-import { createTokenHash, createVfnPrefix, createVfnToken } from "../auth.util"
+import { issueOtp, recordUserLogin, verifyToken } from "../auth.service"
+import {
+  createLoginAlertSmsBody,
+  createOtpSmsBody,
+  createVfnPrefix,
+} from "../auth.util"
 import { clearSessionData, toSessionVerificationToken } from "../session"
-import { upsertUser } from "./email.service"
+import { getSmsLoginPhone, upsertUser } from "./email.service"
 import { getOtpFingerPrint } from "./utils"
+
+// One response for every "cannot log in" reason, so it reveals nothing specific
+// Function declarations, not arrow consts, so TypeScript narrows after the call
+function throwNotWhitelistedError(): never {
+  throw new TRPCError({
+    code: "UNAUTHORIZED",
+    message: "Email address is not whitelisted",
+  })
+}
+
+function throwOtpSendFailedError(): never {
+  throw new TRPCError({
+    code: "INTERNAL_SERVER_ERROR",
+    message: OTP_SEND_FAILED_ERROR_MESSAGE,
+  })
+}
 
 export const emailSessionRouter = router({
   // Generate OTP.
@@ -44,85 +72,92 @@ export const emailSessionRouter = router({
           "User is not whitelisted or deleted",
         )
 
-        throw new TRPCError({
-          code: "UNAUTHORIZED",
-          message: "Email address is not whitelisted",
-        })
+        throwNotWhitelistedError()
       }
-
-      // TODO: instead of storing expires, store issuedAt to calculate when the next otp can be re-issued
-      // TODO: rate limit this endpoint also
-      const expires = new Date(Date.now() + env.OTP_EXPIRY * 1000)
-      const expiryMinutes = Math.floor(env.OTP_EXPIRY / 60)
-
-      const staticOtp = env.DANGEROUSLY_SET_STATIC_OTP
-      const isStaticOtp = staticOtp !== undefined
-
-      const token = staticOtp ?? createVfnToken()
-      const otpPrefix = isStaticOtp ? "OTP" : createVfnPrefix()
-      const hashedToken = createTokenHash(token, email)
 
       // NOTE: Skip issuing the OTP and saving to database so that
       // the person can never log in to the system user email.
       // Not rejecting error outright so that it looks like the email is valid
       if (email === env.SYSTEM_USER_EMAIL) {
         return {
-          otpPrefix,
+          otpPrefix: createVfnPrefix(),
           email,
         }
       }
 
-      const url = new URL(getBaseUrl())
+      if (!getIsEmailOtpEnabled({ gb: ctx.gb })) {
+        // Consumed before the user lookup so the cooldown reveals nothing about
+        // whether the email has a registered phone
+        const cooldownKey = `email:${email}`
+        await consumeSmsCooldown({ prisma: ctx.prisma, key: cooldownKey })
 
-      ctx.logger.info({ email, expires }, "Generated OTP for email sign in")
+        const phone = await getSmsLoginPhone(email)
+        if (!phone) {
+          ctx.logger.warn(
+            { email, reason: "no_registered_user_or_phone" },
+            "Unable to send SMS OTP for email sign in",
+          )
+          throwNotWhitelistedError()
+        }
+
+        const { token, otpPrefix, isStaticOtp } = await issueOtp({
+          prisma: ctx.prisma,
+          req: ctx.req,
+          key: email,
+        })
+
+        if (!isStaticOtp) {
+          try {
+            await sendSms({
+              recipient: phone,
+              body: createOtpSmsBody({ otpPrefix, token }),
+            })
+          } catch (e) {
+            await releaseSmsCooldown({ prisma: ctx.prisma, key: cooldownKey })
+            ctx.logger.error(
+              { error: e, email, reason: "twilio_failed" },
+              "Failed to send SMS OTP for email sign in",
+            )
+            throwOtpSendFailedError()
+          }
+        }
+
+        ctx.logger.info({ email }, "OTP token stored and sign-in SMS sent")
+        return { email, otpPrefix, maskedPhone: maskPhoneNumber(phone) }
+      }
+
+      const expiryMinutes = Math.floor(env.OTP_EXPIRY / 60)
+      const url = new URL(getBaseUrl())
 
       // May have one of them fail,
       // so users may get an email but not have the token saved, but that should be fine.
       try {
-        await Promise.all([
-          ctx.prisma.verificationToken.upsert({
-            where: {
-              identifier: getOtpFingerPrint(email, ctx.req),
-            },
-            update: {
-              token: hashedToken,
-              expires,
-              attempts: 0,
-            },
-            create: {
-              identifier: getOtpFingerPrint(email, ctx.req),
-              token: hashedToken,
-              expires,
-            },
-          }),
-          isStaticOtp
-            ? Promise.resolve()
-            : sendMail({
-                subject: `Sign in to ${url.host}`,
-                body: `Your OTP is ${otpPrefix}-<b>${token}</b>. It expires in ${expiryMinutes} minutes.
+        const { token, otpPrefix, isStaticOtp } = await issueOtp({
+          prisma: ctx.prisma,
+          req: ctx.req,
+          key: email,
+        })
+
+        if (!isStaticOtp) {
+          await sendMail({
+            subject: `Sign in to ${url.host}`,
+            body: `Your OTP is ${otpPrefix}-<b>${token}</b>. It expires in ${expiryMinutes} minutes.
       Please use this to login to your account.
       <p>If your OTP does not work, please request for a new one.</p>
       <p>If you did not request this OTP, please report it to ${ISOMER_SUPPORT_EMAIL}.</p>`,
-                recipient: email,
-              }),
-        ])
+            recipient: email,
+          })
+        }
+
+        ctx.logger.info({ email }, "OTP token stored and sign-in email sent")
+        return { email, otpPrefix }
       } catch (e) {
         ctx.logger.error(
           { error: e, email },
           "Failed to send OTP email for email sign in",
         )
-
-        throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
-          message: "Failed to send OTP email",
-        })
+        throwOtpSendFailedError()
       }
-
-      ctx.logger.info(
-        { email, expires },
-        "OTP token stored and sign-in email sent",
-      )
-      return { email, otpPrefix }
     }),
   verifyOtp: publicProcedure
     .input(emailVerifyOtpSchema)
@@ -170,6 +205,15 @@ export const emailSessionRouter = router({
 
       await ctx.gb.setAttributes(newAttributes)
 
+      // SMS login never creates users: only registered users have a phone
+      const isEmailOtpEnabled = getIsEmailOtpEnabled({ gb: ctx.gb })
+      const smsLoginPhone = isEmailOtpEnabled
+        ? null
+        : await getSmsLoginPhone(email)
+      if (!isEmailOtpEnabled && !smsLoginPhone) {
+        throwNotWhitelistedError()
+      }
+
       const isSingpassEnabled = getIsSingpassEnabled({ gb: ctx.gb })
 
       if (!isSingpassEnabled) {
@@ -193,7 +237,20 @@ export const emailSessionRouter = router({
         })
 
         if (getIsSingpassDisabledInNonPreview({ gb: ctx.gb })) {
-          await sendLoginAlertEmail({ recipientEmail: email })
+          if (smsLoginPhone) {
+            // The session is already saved, so a failed alert must not fail the login
+            await sendSms({
+              recipient: smsLoginPhone,
+              body: createLoginAlertSmsBody(),
+            }).catch((error: unknown) =>
+              ctx.logger.error(
+                { error, email },
+                "Failed to send login alert SMS",
+              ),
+            )
+          } else {
+            await sendLoginAlertEmail({ recipientEmail: email })
+          }
         }
 
         return user

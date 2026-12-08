@@ -4,10 +4,28 @@ import {
   sendPublishAlertContentPublisherEmail,
   sendPublishAlertSiteAdminEmail,
 } from "~/features/mail/service"
+import { E164_PHONE_REGEX, toE164Phone } from "~/schemas/user"
 
 import type { DB, Transaction, User } from "../../database"
 import { logUserEvent } from "../../audit/audit.service"
 import { AuditLogEvent, db, RoleType } from "../../database"
+
+// The registered user's phone for the SMS fallback, or null if there is nowhere to send
+export const getSmsLoginPhone = async (email: string) => {
+  const user = await db
+    .selectFrom("User")
+    .where("email", "=", email)
+    .where("deletedAt", "is", null)
+    .select("phone")
+    .executeTakeFirst()
+
+  if (!user) {
+    return null
+  }
+
+  const phone = toE164Phone(user.phone)
+  return E164_PHONE_REGEX.test(phone) ? phone : null
+}
 
 interface UpsertUserParams {
   tx: Transaction<DB>

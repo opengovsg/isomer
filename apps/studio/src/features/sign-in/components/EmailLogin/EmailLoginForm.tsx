@@ -12,8 +12,9 @@ export const EmailLoginForm = () => {
   const gb = useGrowthBook()
 
   const handleOnSuccessEmail = useCallback(
-    ({ email, otpPrefix }: VfnStepData) => {
-      setVfnStepData({ email, otpPrefix })
+    (vfnStepData: VfnStepData) => {
+      const { email } = vfnStepData
+      setVfnStepData(vfnStepData)
       resetTimer()
 
       const newAttributes: Partial<GrowthbookAttributes> = {

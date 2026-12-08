@@ -108,8 +108,8 @@ export const VerificationInput = (): JSX.Element | null => {
     return resendOtpMutation.mutate(
       { email: vfnStepData.email },
       {
-        onSuccess: ({ email, otpPrefix }) => {
-          setVfnStepData({ email, otpPrefix })
+        onSuccess: (data) => {
+          setVfnStepData(data)
           resetField("token")
           setFocus("token")
           // On success, restart the timer before this can be called again.
@@ -171,7 +171,7 @@ export const VerificationInput = (): JSX.Element | null => {
           >
             Sign in
           </Button>
-          {showOtpDelayMessage && (
+          {showOtpDelayMessage && !vfnStepData.maskedPhone && (
             <Infobox size="sm">
               OTP might be delayed due to government email traffic. Try again
               later.
