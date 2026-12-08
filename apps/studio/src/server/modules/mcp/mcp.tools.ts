@@ -75,6 +75,11 @@ const READABLE_PAGE_TYPES: string[] = [
 
 const isValidPageContent = ajv.compile<IsomerSchema>(schema)
 
+// MCP only: Isomer Admins still change these through Studio's JSON editor,
+// which shares updatePageDraft with ordinary editors.
+const CREATE_PAGE_LAYOUT = "content"
+const UNEDITABLE_LAYOUTS: string[] = ["search"]
+
 // Shown to agents so a first create_page call has a valid shape to copy.
 export const CONTENT_PAGE_EXAMPLE = {
   layout: "content",
@@ -414,6 +419,12 @@ export const createStudioMcpServer = (principal: McpPrincipal) => {
         // Validated before anything is created, so a bad draft leaves no page.
         if (content !== undefined) {
           assertValidPageContent(content)
+          if (content.layout !== CREATE_PAGE_LAYOUT) {
+            throw new TRPCError({
+              code: "BAD_REQUEST",
+              message: `New pages must use the ${CREATE_PAGE_LAYOUT} layout`,
+            })
+          }
         }
 
         // A retried create fails on the permalink unique constraint, so it
@@ -424,7 +435,7 @@ export const createStudioMcpServer = (principal: McpPrincipal) => {
           folderId,
           title,
           permalink,
-          layout: "content",
+          layout: CREATE_PAGE_LAYOUT,
           content,
           auditMetadata,
         })
@@ -435,7 +446,7 @@ export const createStudioMcpServer = (principal: McpPrincipal) => {
   server.registerTool(
     "update_page",
     {
-      description: `Replace a page's draft content. Read the page with get_page first and pass its revision; the save is refused if the page changed since. The draft stays unpublished until a Studio publisher publishes it. ${UNTRUSTED_CONTENT_NOTE}`,
+      description: `Replace a page's draft content. Read the page with get_page first and pass its revision; the save is refused if the page changed since. The layout cannot change. The draft stays unpublished until a Studio publisher publishes it. ${UNTRUSTED_CONTENT_NOTE}`,
       inputSchema: z.object({
         siteId: siteIdSchema,
         pageId: z.number().int().min(1),
@@ -466,7 +477,24 @@ export const createStudioMcpServer = (principal: McpPrincipal) => {
           })
         }
 
+        const { content: current } = await getBlobOfResource({
+          db,
+          resourceId: String(pageId),
+        })
+        if (UNEDITABLE_LAYOUTS.includes(current.layout)) {
+          throw new TRPCError({
+            code: "FORBIDDEN",
+            message: `${current.layout} pages cannot be edited through this connection`,
+          })
+        }
+
         assertValidPageContent(content)
+        if (content.layout !== current.layout) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: `A page's layout cannot change: keep "${current.layout}"`,
+          })
+        }
 
         const saved = await updatePageDraft({
           actor,

@@ -14,9 +14,10 @@ import { generateSignedPutUrl } from "~/lib/s3"
 
 import type { User } from "../../database"
 import type { McpPrincipal } from "../mcp.auth"
-import { db } from "../../database"
+import { db, jsonb } from "../../database"
 import { getPageRevision } from "../../page/page.commands"
 import { getBlobOfResource } from "../../resource/resource.service"
+import { SEARCH_PAGE_BLOB } from "../../site/constants"
 import { CONTENT_PAGE_EXAMPLE, createStudioMcpServer } from "../mcp.tools"
 
 // Presigning needs AWS credentials, which CI does not have.
@@ -282,6 +283,26 @@ describe("mcp.tools", () => {
         .execute()
       expect(pages).toEqual([])
     })
+
+    it("refuses a layout other than content", async () => {
+      // Arrange
+      const { site } = await setupSite()
+      const { folder } = await setupFolder({ siteId: site.id })
+      await setupEditorPermissions({ userId: user.id, siteId: site.id })
+
+      // Act
+      const result = await callTool(principalFor(), "create_page", {
+        siteId: site.id,
+        folderId: Number(folder.id),
+        title: "Search",
+        permalink: "search-2",
+        content: SEARCH_PAGE_BLOB,
+      })
+
+      // Assert
+      expect(result.isError).toBe(true)
+      expect(result.text).toMatch(/content layout/)
+    })
   })
 
   describe("page building guidance", () => {
@@ -396,6 +417,45 @@ describe("mcp.tools", () => {
       // Assert
       expect(result.isError).toBe(true)
       expect(result.text).toMatch(/Only ordinary pages/)
+    })
+
+    it("refuses to change the page's layout", async () => {
+      // Arrange
+      const { page, site, revision, content } = await setupEditablePage()
+
+      // Act
+      const result = await callTool(principalFor(), "update_page", {
+        siteId: site.id,
+        pageId: Number(page.id),
+        revision,
+        content: { ...content, layout: "article" },
+      })
+
+      // Assert
+      expect(result.isError).toBe(true)
+      expect(result.text).toMatch(/layout cannot change/)
+    })
+
+    it("refuses the search page", async () => {
+      // Arrange
+      const { page, site } = await setupEditablePage()
+      await db
+        .updateTable("Blob")
+        .set({ content: jsonb(SEARCH_PAGE_BLOB) })
+        .where("id", "=", page.draftBlobId)
+        .execute()
+
+      // Act
+      const result = await callTool(principalFor(), "update_page", {
+        siteId: site.id,
+        pageId: Number(page.id),
+        revision: getPageRevision(SEARCH_PAGE_BLOB),
+        content: SEARCH_PAGE_BLOB,
+      })
+
+      // Assert
+      expect(result.isError).toBe(true)
+      expect(result.text).toMatch(/cannot be edited/)
     })
   })
 
