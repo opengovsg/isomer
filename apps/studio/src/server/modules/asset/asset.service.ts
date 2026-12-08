@@ -269,19 +269,16 @@ export const registerAssetUpload = async (
     .returningAll()
     .executeTakeFirstOrThrow()
 
-  if (resourceId !== undefined) {
+  const linkSource =
+    resourceId === undefined ? source : AssetLinkSource.RESOURCE
+  if (linkSource !== undefined) {
     await tx
       .insertInto("AssetLink")
       .values({
         assetId: asset.id,
-        resourceId,
-        source: AssetLinkSource.RESOURCE,
+        resourceId: resourceId ?? null,
+        source: linkSource,
       })
-      .execute()
-  } else if (source !== undefined) {
-    await tx
-      .insertInto("AssetLink")
-      .values({ assetId: asset.id, source })
       .execute()
   }
 
