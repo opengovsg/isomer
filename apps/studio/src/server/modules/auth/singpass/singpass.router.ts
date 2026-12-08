@@ -22,6 +22,7 @@ import {
   singpassLoginLogFields,
   singpassLogMessage,
   singpassTokenExchangeErrorCategory,
+  singpassTrpcErrorCode,
 } from "./singpass.observability"
 import { getAuthorizationUrl, login } from "./singpass.service"
 
@@ -110,7 +111,7 @@ export const singpassRouter = router({
           }),
         )
         throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
+          code: singpassTrpcErrorCode(error),
           message: "Singpass login failed",
           cause: error,
         })
@@ -250,8 +251,10 @@ export const singpassRouter = router({
             message: "login failed",
           }),
         )
+        // Only actionable failures stay 500 (what the on-call monitor pages on);
+        // user noise and transient Singpass/network faults get other codes.
         throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
+          code: singpassTrpcErrorCode(error),
           message: "Singpass login failed",
         })
       }
@@ -278,7 +281,8 @@ export const singpassRouter = router({
         )
 
         throw new TRPCError({
-          // TODO: Change to SERVICE_UNAVAILABLE when TRPC is upgraded to 11.x
+          // Token exchange succeeded but the ID token carried no user UUID —
+          // a contract/our-side fault, so it stays an actionable 500.
           code: "INTERNAL_SERVER_ERROR",
           message: "Singpass login failed",
         })

@@ -8,6 +8,7 @@ import {
 } from "~/lib/fileUpload"
 import { BAKEABLE_EXTENSIONS } from "~/lib/imageBake"
 import { formatFileSizeLimit } from "~/utils/formatFileSizeLimit"
+import { AssetLinkSource } from "~prisma/generated/generatedEnums"
 
 // Combine allowed extensions from existing constants
 const ALLOWED_EXTENSIONS = [
@@ -75,6 +76,28 @@ const fileSizeRefine = (
   })
 }
 
+// Page uploads link to their resource; uploads from site settings name the
+// site-wide section instead
+export const siteWideAssetSourceSchema = z.enum([
+  AssetLinkSource.SITE_CONFIG,
+  AssetLinkSource.NAVBAR,
+  AssetLinkSource.FOOTER,
+])
+export type SiteWideAssetSource = z.infer<typeof siteWideAssetSourceSchema>
+
+const assetLinkTargetRefine = (
+  { resourceId, source }: { resourceId?: string; source?: SiteWideAssetSource },
+  ctx: z.RefinementCtx,
+) => {
+  if (resourceId === undefined || source === undefined) return
+
+  ctx.addIssue({
+    code: "custom",
+    path: ["source"],
+    message: "Upload for either a page or a site-wide section, not both",
+  })
+}
+
 const getPresignedPutUrlBaseSchema = z.object({
   siteId: z.number().min(1),
   tags: z
@@ -85,13 +108,18 @@ const getPresignedPutUrlBaseSchema = z.object({
       }),
     )
     .optional(),
-  resourceId: z.string().optional(),
+  resourceId: z
+    .string()
+    .min(1, { error: "Resource ID must not be empty" })
+    .optional(),
+  source: siteWideAssetSourceSchema.optional(),
   fileSize: fileSizeSchema,
   fileName: fileNameSchema,
 })
 
-export const getPresignedPutUrlSchema =
-  getPresignedPutUrlBaseSchema.superRefine(fileSizeRefine)
+export const getPresignedPutUrlSchema = getPresignedPutUrlBaseSchema
+  .superRefine(fileSizeRefine)
+  .superRefine(assetLinkTargetRefine)
 
 // Subset of getPresignedPutUrlSchema for client-side pre-upload validation
 // (previewing fileName/fileSize errors before the mutation fires). Picked from
@@ -101,7 +129,7 @@ export const fileNameAndSizeSchema = getPresignedPutUrlBaseSchema
   .pick({ fileName: true, fileSize: true })
   .superRefine(fileSizeRefine)
 
-export const uploadSvgSchema = z.object({
+const uploadSvgBaseSchema = z.object({
   siteId: z.number().min(1),
   fileName: z
     .string()
@@ -119,29 +147,17 @@ export const uploadSvgSchema = z.object({
   content: z.string().max(MAX_SVG_FILE_SIZE_BYTES, {
     error: `SVG file size must not exceed ${MAX_SVG_FILE_SIZE_BYTES / 1_000_000} MB`,
   }),
-  resourceId: z.string().optional(),
+  resourceId: z
+    .string()
+    .min(1, { error: "Resource ID must not be empty" })
+    .optional(),
+  source: siteWideAssetSourceSchema.optional(),
   tags: z.array(z.object({ key: z.string(), value: z.string() })).optional(),
 })
 
-// Upper bound on how many assets a single deleteAssets call may target.
-// Each key fans out to paid S3 tagging calls, so an uncapped array lets one
-// authenticated caller drive an unbounded number of S3 operations. Legitimate
-// saves only delete a handful of keys, so 100 sits far above real usage.
-export const MAX_DELETE_FILE_KEYS = 100
-
-export const deleteAssetsSchema = z.object({
-  siteId: z.number().min(1),
-  resourceId: z.string(),
-  fileKeys: z
-    .array(
-      z.string({
-        error: "Missing file keys",
-      }),
-    )
-    .max(MAX_DELETE_FILE_KEYS, {
-      error: `You can only delete up to ${MAX_DELETE_FILE_KEYS} assets at a time`,
-    }),
-})
+export const uploadSvgSchema = uploadSvgBaseSchema.superRefine(
+  assetLinkTargetRefine,
+)
 
 export const getPresignedGetUrlSchema = z.object({
   siteId: z.number().min(1),
@@ -151,9 +167,9 @@ export const getPresignedGetUrlSchema = z.object({
 })
 
 // Upper bound on how many asset URLs a single admin deleteAssetsByUrl call
-// may target. Mirrors MAX_DELETE_FILE_KEYS's rationale: each URL fans out to
-// a paid S3 tagging call, so an uncapped array lets one caller drive an
-// unbounded number of S3 operations across every site.
+// may target. Each URL fans out to paid S3 tagging calls, so an uncapped
+// array lets one caller drive an unbounded number of S3 operations across
+// every site.
 export const MAX_DELETE_ASSET_URLS = 50
 
 export const deleteAssetsByUrlSchema = z.object({

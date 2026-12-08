@@ -17,6 +17,12 @@ const SENSITIVE_KEYS = new Set([
 // Page and SVG bodies can run to megabytes; their size is enough to debug with
 const SIZE_ONLY_KEYS = new Set(["content", "blocks"])
 
+// OAuth callbacks carry the authorization code and state; keep them out of logs.
+const UNLOGGED_INPUT_PATHS = new Set([
+  "auth.oneGovSg.callback",
+  "auth.singpass.callback",
+])
+
 const redactValue = (
   key: string,
   value: unknown,
@@ -64,3 +70,6 @@ export const redactLogInput = (
     ]),
   )
 }
+
+export const getLoggableInput = (path: string, input: unknown): unknown =>
+  UNLOGGED_INPUT_PATHS.has(path) ? REDACTED : redactLogInput(input)

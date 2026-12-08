@@ -52,6 +52,9 @@ const CompleteSingpassLogin = ({
     },
     {
       staleTime: Infinity,
+      // A Singpass auth code is single-use, even when the earlier exchange
+      // failed — a retry with the same code only ever gets invalid_grant.
+      retry: false,
     },
   )
 
@@ -122,8 +125,8 @@ const CompleteSingpassLogin = ({
               </Text>
 
               <Text textStyle="body-2" color="base.content.default">
-                From now on, you’ll need to use your email and Singpass to log
-                in to Isomer Studio.
+                From now on, you’ll verify with Singpass whenever you log in
+                with an email OTP.
               </Text>
             </Flex>
 

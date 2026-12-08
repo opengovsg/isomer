@@ -1,7 +1,7 @@
 import type { Kysely, Transaction } from "kysely"
 import { TRPCError } from "@trpc/server"
 import filenamify from "filenamify"
-import { TOPPAN_EMAIL_DOMAIN } from "~/constants/toppan"
+import { hasGazetteAccessEmailDomain } from "~/constants/toppan"
 import { env } from "~/env.mjs"
 import { GazetteCategories } from "~/features/gazettes/constants"
 import { deleteObjectsFromSearchIndexByFilter } from "~/lib/algolia"
@@ -43,7 +43,7 @@ const logger = createBaseLogger({ path: "gazette.service" })
 const MAX_SEARCHSG_ERROR_LENGTH = 500
 
 /**
- * Throws FORBIDDEN unless the user is from Toppan or a Core IsomerAdmin.
+ * Throws FORBIDDEN unless the user has an allowed email domain or is a Core/Migrator IsomerAdmin.
  *
  * Without this check, anyone with site read/edit permission could call
  * gazette procedures directly with the gazette collection id.
@@ -61,7 +61,9 @@ export const assertGazetteAccess = async (userId: string): Promise<void> => {
     throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" })
   }
 
-  if (user.email.endsWith(TOPPAN_EMAIL_DOMAIN)) return
+  if (hasGazetteAccessEmailDomain(user.email)) {
+    return
+  }
 
   const isCoreAdmin = await isActiveIsomerAdmin(userId, [
     IsomerAdminRole.Core,
