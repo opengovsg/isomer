@@ -23,6 +23,10 @@ export const ENABLE_SEARCHSG_GAZETTE_INGESTION =
 // Targets users by `email` attribute to grant access to the central banner
 export const IS_CENTRAL_NOTIFICATION_BANNER_ENABLED_FEATURE_KEY =
   "is-central-notification-banner-enabled"
+// Kill switch for registering uploads in the asset registry and tagging them
+// private. OFF by default: uploads then behave as before, and the backfill
+// registers anything uploaded while it is off.
+export const IS_ASSET_REGISTRY_ENABLED_FEATURE_KEY = "is-asset-registry-enabled"
 
 export const IS_SINGPASS_ENABLED_FEATURE_KEY_FALLBACK_VALUE = true
 
