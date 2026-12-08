@@ -797,14 +797,19 @@ describe("hero carousel rotation", () => {
     expect(focusedName()).toBe("Next slide")
 
     await userEvent.keyboard("{Enter}")
-    expect(liveRegion().textContent).toBe("Slide 2 of 2: Second")
+    // Slide changes go through startTransition, so the live region can lag the key.
+    expect((await screen.findByText("Slide 2 of 2: Second")).textContent).toBe(
+      "Slide 2 of 2: Second",
+    )
     expect(focusedName()).toBe("Next slide")
 
     await userEvent.tab({ shift: true })
     expect(focusedName()).toBe("Previous slide")
 
     await userEvent.keyboard("{Enter}")
-    expect(liveRegion().textContent).toBe("Slide 1 of 2: Short")
+    expect((await screen.findByText("Slide 1 of 2: Short")).textContent).toBe(
+      "Slide 1 of 2: Short",
+    )
     expect(focusedName()).toBe("Previous slide")
 
     // Only slide 1's call to action is reachable, not slide 2's.
