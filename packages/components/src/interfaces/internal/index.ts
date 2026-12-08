@@ -83,7 +83,6 @@ export {
   type ZendeskProps,
 } from "./Zendesk"
 export type { ImageClientProps, ImageClientWithAdjustmentProps } from "./Image"
-export type { PolyglotProps, PolyglotClientProps } from "./Polyglot"
 export {
   SearchableTableSchema,
   type SearchableTableProps,
