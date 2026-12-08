@@ -1,24 +1,29 @@
 import { TRPCError } from "@trpc/server"
+import { IS_ASSET_REGISTRY_ENABLED_FEATURE_KEY } from "~/lib/growthbook"
 import {
   deleteAssetsByUrlSchema,
-  deleteAssetsSchema,
   getPresignedGetUrlSchema,
   getPresignedPutUrlSchema,
+  getPresignedPutUrlForBakeSchema,
   uploadSvgSchema,
 } from "~/schemas/asset"
 import { protectedProcedure, router } from "~/server/trpc"
 import { IsomerAdminRole } from "~prisma/generated/generatedEnums"
 
 import { invalidateAssetPaths } from "../aws/cloudfront.service"
+import { db } from "../database"
 import { validateUserIsIsomerAdmin } from "../permissions/permissions.service"
 import {
   deleteAssetsByUrl,
+  deriveBakeKey,
   doAllFileKeysBelongToSite,
   getFileKey,
   getPresignedGetUrl,
   getPresignedPutUrl,
-  markFileAsDeleted,
+  markSvgUploaded,
+  PRIVATE_ASSET_TAG,
   putFileDirect,
+  registerAssetUpload,
   sanitizeSvg,
   validateUserPermissionsForAsset,
 } from "./asset.service"
@@ -29,7 +34,7 @@ export const assetRouter = router({
     .mutation(
       async ({
         ctx,
-        input: { tags, siteId, fileName, fileSize, resourceId },
+        input: { tags, siteId, fileName, fileSize, resourceId, source },
       }) => {
         await validateUserPermissionsForAsset({
           siteId,
@@ -39,11 +44,33 @@ export const assetRouter = router({
         })
 
         const fileKey = getFileKey({ siteId, fileName })
+        const isRegistryEnabled = ctx.gb.isOn(
+          IS_ASSET_REGISTRY_ENABLED_FEATURE_KEY,
+        )
+
+        if (isRegistryEnabled) {
+          if (resourceId === undefined && source === undefined) {
+            ctx.logger.warn(
+              { siteId, fileName },
+              "Upload has no link target; registering the asset without a link",
+            )
+          }
+
+          await db.transaction().execute((tx) =>
+            registerAssetUpload(tx, {
+              siteId,
+              key: fileKey,
+              by: ctx.user,
+              resourceId,
+              source,
+            }),
+          )
+        }
 
         const uploadConfig = await getPresignedPutUrl({
           key: fileKey,
           fileSize,
-          tags,
+          tags: isRegistryEnabled ? [...(tags ?? []), PRIVATE_ASSET_TAG] : tags,
         })
 
         ctx.logger.info(
@@ -93,62 +120,56 @@ export const assetRouter = router({
       return { presignedGetUrl }
     }),
 
-  // No rate limit: all agency editors reach Studio through a single shared
-  // egress IP (remote browser isolation), and the limiter keys on IP, so any
-  // limit here would be shared across every editor. Abuse risk is already low
-  // since permissions are validated before any S3 call and the per-request
-  // cap in deleteAssetsSchema bounds fan-out. Revisit if the rate-limit
-  // fingerprint gains a per-device/per-user component.
-  deleteAssets: protectedProcedure
-    .input(deleteAssetsSchema)
-    .mutation(async ({ ctx, input: { siteId, resourceId, fileKeys } }) => {
-      await validateUserPermissionsForAsset({
-        siteId,
-        resourceId,
-        action: "delete",
-        userId: ctx.user.id,
-      })
-
-      if (!doAllFileKeysBelongToSite({ fileKeys, siteId })) {
-        throw new TRPCError({
-          code: "FORBIDDEN",
-          message:
-            "One or more file keys do not belong to the specified site. You may only delete assets for the site you are authorized for.",
+  getPresignedPutUrlForBake: protectedProcedure
+    .input(getPresignedPutUrlForBakeSchema)
+    .meta({ rateLimitOptions: { max: 10, windowMs: 60_000 } })
+    .mutation(
+      async ({
+        ctx,
+        input: { siteId, resourceId, src, originalKey, ext, fileSize },
+      }) => {
+        // Ownership of `src` is NOT re-verified against the resource's
+        // persisted blob here (deliberate: a just-uploaded-but-not-yet-saved
+        // image has no persisted reference yet, and requiring a page save
+        // first was judged worse UX than this). The resourceId/siteId
+        // "create" permission check below is the sole gate; deriveBakeKey
+        // still confirms `src` resolves to a key under this siteId.
+        await validateUserPermissionsForAsset({
+          siteId,
+          resourceId,
+          action: "create",
+          userId: ctx.user.id,
         })
-      }
 
-      await Promise.allSettled(
-        fileKeys.map((fileKey) => markFileAsDeleted({ key: fileKey })),
-      ).then((results) => {
-        const deleteFailedCounts = results.filter(
-          (result) => result.status === "rejected",
-        ).length
-        const totalDeleteCounts = fileKeys.length
+        const fileKey = deriveBakeKey({ src, originalKey, ext, siteId })
 
-        if (deleteFailedCounts > 0) {
-          ctx.logger.error(
-            {
-              merged: {
-                fileKeys,
-                deleteFailedCounts,
-                totalDeleteCounts,
-              },
-            },
-            "Failed to delete files/images",
-          )
+        // A bake lands in the original's folder, so it is private like the
+        // original until a published page uses it
+        const uploadConfig = await getPresignedPutUrl({
+          key: fileKey,
+          fileSize,
+          tags: ctx.gb.isOn(IS_ASSET_REGISTRY_ENABLED_FEATURE_KEY)
+            ? [PRIVATE_ASSET_TAG]
+            : undefined,
+        })
 
-          throw new TRPCError({
-            code: "INTERNAL_SERVER_ERROR",
-            message: "Failed to delete files/images",
-          })
-        }
-      })
-    }),
+        ctx.logger.info(
+          {
+            userId: ctx.session?.userId,
+            siteId,
+            resourceId,
+            fileKey,
+          },
+          `Generated upload config for bake ${fileKey} for site ${siteId}`,
+        )
+
+        return { fileKey, uploadConfig }
+      },
+    ),
 
   // OGP-admin-only tool: soft-deletes arbitrary asset URLs across any site
-  // (moderation/PDPA takedowns), unlike deleteAssets above which is scoped to
-  // a caller's own site. Rate-limited since it drives S3 + CloudFront calls
-  // per submitted URL.
+  // (moderation/PDPA takedowns). Rate-limited since it drives S3 + CloudFront
+  // calls per submitted URL.
   deleteAssetsByUrl: protectedProcedure
     .input(deleteAssetsByUrlSchema)
     .meta({ rateLimitOptions: { max: 10, windowMs: 60_000 } })
@@ -160,16 +181,12 @@ export const assetRouter = router({
 
       const results = await deleteAssetsByUrl(urls)
 
-      const successfulKeys = new Set(
-        results
-          .filter((result) => result.success && result.key)
-          .map((result) => result.key)
-          .filter((key): key is string => !!key),
+      // Failed results are invalidated too: tagging may have stopped partway
+      // through a folder, and evicting an untagged object is harmless
+      const attemptedKeys = new Set(
+        results.flatMap(({ key }) => (key ? [key] : [])),
       )
-      const invalidation = await invalidateAssetPaths(
-        ctx.logger,
-        successfulKeys,
-      )
+      const invalidation = await invalidateAssetPaths(ctx.logger, attemptedKeys)
 
       const failedCount = results.filter((result) => !result.success).length
       ctx.logger.info(
@@ -196,7 +213,7 @@ export const assetRouter = router({
     .mutation(
       async ({
         ctx,
-        input: { siteId, fileName, content, resourceId, tags },
+        input: { siteId, fileName, content, resourceId, source, tags },
       }) => {
         await validateUserPermissionsForAsset({
           siteId,
@@ -207,12 +224,43 @@ export const assetRouter = router({
 
         const fileKey = getFileKey({ siteId, fileName })
         const sanitized = sanitizeSvg(content)
+        const isRegistryEnabled = ctx.gb.isOn(
+          IS_ASSET_REGISTRY_ENABLED_FEATURE_KEY,
+        )
 
+        if (
+          isRegistryEnabled &&
+          resourceId === undefined &&
+          source === undefined
+        ) {
+          ctx.logger.warn(
+            { siteId, fileName },
+            "Upload has no link target; registering the asset without a link",
+          )
+        }
+
+        const asset = isRegistryEnabled
+          ? await db.transaction().execute((tx) =>
+              registerAssetUpload(tx, {
+                siteId,
+                key: fileKey,
+                by: ctx.user,
+                resourceId,
+                source,
+              }),
+            )
+          : undefined
+
+        // A failed write leaves the asset pending for the reconcile job
         await putFileDirect({
           key: fileKey,
           body: sanitized,
-          tags,
+          tags: isRegistryEnabled ? [...(tags ?? []), PRIVATE_ASSET_TAG] : tags,
         })
+
+        if (asset) {
+          await markSvgUploaded(asset.id)
+        }
 
         ctx.logger.info(
           {

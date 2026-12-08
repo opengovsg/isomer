@@ -1,4 +1,4 @@
-import type { SingleCardWithImageProps } from "~/interfaces/complex/InfoCards"
+import type { SingleCardWithImageProps } from "~/interfaces/complex/InfoCards/InfoCards"
 import { BiRightArrowAlt } from "~/common/clientBoxicons"
 import { getHeadingTag } from "~/utils/getHeadingTag"
 

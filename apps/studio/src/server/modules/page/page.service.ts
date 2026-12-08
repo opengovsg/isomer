@@ -25,7 +25,6 @@ import {
   UNPUBLISH_PAGE_NOT_FOUND_MESSAGE,
   updatePageById,
 } from "../resource/resource.service"
-import { getUserById } from "../user/user.service"
 
 export const createDefaultPage = ({
   layout,
@@ -122,8 +121,6 @@ export const schedulePublish = async ({
     })
   }
 
-  const by = await getUserById(userId)
-
   return db.transaction().execute(async (tx) => {
     // pageId may be a Folder/Collection id shorthand for its landing page —
     // resolve inside the transaction, same as publishPageResource does via
@@ -171,7 +168,7 @@ export const schedulePublish = async ({
         id: resolvedResourceId,
         siteId,
         scheduledAt,
-        scheduledBy: by.id,
+        scheduledBy: userId,
         scheduledAction: ScheduledAction.Publish,
       },
       tx,
@@ -184,7 +181,7 @@ export const schedulePublish = async ({
     }
     await logResourceEvent(tx, {
       siteId,
-      by,
+      by: { id: userId },
       delta: { before: resource, after: updatedPage },
       eventType: AuditLogEvent.SchedulePublish,
     })
@@ -211,8 +208,6 @@ export const scheduleUnpublish = async ({
       message: "Scheduled time must be in the future",
     })
   }
-
-  const by = await getUserById(userId)
 
   return db.transaction().execute(async (tx) => {
     // pageId may be a Folder/Collection id shorthand for its landing page —
@@ -278,7 +273,7 @@ export const scheduleUnpublish = async ({
         id: resolvedResourceId,
         siteId,
         scheduledAt,
-        scheduledBy: by.id,
+        scheduledBy: userId,
         scheduledAction: ScheduledAction.Unpublish,
       },
       tx,
@@ -291,7 +286,7 @@ export const scheduleUnpublish = async ({
     }
     await logResourceEvent(tx, {
       siteId,
-      by,
+      by: { id: userId },
       delta: { before: resource, after: updatedPage },
       eventType: AuditLogEvent.ScheduleUnpublish,
     })
@@ -310,8 +305,6 @@ export const cancelSchedulePublish = async ({
   siteId,
   pageId,
 }: CancelSchedulePublishParams): Promise<Resource> => {
-  const by = await getUserById(userId)
-
   return db.transaction().execute(async (tx) => {
     const resolvedResourceId = await resolveEffectiveResourceId(tx, {
       resourceId: pageId,
@@ -362,7 +355,7 @@ export const cancelSchedulePublish = async ({
     }
     await logResourceEvent(tx, {
       siteId,
-      by,
+      by: { id: userId },
       delta: { before: resource, after: updatedPage },
       eventType: AuditLogEvent.CancelSchedulePublish,
     })
@@ -381,8 +374,6 @@ export const cancelScheduleUnpublish = async ({
   siteId,
   pageId,
 }: CancelScheduleUnpublishParams): Promise<Resource> => {
-  const by = await getUserById(userId)
-
   return db.transaction().execute(async (tx) => {
     const resolvedResourceId = await resolveEffectiveResourceId(tx, {
       resourceId: pageId,
@@ -449,7 +440,7 @@ export const cancelScheduleUnpublish = async ({
     }
     await logResourceEvent(tx, {
       siteId,
-      by,
+      by: { id: userId },
       delta: { before: resource, after: updatedPage },
       eventType: AuditLogEvent.CancelScheduleUnpublish,
     })

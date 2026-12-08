@@ -1,7 +1,7 @@
 import type { ChildrenPagesProps, ImageClientProps } from "~/interfaces"
 import type { IsomerSitemap } from "~/types"
 import { BiRightArrowAlt } from "~/common/clientBoxicons"
-import { INFOCARD_VARIANT } from "~/interfaces/complex/InfoCards"
+import { INFOCARD_VARIANT } from "~/interfaces/complex/InfoCards/constants"
 import { IMAGE_FIT } from "~/interfaces/constants"
 import { tv } from "~/lib/tv"
 import { createChildrenPagesComparator } from "~/utils/createChildrenPagesComparator"
@@ -36,7 +36,8 @@ interface ChildpageLayoutProps
     >,
     Pick<ImageClientProps, "assetsBaseUrl"> {
   childpages: Childpage[]
-  fallback: Required<NonNullable<IsomerSitemap["image"]>>
+  // The fallback is the site logo, which has no imageFit or imageAdjustment.
+  fallback: Pick<NonNullable<IsomerSitemap["image"]>, "src" | "alt">
 }
 
 const BoxLayout = ({

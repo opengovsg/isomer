@@ -1,15 +1,16 @@
-import type { PolyglotProps } from "~/interfaces"
+"use client"
 
-import { PolyglotClient } from "./PolyglotClient"
+import { useInteractionScriptLoader } from "~/hooks/useInteractionScriptLoader"
+import { useQueryParams } from "~/hooks/useQueryParams"
 
-export const Polyglot = ({ environment }: PolyglotProps) => {
-  return (
-    <PolyglotClient
-      scriptUrl={
-        environment === "staging"
-          ? "https://staging-assets.polyglot.gov.sg/widget.js"
-          : "https://assets.polyglot.gov.sg/widget.js"
-      }
-    />
-  )
+// Reference: https://polyglot.gov.sg
+export const Polyglot = () => {
+  const [queryParams] = useQueryParams()
+
+  useInteractionScriptLoader({
+    src: "https://assets.polyglot.gov.sg/widget.js",
+    timeout: queryParams.lang !== undefined ? 1 : undefined,
+  })
+
+  return <div id="polyglot-widget" />
 }

@@ -3,13 +3,13 @@ export {
   type ArticlePageHeaderProps,
 } from "./ArticlePageHeader"
 export {
-  CENTRAL_NOTIFICATION_FILE_NAME,
   CentralNotificationEntrySchema,
   CentralNotificationBroadcastSchema,
   type CentralNotificationEntry,
   type CentralNotificationBroadcast,
   type CentralNotificationProps,
-} from "./CentralNotification"
+} from "./CentralNotification/CentralNotification"
+export { CENTRAL_NOTIFICATION_FILE_NAME } from "./CentralNotification/constants"
 export type { BaseParagraphProps } from "./BaseParagraph"
 export type { BreadcrumbProps } from "./Breadcrumb"
 export type {
@@ -82,8 +82,7 @@ export {
   type ZendeskWidgetProps,
   type ZendeskProps,
 } from "./Zendesk"
-export type { ImageClientProps } from "./Image"
-export type { PolyglotProps, PolyglotClientProps } from "./Polyglot"
+export type { ImageClientProps, ImageClientWithAdjustmentProps } from "./Image"
 export {
   SearchableTableSchema,
   type SearchableTableProps,
