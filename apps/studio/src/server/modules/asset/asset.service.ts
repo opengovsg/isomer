@@ -1,9 +1,9 @@
 import type { z } from "zod"
-import type { getPresignedPutUrlSchema } from "~/schemas/asset"
-import {
-  IMAGE_ACCEPTED_MIME_TYPE_MAPPING,
-  SUPPORTED_OPTIMIZABLE_FORMATS,
-} from "@opengovsg/isomer-components"
+import type {
+  getPresignedPutUrlSchema,
+  SiteWideAssetSource,
+} from "~/schemas/asset"
+import { IMAGE_ACCEPTED_MIME_TYPE_MAPPING } from "@opengovsg/isomer-components"
 import { TRPCError } from "@trpc/server"
 import { create as createContentDisposition } from "content-disposition"
 import { randomUUID } from "crypto"
@@ -15,17 +15,28 @@ import {
   deleteFile,
   generateSignedGetUrl,
   generateSignedPutUrl,
-  isNotFoundError,
+  listObjectKeys,
   putObjectDirect,
 } from "~/lib/s3"
 import { getServerDomPurify } from "~/lib/server-dom-purify"
+import {
+  AssetLinkSource,
+  AssetStatus,
+  AuditLogEvent,
+} from "~prisma/generated/generatedEnums"
 
+import type { AuditActor } from "../audit/audit.service"
+import type { DB, Transaction } from "../database"
 import type { AssetPermissionsProps } from "../permissions/permissions.type"
+import { logAssetEvent } from "../audit/audit.service"
 import { db } from "../database"
 import { bulkValidateUserPermissionsForResources } from "../permissions/permissions.service"
 
 const logger = createBaseLogger({ path: "asset.service" })
 const bucket = env.NEXT_PUBLIC_S3_ASSETS_BUCKET_NAME
+
+// Blocks public reads at the Access Point until a published page uses the asset
+export const PRIVATE_ASSET_TAG = { key: "private", value: "true" }
 
 export interface UploadConfig {
   presignedPutUrl: string
@@ -48,7 +59,8 @@ export const generateTagsQueryString = (
   return entries.join("&")
 }
 
-const getFilenameFromKey = (key: string): string => key.split("/").pop() ?? ""
+export const getFilenameFromKey = (key: string): string =>
+  key.split("/").pop() ?? ""
 
 const getExtensionFromFilename = (filename: string): string =>
   filename.includes(".") ? filename.substring(filename.lastIndexOf(".")) : ""
@@ -155,35 +167,160 @@ export const getPresignedPutUrl = async ({
   return { presignedPutUrl, contentType, contentDisposition }
 }
 
-// Best-effort delete: the derived format may not exist for every asset
-// (e.g. it was never generated), so a missing key is not an error.
-const deleteFileIfExists = async ({ Key }: { Key: string }) => {
-  try {
-    await deleteFile({ Key, Bucket: bucket })
-  } catch (error) {
-    if (!isNotFoundError(error)) throw error
-  }
+const BARE_UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+// Marks a key as server-generated (vs. uploader-provided). Referenced by
+// downstream bake logic that needs to recognise/strip it, so it's a shared
+// constant rather than a literal repeated at each call site.
+export const BAKED_FILE_PREFIX = "baked-"
+
+/**
+ * Derive a human-friendly base name for a bake leaf from the TRUE original key,
+ * so the baked file keeps the uploader's filename (e.g. "beach-photo") instead
+ * of an opaque "baked-<uuid>". Derived from the original (not a previous bake),
+ * so re-edits stay "beach-photo-<newuuid>" without accumulating. Legacy
+ * originals that are themselves baked keys — or have no recoverable name — fall
+ * back to "image".
+ */
+export const deriveBakeBaseName = (originalKey: string): string => {
+  const leaf = originalKey.split("/").pop() ?? ""
+  let base = leaf.replace(/\.[^.]+$/, "") // drop extension
+  if (base.startsWith(BAKED_FILE_PREFIX))
+    base = base.slice(BAKED_FILE_PREFIX.length) // legacy prefix
+  if (BARE_UUID_PATTERN.test(base)) return "image" // legacy baked key, no real name
+  // filenamify strips path separators and unsafe chars, so originalKey can't
+  // inject a path segment into the key.
+  return filenamify(base, { replacement: "-" }) || "image"
 }
 
-// NOTE: Check if the key ends in one of our image optimisation formats.
-// If it does, we need to also delete all of the related formats.
-export const markFileAsDeleted = async ({ key }: { key: string }) => {
-  const _suffix = key.split(".").pop()
-  const suffix = _suffix === "jpg" ? "jpeg" : _suffix
-  if (!suffix) return
+/**
+ * Derive a bake key from the source image's current location, keeping the
+ * uploader's filename in the leaf. Folder comes from the current `src`; the
+ * display base name comes from `originalKey` (the true original).
+ */
+export const deriveBakeKey = ({
+  src,
+  originalKey,
+  ext,
+  siteId,
+}: {
+  src: string
+  originalKey: string
+  ext: string
+  siteId: number
+}): string => {
+  // Bridge relative path to full URL
+  const fullUrl = `https://${env.NEXT_PUBLIC_S3_ASSETS_DOMAIN_NAME}${src}`
+  const key = parseAssetUrlToKey(fullUrl)
 
-  if (
-    SUPPORTED_OPTIMIZABLE_FORMATS.includes(
-      suffix as (typeof SUPPORTED_OPTIMIZABLE_FORMATS)[number],
-    )
-  ) {
-    // NOTE: We only convert to webp and avif
-    const prefix = key.substring(0, key.lastIndexOf("."))
-    await deleteFileIfExists({ Key: `${prefix}.webp` })
-    await deleteFileIfExists({ Key: `${prefix}.avif` })
+  if (!key) {
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: "Invalid image source URL",
+    })
   }
 
-  await deleteFile({ Key: key, Bucket: bucket })
+  // Extract folder: drop the leaf (last segment) from `${siteId}/${uuid}/${file}`
+  const folder = key.substring(0, key.lastIndexOf("/"))
+
+  // Defense-in-depth: assert folder belongs to this site
+  if (!doAllFileKeysBelongToSite({ fileKeys: [folder], siteId })) {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "Image source does not belong to this site",
+    })
+  }
+
+  // Mint a server leaf that preserves the uploader's filename, with a fresh
+  // UUID for uniqueness (and to stay distinct from the original leaf).
+  return `${folder}/${deriveBakeBaseName(originalKey)}-${randomUUID()}.${ext}`
+}
+
+class AssetNotFoundError extends Error {}
+
+// Refuses anything but `<siteId>/<uuid>/<file>`: a key without a folder would
+// make the prefix empty and select every object in the bucket
+export const getAssetFolder = (key: string) => {
+  if (!ASSET_KEY_PATTERN.test(key)) {
+    throw new Error(`Not an asset key: ${key}`)
+  }
+
+  return key.slice(0, key.lastIndexOf("/") + 1)
+}
+
+interface RegisterAssetUploadProps {
+  siteId: number
+  key: string
+  by: AuditActor
+  resourceId?: string
+  source?: SiteWideAssetSource
+}
+
+// Runs before any bytes reach S3 so that no uploaded object goes untracked.
+// Without a link target the asset is registered unlinked; its links come from
+// later saves.
+export const registerAssetUpload = async (
+  tx: Transaction<DB>,
+  { siteId, key, by, resourceId, source }: RegisterAssetUploadProps,
+) => {
+  const asset = await tx
+    .insertInto("Asset")
+    .values({ siteId, s3Key: key, uploadedBy: by.id })
+    .returningAll()
+    .executeTakeFirstOrThrow()
+
+  const linkSource =
+    resourceId === undefined ? source : AssetLinkSource.RESOURCE
+  if (linkSource !== undefined) {
+    await tx
+      .insertInto("AssetLink")
+      .values({
+        assetId: asset.id,
+        resourceId: resourceId ?? null,
+        source: linkSource,
+      })
+      .execute()
+  }
+
+  await logAssetEvent(tx, {
+    eventType: AuditLogEvent.AssetCreate,
+    delta: { before: null, after: asset },
+    by,
+    siteId,
+  })
+
+  return asset
+}
+
+// The server's own PUT is the completion signal for SVGs. A fresh upload has
+// no usage yet, so its 90-day clock starts now.
+export const markSvgUploaded = async (assetId: string) => {
+  await db
+    .updateTable("Asset")
+    .set({ status: AssetStatus.UPLOADED, unreferencedAt: new Date() })
+    .where("id", "=", assetId)
+    .where("status", "=", AssetStatus.PENDING_UPLOAD)
+    .execute()
+}
+
+// Tags every object in the asset's folder, not just the original: CloudFront
+// serves the .webp/.avif renditions in its place, so an untagged rendition
+// keeps the asset live. A folder with renditions but no original still counts
+// as deleted, since nothing in it can be served afterwards.
+const markFileAsDeleted = async ({ key }: { key: string }) => {
+  const folderKeys = await listObjectKeys({
+    Bucket: bucket,
+    Prefix: getAssetFolder(key),
+  })
+
+  if (folderKeys.length === 0) {
+    throw new AssetNotFoundError(key)
+  }
+
+  for (const Key of folderKeys) {
+    await deleteFile({ Key, Bucket: bucket })
+  }
 }
 
 export interface DeleteAssetByUrlResult {
@@ -249,9 +386,8 @@ export const parseAssetUrlToKey = (url: string): string | null => {
   return ASSET_KEY_PATTERN.test(key) ? key : null
 }
 
-// Admin-only counterpart to markFileAsDeleted: takes arbitrary asset URLs
-// (not scoped to a single site the caller is permissioned on) and soft-deletes
-// each one, tolerating per-URL failures so one bad URL doesn't abort the rest.
+// Soft-deletes arbitrary asset URLs across sites (OGP-admin takedowns); one bad
+// URL doesn't abort the rest.
 export const deleteAssetsByUrl = async (
   urls: string[],
 ): Promise<DeleteAssetByUrlResult[]> => {
@@ -266,6 +402,10 @@ export const deleteAssetsByUrl = async (
         await markFileAsDeleted({ key })
         return { url, key, success: true }
       } catch (error) {
+        if (error instanceof AssetNotFoundError) {
+          return { url, key, success: false, error: "Asset not found" }
+        }
+
         logger.error(
           { url, key, error },
           "Failed to soft-delete asset via deleteAssetsByUrl",

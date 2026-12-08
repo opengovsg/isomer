@@ -1,7 +1,7 @@
 import type { HeadingLink } from "~/interfaces/internal/TableOfContents"
 import type { IsomerComponent, IsomerSiteProps } from "~/types"
 
-import { getTextAsHtml, unescapeHtml } from "./getTextAsHtml"
+import { getHtmlAsPlainText, getTextAsHtml } from "./getTextAsHtml"
 
 // Generates the table of contents given the blocks of the page
 export const getTableOfContents = (
@@ -30,11 +30,8 @@ export const getTableOfContents = (
 
       for (const component of block.content) {
         if (component.type === "heading" && component.attrs.level === 2) {
-          const content = unescapeHtml(
-            getTextAsHtml({ site, content: component.content }).replace(
-              /<br\s*\/?>/gi,
-              " ",
-            ),
+          const content = getHtmlAsPlainText(
+            getTextAsHtml({ site, content: component.content }),
           )
             .replace(/\s+/g, " ")
             .trim()

@@ -57,7 +57,7 @@ export const Skeleton = ({
         tabIndex={-1}
         className="focus-visible:outline-none"
       >
-        {site.enablePolyglot && <Polyglot environment={site.environment} />}
+        {site.enablePolyglot && <Polyglot />}
         {children}
       </main>
 

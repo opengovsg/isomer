@@ -1,6 +1,6 @@
 import type { HeadingProps } from "~/interfaces"
 import { getHeadingTag } from "~/utils/getHeadingTag"
-import { getTextAsHtml, unescapeHtml } from "~/utils/getTextAsHtml"
+import { getHtmlAsPlainText, getTextAsHtml } from "~/utils/getTextAsHtml"
 
 // `level` only selects the visual style/font size below — it no longer
 // determines the rendered tag. The tag comes from `headingLevel`, computed
@@ -14,7 +14,7 @@ export const Heading = ({
   headingLevel,
 }: Omit<HeadingProps, "type">) => {
   const Tag = getHeadingTag(headingLevel)
-  const textContent = unescapeHtml(
+  const textContent = getHtmlAsPlainText(
     getTextAsHtml({
       site,
       content,
