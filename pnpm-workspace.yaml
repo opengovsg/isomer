@@ -165,7 +165,7 @@ catalog:
   pg-boss: ^12.40.0
   postcss-load-config: ^6.0.1
   posthog-js: ^1.455.4
-  posthog-node: ^5.56.4
+  posthog-node: ^6.2.2
   rate-limiter-flexible: ^11.2.3
   react-error-boundary: ^6.1.6
   react-frame-component: ^5.3.2
