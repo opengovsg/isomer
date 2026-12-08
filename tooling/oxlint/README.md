@@ -61,9 +61,9 @@ Or set `"options": { "typeAware": true }` in the root Oxlint config only.
 
 ## Exports
 
-| Subpath | File |
-|--------|------|
-| `@isomer/oxlint-config/base` | `base.json` |
+| Subpath                        | File              |
+| ------------------------------ | ----------------- |
+| `@isomer/oxlint-config/base`   | `base.json`       |
 | `@isomer/oxlint-config/plugin` | `plugin/index.ts` |
 
 Add more JSON presets under `tooling/oxlint/` and list them under `exports` in `package.json` as you split shared vs app-specific rules.

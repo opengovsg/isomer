@@ -1,7 +1,7 @@
 {
   "name": "@isomer/oxlint-config",
-  "private": true,
   "version": "0.1.0",
+  "private": true,
   "description": "Shared Oxlint presets and pinned oxlint / oxlint-tsgolint for the monorepo and consumers",
   "type": "module",
   "exports": {
@@ -11,8 +11,8 @@
     "./plugin": "./plugin/index.ts"
   },
   "scripts": {
-    "format": "oxfmt --check plugin vitest.config.ts --ignore-path ../../.gitignore",
-    "format:fix": "oxfmt --write plugin vitest.config.ts --ignore-path ../../.gitignore",
+    "format": "oxfmt --check . --ignore-path ../../.gitignore",
+    "format:fix": "oxfmt --write . --ignore-path ../../.gitignore",
     "lint": "oxlint plugin",
     "test": "vitest run",
     "typecheck": "tsgo --noEmit"
