@@ -1,13 +1,21 @@
 import type { CallToolResult } from "@modelcontextprotocol/server"
+import type { IsomerSchema } from "@opengovsg/isomer-components"
 import { McpServer } from "@modelcontextprotocol/server"
+import { schema } from "@opengovsg/isomer-components"
 import { TRPCError } from "@trpc/server"
 import { z } from "zod"
 import { USER_LINKABLE_RESOURCE_TYPES } from "~/constants/resources"
+import { createPageSchema } from "~/schemas/page"
+import { ajv } from "~/utils/ajv"
 import { ResourceType } from "~prisma/generated/generatedEnums"
 
 import type { McpPrincipal } from "./mcp.auth"
 import { db } from "../database"
-import { getPageRevision } from "../page/page.commands"
+import {
+  createPage,
+  getPageRevision,
+  updatePageDraft,
+} from "../page/page.commands"
 import { bulkValidateUserPermissionsForResources } from "../permissions/permissions.service"
 import {
   getBlobOfResource,
@@ -35,6 +43,49 @@ const READABLE_PAGE_TYPES: string[] = [
   ResourceType.RootPage,
   ResourceType.IndexPage,
 ]
+
+const isValidPageContent = ajv.compile<IsomerSchema>(schema)
+
+// MCP only: Isomer Admins still change these through Studio's JSON editor,
+// which shares updatePageDraft with ordinary editors.
+const CREATE_PAGE_LAYOUT = "content"
+const UNEDITABLE_LAYOUTS: string[] = ["search"]
+
+// Shown to agents so a first create_page call has a valid shape to copy.
+export const CONTENT_PAGE_EXAMPLE = {
+  layout: "content",
+  page: { contentPageHeader: { summary: "Who can apply and how to do it." } },
+  content: [
+    {
+      type: "prose",
+      content: [
+        {
+          type: "heading",
+          attrs: { level: 2 },
+          content: [{ type: "text", text: "Who can apply" }],
+        },
+        {
+          type: "paragraph",
+          content: [
+            { type: "text", text: "Singapore citizens aged 21 and above." },
+          ],
+        },
+      ],
+    },
+  ],
+  version: "0.1.0",
+} satisfies IsomerSchema
+
+function assertValidPageContent(
+  content: unknown,
+): asserts content is IsomerSchema {
+  if (!isValidPageContent(content)) {
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: `Invalid page content: ${ajv.errorsText(isValidPageContent.errors)}`,
+    })
+  }
+}
 
 const toolResult = (value: unknown): CallToolResult => ({
   content: [{ type: "text", text: JSON.stringify(value) }],
@@ -226,6 +277,122 @@ export const createStudioMcpServer = (principal: McpPrincipal) => {
           .select("Blob.content")
           .executeTakeFirstOrThrow()
         return { ...summary, content: published.content }
+      }),
+  )
+
+  const auditMetadata = {
+    via: "mcp",
+    mcpClientId: principal.clientId,
+    mcpSessionId: principal.sessionId,
+  }
+
+  server.registerTool(
+    "create_page",
+    {
+      description: `Create an unpublished content page in a folder, or at the site root when folderId is omitted. Pass content to write the page in the same call; otherwise it starts from the default template. Returns the revision update_page expects. The title and permalink cannot be changed later through this connection. Minimal valid content: ${JSON.stringify(CONTENT_PAGE_EXAMPLE)}`,
+      inputSchema: createPageSchema
+        .pick({ title: true, permalink: true })
+        .extend({
+          siteId: siteIdSchema,
+          folderId: z.number().int().min(1).optional(),
+          content: z
+            .record(z.string(), z.unknown())
+            .optional()
+            .describe("Initial page content, in the shape get_page returns"),
+        }),
+    },
+    ({ siteId, folderId, title, permalink, content }) =>
+      runTool("create_page", principal, async () => {
+        // Validated before anything is created, so a bad draft leaves no page.
+        if (content !== undefined) {
+          assertValidPageContent(content)
+          if (content.layout !== CREATE_PAGE_LAYOUT) {
+            throw new TRPCError({
+              code: "BAD_REQUEST",
+              message: `New pages must use the ${CREATE_PAGE_LAYOUT} layout`,
+            })
+          }
+        }
+
+        // A retried create fails on the permalink unique constraint, so it
+        // cannot make a duplicate page.
+        const resource = await createPage({
+          actor,
+          siteId,
+          folderId,
+          title,
+          permalink,
+          layout: CREATE_PAGE_LAYOUT,
+          content,
+          auditMetadata,
+        })
+        return { pageId: Number(resource.id), revision: resource.revision }
+      }),
+  )
+
+  server.registerTool(
+    "update_page",
+    {
+      description: `Replace a page's draft content. Read the page with get_page first and pass its revision; the save is refused if the page changed since. The layout cannot change. The draft stays unpublished until a Studio publisher publishes it. ${UNTRUSTED_CONTENT_NOTE}`,
+      inputSchema: z.object({
+        siteId: siteIdSchema,
+        pageId: z.number().int().min(1),
+        revision: z.string().min(1),
+        content: z
+          .record(z.string(), z.unknown())
+          .describe("The full page content, in the shape get_page returns"),
+      }),
+      annotations: { idempotentHint: true },
+    },
+    ({ siteId, pageId, revision, content }) =>
+      runTool("update_page", principal, async () => {
+        // Before the lookup, so a user without a role cannot probe pages.
+        await bulkValidateUserPermissionsForResources({
+          siteId,
+          action: "update",
+          userId: actor.id,
+        })
+
+        const page = await getPageById(db, { resourceId: pageId, siteId })
+        // ponytail: ordinary pages only; collection items carry tag and date
+        // rules that page-schema validation does not cover.
+        if (page?.type !== ResourceType.Page) {
+          throw new TRPCError({
+            code: "NOT_FOUND",
+            message:
+              "Only ordinary pages can be edited through this connection",
+          })
+        }
+
+        const { content: current } = await getBlobOfResource({
+          db,
+          resourceId: String(pageId),
+        })
+        if (UNEDITABLE_LAYOUTS.includes(current.layout)) {
+          throw new TRPCError({
+            code: "FORBIDDEN",
+            message: `${current.layout} pages cannot be edited through this connection`,
+          })
+        }
+
+        assertValidPageContent(content)
+        if (content.layout !== current.layout) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: `A page's layout cannot change: keep "${current.layout}"`,
+          })
+        }
+
+        const saved = await updatePageDraft({
+          actor,
+          siteId,
+          pageId,
+          content,
+          expectedRevision: revision,
+          rejectScheduled: true,
+          auditMetadata,
+        })
+        return { pageId, revision: saved.revision }
       }),
   )
 
