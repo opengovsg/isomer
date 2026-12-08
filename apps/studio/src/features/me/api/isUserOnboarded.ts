@@ -1,22 +1,17 @@
 import type { User } from "~prisma/generated/generatedTypes"
+import { E164_PHONE_REGEX, toE164Phone } from "~/schemas/user"
 
-export type isUserOnboardedProps = Pick<User, "name" | "phone">
-
-// NOTE: Singapore phone numbers are 8 digits
-// This is a hackish way to check if the phone number is a singapore phone number
-// At current stage, we don't do 2FA to validate if it's a valid phone number too
-// Not including +65 since OGPDS is not using it too
-const isSingaporePhoneNumber = (phone: string) => {
-  // Return false if phone is null, undefined, or not a string
-  if (!phone || typeof phone !== "string") {
-    return false
-  }
-
-  // Check if it's exactly 8 digits with valid starting number
-  // This also checks if it contains any whitespace
-  return /^[689]\d{7}$/.test(phone)
+export type isUserOnboardedProps = Pick<User, "name" | "phone"> & {
+  // False while Singpass is disabled, because the phone cannot be set then
+  isPhoneRequired: boolean
 }
 
-export const isUserOnboarded = ({ name, phone }: isUserOnboardedProps) => {
-  return !!name && !!phone && isSingaporePhoneNumber(phone)
+export const isUserOnboarded = ({
+  name,
+  phone,
+  isPhoneRequired,
+}: isUserOnboardedProps) => {
+  return (
+    !!name && (!isPhoneRequired || E164_PHONE_REGEX.test(toE164Phone(phone)))
+  )
 }

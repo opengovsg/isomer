@@ -113,7 +113,7 @@ export const CoreIsomerAdmin: Story = {
   },
   play: async ({ canvasElement }) => {
     const screen = within(canvasElement)
-    await expect(await screen.findByText("91234567")).toBeVisible()
+    await expect(await screen.findByText("+6591234567")).toBeVisible()
   },
 }
 

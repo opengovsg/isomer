@@ -25,7 +25,7 @@ const ensureUserWithRole = async (
       id: createId(),
       email,
       name: "test-e2e",
-      phone: "82345678",
+      phone: "+6582345678",
     })
     .onConflict((oc) =>
       oc

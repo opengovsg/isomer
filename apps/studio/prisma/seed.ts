@@ -130,7 +130,7 @@ async function main() {
       id: createId(),
       email: "isomeradmin@open.gov.sg",
       name: "isomeradmin",
-      phone: "88888888",
+      phone: "+6588888888",
     })
     .onConflict((oc) =>
       oc
@@ -217,19 +217,19 @@ async function main() {
         name: "editor",
         email: "editor@open.gov.sg",
         role: RoleType.Editor,
-        phone: "88888888",
+        phone: "+6588888888",
       },
       {
         name: "publisher",
         email: "publisher@open.gov.sg",
         role: RoleType.Publisher,
-        phone: "88888888",
+        phone: "+6588888888",
       },
       {
         name: "admin",
         email: "admin@open.gov.sg",
         role: RoleType.Admin,
-        phone: "88888888",
+        phone: "+6588888888",
       },
     ],
   })

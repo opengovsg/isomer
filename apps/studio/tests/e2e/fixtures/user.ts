@@ -9,7 +9,7 @@ import { db } from "~/server/modules/database"
 import { IsomerAdminRole } from "~prisma/generated/generatedEnums"
 
 const E2E_USER_NAME = "test-e2e"
-const E2E_USER_PHONE = "82345678"
+const E2E_USER_PHONE = "+6582345678"
 
 export const uniqueInviteeEmail = () =>
   `e2e-invitee-${crypto.randomUUID().slice(0, 8)}@open.gov.sg`

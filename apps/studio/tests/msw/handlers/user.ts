@@ -1,3 +1,5 @@
+import { TRPCError } from "@trpc/server"
+import { OTP_SEND_FAILED_ERROR_MESSAGE } from "~/constants/customErrorMessage"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 import { trpcMsw } from "../mockTrpc"
@@ -85,7 +87,7 @@ export const userHandlers = {
             name: "Government Editor",
             email: "example_editor@isomer.gov.sg",
             role: RoleType.Editor,
-            phone: "91234567",
+            phone: "+6591234567",
             createdAt: new Date(),
             lastLoginAt: new Date(),
           },
@@ -140,7 +142,7 @@ export const userHandlers = {
       return trpcMsw.user.updateDetails.mutation(() => {
         return {
           name: "Test User",
-          phone: "91234567",
+          phone: "+6591234567",
         }
       })
     },
@@ -149,6 +151,35 @@ export const userHandlers = {
         return new Promise(() => {
           // Never resolve to simulate infinite loading
         })
+      })
+    },
+  },
+  sendPhoneOtp: {
+    success: () => {
+      return trpcMsw.user.sendPhoneOtp.mutation(() => {
+        return { otpPrefix: "ABC" }
+      })
+    },
+    // A transient provider failure that clears on retry. Alternates rather than
+    // failing once so a re-run of the story starts with a failure again.
+    failsThenSucceeds: () => {
+      let shouldFail = false
+      return trpcMsw.user.sendPhoneOtp.mutation(() => {
+        shouldFail = !shouldFail
+        if (shouldFail) {
+          throw new TRPCError({
+            code: "INTERNAL_SERVER_ERROR",
+            message: OTP_SEND_FAILED_ERROR_MESSAGE,
+          })
+        }
+        return { otpPrefix: "ABC" }
+      })
+    },
+  },
+  verifyPhone: {
+    success: () => {
+      return trpcMsw.user.verifyPhone.mutation(({ input }) => {
+        return { phone: input.phone }
       })
     },
   },
