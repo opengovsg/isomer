@@ -13,6 +13,9 @@ export type CmsSidebarItem = {
 } & MergeExclusive<
   {
     href: string
+    isExternal?: boolean
+    // Defaults to "noopener noreferrer" for external links
+    rel?: string
   },
   {
     onClick: () => void
@@ -45,6 +48,10 @@ const generateSidebarItem = (
               bg: "interaction.muted.main.active",
             }}
             href={item.href}
+            {...(item.isExternal && {
+              target: "_blank",
+              rel: item.rel ?? "noopener noreferrer",
+            })}
           />
         ) : (
           <IconButton

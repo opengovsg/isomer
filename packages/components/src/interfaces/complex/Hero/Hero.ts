@@ -16,7 +16,7 @@ import {
 } from "../../format"
 import { IconPicker } from "../../primitives/IconPicker"
 import { IsomerString } from "../../primitives/IsomerString"
-import { generateImageSrcSchema } from "../Image"
+import { generateAdjustableImageFields, generateImageSrcSchema } from "../Image"
 import {
   HERO_BLOCK_IMAGE_EDGE,
   HERO_BLOCK_IMAGE_POSITION,
@@ -96,10 +96,15 @@ const BACKGROUND_IMAGE_UPLOAD_ACCEPTED_MIME_TYPE_MAPPING = omit(
   ".gif",
 )
 
-const BackgroundUrlSchema = generateImageSrcSchema({
+const BACKGROUND_IMAGE_OPTS = {
   title: "Hero image",
   allowedMimeTypeMappings: BACKGROUND_IMAGE_UPLOAD_ACCEPTED_MIME_TYPE_MAPPING,
-})
+}
+
+// Only searchbar uses the bare src now, a hidden beta variant with no
+// adjustment sibling. Every adjustable variant, carousel slides included,
+// spreads generateAdjustableImageFields instead.
+const BackgroundUrlSchema = generateImageSrcSchema(BACKGROUND_IMAGE_OPTS)
 
 const GROUPINGS = {
   TEXT: {
@@ -146,7 +151,7 @@ const HeroGradientSharedSchema = Type.Composite(
       variant: Type.Literal(HERO_STYLE.gradient.key, {
         default: HERO_STYLE.gradient.key,
       }),
-      backgroundUrl: BackgroundUrlSchema,
+      ...generateAdjustableImageFields("backgroundUrl", BACKGROUND_IMAGE_OPTS),
     }),
     HeroBaseSchema,
   ],
@@ -234,7 +239,7 @@ const HeroBlockSchema = Type.Composite(
       variant: Type.Literal(HERO_STYLE.block.key, {
         default: HERO_STYLE.block.key,
       }),
-      backgroundUrl: BackgroundUrlSchema,
+      ...generateAdjustableImageFields("backgroundUrl", BACKGROUND_IMAGE_OPTS),
       blockImage: Type.Optional(
         Type.Object(
           {
@@ -278,7 +283,7 @@ const HeroLargeImageSchema = Type.Composite(
       variant: Type.Literal(HERO_STYLE.largeImage.key, {
         default: HERO_STYLE.largeImage.key,
       }),
-      backgroundUrl: BackgroundUrlSchema,
+      ...generateAdjustableImageFields("backgroundUrl", BACKGROUND_IMAGE_OPTS),
     }),
     HeroBaseSchema,
     CallToActionsSchema,
@@ -299,7 +304,7 @@ const HeroFloatingSchema = Type.Composite(
       variant: Type.Literal(HERO_STYLE.floating.key, {
         default: HERO_STYLE.floating.key,
       }),
-      backgroundUrl: BackgroundUrlSchema,
+      ...generateAdjustableImageFields("backgroundUrl", BACKGROUND_IMAGE_OPTS),
     }),
     HeroBaseSchema,
     CallToActionsSchema,
@@ -334,7 +339,7 @@ const HeroSearchbarSchema = Type.Composite(
 export const HeroCarouselSlideSchema = Type.Composite(
   [
     Type.Object({
-      backgroundUrl: BackgroundUrlSchema,
+      ...generateAdjustableImageFields("backgroundUrl", BACKGROUND_IMAGE_OPTS),
       ...heroContentFields({
         title:
           "Keep it short. The slide with the most text sets the height for all slides.",

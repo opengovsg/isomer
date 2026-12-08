@@ -42,7 +42,9 @@ export {
   ImageSrcSchema,
   AltTextSchema,
   ImageSchema,
+  imageAdjustmentSchema,
   type ImageProps,
+  type ImageAdjustment,
 } from "./Image"
 export { InfoCardsSchema, type InfoCardsProps } from "./InfoCards/InfoCards"
 export { CARDS_WITHOUT_IMAGES, CARDS_WITH_IMAGES } from "./InfoCards/constants"
