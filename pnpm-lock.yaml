@@ -339,8 +339,8 @@ catalogs:
       specifier: ^9.1.1
       version: 9.1.1
     is-animated:
-      specifier: ^3.0.20
-      version: 3.0.20
+      specifier: ^3.0.22
+      version: 3.0.22
     isomorphic-dompurify:
       specifier: ^4.9.0
       version: 4.10.0
@@ -1041,7 +1041,7 @@ importers:
         version: 9.1.1
       is-animated:
         specifier: 'catalog:'
-        version: 3.0.20
+        version: 3.0.22
       isomorphic-dompurify:
         specifier: 'catalog:'
         version: 4.10.0(@noble/hashes@2.2.0)
@@ -9132,8 +9132,8 @@ packages:
   is-alphanumerical@2.0.1:
     resolution: {integrity: sha512-hmbYhX/9MUMF5uh7tOXyK/n0ZvWpad5caBA17GsC6vyuCqaWliRG5K1qS9inmUhEMaOBIW7/whAnSwveW/LtZw==}
 
-  is-animated@3.0.20:
-    resolution: {integrity: sha512-HYvuR9b4kuVZBGI3cA691gXlWsHsXZU8iRE9LdqNIB8iwSzxGBnRxXlrY3DAYzrzfxlSMZU5G6++1jVvnCiq6Q==}
+  is-animated@3.0.22:
+    resolution: {integrity: sha512-xeSWwqIqh69d8Fp1iWUv5Y6F09v7bWxyX3Fi31BGzstxmmJ8vmO60aUInwFgGHfSgeo/77BQBfC+PwbTEr2Q7A==}
     engines: {node: '>=20.0.0'}
 
   is-arrayish@0.2.1:
@@ -19873,7 +19873,7 @@ snapshots:
       is-alphabetical: 2.0.1
       is-decimal: 2.0.1
 
-  is-animated@3.0.20: {}
+  is-animated@3.0.22: {}
 
   is-arrayish@0.2.1: {}
 
