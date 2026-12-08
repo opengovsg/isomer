@@ -1,4 +1,7 @@
-import type { IsomerPageSchemaType } from "@opengovsg/isomer-components"
+import type {
+  IsomerPageSchemaType,
+  IsomerSitemap,
+} from "@opengovsg/isomer-components"
 import type { Metadata, ResolvingMetadata } from "next"
 import config from "@/data/config.json"
 import footer from "@/data/footer.json"
@@ -12,16 +15,31 @@ import {
   shouldBlockIndexing,
 } from "@opengovsg/isomer-components"
 import { notFound } from "next/navigation"
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
 
 import { serializeForInlineScript } from "@isomer/validators"
 
 export const dynamic = "force-static"
 
 const INDEX_PAGE_PERMALINK = "_index"
-const isModuleNotFoundError = (error: unknown) =>
-  error instanceof Error &&
-  "code" in error &&
-  ["MODULE_NOT_FOUND", "ERR_MODULE_NOT_FOUND"].includes(error.code as string)
+const SCHEMA_DIR = join(
+  process.cwd(),
+  process.env.NODE_ENV === "development" ? ".local-publish/schema" : "schema",
+)
+
+const readSchemaFile = (
+  relativePath: string,
+): IsomerPageSchemaType | undefined => {
+  try {
+    return JSON.parse(
+      readFileSync(join(SCHEMA_DIR, relativePath), "utf8"),
+    ) as IsomerPageSchemaType
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return
+    throw error
+  }
+}
 
 interface ParamsContent {
   permalink: string[]
@@ -50,44 +68,22 @@ const lastUpdated =
   " " +
   timeNow.getFullYear()
 
-const getSchema = async ({ permalink }: Pick<ParamsContent, "permalink">) => {
+const permalinkKey = (url: string) => url.replace(/^\//, "").replace(/\/$/, "")
+
+const sitemapXml = getSitemapXml(sitemap as IsomerSitemap)
+const lastModifiedByPermalink = new Map(
+  sitemapXml.map(({ url, lastModified }) => [permalinkKey(url), lastModified]),
+)
+
+const getSchema = ({ permalink }: Pick<ParamsContent, "permalink">) => {
   const joinedPermalink: string = permalink.join("/")
-
-  const schema = (await import(`@/schema/${joinedPermalink}.json`)
-    // oxlint-disable-next-line @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-member-access
-    .then((module) => module.default)
-    // NOTE: If the initial import is missing,
-    // this might be the case where the file is an index page
-    // and has `_index` appended to the original permalink
-    // so we have to do another import w the appended index path
-    .catch(async (error: unknown) => {
-      if (!isModuleNotFoundError(error)) throw error
-
-      if (joinedPermalink === "") {
-        // oxlint-disable-next-line @typescript-eslint/no-unsafe-return
-        return import(`@/schema/${INDEX_PAGE_PERMALINK}.json`).then(
-          // oxlint-disable-next-line @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-member-access
-          (module) => module.default,
-        )
-      }
-      // oxlint-disable-next-line @typescript-eslint/no-unsafe-return
-      return import(
-        `@/schema/${joinedPermalink}/${INDEX_PAGE_PERMALINK}.json`
-        // oxlint-disable-next-line @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-member-access
-      ).then((module) => module.default)
-    })
-    .catch((error: unknown) => {
-      if (isModuleNotFoundError(error)) notFound()
-      throw error
-    })) as IsomerPageSchemaType
+  const schema =
+    readSchemaFile(`${joinedPermalink}.json`) ??
+    readSchemaFile(`${joinedPermalink}/${INDEX_PAGE_PERMALINK}.json`)
+  if (!schema) notFound()
 
   const lastModified =
-    // TODO: fixup all the typing errors
-    // @ts-expect-error to fix when types are proper
-    getSitemapXml(sitemap).find(
-      ({ url }) =>
-        joinedPermalink === url.replace(/^\//, "").replace(/\/$/, ""),
-    ).lastModified || new Date().toISOString()
+    lastModifiedByPermalink.get(joinedPermalink) || new Date().toISOString()
 
   schema.page.permalink = "/" + joinedPermalink
   schema.page.lastModified = lastModified
@@ -96,10 +92,8 @@ const getSchema = async ({ permalink }: Pick<ParamsContent, "permalink">) => {
 }
 
 export const generateStaticParams = () => {
-  // TODO: fixup all the typing errors
-  // @ts-expect-error to fix when types are proper
-  return getSitemapXml(sitemap).map(({ url }) => ({
-    permalink: url.replace(/^\//, "").replace(/\/$/, "").split("/"),
+  return sitemapXml.map(({ url }) => ({
+    permalink: permalinkKey(url).split("/"),
   }))
 }
 
@@ -107,7 +101,7 @@ export const generateMetadata = async (
   props: DynamicPageProps,
   _parent: ResolvingMetadata,
 ): Promise<Metadata> => {
-  const schema = await getSchema({
+  const schema = getSchema({
     permalink: await getPatchedPermalink(props),
   })
   schema.site = {
@@ -127,7 +121,7 @@ export const generateMetadata = async (
 }
 
 const Page = async (props: DynamicPageProps) => {
-  const renderSchema = await getSchema({
+  const renderSchema = getSchema({
     permalink: await getPatchedPermalink(props),
   })
   const pageJsonLd = getPageJsonLd({
@@ -135,6 +129,8 @@ const Page = async (props: DynamicPageProps) => {
     site: {
       siteName: config.site.siteName,
       url: config.site.url,
+      // @ts-ignore to fix when types are proper
+      siteMap: sitemap,
     },
   })
 

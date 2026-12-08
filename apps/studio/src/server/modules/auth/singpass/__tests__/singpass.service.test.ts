@@ -1,7 +1,7 @@
 import type { AddressInfo } from "node:net"
 import { decodeJwt } from "jose"
 import http from "node:http"
-import { Issuer } from "openid-client"
+import { errors, Issuer } from "openid-client"
 import {
   afterAll,
   afterEach,
@@ -13,7 +13,12 @@ import {
   vi,
 } from "vitest"
 
-import { getAuthorizationUrl } from "../singpass.service"
+import { createEphemeralDpopKey } from "../singpass.fapi"
+import {
+  getAuthorizationUrl,
+  login,
+  resetCachedSingpassClient,
+} from "../singpass.service"
 
 const REQUEST_URI = "urn:ietf:params:oauth:request_uri:integration-test"
 
@@ -70,7 +75,7 @@ describe("getAuthorizationUrl", () => {
 
   it("sends DPoP on PAR through the production FAPI2Client setup", async () => {
     // Act
-    const { authorizationUrl } = await getAuthorizationUrl({ useFapi: true })
+    const { authorizationUrl } = await getAuthorizationUrl()
 
     // Assert
     expect(parProofs).toHaveLength(1)
@@ -81,4 +86,86 @@ describe("getAuthorizationUrl", () => {
       REQUEST_URI,
     )
   })
+})
+
+describe("login", () => {
+  // login caches its client, so every case must spy on the same issuer
+  const issuer = new Issuer({
+    issuer: "http://localhost",
+    authorization_endpoint: "http://localhost/auth",
+    token_endpoint: "http://localhost/token",
+    token_endpoint_auth_signing_alg_values_supported: ["ES512"],
+  })
+
+  afterEach(() => {
+    resetCachedSingpassClient()
+    vi.restoreAllMocks()
+  })
+
+  it.each([
+    {
+      name: "token validation",
+      error: new errors.RPError({
+        message: "Token validation failed",
+        jwt: "synthetic-id-token",
+      }),
+      singpassError: "oidc_client_error",
+    },
+    {
+      name: "the OAuth provider",
+      error: new errors.OPError({
+        error: "use_dpop_nonce",
+        error_description: "synthetic-nonce",
+      }),
+      singpassError: "use_dpop_nonce",
+    },
+  ])(
+    "logs only safe fields when $name fails",
+    async ({ error, singpassError }) => {
+      const logger = { info: vi.fn(), error: vi.fn(), warn: vi.fn() }
+      const { privateJwk } = await createEphemeralDpopKey()
+      // getAuthorizationUrl above caches a client for a different issuer.
+      // Each Issuer builds its own Client class, so the stub has to be on
+      // the issuer login will discover.
+      resetCachedSingpassClient()
+      vi.spyOn(Issuer, "discover").mockResolvedValue(issuer)
+      const callback = vi
+        .spyOn(issuer.FAPI2Client.prototype, "callback")
+        .mockRejectedValue(error)
+
+      const result = login({
+        code: "code",
+        codeVerifier: "verifier",
+        nonce: "nonce",
+        state: "state",
+        iss: "https://stg-id.singpass.gov.sg/fapi",
+        dpopPrivateJwk: privateJwk,
+        logger,
+      })
+
+      await expect(result).rejects.toBe(error)
+      expect(callback).toHaveBeenCalledWith(
+        expect.any(String),
+        {
+          code: "code",
+          state: "state",
+          iss: "https://stg-id.singpass.gov.sg/fapi",
+        },
+        {
+          state: "state",
+          code_verifier: "verifier",
+          nonce: "nonce",
+        },
+        { DPoP: expect.anything() },
+      )
+      expect(logger.error).toHaveBeenCalledExactlyOnceWith(
+        {
+          singpassStage: "token_exchange",
+          singpassOutcome: "failure",
+          singpassError,
+        },
+        "Singpass FAPI: token exchange failed",
+      )
+    },
+  )
 })

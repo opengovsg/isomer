@@ -57,13 +57,34 @@ const client = z
 
 const singpassSchema = z.object({
   SINGPASS_CLIENT_ID: z.string().min(1),
-  SINGPASS_ISSUER_ENDPOINT: z.string().url().min(1),
   SINGPASS_REDIRECT_URI: z.string().url().optional(),
   SINGPASS_ENCRYPTION_PRIVATE_KEY: z.string().min(1),
   SINGPASS_ENCRYPTION_KEY_ALG: z.string().min(1).default("ECDH-ES+A256KW"),
   SINGPASS_SIGNING_PRIVATE_KEY: z.string().min(1),
   SINGPASS_SIGNING_KEY_ALG: z.string().min(1).default("ES512"),
   SINGPASS_FAPI_ISSUER_ENDPOINT: z.string().url().min(1),
+})
+
+// one.gov.sg login is on only when both the client ID and private key are set.
+const oneGovSgSchema = z.object({
+  ONE_GOV_SG_CLIENT_ID: z.string().optional(),
+  ONE_GOV_SG_ISSUER: z
+    .string()
+    .url()
+    // Cleartext only for a local IdP during development.
+    .refine(
+      (url) =>
+        url.startsWith("https://") ||
+        /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(url),
+      {
+        error:
+          "ONE_GOV_SG_ISSUER must use https:// (http:// only for localhost)",
+      },
+    )
+    .default("https://one.gov.sg/api/auth"),
+  // RS256 PKCS#8 PEM for private_key_jwt
+  ONE_GOV_SG_PRIVATE_KEY: z.string().optional(),
+  ONE_GOV_SG_REDIRECT_URI: z.string().url().optional(),
 })
 
 /**
@@ -101,10 +122,16 @@ const server = z
     ALGOLIA_API_KEY: z.string(),
     ALGOLIA_INDEX_NAME: z.string(),
     SYSTEM_USER_EMAIL: z.email().optional().default(SYSTEM_USER_EMAIL),
+    // Polyglot SSO: ES256 PKCS8 PEM; Polyglot holds the matching public key.
+    // Unset → the sidebar link falls back to plain Polyglot Studio.
+    POLYGLOT_SSO_PRIVATE_KEY: z.string().optional(),
+    // HTTPS only: the SSO redirect carries a live sign-in token
+    POLYGLOT_STUDIO_URL: z.url({ protocol: /^https$/ }).optional(),
   })
   .extend(s3Schema.shape)
   .extend(r2Schema.shape)
   .extend(singpassSchema.shape)
+  .extend(oneGovSgSchema.shape)
   .extend(client.shape)
   .superRefine((data, ctx) => {
     // Which storage backend to use is decided by whether R2 credentials are
@@ -190,15 +217,21 @@ const processEnv = {
   CLOUDFRONT_ASSETS_DISTRIBUTION_ID:
     process.env.CLOUDFRONT_ASSETS_DISTRIBUTION_ID,
   SINGPASS_CLIENT_ID: process.env.SINGPASS_CLIENT_ID,
-  SINGPASS_ISSUER_ENDPOINT: process.env.SINGPASS_ISSUER_ENDPOINT,
   SINGPASS_REDIRECT_URI: process.env.SINGPASS_REDIRECT_URI,
   SINGPASS_ENCRYPTION_PRIVATE_KEY: process.env.SINGPASS_ENCRYPTION_PRIVATE_KEY,
   SINGPASS_ENCRYPTION_KEY_ALG: process.env.SINGPASS_ENCRYPTION_KEY_ALG,
   SINGPASS_SIGNING_PRIVATE_KEY: process.env.SINGPASS_SIGNING_PRIVATE_KEY,
   SINGPASS_SIGNING_KEY_ALG: process.env.SINGPASS_SIGNING_KEY_ALG,
   SINGPASS_FAPI_ISSUER_ENDPOINT: process.env.SINGPASS_FAPI_ISSUER_ENDPOINT,
+  ONE_GOV_SG_CLIENT_ID: process.env.ONE_GOV_SG_CLIENT_ID,
+  // Blank values fall back to the default / derived URL, like the PostHog vars.
+  ONE_GOV_SG_ISSUER: process.env.ONE_GOV_SG_ISSUER || undefined,
+  ONE_GOV_SG_PRIVATE_KEY: process.env.ONE_GOV_SG_PRIVATE_KEY,
+  ONE_GOV_SG_REDIRECT_URI: process.env.ONE_GOV_SG_REDIRECT_URI || undefined,
   STUDIO_SSM_WEBHOOK_API_KEY: process.env.STUDIO_SSM_WEBHOOK_API_KEY,
   DANGEROUSLY_SET_STATIC_OTP: process.env.DANGEROUSLY_SET_STATIC_OTP,
+  POLYGLOT_SSO_PRIVATE_KEY: process.env.POLYGLOT_SSO_PRIVATE_KEY || undefined,
+  POLYGLOT_STUDIO_URL: process.env.POLYGLOT_STUDIO_URL || undefined,
   // Client-side env vars
   NEXT_PUBLIC_APP_ENV:
     process.env.NEXT_PUBLIC_APP_ENV ??

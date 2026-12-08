@@ -5,7 +5,7 @@ import {
   CARDS_WITHOUT_IMAGES,
   INFOCARD_VARIANT,
   INFOCARDS_DISPLAY,
-} from "~/interfaces/complex/InfoCards"
+} from "~/interfaces/complex/InfoCards/constants"
 import { getHeadingTag } from "~/utils/getHeadingTag"
 import { getReferenceLinkHref } from "~/utils/getReferenceLinkHref"
 import { getTailwindVariantLayout } from "~/utils/getTailwindVariantLayout"

@@ -1,9 +1,9 @@
-import type { HeroGradientButtonsProps } from "~/interfaces/complex/Hero"
+import type { HeroGradientButtonsProps } from "~/interfaces/complex/Hero/Hero"
 import { getHeadingTag } from "~/utils/getHeadingTag"
 import { getReferenceLinkHref } from "~/utils/getReferenceLinkHref"
 
 import { ComponentContent } from "../../../internal/customCssClass"
-import { ImageClient } from "../../../internal/ImageClient"
+import { ImageClientWithAdjustment } from "../../../internal/ImageClient"
 import { LinkButton } from "../../../internal/LinkButton/LinkButton"
 
 export const HeroGradientButtons = ({
@@ -14,6 +14,7 @@ export const HeroGradientButtons = ({
   secondaryButtonLabel,
   secondaryButtonUrl,
   backgroundUrl,
+  backgroundUrlImageAdjustment: imageAdjustment,
   site,
   headingLevel,
 }: HeroGradientButtonsProps) => {
@@ -25,11 +26,12 @@ export const HeroGradientButtons = ({
         style={{ contain: "layout" }}
         aria-hidden
       >
-        <ImageClient
+        <ImageClientWithAdjustment
           src={backgroundUrl}
           alt=""
           width="100%"
           className="absolute inset-0 h-full w-full object-cover object-center"
+          imageAdjustment={imageAdjustment}
           assetsBaseUrl={site.assetsBaseUrl}
           lazyLoading={false} // hero is always above the fold
         />
@@ -38,7 +40,7 @@ export const HeroGradientButtons = ({
         <div
           className={`${ComponentContent} flex flex-row justify-start py-16 text-start text-base-content-inverse`}
         >
-          <div className="xl:max-w-50% flex w-full flex-col gap-9 sm:w-3/5">
+          <div className="flex w-full flex-col gap-9 sm:w-3/5 xl:max-w-[50%]">
             <div className="flex flex-col gap-6">
               <Tag className="prose-display-xl break-words text-[2.25rem] leading-[1.2] md:text-[3rem] md:leading-[1.1] xl:text-[3rem] xl:leading-[1.1]">
                 {title}

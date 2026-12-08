@@ -305,18 +305,6 @@ export const pageRouter = router({
         userId: ctx.user.id,
       })
 
-      const by = await db
-        .selectFrom("User")
-        .where("id", "=", ctx.user.id)
-        .selectAll()
-        .executeTakeFirstOrThrow(
-          () =>
-            new TRPCError({
-              code: "BAD_REQUEST",
-              message: "Please ensure that you are authenticated",
-            }),
-        )
-
       // NOTE: we have to check against the page's content that we retrieve from db
       // we adopt a strict check such that we allow the update iff the checksum is the same
       return db.transaction().execute(async (tx) => {
@@ -382,7 +370,7 @@ export const pageRouter = router({
             before: { blob: oldBlob, resource: fullPage },
             after: { blob: updatedBlob, resource: fullPage },
           },
-          by,
+          by: ctx.user,
         })
 
         // NOTE: user given content and db state is the same at this point
@@ -492,18 +480,6 @@ export const pageRouter = router({
         })
       }
 
-      const by = await db
-        .selectFrom("User")
-        .where("id", "=", ctx.user.id)
-        .selectAll()
-        .executeTakeFirstOrThrow(
-          () =>
-            new TRPCError({
-              code: "BAD_REQUEST",
-              message: "Please ensure that you are authenticated",
-            }),
-        )
-
       await db.transaction().execute(async (tx) => {
         const oldBlob = await getBlobOfResource({
           db: tx,
@@ -513,7 +489,7 @@ export const pageRouter = router({
 
         await logResourceEvent(tx, {
           siteId: input.siteId,
-          by,
+          by: ctx.user,
           delta: {
             before: { blob: oldBlob, resource },
             after: { blob: updatedBlob, resource },
@@ -542,18 +518,6 @@ export const pageRouter = router({
 
         const newPage = createDefaultPage({ layout })
 
-        const by = await db
-          .selectFrom("User")
-          .where("id", "=", ctx.user.id)
-          .selectAll()
-          .executeTakeFirstOrThrow(
-            () =>
-              new TRPCError({
-                code: "BAD_REQUEST",
-                message: "Please ensure that you are authenticated",
-              }),
-          )
-
         const resource = await db
           .transaction()
           .execute(async (tx) => {
@@ -570,7 +534,7 @@ export const pageRouter = router({
 
             await logResourceEvent(tx, {
               siteId,
-              by,
+              by: ctx.user,
               delta: { before: null, after: { blob, resource: addedResource } },
               eventType: AuditLogEvent.ResourceCreate,
             })
@@ -707,18 +671,6 @@ export const pageRouter = router({
         userId: ctx.user.id,
       })
 
-      const by = await db
-        .selectFrom("User")
-        .where("id", "=", ctx.user.id)
-        .selectAll()
-        .executeTakeFirstOrThrow(
-          () =>
-            new TRPCError({
-              code: "BAD_REQUEST",
-              message: "Please ensure that you are authenticated",
-            }),
-        )
-
       return db.transaction().execute(async (tx) => {
         const fullPage = await getFullPageById(tx, {
           resourceId: Number(resourceId),
@@ -778,7 +730,7 @@ export const pageRouter = router({
 
         await logResourceEvent(tx, {
           siteId,
-          by,
+          by: ctx.user,
           delta: {
             before: { resource, blob: oldBlob },
             after: { resource, blob: newBlob },
@@ -807,18 +759,6 @@ export const pageRouter = router({
           action: "update",
           userId: ctx.user.id,
         })
-
-        const by = await db
-          .selectFrom("User")
-          .where("id", "=", ctx.user.id)
-          .selectAll()
-          .executeTakeFirstOrThrow(
-            () =>
-              new TRPCError({
-                code: "BAD_REQUEST",
-                message: "Please ensure that you are logged in!",
-              }),
-          )
 
         const updatedResource = await db.transaction().execute(async (tx) => {
           const fullPage = await getFullPageById(tx, {
@@ -885,7 +825,7 @@ export const pageRouter = router({
 
             await logResourceEvent(tx, {
               siteId,
-              by,
+              by: ctx.user,
               delta: { before: resource, after: updatedResource },
               eventType: AuditLogEvent.ResourceUpdate,
             })
@@ -996,18 +936,6 @@ export const pageRouter = router({
         resourceIds: [String(parentId)],
       })
 
-      const by = await db
-        .selectFrom("User")
-        .where("id", "=", ctx.user.id)
-        .selectAll()
-        .executeTakeFirstOrThrow(
-          () =>
-            new TRPCError({
-              code: "BAD_REQUEST",
-              message: "Please ensure that you are logged in",
-            }),
-        )
-
       // Validate whether parentId exists and is a Folder or Collection
       const parent = await db
         .selectFrom("Resource")
@@ -1074,7 +1002,7 @@ export const pageRouter = router({
 
         await logResourceEvent(tx, {
           siteId,
-          by,
+          by: ctx.user,
           delta: { before: null, after: addedResource },
           eventType: AuditLogEvent.ResourceCreate,
         })

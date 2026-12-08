@@ -1,10 +1,10 @@
 import type { ParagraphProps, ProseProps, TextProps } from "~/interfaces"
 import { polyfill } from "interweave-ssr"
-import { escape, unescape } from "lodash-es"
 import { renderToStaticMarkup } from "react-dom/server"
 import { beforeAll, describe, expect, it } from "vitest"
 import { generateSiteConfig } from "~/stories/helpers/generateSiteConfig"
-import { getTextAsHtml } from "~/utils/getTextAsHtml"
+import { renderComponent } from "~/templates/next/render/renderComponent"
+import { getTextAsHtml, unescapeHtml } from "~/utils/getTextAsHtml"
 
 import { Accordion } from "../../../complex/Accordion"
 import { Callout } from "../../../complex/Callout"
@@ -20,6 +20,15 @@ const site = generateSiteConfig()
 const payload =
   '<a href="javascript:alert(1)">Download form</a><img src="injected.png"> &lt;b&gt;'
 
+const renderTopLevelProse = (prose: Pick<ProseProps, "type" | "content">) =>
+  renderComponent({
+    component: prose,
+    layout: "content",
+    site,
+    permalink: "/",
+    headingLevel: 2,
+  })
+
 const containers = (text: TextProps) => {
   const paragraph: Omit<ParagraphProps, "site"> = {
     type: "paragraph",
@@ -31,15 +40,7 @@ const containers = (text: TextProps) => {
   }
   return [
     ["prose", <Prose {...prose} site={site} headingLevel={2} />],
-    [
-      "top-level prose",
-      <Prose
-        {...prose}
-        site={site}
-        headingLevel={2}
-        shouldStripContentHtmlTags
-      />,
-    ],
+    ["top-level prose", renderTopLevelProse(prose)],
     [
       "table",
       <Prose
@@ -135,40 +136,52 @@ describe("prose text rendering", () => {
         // Assert
         expect(html).not.toMatch(/<a\b/i)
         expect(html).not.toContain('src="injected.png"')
-        expect(unescape(html.replace(/<[^>]*>/g, ""))).toContain(
-          name === "top-level prose" ? "Download form <b>" : payload,
+        expect(unescapeHtml(html.replace(/<[^>]*>/g, ""))).toContain(
+          unescapeHtml(payload),
         )
       })
     }
   }
 
-  it.each([undefined, [{ type: "bold" } as const]])(
-    "preserves HTML stripping and entity handling with marks %j",
-    (marks) => {
-      // Arrange
-      const content = getTextAsHtml({
-        site,
-        shouldStripContentHtmlTags: true,
-        content: [
-          {
-            type: "text",
-            text: 'Before <span style="font-size:99px">label</span> after &amp; &lt;b&gt;<script>alert(1)</script>',
-            marks,
-          },
-        ],
-      })
-
+  for (const [name, element] of containers({
+    type: "text",
+    text: "A&nbsp;B &reg; &#169; &#x2122; &amp; R&D; &copycat; &nbspx; &lt;img src=x&gt;",
+  })) {
+    it(`renders character references as characters in ${name}`, () => {
       // Act
-      const html = renderToStaticMarkup(<BaseParagraph content={content} />)
+      const html = renderToStaticMarkup(element)
 
       // Assert
-      expect(unescape(html.replace(/<[^>]*>/g, ""))).toBe(
-        "Before label after & <b>",
+      expect(unescapeHtml(html.replace(/<[^>]*>/g, ""))).toContain(
+        "A B ® © ™ & R&D; &copycat; &nbspx; <img src=x>",
       )
-      expect(html).not.toContain("font-size")
-      expect(html).not.toContain("alert(1)")
-      if (marks)
-        expect(html).toContain("<b>Before label after &amp; &lt;b&gt;</b>")
+      expect(html).not.toMatch(/<img src="?x/i)
+    })
+  }
+
+  it.each([undefined, [{ type: "bold" } as const]])(
+    "renders tag-like text in top-level prose as typed with marks %j",
+    (marks) => {
+      // Arrange
+      const text =
+        'Enter <your NRIC> <span style="font-size:99px">label</span> m<sup>3</sup> & <script>alert(1)</script> <x'
+
+      // Act
+      const html = renderToStaticMarkup(
+        renderTopLevelProse({
+          type: "prose",
+          content: [
+            { type: "paragraph", content: [{ type: "text", text, marks }] },
+          ],
+        }),
+      )
+
+      // Assert
+      expect(unescapeHtml(html.replace(/<[^>]*>/g, ""))).toBe(text)
+      expect(html).not.toMatch(/<(span|sup|script)\b/i)
+      if (marks) {
+        expect(html).toContain("<b>Enter &lt;your NRIC&gt;")
+      }
     },
   )
 
@@ -217,7 +230,87 @@ describe("prose text rendering", () => {
     })
 
     // Assert
-    expect(html).toBe(`<a target="_self" href="${escape(href)}">Link</a>`)
+    expect(html).toBe(
+      '<a target="_self" href="/page&quot;&gt;&lt;a href=&quot;javascript:alert(1)&quot;&gt;&lt;img src=&quot;injected.png">Link</a>',
+    )
+  })
+
+  it("keeps adjacent text in one anchor when link attrs keys are reordered", () => {
+    // Arrange / Act
+    const html = getTextAsHtml({
+      site,
+      content: [
+        {
+          type: "text",
+          text: "Hel",
+          marks: [
+            {
+              type: "link",
+              attrs: { href: "https://example.com", target: "_blank" },
+            },
+          ],
+        },
+        {
+          type: "text",
+          text: "lo",
+          marks: [
+            {
+              type: "link",
+              attrs: { target: "_blank", href: "https://example.com" },
+            },
+          ],
+        },
+      ],
+    })
+
+    // Assert
+    expect(html).toBe('<a target="_blank" href="https://example.com">Hello</a>')
+  })
+
+  it("keeps adjacent text in one anchor when one link omits target and the other uses _self", () => {
+    // Arrange / Act
+    const html = getTextAsHtml({
+      site,
+      content: [
+        {
+          type: "text",
+          text: "Hel",
+          marks: [{ type: "link", attrs: { href: "/page" } }],
+        },
+        {
+          type: "text",
+          text: "lo",
+          marks: [{ type: "link", attrs: { href: "/page", target: "_self" } }],
+        },
+      ],
+    })
+
+    // Assert
+    expect(html).toBe('<a target="_self" href="/page">Hello</a>')
+  })
+
+  it("opens a new anchor when adjacent link hrefs differ", () => {
+    // Arrange / Act
+    const html = getTextAsHtml({
+      site,
+      content: [
+        {
+          type: "text",
+          text: "A",
+          marks: [{ type: "link", attrs: { href: "/a", target: "_self" } }],
+        },
+        {
+          type: "text",
+          text: "B",
+          marks: [{ type: "link", attrs: { href: "/b", target: "_self" } }],
+        },
+      ],
+    })
+
+    // Assert
+    expect(html).toBe(
+      '<a target="_self" href="/a">A</a><a target="_self" href="/b">B</a>',
+    )
   })
 
   it("preserves literal special characters in headings", () => {
@@ -232,7 +325,45 @@ describe("prose text rendering", () => {
     )
 
     // Assert
-    expect(unescape(html.replace(/<[^>]*>/g, ""))).toBe("A & B < C")
+    expect(unescapeHtml(html.replace(/<[^>]*>/g, ""))).toBe("A & B < C")
+  })
+
+  it("decodes character references in headings", () => {
+    // Act
+    const html = renderToStaticMarkup(
+      <Heading
+        attrs={{ level: 2 }}
+        content={[
+          { type: "text", text: "A &amp; B&nbsp;&reg; &copycat; <b>x</b>" },
+        ]}
+        site={site}
+        headingLevel={2}
+      />,
+    )
+
+    // Assert
+    expect(unescapeHtml(html.replace(/<[^>]*>/g, ""))).toBe(
+      "A & B ® &copycat; <b>x</b>",
+    )
+  })
+
+  it("separates text around hard breaks in headings", () => {
+    // Act
+    const html = renderToStaticMarkup(
+      <Heading
+        attrs={{ level: 2 }}
+        content={[
+          { type: "text", text: "Line one" },
+          { type: "hardBreak" } as unknown as { type: "text"; text: string },
+          { type: "text", text: "Line two" },
+        ]}
+        site={site}
+        headingLevel={2}
+      />,
+    )
+
+    // Assert
+    expect(unescapeHtml(html.replace(/<[^>]*>/g, ""))).toBe("Line one Line two")
   })
 })
 

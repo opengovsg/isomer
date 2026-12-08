@@ -4,7 +4,7 @@ import type { CSSProperties, ReactNode } from "react"
 import type { VariantProps } from "tailwind-variants"
 import { Children } from "react"
 import { BiChevronLeft, BiChevronRight } from "react-icons/bi"
-import { INFOCARD_VARIANT } from "~/interfaces/complex/InfoCards"
+import { INFOCARD_VARIANT } from "~/interfaces/complex/InfoCards/constants"
 import { tv } from "~/lib/tv"
 
 import {

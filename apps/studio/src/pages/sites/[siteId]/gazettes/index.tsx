@@ -1,13 +1,12 @@
 import { Center, Text, useDisclosure, Link, VStack } from "@chakra-ui/react"
 import { Button } from "@opengovsg/design-system-react"
 import { useRouter } from "next/router"
-import posthog from "posthog-js"
 import { Suspense, useEffect } from "react"
 import { BiData, BiPlus } from "react-icons/bi"
 import { z } from "zod"
 import { PermissionsBoundary } from "~/components/AuthWrappers"
 import { ISOMER_SUPPORT_LINK } from "~/constants/misc"
-import { TOPPAN_EMAIL_DOMAIN } from "~/constants/toppan"
+import { hasGazetteAccessEmailDomain } from "~/constants/toppan"
 import { DashboardLayout } from "~/features/dashboard/components/DashboardLayout"
 import {
   CreateGazetteModal,
@@ -18,6 +17,7 @@ import { useMe } from "~/features/me/api/useMe"
 import { useEgazetteInfo } from "~/hooks/useEgazetteInfo"
 import { useIsUserIsomerAdmin } from "~/hooks/useIsUserIsomerAdmin"
 import { useQueryParse } from "~/hooks/useQueryParse"
+import { captureSiteEvent } from "~/lib/posthogCapture"
 import { type NextPageWithLayout } from "~/lib/types"
 import { SiteMinimalLayout } from "~/templates/layouts/SiteMinimalLayout"
 import { IsomerAdminRole, ResourceType } from "~prisma/generated/generatedEnums"
@@ -37,8 +37,8 @@ const GazettesPage: NextPageWithLayout = () => {
     })
   const egazette = useEgazetteInfo()
 
-  const isToppanUser = me.email.endsWith(TOPPAN_EMAIL_DOMAIN)
-  const hasGazetteAccess = isToppanUser || isIsomerAdmin
+  const hasAllowedEmailDomain = hasGazetteAccessEmailDomain(me.email)
+  const hasGazetteAccess = hasAllowedEmailDomain || isIsomerAdmin
 
   useEffect(() => {
     if (!isAdminCheckLoading && !hasGazetteAccess) {
@@ -94,9 +94,7 @@ const GazettesPage: NextPageWithLayout = () => {
                 size="md"
                 leftIcon={<BiPlus fontSize="1.25rem" />}
                 onClick={() => {
-                  posthog.capture("gazette_create_modal_opened", {
-                    site_id: siteId,
-                  })
+                  captureSiteEvent("gazette_create_modal_opened", siteId)
                   onOpen()
                 }}
               >

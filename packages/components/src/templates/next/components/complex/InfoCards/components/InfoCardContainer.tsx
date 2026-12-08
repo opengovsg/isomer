@@ -1,5 +1,6 @@
 import type { PropsWithChildren } from "react"
-import type { SingleCardWithImageProps } from "~/interfaces/complex/InfoCards"
+import type { SingleCardWithImageProps } from "~/interfaces/complex/InfoCards/InfoCards"
+import { INFOCARD_VARIANT } from "~/interfaces/complex/InfoCards/constants"
 import { getReferenceLinkHref } from "~/utils/getReferenceLinkHref"
 
 import { Link } from "../../../internal/Link"
@@ -10,7 +11,7 @@ export const InfoCardContainer = ({
   site,
   children,
   isExternalLink,
-  variant,
+  variant = INFOCARD_VARIANT.default,
 }: PropsWithChildren<
   Pick<SingleCardWithImageProps, "variant" | "url" | "site" | "isExternalLink">
 >): JSX.Element => {

@@ -1,4 +1,3 @@
-import { clamp } from "lodash-es"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useResizeObserver } from "usehooks-ts"
 
@@ -59,7 +58,7 @@ export const useNavigation = ({ cardCount }: UseNavigationProps) => {
   const goToPage = useCallback(
     (nextPage: number) => {
       if (cardsPerPage <= 0) return
-      const clamped = clamp(nextPage, 0, pages - 1)
+      const clamped = Math.min(Math.max(nextPage, 0), pages - 1)
       setFirstVisible(
         pageStartIndex({ pageIndex: clamped, cardsPerPage, cardCount }),
       )
