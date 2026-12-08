@@ -4,7 +4,7 @@ import { render, waitFor } from "@testing-library/react"
 import { EditorContent } from "@tiptap/react"
 import { useState } from "react"
 import { describe, expect, it } from "vitest"
-import { useTextEditor } from "~/features/editing-experience/hooks/useTextEditor"
+import { useTextEditor } from "~/features/editing-experience/hooks/useTextEditor/useTextEditor"
 import { theme } from "~/theme"
 import "~/styles/tiptap.scss"
 

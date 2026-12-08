@@ -2,7 +2,7 @@ import { Box, Button, Divider, Flex, Text, VStack } from "@chakra-ui/react"
 import { Badge } from "@opengovsg/design-system-react"
 import { format } from "date-fns"
 import { useState } from "react"
-import { useEditorDrawerContext } from "~/contexts/EditorDrawerContext"
+import { useEditorDrawerContext } from "~/contexts/useEditorDrawerContext"
 import { useQueryParse } from "~/hooks/useQueryParse"
 import { trpc } from "~/utils/trpc"
 
