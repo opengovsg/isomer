@@ -1,5 +1,6 @@
 import { TRPCError } from "@trpc/server"
 import { resetTables } from "tests/integration/helpers/db"
+import { mockGrowthBook } from "tests/integration/helpers/growthbook/mockInstance"
 import {
   applyAuthedSession,
   applySession,
@@ -14,6 +15,11 @@ import {
   setUpWhitelist,
 } from "tests/integration/helpers/seed"
 import { vi } from "vitest"
+import { IS_ASSET_REGISTRY_ENABLED_FEATURE_KEY } from "~/lib/growthbook"
+import {
+  applyGrowthBookOverride,
+  mockFeatureFlags,
+} from "~/lib/growthbookOffline"
 import { deleteFile, generateSignedPutUrl, putObjectDirect } from "~/lib/s3"
 import { MAX_DELETE_ASSET_URLS } from "~/schemas/asset"
 import { createCallerFactory } from "~/server/trpc"
@@ -76,6 +82,83 @@ describe("asset.router", async () => {
       "https://example.com/signed-url",
     )
     vi.mocked(putObjectDirect).mockResolvedValue(undefined)
+    applyGrowthBookOverride(
+      mockGrowthBook,
+      IS_ASSET_REGISTRY_ENABLED_FEATURE_KEY,
+      true,
+    )
+  })
+
+  afterEach(() => {
+    mockGrowthBook.setForcedFeatures(mockFeatureFlags)
+  })
+
+  describe("with the asset registry switched off", () => {
+    beforeEach(() => {
+      applyGrowthBookOverride(
+        mockGrowthBook,
+        IS_ASSET_REGISTRY_ENABLED_FEATURE_KEY,
+        false,
+      )
+    })
+
+    it("should presign an upload without registering or tagging it", async () => {
+      // Arrange
+      const { site, page } = await setupPageResource({
+        resourceType: ResourceType.Page,
+      })
+      await setupEditorPermissions({
+        siteId: site.id,
+        userId: String(session.userId),
+      })
+
+      // Act
+      await caller.getPresignedPutUrl({
+        siteId: site.id,
+        resourceId: page.id,
+        fileName: "photo.png",
+        fileSize: 1,
+      })
+
+      // Assert
+      expect(generateSignedPutUrl).toHaveBeenCalledWith(
+        expect.objectContaining({ Tagging: undefined }),
+      )
+      const assets = await db.selectFrom("Asset").select("id").execute()
+      expect(assets).toEqual([])
+      const auditLogs = await db
+        .selectFrom("AuditLog")
+        .select("id")
+        .where("eventType", "=", AuditLogEvent.AssetCreate)
+        .execute()
+      expect(auditLogs).toEqual([])
+    })
+
+    it("should upload an SVG without registering or tagging it", async () => {
+      // Arrange
+      const { site, page } = await setupPageResource({
+        resourceType: ResourceType.Page,
+      })
+      await setupEditorPermissions({
+        siteId: site.id,
+        userId: String(session.userId),
+      })
+
+      // Act
+      await caller.uploadSvg({
+        siteId: site.id,
+        resourceId: page.id,
+        fileName: "icon.svg",
+        content: '<svg xmlns="http://www.w3.org/2000/svg"></svg>',
+      })
+
+      // Assert
+      expect(putObjectDirect).toHaveBeenCalledWith(
+        expect.objectContaining({ Tagging: undefined }),
+      )
+      const assets = await db.selectFrom("Asset").select("id").execute()
+      expect(assets).toEqual([])
+    })
   })
 
   describe("getPresignedPutUrl", () => {

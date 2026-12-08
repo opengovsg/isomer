@@ -1,4 +1,5 @@
 import { TRPCError } from "@trpc/server"
+import { IS_ASSET_REGISTRY_ENABLED_FEATURE_KEY } from "~/lib/growthbook"
 import {
   deleteAssetsByUrlSchema,
   getPresignedGetUrlSchema,
@@ -42,29 +43,34 @@ export const assetRouter = router({
           userId: ctx.user.id,
         })
 
-        if (resourceId === undefined && source === undefined) {
-          ctx.logger.warn(
-            { siteId, fileName },
-            "Upload has no link target; registering the asset without a link",
+        const fileKey = getFileKey({ siteId, fileName })
+        const isRegistryEnabled = ctx.gb.isOn(
+          IS_ASSET_REGISTRY_ENABLED_FEATURE_KEY,
+        )
+
+        if (isRegistryEnabled) {
+          if (resourceId === undefined && source === undefined) {
+            ctx.logger.warn(
+              { siteId, fileName },
+              "Upload has no link target; registering the asset without a link",
+            )
+          }
+
+          await db.transaction().execute((tx) =>
+            registerAssetUpload(tx, {
+              siteId,
+              key: fileKey,
+              by: ctx.user,
+              resourceId,
+              source,
+            }),
           )
         }
-
-        const fileKey = getFileKey({ siteId, fileName })
-
-        await db.transaction().execute((tx) =>
-          registerAssetUpload(tx, {
-            siteId,
-            key: fileKey,
-            by: ctx.user,
-            resourceId,
-            source,
-          }),
-        )
 
         const uploadConfig = await getPresignedPutUrl({
           key: fileKey,
           fileSize,
-          tags: [...(tags ?? []), PRIVATE_ASSET_TAG],
+          tags: isRegistryEnabled ? [...(tags ?? []), PRIVATE_ASSET_TAG] : tags,
         })
 
         ctx.logger.info(
@@ -211,33 +217,45 @@ export const assetRouter = router({
           userId: ctx.user.id,
         })
 
-        if (resourceId === undefined && source === undefined) {
+        const fileKey = getFileKey({ siteId, fileName })
+        const sanitized = sanitizeSvg(content)
+        const isRegistryEnabled = ctx.gb.isOn(
+          IS_ASSET_REGISTRY_ENABLED_FEATURE_KEY,
+        )
+
+        if (
+          isRegistryEnabled &&
+          resourceId === undefined &&
+          source === undefined
+        ) {
           ctx.logger.warn(
             { siteId, fileName },
             "Upload has no link target; registering the asset without a link",
           )
         }
 
-        const fileKey = getFileKey({ siteId, fileName })
-        const sanitized = sanitizeSvg(content)
-
-        const asset = await db.transaction().execute((tx) =>
-          registerAssetUpload(tx, {
-            siteId,
-            key: fileKey,
-            by: ctx.user,
-            resourceId,
-            source,
-          }),
-        )
+        const asset = isRegistryEnabled
+          ? await db.transaction().execute((tx) =>
+              registerAssetUpload(tx, {
+                siteId,
+                key: fileKey,
+                by: ctx.user,
+                resourceId,
+                source,
+              }),
+            )
+          : undefined
 
         // A failed write leaves the asset pending for the reconcile job
         await putFileDirect({
           key: fileKey,
           body: sanitized,
-          tags: [...(tags ?? []), PRIVATE_ASSET_TAG],
+          tags: isRegistryEnabled ? [...(tags ?? []), PRIVATE_ASSET_TAG] : tags,
         })
-        await markSvgUploaded(asset.id)
+
+        if (asset) {
+          await markSvgUploaded(asset.id)
+        }
 
         ctx.logger.info(
           {
