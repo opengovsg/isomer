@@ -7,10 +7,9 @@ import {
 } from "~/lib/fileUpload"
 
 import {
-  deleteAssetsSchema,
   fileNameAndSizeSchema,
+  getPresignedPutUrlForBakeSchema,
   getPresignedPutUrlSchema,
-  MAX_DELETE_FILE_KEYS,
 } from "../asset"
 
 describe("getPresignedPutUrlSchema", () => {
@@ -334,41 +333,37 @@ describe("fileNameAndSizeSchema", () => {
   })
 })
 
-describe("deleteAssetsSchema", () => {
-  const validBaseData = {
+describe("getPresignedPutUrlForBakeSchema", () => {
+  const baseInput = {
     siteId: 1,
-    resourceId: "test-resource-id",
+    resourceId: "1",
+    src: "https://example.com/image.jpg",
+    originalKey: "1/uuid/image.jpg",
+    ext: "jpeg" as const,
   }
 
-  const makeFileKeys = (count: number) =>
-    Array.from({ length: count }, (_, i) => `1/uuid-${i}/file-${i}.png`)
-
-  it(`should accept exactly ${MAX_DELETE_FILE_KEYS} file keys`, () => {
-    const result = deleteAssetsSchema.safeParse({
-      ...validBaseData,
-      fileKeys: makeFileKeys(MAX_DELETE_FILE_KEYS),
-    })
-    expect(result.success).toBe(true)
-  })
-
-  it("should accept an empty file keys array", () => {
-    const result = deleteAssetsSchema.safeParse({
-      ...validBaseData,
-      fileKeys: [],
-    })
-    expect(result.success).toBe(true)
-  })
-
-  it(`should reject more than ${MAX_DELETE_FILE_KEYS} file keys`, () => {
-    const result = deleteAssetsSchema.safeParse({
-      ...validBaseData,
-      fileKeys: makeFileKeys(MAX_DELETE_FILE_KEYS + 1),
+  it("rejects a fileSize above the image size limit", () => {
+    const result = getPresignedPutUrlForBakeSchema.safeParse({
+      ...baseInput,
+      fileSize: MAX_IMG_FILE_SIZE_BYTES + 1,
     })
     expect(result.success).toBe(false)
-    if (!result.success) {
-      expect(result.error.issues[0]?.message).toBe(
-        `You can only delete up to ${MAX_DELETE_FILE_KEYS} assets at a time`,
-      )
-    }
+  })
+
+  it("accepts a fileSize at the image size limit", () => {
+    const result = getPresignedPutUrlForBakeSchema.safeParse({
+      ...baseInput,
+      fileSize: MAX_IMG_FILE_SIZE_BYTES,
+    })
+    expect(result.success).toBe(true)
+  })
+
+  it("rejects an originalKey longer than the S3 key limit", () => {
+    const result = getPresignedPutUrlForBakeSchema.safeParse({
+      ...baseInput,
+      originalKey: "a".repeat(1025),
+      fileSize: 1000,
+    })
+    expect(result.success).toBe(false)
   })
 })
