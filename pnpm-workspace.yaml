@@ -149,7 +149,7 @@ catalog:
   inter-ui: ^4.1.1
   interweave: ^13.1.1
   interweave-ssr: ^2.0.0
-  iron-session: ^9.0.1
+  iron-session: ^9.1.1
   jose: ^6.2.18
   jotai: ^3.0.1
   js-md5: ^0.10.0

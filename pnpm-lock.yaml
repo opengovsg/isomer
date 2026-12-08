@@ -336,8 +336,8 @@ catalogs:
       specifier: ^2.0.0
       version: 2.0.0
     iron-session:
-      specifier: ^9.0.1
-      version: 9.0.1
+      specifier: ^9.1.1
+      version: 9.1.1
     is-animated:
       specifier: ^3.0.20
       version: 3.0.20
@@ -1038,7 +1038,7 @@ importers:
         version: 4.1.1
       iron-session:
         specifier: 'catalog:'
-        version: 9.0.1
+        version: 9.1.1
       is-animated:
         specifier: 'catalog:'
         version: 3.0.20
@@ -9191,8 +9191,8 @@ packages:
   invariant@2.2.4:
     resolution: {integrity: sha512-phJfQVBuaJM5raOpJjSfkiD6BpbCE4Ns//LaXl6wGYtUBY83nWS6Rf9tXm2e8VaK60JEjYldbPif/A2B1C2gNA==}
 
-  iron-session@9.0.1:
-    resolution: {integrity: sha512-ELSZdcLvA0AMhxUCY+rwKCh42UV88SqEb1ia/bHLF9G+6kScikO6mShtlIq+OtF2UlkZP0dmI2dMdG9vh4rebA==}
+  iron-session@9.1.1:
+    resolution: {integrity: sha512-3lp4fCD9hJlcN65n0C4hYFF3ZPcRnQlOI4foKachDiu6fnYhNG8qWUF7UXMKV6X8N8bCprBh+FnX/0ZoSOdgMg==}
     engines: {node: '>=22.13.0'}
 
   iron-webcrypto@2.0.0:
@@ -20113,7 +20113,7 @@ snapshots:
     dependencies:
       loose-envify: 1.4.0
 
-  iron-session@9.0.1:
+  iron-session@9.1.1:
     dependencies:
       cookie: 2.0.1
       iron-webcrypto: 2.0.0
