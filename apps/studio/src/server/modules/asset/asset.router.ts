@@ -12,7 +12,6 @@ import { IsomerAdminRole } from "~prisma/generated/generatedEnums"
 import { invalidateAssetPaths } from "../aws/cloudfront.service"
 import { db } from "../database"
 import { validateUserIsIsomerAdmin } from "../permissions/permissions.service"
-import { getUserById } from "../user/user.service"
 import {
   deleteAssetsByUrl,
   deriveBakeKey,
@@ -50,14 +49,13 @@ export const assetRouter = router({
           )
         }
 
-        const user = await getUserById(ctx.user.id)
         const fileKey = getFileKey({ siteId, fileName })
 
         await db.transaction().execute((tx) =>
           registerAssetUpload(tx, {
             siteId,
             key: fileKey,
-            by: user,
+            by: ctx.user,
             resourceId,
             source,
           }),
@@ -220,7 +218,6 @@ export const assetRouter = router({
           )
         }
 
-        const user = await getUserById(ctx.user.id)
         const fileKey = getFileKey({ siteId, fileName })
         const sanitized = sanitizeSvg(content)
 
@@ -228,7 +225,7 @@ export const assetRouter = router({
           registerAssetUpload(tx, {
             siteId,
             key: fileKey,
-            by: user,
+            by: ctx.user,
             resourceId,
             source,
           }),

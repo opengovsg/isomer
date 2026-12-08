@@ -25,7 +25,8 @@ import {
   AuditLogEvent,
 } from "~prisma/generated/generatedEnums"
 
-import type { DB, Transaction, User } from "../database"
+import type { AuditActor } from "../audit/audit.service"
+import type { DB, Transaction } from "../database"
 import type { AssetPermissionsProps } from "../permissions/permissions.type"
 import { logAssetEvent } from "../audit/audit.service"
 import { db } from "../database"
@@ -251,7 +252,7 @@ export const getAssetFolder = (key: string) => {
 interface RegisterAssetUploadProps {
   siteId: number
   key: string
-  by: User
+  by: AuditActor
   resourceId?: string
   source?: SiteWideAssetSource
 }

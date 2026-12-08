@@ -221,7 +221,7 @@ export type AssetEventLogProps = {
   [K in keyof AssetEventDeltaMap]: {
     eventType: K
     delta: AssetEventDeltaMap[K]
-    by: User
+    by: AuditActor
     ip?: string
     siteId: Site["id"]
   }
