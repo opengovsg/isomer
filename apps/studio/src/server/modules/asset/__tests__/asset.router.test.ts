@@ -134,6 +134,33 @@ describe("asset.router", async () => {
       expect(auditLogs).toEqual([])
     })
 
+    it("should presign a bake without tagging it", async () => {
+      // Arrange
+      const UUID = "11111111-1111-1111-1111-111111111111"
+      const { site, page } = await setupPageResource({
+        resourceType: ResourceType.Page,
+      })
+      await setupEditorPermissions({
+        siteId: site.id,
+        userId: String(session.userId),
+      })
+
+      // Act
+      await caller.getPresignedPutUrlForBake({
+        siteId: site.id,
+        resourceId: page.id,
+        src: `/${site.id}/${UUID}/source.png`,
+        originalKey: `${site.id}/${UUID}/source.png`,
+        ext: "jpeg",
+        fileSize: 1,
+      })
+
+      // Assert
+      expect(generateSignedPutUrl).toHaveBeenCalledWith(
+        expect.objectContaining({ Tagging: undefined }),
+      )
+    })
+
     it("should upload an SVG without registering or tagging it", async () => {
       // Arrange
       const { site, page } = await setupPageResource({
@@ -480,6 +507,32 @@ describe("asset.router", async () => {
 
   describe("getPresignedPutUrlForBake", () => {
     const UUID = "11111111-1111-1111-1111-111111111111"
+
+    it("should tag the bake private, like the original in its folder", async () => {
+      // Arrange
+      const { site, page } = await setupPageResource({
+        resourceType: ResourceType.Page,
+      })
+      await setupEditorPermissions({
+        siteId: site.id,
+        userId: String(session.userId),
+      })
+
+      // Act
+      await caller.getPresignedPutUrlForBake({
+        siteId: site.id,
+        resourceId: page.id,
+        src: `/${site.id}/${UUID}/source.png`,
+        originalKey: `${site.id}/${UUID}/source.png`,
+        ext: "jpeg",
+        fileSize: 1,
+      })
+
+      // Assert
+      expect(generateSignedPutUrl).toHaveBeenCalledWith(
+        expect.objectContaining({ Tagging: "private=true" }),
+      )
+    })
 
     it("should throw 401 if not logged in", async () => {
       // Arrange

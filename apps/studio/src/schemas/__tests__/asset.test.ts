@@ -386,6 +386,19 @@ describe("upload link target", () => {
     expect(svg.success).toBe(true)
   })
 
+  it("should reject an empty resourceId", () => {
+    // Arrange / Act
+    const presign = getPresignedPutUrlSchema.safeParse({
+      ...presignBase,
+      resourceId: "",
+    })
+    const svg = uploadSvgSchema.safeParse({ ...svgBase, resourceId: "" })
+
+    // Assert
+    expect(presign.success).toBe(false)
+    expect(svg.success).toBe(false)
+  })
+
   it("should reject a source together with a resourceId", () => {
     // Arrange / Act
     const presign = getPresignedPutUrlSchema.safeParse({

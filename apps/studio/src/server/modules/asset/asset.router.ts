@@ -143,9 +143,14 @@ export const assetRouter = router({
 
         const fileKey = deriveBakeKey({ src, originalKey, ext, siteId })
 
+        // A bake lands in the original's folder, so it is private like the
+        // original until a published page uses it
         const uploadConfig = await getPresignedPutUrl({
           key: fileKey,
           fileSize,
+          tags: ctx.gb.isOn(IS_ASSET_REGISTRY_ENABLED_FEATURE_KEY)
+            ? [PRIVATE_ASSET_TAG]
+            : undefined,
         })
 
         ctx.logger.info(

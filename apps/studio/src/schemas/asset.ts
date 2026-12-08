@@ -108,7 +108,10 @@ const getPresignedPutUrlBaseSchema = z.object({
       }),
     )
     .optional(),
-  resourceId: z.string().optional(),
+  resourceId: z
+    .string()
+    .min(1, { error: "Resource ID must not be empty" })
+    .optional(),
   source: siteWideAssetSourceSchema.optional(),
   fileSize: fileSizeSchema,
   fileName: fileNameSchema,
@@ -144,7 +147,10 @@ const uploadSvgBaseSchema = z.object({
   content: z.string().max(MAX_SVG_FILE_SIZE_BYTES, {
     error: `SVG file size must not exceed ${MAX_SVG_FILE_SIZE_BYTES / 1_000_000} MB`,
   }),
-  resourceId: z.string().optional(),
+  resourceId: z
+    .string()
+    .min(1, { error: "Resource ID must not be empty" })
+    .optional(),
   source: siteWideAssetSourceSchema.optional(),
   tags: z.array(z.object({ key: z.string(), value: z.string() })).optional(),
 })
