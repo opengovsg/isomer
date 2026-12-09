@@ -39,7 +39,7 @@ const linkHubStyles = tv({
     root: "flex flex-col gap-5 [&:not(:first-child)]:mt-7",
     title: "prose-display-sm text-base-content-strong",
     list: "gap-7",
-    card: "group flex gap-4 rounded-lg border-[1.5px] border-base-divider-medium bg-[#F8F9FB] px-5 py-4 transition-colors hover:bg-brand-interaction-hover",
+    card: "group flex gap-4 rounded-lg border-[1.5px] border-base-divider-medium bg-[#F8F9FB] px-5 py-4 transition-colors hover:border-brand-interaction-hover hover:bg-brand-interaction-hover",
     cardIcon:
       "h-6 w-6 flex-shrink-0 text-brand-interaction transition-colors group-hover:text-base-content-inverse",
     lowerRow: "flex items-center justify-between gap-4",
