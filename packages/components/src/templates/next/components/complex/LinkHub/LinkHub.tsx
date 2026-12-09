@@ -4,9 +4,8 @@ import {
   BiDownload,
   BiFile,
   BiLink,
-  BiLinkExternal,
   BiMailSend,
-  BiPhoneCall,
+  BiPhone,
   BiRightArrowAlt,
 } from "react-icons/bi"
 import { tv } from "~/lib/tv"
@@ -23,15 +22,26 @@ const CARD_ICONS: Record<ReturnType<typeof getLinkHubLinkType>, IconType> = {
   external: BiLink,
   internal: BiLink,
   email: BiMailSend,
-  tel: BiPhoneCall,
+  tel: BiPhone,
 }
 
+// NOTE: Links that leave the site ("external", "email", "tel") reuse the right
+// arrow, rotated to point up and out, to match the hero quick links and the
+// shared Link component.
 const CTAS: Record<ReturnType<typeof getLinkHubLinkType>, IconType> = {
   file: BiDownload,
-  external: BiLinkExternal,
+  external: BiRightArrowAlt,
   internal: BiRightArrowAlt,
-  email: BiLinkExternal,
-  tel: BiLinkExternal,
+  email: BiRightArrowAlt,
+  tel: BiRightArrowAlt,
+}
+
+const LEAVES_SITE: Record<ReturnType<typeof getLinkHubLinkType>, boolean> = {
+  file: false,
+  external: true,
+  internal: false,
+  email: true,
+  tel: true,
 }
 
 const linkHubStyles = tv({
@@ -63,6 +73,11 @@ const linkHubStyles = tv({
         list: "grid grid-cols-1 md:grid-cols-2",
         card: "flex-col items-start",
         lowerRow: "w-full",
+      },
+    },
+    leavesSite: {
+      true: {
+        ctaIcon: "-rotate-45",
       },
     },
   },
@@ -146,7 +161,12 @@ export const LinkHub = ({
                   </span>
 
                   <span className={styles.cta()}>
-                    <CtaIcon aria-hidden className={styles.ctaIcon()} />
+                    <CtaIcon
+                      aria-hidden
+                      className={styles.ctaIcon({
+                        leavesSite: LEAVES_SITE[type],
+                      })}
+                    />
                   </span>
                 </span>
               </Link>
