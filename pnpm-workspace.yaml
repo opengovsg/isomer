@@ -160,7 +160,7 @@ catalog:
   openid-client: ^5.7.1
   oxfmt: ^0.75.0
   oxlint: ^1.89.0
-  oxlint-tsgolint: ^7.0.2004
+  oxlint-tsgolint: ^7.0.2009
   papaparse: ^5.7.1
   pg-boss: ^12.40.0
   postcss-load-config: ^6.0.1
