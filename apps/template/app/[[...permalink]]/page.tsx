@@ -156,9 +156,6 @@ const Page = async (props: DynamicPageProps) => {
           footerItems: footer,
           lastUpdated,
           assetsBaseUrl: process.env.NEXT_PUBLIC_ASSETS_BASE_URL,
-          enableSentimentAutoTrigger:
-            process.env.NEXT_PUBLIC_ISOMER_ENABLE_SENTIMENT_AUTO_TRIGGER ===
-            "true",
         }}
         meta={{
           // TODO: fixup all the typing errors

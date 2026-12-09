@@ -222,6 +222,14 @@ export const SiteConfigSchema = Type.Intersect([
         format: "hidden",
       }),
     ),
+    enableSentimentAutoTrigger: Type.Optional(
+      Type.Boolean({
+        title: "Auto-trigger WOGAA Sentiments",
+        description:
+          "Whether to automatically show the WOGAA Sentiments pop-up on content and article pages.",
+        format: "hidden",
+      }),
+    ),
   }),
   NotificationSettingsSchema,
 ])
@@ -234,9 +242,6 @@ export interface IsomerGeneratedSiteProps {
   lastUpdated: string
   assetsBaseUrl?: string
   isomerMsClarityId?: string
-  // Set per site via the NEXT_PUBLIC_ISOMER_ENABLE_SENTIMENT_AUTO_TRIGGER
-  // build environment variable
-  enableSentimentAutoTrigger?: boolean
 }
 
 export interface IsomerDerivedSiteProps {

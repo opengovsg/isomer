@@ -14,8 +14,8 @@ const SENTIMENT_PAGES_BETWEEN_ASKS = 3
 // scroll depth or 60 seconds, whichever comes first. It stops once the visitor
 // has rated, and asks at most twice a day with at least 3 content pages in
 // between, counted across tabs.
-// Only runs on sites built with NEXT_PUBLIC_ISOMER_ENABLE_SENTIMENT_AUTO_TRIGGER
-// set to "true". Sites without Sentiments activated on WOGAA are unaffected, as
+// Only runs on sites whose config sets the hidden `enableSentimentAutoTrigger`
+// flag to true. Sites without Sentiments activated on WOGAA are unaffected, as
 // `wogaaCustom.sentiments` is then unavailable and nothing is shown.
 export const WogaaSentimentTrigger = ({
   site,
