@@ -14,7 +14,46 @@ const meta: Meta<LinkHubProps> = {
     },
   },
   args: {
-    site: generateSiteConfig(),
+    site: generateSiteConfig({
+      siteMap: {
+        id: "1",
+        title: "Home",
+        permalink: "/",
+        lastModified: "",
+        layout: "homepage",
+        summary: "",
+        children: [
+          {
+            id: "2",
+            title: "Services",
+            permalink: "/services",
+            lastModified: "",
+            layout: "index",
+            summary: "",
+            children: [
+              {
+                id: "3",
+                title: "Permits",
+                permalink: "/services/permits",
+                lastModified: "",
+                layout: "index",
+                summary: "",
+                children: [
+                  {
+                    id: "4",
+                    title: "Apply for a permit",
+                    permalink: "/services/permits/apply",
+                    lastModified: "",
+                    layout: "content",
+                    summary: "",
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    }),
     headingLevel: 2,
   },
 }
@@ -22,8 +61,13 @@ export default meta
 type Story = StoryObj<typeof LinkHub>
 
 const links: LinkHubProps["links"] = [
-  { title: "Apply for a permit", url: "/permits/apply" },
-  { title: "Download the application form", url: "/files/application-form" },
+  // A page reference, as Studio stores it. Resolves to the page's full path.
+  { title: "Apply for a permit", url: "[resource:1:4]" },
+  // An uploaded file, as Studio stores it: /<site id>/<uuid>/<file name>
+  {
+    title: "Download the application form",
+    url: "/1/8f3b6c1e-2a4d-4e9b-9c7a-5d1f0e2b3a46/application-form.pdf",
+  },
   { title: "Email us your questions", url: "mailto:enquiries@isomer.gov.sg" },
   { title: "Report scams on ScamShield", url: "tel:1799" },
 ]
