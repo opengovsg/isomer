@@ -3,6 +3,7 @@ import type { NextPageWithLayout } from "~/lib/types"
 import { Box, chakra, Grid, GridItem, Text, VStack } from "@chakra-ui/react"
 import { useToast } from "@opengovsg/design-system-react"
 import { getLayoutMetadataSchema } from "@opengovsg/isomer-components"
+import { get } from "lodash-es"
 import { Controller } from "react-hook-form"
 import { z } from "zod"
 import { PermissionsBoundary } from "~/components/AuthWrappers"
@@ -136,7 +137,20 @@ const PageSettings: NextPageWithLayout = () => {
                         schema={pageMetaSchema}
                         validateFn={validateFn}
                         data={value}
-                        handleChange={onChange}
+                        handleChange={(next) => {
+                          onChange(next)
+                          // image uploads resolve after the blur that would have saved them
+                          if (get(next, "image") !== get(value, "image")) {
+                            updateMeta(
+                              {
+                                resourceId: String(pageId),
+                                siteId,
+                                meta: JSON.stringify(next),
+                              },
+                              { onSuccess: () => reset({ meta: next }) },
+                            )
+                          }
+                        }}
                       />
                     </ErrorProvider>
                   </Box>

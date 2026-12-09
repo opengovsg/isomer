@@ -1,10 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite"
+import mockdate from "mockdate"
 import { delay, http, HttpResponse } from "msw"
-import { userEvent, within } from "storybook/test"
+import { expect, userEvent, within } from "storybook/test"
 import { assetHandler } from "tests/msw/handlers/asset"
 import { meHandlers } from "tests/msw/handlers/me"
 import { pageHandlers } from "tests/msw/handlers/page"
 import { resourceHandlers } from "tests/msw/handlers/resource"
+import { trpcMsw } from "tests/msw/mockTrpc"
 import PageSettings from "~/pages/sites/[siteId]/pages/[pageId]/settings"
 import { createBannerGbParameters } from "~/stories/utils/growthbook"
 import { ASSETS_BASE_URL } from "~/utils/generateAssetUrl"
@@ -145,5 +147,43 @@ export const ImageLoaded: Story = {
       fileInput,
       new File([], "file.jpg", { type: "image/jpeg" }),
     )
+  },
+}
+
+export const ImageSavedAfterUpload: Story = {
+  parameters: {
+    disableMockDate: true,
+    msw: {
+      handlers: [
+        trpcMsw.page.updateMeta.mutation(() => undefined),
+        http.get(
+          `${ASSETS_BASE_URL}/MOCK_STORYBOOK_ASSET`,
+          () =>
+            new HttpResponse(new Blob(), {
+              headers: { "Content-Type": "image/png" },
+            }),
+        ),
+        ...COMMON_HANDLERS,
+      ],
+    },
+  },
+  // JsonForms debounces onChange with lodash, which never fires under a frozen Date
+  beforeEach: () => mockdate.reset(),
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement)
+    const fileInput = await screen.findByTestId("file-upload")
+
+    await userEvent.upload(
+      fileInput,
+      new File(["x"], "file.jpg", { type: "image/jpeg" }),
+    )
+
+    await expect(
+      await within(document.body).findByText(
+        "Saved page metadata",
+        {},
+        { timeout: 10000 },
+      ),
+    ).toBeInTheDocument()
   },
 }
