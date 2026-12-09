@@ -5,14 +5,47 @@ import type {
   SessionVerificationToken,
 } from "~/lib/types/session"
 import { TRPCError } from "@trpc/server"
+import { env } from "~/env.mjs"
 import { type Prisma, type PrismaClient } from "~prisma/generated/prisma/client"
 
 import type { DB, Transaction, VerificationToken } from "../database"
 import { logAuthEvent } from "../audit/audit.service"
 import { AuditLogEvent } from "../database"
 import { VerificationError } from "./auth.error"
-import { compareHash } from "./auth.util"
+import {
+  compareHash,
+  createTokenHash,
+  createVfnPrefix,
+  createVfnToken,
+} from "./auth.util"
 import { getOtpFingerPrint } from "./email/utils"
+
+interface IssueOtpParams {
+  prisma: PrismaClient
+  req: NextApiRequest
+  // Scopes the OTP: verifyToken must be called with the same key
+  key: string
+}
+
+// Stores a fresh hashed OTP for `key` and returns the plaintext for delivery
+export const issueOtp = async ({ prisma, req, key }: IssueOtpParams) => {
+  const staticOtp = env.DANGEROUSLY_SET_STATIC_OTP
+  const isStaticOtp = staticOtp !== undefined
+
+  const token = staticOtp ?? createVfnToken()
+  const otpPrefix = isStaticOtp ? "OTP" : createVfnPrefix()
+  const hashedToken = createTokenHash(token, key)
+  const expires = new Date(Date.now() + env.OTP_EXPIRY * 1000)
+  const identifier = getOtpFingerPrint(key, req)
+
+  await prisma.verificationToken.upsert({
+    where: { identifier },
+    update: { token: hashedToken, expires, attempts: 0 },
+    create: { identifier, token: hashedToken, expires },
+  })
+
+  return { token, otpPrefix, isStaticOtp }
+}
 
 export const verifyToken = async (
   prisma: PrismaClient,

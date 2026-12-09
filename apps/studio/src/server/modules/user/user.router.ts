@@ -1,6 +1,9 @@
 import { TRPCError } from "@trpc/server"
 import { pick } from "lodash-es"
-import { SINGPASS_DISABLED_ERROR_MESSAGE } from "~/constants/customErrorMessage"
+import {
+  PHONE_CHANGE_SINGPASS_DISABLED_ERROR_MESSAGE,
+  SINGPASS_DISABLED_ERROR_MESSAGE,
+} from "~/constants/customErrorMessage"
 import { sendInvitation } from "~/features/mail/service"
 import { canResendInviteToUser } from "~/features/users/utils"
 import { getIsSingpassEnabled } from "~/lib/growthbook"
@@ -19,10 +22,14 @@ import {
   listUsersOutputSchema,
   resendInviteInputSchema,
   resendInviteOutputSchema,
+  sendPhoneOtpInputSchema,
+  sendPhoneOtpOutputSchema,
   updateUserDetailsInputSchema,
   updateUserDetailsOutputSchema,
   updateUserInputSchema,
   updateUserOutputSchema,
+  verifyPhoneInputSchema,
+  verifyPhoneOutputSchema,
 } from "~/schemas/user"
 import { IsomerAdminRole } from "~prisma/generated/generatedEnums"
 
@@ -39,7 +46,9 @@ import {
   createUserWithPermission,
   deleteUserPermission,
   getUsersQuery,
+  sendPhoneOtp,
   updateUserDetails,
+  verifyPhone,
 } from "./user.service"
 
 const throwSingpassDisabledError = () => {
@@ -47,6 +56,16 @@ const throwSingpassDisabledError = () => {
     code: "FORBIDDEN",
     message: SINGPASS_DISABLED_ERROR_MESSAGE,
   })
+}
+
+// A session without Singpass must not point the SMS login fallback at another number
+const assertCanSetPhone = (isSingpassEnabled: boolean) => {
+  if (!isSingpassEnabled) {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: PHONE_CHANGE_SINGPASS_DISABLED_ERROR_MESSAGE,
+    })
+  }
 }
 
 export const userRouter = router({
@@ -325,17 +344,49 @@ export const userRouter = router({
   updateDetails: protectedProcedure
     .input(updateUserDetailsInputSchema)
     .output(updateUserDetailsOutputSchema)
-    .mutation(async ({ ctx, input: { name, phone } }) => {
+    .mutation(async ({ ctx, input: { name } }) => {
       // We don't have to check if the user is admin here
       // because we only allow users to update their own details
       // They should be able to update their own details even without any resource permissions
       const updatedUser = await updateUserDetails({
         userId: ctx.user.id,
         name,
-        phone,
       })
 
       return pick(updatedUser, ["name", "phone"])
+    }),
+
+  sendPhoneOtp: protectedProcedure
+    .input(sendPhoneOtpInputSchema)
+    .output(sendPhoneOtpOutputSchema)
+    .meta({ rateLimitOptions: {} })
+    .mutation(async ({ ctx, input: { phone } }) => {
+      assertCanSetPhone(getIsSingpassEnabled({ gb: ctx.gb }))
+
+      return sendPhoneOtp({
+        prisma: ctx.prisma,
+        req: ctx.req,
+        userId: ctx.user.id,
+        phone,
+      })
+    }),
+
+  verifyPhone: protectedProcedure
+    .input(verifyPhoneInputSchema)
+    .output(verifyPhoneOutputSchema)
+    .meta({ rateLimitOptions: {} })
+    .mutation(async ({ ctx, input: { phone, token } }) => {
+      assertCanSetPhone(getIsSingpassEnabled({ gb: ctx.gb }))
+
+      const updatedUser = await verifyPhone({
+        prisma: ctx.prisma,
+        req: ctx.req,
+        userId: ctx.user.id,
+        phone,
+        token,
+      })
+
+      return pick(updatedUser, ["phone"])
     }),
 
   isIsomerAdmin: protectedProcedure

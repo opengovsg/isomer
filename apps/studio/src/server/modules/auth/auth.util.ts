@@ -1,5 +1,6 @@
 import { customAlphabet } from "nanoid"
 import { scryptSync, timingSafeEqual } from "node:crypto"
+import { env } from "~/env.mjs"
 import {
   OTP_ALPHABET,
   OTP_LENGTH,
@@ -24,3 +25,14 @@ export const compareHash = (token: string, email: string, hash: string) => {
     Buffer.from(createTokenHash(token, email)),
   )
 }
+
+interface CreateOtpSmsBodyParams {
+  otpPrefix: string
+  token: string
+}
+
+export const createOtpSmsBody = ({
+  otpPrefix,
+  token,
+}: CreateOtpSmsBodyParams) =>
+  `Your Isomer Studio OTP is ${otpPrefix}-${token}. It expires in ${Math.floor(env.OTP_EXPIRY / 60)} minutes. Never share this OTP with anyone.`

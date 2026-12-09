@@ -1,13 +1,28 @@
+import type { NextApiRequest } from "next"
 import type { AdminType } from "~/schemas/user"
 import type { ResourcePermission, User } from "~prisma/generated/generatedTypes"
 import { createId } from "@paralleldrive/cuid2"
 import { TRPCError } from "@trpc/server"
 import isEmail from "validator/lib/isEmail"
+import {
+  OTP_NOT_REQUESTED_ERROR_MESSAGE,
+  OTP_SEND_FAILED_ERROR_MESSAGE,
+} from "~/constants/customErrorMessage"
+import { sendSms } from "~/lib/sms"
 import { AuditLogEvent } from "~prisma/generated/generatedEnums"
+import { type PrismaClient } from "~prisma/generated/prisma/client"
 
 import type { DB, Transaction } from "../database"
 import { logPermissionEvent, logUserEvent } from "../audit/audit.service"
+import { VerificationError } from "../auth/auth.error"
+import { issueOtp, verifyToken } from "../auth/auth.service"
+import { createOtpSmsBody } from "../auth/auth.util"
+import { getOtpFingerPrint } from "../auth/email/utils"
 import { db, RoleType } from "../database"
+import {
+  consumeSmsCooldown,
+  releaseSmsCooldown,
+} from "../rate-limit/rate-limit.service"
 import { isEmailWhitelisted } from "../whitelist/whitelist.service"
 
 export const isUserDeleted = async (email: string) => {
@@ -291,4 +306,92 @@ export const updateUserDetails = async ({
 
     return updatedUser
   })
+}
+
+// Binds the OTP to both the user and the number, so it cannot verify a different number
+const getPhoneOtpKey = (userId: User["id"], phone: string) =>
+  `phone:${userId}:${phone}`
+
+interface SendPhoneOtpProps {
+  prisma: PrismaClient
+  req: NextApiRequest
+  userId: User["id"]
+  phone: string
+}
+
+export const sendPhoneOtp = async ({
+  prisma,
+  req,
+  userId,
+  phone,
+}: SendPhoneOtpProps) => {
+  // Per account: a per-number key would let one account spend across many numbers
+  const cooldownKey = `user:${userId}`
+  await consumeSmsCooldown({ prisma, key: cooldownKey })
+
+  const { token, otpPrefix, isStaticOtp } = await issueOtp({
+    prisma,
+    req,
+    key: getPhoneOtpKey(userId, phone),
+  })
+
+  if (isStaticOtp) {
+    return { otpPrefix }
+  }
+
+  try {
+    await sendSms({
+      recipient: phone,
+      body: createOtpSmsBody({ otpPrefix, token }),
+    })
+  } catch (error) {
+    await releaseSmsCooldown({ prisma, key: cooldownKey })
+    // sendSms has logged the cause
+    throw new TRPCError({
+      code: "INTERNAL_SERVER_ERROR",
+      message: OTP_SEND_FAILED_ERROR_MESSAGE,
+      cause: error,
+    })
+  }
+
+  return { otpPrefix }
+}
+
+interface VerifyPhoneProps extends SendPhoneOtpProps {
+  token: string
+}
+
+export const verifyPhone = async ({
+  prisma,
+  req,
+  userId,
+  phone,
+  token,
+}: VerifyPhoneProps) => {
+  const key = getPhoneOtpKey(userId, phone)
+
+  const otp = await prisma.verificationToken.findUnique({
+    where: { identifier: getOtpFingerPrint(key, req) },
+  })
+  if (!otp) {
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: OTP_NOT_REQUESTED_ERROR_MESSAGE,
+    })
+  }
+
+  try {
+    await verifyToken(prisma, req, { token, email: key })
+  } catch (error) {
+    if (error instanceof VerificationError) {
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message: error.message,
+        cause: error,
+      })
+    }
+    throw error
+  }
+
+  return updateUserDetails({ userId, phone })
 }

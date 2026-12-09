@@ -1,5 +1,6 @@
 import { createEmailSchema } from "@opengovsg/validators/email"
 import { z } from "zod"
+import { OTP_LENGTH } from "~/lib/auth"
 import { IsomerAdminRole, RoleType } from "~prisma/generated/generatedEnums"
 
 import { offsetPaginationSchema } from "./pagination"
@@ -103,28 +104,50 @@ export const updateUserOutputSchema = z.object({
   role: z.enum(RoleType),
 })
 
+// E.164: "+", a country code that cannot start with 0, then the subscriber
+// number, 8 to 15 digits in total. PhoneNumberInput emits this and Twilio expects it.
+export const E164_PHONE_REGEX = /^\+[1-9]\d{7,14}$/
+
+// Rows saved before E.164 hold bare 8-digit Singapore numbers, e.g. 91234567
+const LEGACY_SG_PHONE_REGEX = /^[689]\d{7}$/
+
+// Lets the +65 backfill run after deploy instead of racing it: the previous
+// release rejects E.164, so backfilling first would break it.
+// ponytail: delete once the backfill has run in every environment
+export const toE164Phone = (phone: string) =>
+  LEGACY_SG_PHONE_REGEX.test(phone) ? `+65${phone}` : phone
+
+const phoneSchema = z
+  .string()
+  .trim()
+  .regex(E164_PHONE_REGEX, { error: "Enter a valid phone number" })
+
 export const updateUserDetailsInputSchema = z.object({
   name: z.string().trim().min(1, "Name is required"),
-  phone: z
-    .string()
-    .trim()
-    .min(1, "Phone number is required")
-    .transform((phone) => phone.replace(/\s+/g, ""))
-    .transform((phone) => (phone.startsWith("+65") ? phone.slice(3) : phone)) // Remove country code if present
-    .refine(
-      (phone) => !isNaN(Number(phone)) && phone.length === 8,
-      "Phone number must be exactly 8 digits",
-    )
-    .refine(
-      (phone) =>
-        phone.startsWith("6") || phone.startsWith("8") || phone.startsWith("9"),
-      "Phone number must start with 6, 8, or 9",
-    ),
 })
 
 export const updateUserDetailsOutputSchema = z.object({
   name: z.string().nullable(),
   phone: z.string().nullable(),
+})
+
+export const sendPhoneOtpInputSchema = z.object({
+  phone: phoneSchema,
+})
+
+export const sendPhoneOtpOutputSchema = z.object({
+  otpPrefix: z.string(),
+})
+
+export const verifyPhoneInputSchema = sendPhoneOtpInputSchema.extend({
+  token: z
+    .string()
+    .trim()
+    .length(OTP_LENGTH, { error: `Enter the ${OTP_LENGTH} character OTP` }),
+})
+
+export const verifyPhoneOutputSchema = z.object({
+  phone: z.string(),
 })
 
 export const resendInviteInputSchema = z.object({

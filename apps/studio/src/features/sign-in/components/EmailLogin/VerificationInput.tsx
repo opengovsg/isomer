@@ -15,6 +15,7 @@ import { useRouter } from "next/router"
 import { useState } from "react"
 import { Controller } from "react-hook-form"
 import { useInterval } from "usehooks-ts"
+import { ResendOtpButton } from "~/components/ResendOtpButton"
 import { CALLBACK_URL_KEY } from "~/constants/params"
 import { useLoginState } from "~/features/auth"
 import { useIsSingpassEnabled } from "~/hooks/useIsSingpassEnabled"
@@ -27,7 +28,6 @@ import { callbackUrlSchema } from "~/schemas/url"
 import { trpc } from "~/utils/trpc"
 
 import { useSignInContext } from "../SignInContext"
-import { ResendOtpButton } from "./ResendOtpButton"
 
 export const VerificationInput = (): JSX.Element | null => {
   const [showOtpDelayMessage, setShowOtpDelayMessage] = useState(false)

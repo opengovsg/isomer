@@ -16,7 +16,7 @@ import { storageStateFor, TEST_EMAILS, type Role } from "./auth"
 export const setSingpassUuidFor = async (email: string, uuid: string) => {
   await db
     .updateTable("User")
-    .set({ singpassUuid: uuid, name: "test-e2e", phone: "82345678" })
+    .set({ singpassUuid: uuid, name: "test-e2e", phone: "+6582345678" })
     .where("email", "=", email)
     .execute()
 }

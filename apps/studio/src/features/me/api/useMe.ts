@@ -2,6 +2,7 @@ import { useGrowthBook } from "@growthbook/growthbook-react"
 import { useRouter } from "next/router"
 import { useCallback, useMemo } from "react"
 import { useLoginState } from "~/features/auth"
+import { useIsSingpassEnabled } from "~/hooks/useIsSingpassEnabled"
 import { withPosthog } from "~/lib/posthog"
 import { captureEvent } from "~/lib/posthogCapture"
 import { trpc } from "~/utils/trpc"
@@ -12,6 +13,7 @@ export const useMe = () => {
   const [me] = trpc.me.get.useSuspenseQuery()
   const router = useRouter()
   const gb = useGrowthBook()
+  const { isSingpassEnabled } = useIsSingpassEnabled()
 
   const { removeLoginStateFlag } = useLoginState()
   const logoutMutation = trpc.auth.logout.useMutation()
@@ -33,7 +35,10 @@ export const useMe = () => {
     [gb, logoutMutation, removeLoginStateFlag, router],
   )
 
-  const isOnboarded = useMemo(() => isUserOnboarded(me), [me])
+  const isOnboarded = useMemo(
+    () => isUserOnboarded({ ...me, isPhoneRequired: isSingpassEnabled }),
+    [me, isSingpassEnabled],
+  )
 
   return { me, logout, isOnboarded }
 }

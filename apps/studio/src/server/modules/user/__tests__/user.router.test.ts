@@ -1,3 +1,4 @@
+import type { MockInstance } from "vitest"
 import { TRPCError } from "@trpc/server"
 import { omit } from "lodash-es"
 import { resetTables } from "tests/integration/helpers/db"
@@ -20,7 +21,22 @@ import {
   MOCK_TEST_PHONE,
   MOCK_TEST_USER_NAME,
 } from "tests/msw/constants"
-import { beforeAll, beforeEach, describe, expect, it } from "vitest"
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest"
+import {
+  OTP_NOT_REQUESTED_ERROR_MESSAGE,
+  OTP_SEND_FAILED_ERROR_MESSAGE,
+  PHONE_CHANGE_SINGPASS_DISABLED_ERROR_MESSAGE,
+} from "~/constants/customErrorMessage"
+import * as growthbookLib from "~/lib/growthbook"
+import * as smsLib from "~/lib/sms"
 import { db, jsonb, RoleType } from "~/server/modules/database"
 import { createCallerFactory } from "~/server/trpc"
 import { IsomerAdminRole } from "~prisma/generated/generatedEnums"
@@ -2015,280 +2031,45 @@ describe("user.router", () => {
 
   describe("updateDetails", () => {
     it("should throw 401 if not logged in", async () => {
+      // Arrange
       const unauthedSession = applySession()
       const unauthedCaller = createCaller(createMockRequest(unauthedSession))
 
       // Act
-      const result = unauthedCaller.updateDetails({
-        name: "Test User",
-        phone: "1234567890",
-      })
+      const result = unauthedCaller.updateDetails({ name: "Test User" })
 
       // Assert
       await expect(result).rejects.toThrow(
         new TRPCError({ code: "UNAUTHORIZED" }),
       )
-
-      // Assert DB - audit logs
       const auditLogs = await db.selectFrom("AuditLog").selectAll().execute()
       expect(auditLogs).toHaveLength(0)
     })
 
-    describe("name validation", () => {
-      const emptyNames = ["", " ", "  "]
-      for (const emptyName of emptyNames) {
-        it(`should throw error if name is empty: ${emptyName}`, async () => {
-          // Act & Assert
-          await expect(
-            caller.updateDetails({ name: emptyName, phone: "81234567" }),
-          ).rejects.toThrow("Name is required")
-
-          // Assert DB - audit logs
-          const auditLogs = await db
-            .selectFrom("AuditLog")
-            .selectAll()
-            .execute()
-          expect(auditLogs).toHaveLength(0)
-        })
-      }
-
-      it("should trim whitespace from name", async () => {
-        // Arrange
-        const name = "  John Doe  "
-        const phone = "81234567"
-
-        // Act
-        await caller.updateDetails({ name, phone })
-
-        // Assert
-        const updatedUser = await db
-          .selectFrom("User")
-          .where("id", "=", session.userId!)
-          .selectAll()
-          .executeTakeFirstOrThrow()
-        expect(updatedUser.name).toBe("John Doe")
-
-        // Assert DB - audit logs
-        const auditLogs = await db
-          .selectFrom("AuditLog")
-          .where("eventType", "=", "UserUpdate")
-          .selectAll()
-          .execute()
-        expect(auditLogs).toHaveLength(1)
-        expect(auditLogs[0]).toMatchObject({
-          eventType: "UserUpdate",
-          delta: expect.objectContaining({
-            before: expect.objectContaining({
-              name: MOCK_TEST_USER_NAME,
-              phone: MOCK_TEST_PHONE,
-            }),
-            after: expect.objectContaining(
-              omit(updatedUser, ["createdAt", "updatedAt", "deletedAt"]),
-            ),
-          }),
-        })
+    const emptyNames = ["", " ", "  "]
+    for (const emptyName of emptyNames) {
+      it(`should throw error if name is empty: ${emptyName}`, async () => {
+        // Act / Assert
+        await expect(caller.updateDetails({ name: emptyName })).rejects.toThrow(
+          "Name is required",
+        )
+        const auditLogs = await db.selectFrom("AuditLog").selectAll().execute()
+        expect(auditLogs).toHaveLength(0)
       })
-    })
+    }
 
-    describe("phone validation", () => {
-      const testUserName = "Test User"
-
-      const emptyPhones = ["", " ", "  "]
-      for (const emptyPhone of emptyPhones) {
-        it(`should throw error if phone is empty: ${emptyPhone}`, async () => {
-          // Act & Assert
-          await expect(
-            caller.updateDetails({ name: testUserName, phone: emptyPhone }),
-          ).rejects.toThrow("Phone number is required")
-
-          // Assert DB - audit logs
-          const auditLogs = await db
-            .selectFrom("AuditLog")
-            .where("eventType", "=", "UserUpdate")
-            .selectAll()
-            .execute()
-          expect(auditLogs).toHaveLength(0)
-        })
-      }
-
-      const incorrectLengthPhones = ["1234567", "123456789", "812345"]
-      for (const phone of incorrectLengthPhones) {
-        it(`should throw error if phone number has incorrect length: ${phone}`, async () => {
-          // Act & Assert
-          await expect(
-            caller.updateDetails({ name: testUserName, phone }),
-          ).rejects.toThrow("Phone number must be exactly 8 digits")
-
-          // Assert DB - audit logs
-          const auditLogs = await db
-            .selectFrom("AuditLog")
-            .where("eventType", "=", "UserUpdate")
-            .selectAll()
-            .execute()
-          expect(auditLogs).toHaveLength(0)
-        })
-      }
-
-      const invalidPhones = ["12345678", "23456789", "45678901", "78901234"]
-      for (const phone of invalidPhones) {
-        it(`should throw error if phone number starts with invalid digit: ${phone}`, async () => {
-          // Act & Assert
-          await expect(
-            caller.updateDetails({ name: testUserName, phone }),
-          ).rejects.toThrow("Phone number must start with 6, 8, or 9")
-
-          // Assert DB - audit logs
-          const auditLogs = await db
-            .selectFrom("AuditLog")
-            .where("eventType", "=", "UserUpdate")
-            .selectAll()
-            .execute()
-          expect(auditLogs).toHaveLength(0)
-        })
-      }
-
-      const validPhonesWithSpaces = [
-        " 81234567 ",
-        "8123 4567",
-        " 8123 4567 ",
-        "  81234567  ",
-      ]
-      for (const phone of validPhonesWithSpaces) {
-        it(`should handle phone numbers with whitespace: ${phone}`, async () => {
-          // Act & Assert
-          const result = await caller.updateDetails({
-            name: testUserName,
-            phone,
-          })
-          expect(result).toEqual({ name: testUserName, phone: "81234567" })
-
-          const updatedUser = await db
-            .selectFrom("User")
-            .where("id", "=", session.userId!)
-            .selectAll()
-            .executeTakeFirstOrThrow()
-          expect(updatedUser).toMatchObject(result)
-
-          // Assert DB - audit logs
-          const auditLogs = await db
-            .selectFrom("AuditLog")
-            .where("eventType", "=", "UserUpdate")
-            .selectAll()
-            .execute()
-          expect(auditLogs).toHaveLength(1)
-          expect(auditLogs[0]).toMatchObject({
-            eventType: "UserUpdate",
-            delta: expect.objectContaining({
-              before: expect.objectContaining({
-                name: MOCK_TEST_USER_NAME,
-                phone: MOCK_TEST_PHONE,
-              }),
-              after: expect.objectContaining(
-                omit(updatedUser, ["createdAt", "updatedAt", "deletedAt"]),
-              ),
-            }),
-          })
-        })
-      }
-      it("should remove +65 country code if present", async () => {
-        // Arrange
-        const phone = "+6581234567"
-
-        // Act
-        const result = await caller.updateDetails({ name: testUserName, phone })
-
-        // Assert
-        expect(result).toEqual({ name: testUserName, phone: "81234567" })
-
-        // Verify in database
-        const updatedUser = await db
-          .selectFrom("User")
-          .where("id", "=", session.userId!)
-          .selectAll()
-          .executeTakeFirstOrThrow()
-        expect(updatedUser).toMatchObject(result)
-
-        // Assert DB - audit logs
-        const auditLogs = await db
-          .selectFrom("AuditLog")
-          .where("eventType", "=", "UserUpdate")
-          .selectAll()
-          .execute()
-        expect(auditLogs).toHaveLength(1)
-        expect(auditLogs[0]).toMatchObject({
-          eventType: "UserUpdate",
-          delta: expect.objectContaining({
-            before: expect.objectContaining({
-              name: MOCK_TEST_USER_NAME,
-              phone: MOCK_TEST_PHONE,
-            }),
-            after: expect.objectContaining(
-              omit(updatedUser, ["createdAt", "updatedAt", "deletedAt"]),
-            ),
-          }),
-        })
-      })
-
-      const validSingaporePhones = ["61234567", "81234567", "91234567"]
-      for (const phone of validSingaporePhones) {
-        it(`should accept valid Singapore phone numbers: ${phone}`, async () => {
-          // Act & Assert
-          const result = await caller.updateDetails({
-            name: testUserName,
-            phone,
-          })
-          expect(result).toEqual({ name: testUserName, phone })
-
-          const updatedUser = await db
-            .selectFrom("User")
-            .where("id", "=", session.userId!)
-            .selectAll()
-            .executeTakeFirstOrThrow()
-          expect(updatedUser).toMatchObject(result)
-
-          // Assert DB - audit logs
-          const auditLogs = await db
-            .selectFrom("AuditLog")
-            .where("eventType", "=", "UserUpdate")
-            .selectAll()
-            .execute()
-          expect(auditLogs).toHaveLength(1)
-          expect(auditLogs[0]).toMatchObject({
-            eventType: "UserUpdate",
-            delta: expect.objectContaining({
-              before: expect.objectContaining({
-                name: MOCK_TEST_USER_NAME,
-                phone: MOCK_TEST_PHONE,
-              }),
-              after: expect.objectContaining(
-                omit(updatedUser, ["createdAt", "updatedAt", "deletedAt"]),
-              ),
-            }),
-          })
-        })
-      }
-    })
-
-    it("should update user details successfully", async () => {
-      // Arrange
-      const name = "Test User"
-      const phone = "81234567"
-
+    it("should trim the name and leave the phone unchanged", async () => {
       // Act
-      const result = await caller.updateDetails({ name, phone })
+      const result = await caller.updateDetails({ name: "  John Doe  " })
 
       // Assert
-      expect(result).toEqual({ name, phone })
-
-      // Assert: Verify in database
+      expect(result).toEqual({ name: "John Doe", phone: MOCK_TEST_PHONE })
       const updatedUser = await db
         .selectFrom("User")
         .where("id", "=", session.userId!)
         .selectAll()
         .executeTakeFirstOrThrow()
       expect(updatedUser).toMatchObject(result)
-
-      // Assert DB - audit logs
       const auditLogs = await db
         .selectFrom("AuditLog")
         .where("eventType", "=", "UserUpdate")
@@ -2296,16 +2077,239 @@ describe("user.router", () => {
         .execute()
       expect(auditLogs).toHaveLength(1)
       expect(auditLogs[0]).toMatchObject({
-        eventType: "UserUpdate",
         delta: expect.objectContaining({
-          before: expect.objectContaining({
-            name: MOCK_TEST_USER_NAME,
-            phone: MOCK_TEST_PHONE,
-          }),
+          before: expect.objectContaining({ name: MOCK_TEST_USER_NAME }),
           after: expect.objectContaining(
             omit(updatedUser, ["createdAt", "updatedAt", "deletedAt"]),
           ),
         }),
+      })
+    })
+  })
+
+  describe("phone verification", () => {
+    const NEW_PHONE = "+14155550123"
+
+    // The SMS body is "...OTP is <prefix>-<token>. ..."; capture the token
+    const OTP_IN_SMS_REGEX = /OTP is [A-Z]+-([A-Z0-9]+)\./
+
+    let sendSmsSpy: MockInstance<typeof smsLib.sendSms>
+
+    const sendOtpAndReadToken = async (phone = NEW_PHONE) => {
+      await caller.sendPhoneOtp({ phone })
+      const { body } = sendSmsSpy.mock.lastCall![0]
+      return OTP_IN_SMS_REGEX.exec(body)![1]!
+    }
+
+    beforeEach(async () => {
+      await resetTables("VerificationToken", "RateLimiterFlexible")
+      sendSmsSpy = vi.spyOn(smsLib, "sendSms").mockResolvedValue()
+    })
+
+    afterEach(() => {
+      vi.restoreAllMocks()
+    })
+
+    describe("sendPhoneOtp", () => {
+      it("should throw 401 if not logged in", async () => {
+        // Arrange
+        const unauthedCaller = createCaller(createMockRequest(applySession()))
+
+        // Act
+        const result = unauthedCaller.sendPhoneOtp({ phone: NEW_PHONE })
+
+        // Assert
+        await expect(result).rejects.toThrow(
+          new TRPCError({ code: "UNAUTHORIZED" }),
+        )
+        expect(sendSmsSpy).not.toHaveBeenCalled()
+      })
+
+      it("should reject a number without a country code", async () => {
+        // Act
+        const result = caller.sendPhoneOtp({ phone: "91234567" })
+
+        // Assert
+        await expect(result).rejects.toThrow("Enter a valid phone number")
+        expect(sendSmsSpy).not.toHaveBeenCalled()
+      })
+
+      it("should SMS an OTP to the number", async () => {
+        // Act
+        const result = await caller.sendPhoneOtp({ phone: NEW_PHONE })
+
+        // Assert
+        expect(result).toEqual({ otpPrefix: expect.any(String) })
+        expect(sendSmsSpy).toHaveBeenCalledWith({
+          recipient: NEW_PHONE,
+          body: expect.stringContaining(`OTP is ${result.otpPrefix}-`),
+        })
+      })
+
+      it("should throw the OTP send failure message when Twilio fails", async () => {
+        // Arrange
+        sendSmsSpy.mockRejectedValue(new Error("Twilio is down"))
+
+        // Act
+        const result = caller.sendPhoneOtp({ phone: NEW_PHONE })
+
+        // Assert
+        await expect(result).rejects.toMatchObject({
+          code: "INTERNAL_SERVER_ERROR",
+          message: OTP_SEND_FAILED_ERROR_MESSAGE,
+        })
+      })
+
+      it("should throw 403 while Singpass is disabled", async () => {
+        // Arrange
+        vi.spyOn(growthbookLib, "getIsSingpassEnabled").mockReturnValue(false)
+
+        // Act
+        const result = caller.sendPhoneOtp({ phone: NEW_PHONE })
+
+        // Assert
+        await expect(result).rejects.toThrow(
+          new TRPCError({
+            code: "FORBIDDEN",
+            message: PHONE_CHANGE_SINGPASS_DISABLED_ERROR_MESSAGE,
+          }),
+        )
+        expect(sendSmsSpy).not.toHaveBeenCalled()
+      })
+
+      it("should throw 403 for a first phone while Singpass is disabled", async () => {
+        // Arrange
+        vi.spyOn(growthbookLib, "getIsSingpassEnabled").mockReturnValue(false)
+        await db
+          .updateTable("User")
+          .where("id", "=", session.userId!)
+          .set({ phone: "" })
+          .execute()
+
+        // Act
+        const result = caller.sendPhoneOtp({ phone: NEW_PHONE })
+
+        // Assert
+        await expect(result).rejects.toMatchObject({ code: "FORBIDDEN" })
+        expect(sendSmsSpy).not.toHaveBeenCalled()
+      })
+
+      it("should throw 429 for a second SMS within the cooldown, even to another number", async () => {
+        // Arrange
+        await caller.sendPhoneOtp({ phone: NEW_PHONE })
+
+        // Act
+        const result = caller.sendPhoneOtp({ phone: "+6598765432" })
+
+        // Assert
+        await expect(result).rejects.toMatchObject({
+          code: "TOO_MANY_REQUESTS",
+        })
+        expect(sendSmsSpy).toHaveBeenCalledOnce()
+      })
+
+      it("should allow an immediate retry after Twilio fails", async () => {
+        // Arrange
+        sendSmsSpy.mockRejectedValueOnce(new Error("Twilio is down"))
+        await expect(
+          caller.sendPhoneOtp({ phone: NEW_PHONE }),
+        ).rejects.toMatchObject({ code: "INTERNAL_SERVER_ERROR" })
+
+        // Act
+        const result = await caller.sendPhoneOtp({ phone: NEW_PHONE })
+
+        // Assert
+        expect(result).toEqual({ otpPrefix: expect.any(String) })
+        expect(sendSmsSpy).toHaveBeenCalledTimes(2)
+      })
+    })
+
+    describe("verifyPhone", () => {
+      it("should throw 400 if no OTP was requested", async () => {
+        // Act
+        const result = caller.verifyPhone({ phone: NEW_PHONE, token: "ABC123" })
+
+        // Assert
+        await expect(result).rejects.toThrow(
+          new TRPCError({
+            code: "BAD_REQUEST",
+            message: OTP_NOT_REQUESTED_ERROR_MESSAGE,
+          }),
+        )
+      })
+
+      it("should save the phone and audit log the change on a correct OTP", async () => {
+        // Arrange
+        const token = await sendOtpAndReadToken()
+
+        // Act
+        const result = await caller.verifyPhone({ phone: NEW_PHONE, token })
+
+        // Assert
+        expect(result).toEqual({ phone: NEW_PHONE })
+        const updatedUser = await db
+          .selectFrom("User")
+          .where("id", "=", session.userId!)
+          .selectAll()
+          .executeTakeFirstOrThrow()
+        expect(updatedUser.phone).toBe(NEW_PHONE)
+        const auditLogs = await db
+          .selectFrom("AuditLog")
+          .where("eventType", "=", "UserUpdate")
+          .selectAll()
+          .execute()
+        expect(auditLogs).toHaveLength(1)
+        expect(auditLogs[0]).toMatchObject({
+          delta: expect.objectContaining({
+            before: expect.objectContaining({ phone: MOCK_TEST_PHONE }),
+            after: expect.objectContaining({ phone: NEW_PHONE }),
+          }),
+        })
+      })
+
+      it("should not save the phone on a wrong OTP", async () => {
+        // Arrange
+        await sendOtpAndReadToken()
+
+        // Act
+        const result = caller.verifyPhone({ phone: NEW_PHONE, token: "WRONG1" })
+
+        // Assert
+        await expect(result).rejects.toThrow("Token is invalid or has expired")
+        const user = await db
+          .selectFrom("User")
+          .where("id", "=", session.userId!)
+          .select("phone")
+          .executeTakeFirstOrThrow()
+        expect(user.phone).toBe(MOCK_TEST_PHONE)
+      })
+
+      it("should not accept an OTP sent to a different number", async () => {
+        // Arrange
+        const token = await sendOtpAndReadToken("+6598765432")
+
+        // Act
+        const result = caller.verifyPhone({ phone: NEW_PHONE, token })
+
+        // Assert
+        await expect(result).rejects.toThrow(OTP_NOT_REQUESTED_ERROR_MESSAGE)
+      })
+
+      it("should throw 403 while Singpass is disabled", async () => {
+        // Arrange
+        const token = await sendOtpAndReadToken()
+        vi.spyOn(growthbookLib, "getIsSingpassEnabled").mockReturnValue(false)
+
+        // Act
+        const result = caller.verifyPhone({ phone: NEW_PHONE, token })
+
+        // Assert
+        await expect(result).rejects.toThrow(
+          new TRPCError({
+            code: "FORBIDDEN",
+            message: PHONE_CHANGE_SINGPASS_DISABLED_ERROR_MESSAGE,
+          }),
+        )
       })
     })
   })

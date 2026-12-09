@@ -105,7 +105,7 @@ test.skip("subsequent login should succeed when the uuid matches", async ({
     .set({
       singpassUuid: uuid,
       name: "test-e2e",
-      phone: "82345678",
+      phone: "+6582345678",
     })
     .where("email", "=", editorEmail)
     .execute()
