@@ -184,8 +184,8 @@ catalog:
 
 catalogs:
   argos:
-    "@argos-ci/cli": ^6.16.0
-    "@argos-ci/storybook": ^6.5.3
+    "@argos-ci/cli": ^7.0.1
+    "@argos-ci/storybook": ^7.1.0
   atlaskitPragmaticDnd:
     "@atlaskit/pragmatic-drag-and-drop": ^4.0.0
     "@atlaskit/pragmatic-drag-and-drop-hitbox": ^3.0.0
