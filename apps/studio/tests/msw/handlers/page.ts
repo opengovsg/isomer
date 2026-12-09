@@ -301,6 +301,12 @@ export const pageHandlers = {
       })
     },
   },
+  updateMeta: {
+    default: (onSave?: (meta: string) => void | Promise<void>) =>
+      trpcMsw.page.updateMeta.mutation(async ({ input }) => {
+        await onSave?.(input.meta)
+      }),
+  },
   updatePageBlob: {
     default: () => {
       return trpcMsw.page.updatePageBlob.mutation(() => {

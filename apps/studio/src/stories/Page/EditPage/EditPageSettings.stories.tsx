@@ -1,12 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite"
 import mockdate from "mockdate"
 import { delay, http, HttpResponse } from "msw"
-import { expect, userEvent, within } from "storybook/test"
+import { expect, userEvent, waitFor, within } from "storybook/test"
 import { assetHandler } from "tests/msw/handlers/asset"
 import { meHandlers } from "tests/msw/handlers/me"
 import { pageHandlers } from "tests/msw/handlers/page"
 import { resourceHandlers } from "tests/msw/handlers/resource"
-import { trpcMsw } from "tests/msw/mockTrpc"
 import PageSettings from "~/pages/sites/[siteId]/pages/[pageId]/settings"
 import { createBannerGbParameters } from "~/stories/utils/growthbook"
 import { ASSETS_BASE_URL } from "~/utils/generateAssetUrl"
@@ -27,6 +26,15 @@ const imageHandler = {
         "https://i.natgeofe.com/n/548467d8-c5f1-4551-9f58-6817a8d2c45e/NationalGeographic_2572187_3x2.jpg",
       )
     }),
+  // no external fetch, so the upload's CDN poll resolves on its first try
+  blank: () =>
+    http.get(
+      `${ASSETS_BASE_URL}/MOCK_STORYBOOK_ASSET`,
+      () =>
+        new HttpResponse(new Blob(), {
+          headers: { "Content-Type": "image/png" },
+        }),
+    ),
 }
 
 const COMMON_HANDLERS = [
@@ -150,25 +158,26 @@ export const ImageLoaded: Story = {
   },
 }
 
+let savedMeta: string | undefined
+
 export const ImageSavedAfterUpload: Story = {
   parameters: {
     disableMockDate: true,
     msw: {
       handlers: [
-        trpcMsw.page.updateMeta.mutation(() => undefined),
-        http.get(
-          `${ASSETS_BASE_URL}/MOCK_STORYBOOK_ASSET`,
-          () =>
-            new HttpResponse(new Blob(), {
-              headers: { "Content-Type": "image/png" },
-            }),
-        ),
+        pageHandlers.updateMeta.default((meta) => {
+          savedMeta = meta
+        }),
+        imageHandler.blank(),
         ...COMMON_HANDLERS,
       ],
     },
   },
   // JsonForms debounces onChange with lodash, which never fires under a frozen Date
-  beforeEach: () => mockdate.reset(),
+  beforeEach: () => {
+    mockdate.reset()
+    savedMeta = undefined
+  },
   play: async ({ canvasElement }) => {
     const screen = within(canvasElement)
     const fileInput = await screen.findByTestId("file-upload")
@@ -178,12 +187,67 @@ export const ImageSavedAfterUpload: Story = {
       new File(["x"], "file.jpg", { type: "image/jpeg" }),
     )
 
-    await expect(
-      await within(document.body).findByText(
-        "Saved page metadata",
-        {},
-        { timeout: 10000 },
-      ),
-    ).toBeInTheDocument()
+    await within(document.body).findByText(
+      "Saved page metadata",
+      {},
+      { timeout: 10000 },
+    )
+    await expect(JSON.parse(savedMeta ?? "{}")).toMatchObject({
+      image: "/MOCK_STORYBOOK_ASSET",
+    })
+  },
+}
+
+let resolveSave: (() => void) | undefined
+let lastSavedMeta: string | undefined
+let saveCount = 0
+
+export const TypingDuringImageSaveIsKept: Story = {
+  parameters: {
+    disableMockDate: true,
+    msw: {
+      handlers: [
+        pageHandlers.updateMeta.default((meta) => {
+          lastSavedMeta = meta
+          saveCount++
+          return new Promise<void>((resolve) => (resolveSave = resolve))
+        }),
+        imageHandler.blank(),
+        ...COMMON_HANDLERS,
+      ],
+    },
+  },
+  beforeEach: () => {
+    mockdate.reset()
+    resolveSave = undefined
+    lastSavedMeta = undefined
+    saveCount = 0
+  },
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement)
+    const fileInput = await screen.findByTestId("file-upload")
+    await userEvent.upload(
+      fileInput,
+      new File(["x"], "file.jpg", { type: "image/jpeg" }),
+    )
+    await waitFor(() => expect(saveCount).toBe(1), { timeout: 10000 })
+
+    const description = screen.getByRole("textbox", {
+      name: /Meta description/i,
+    })
+    await userEvent.type(description, "typed mid-save")
+    resolveSave?.()
+
+    await within(document.body).findByText("Saved page metadata")
+    await expect(description).toHaveValue("typed mid-save")
+
+    // still unsaved, so blurring saves it
+    await userEvent.tab()
+    await waitFor(() => expect(saveCount).toBe(2))
+    resolveSave?.()
+    await expect(JSON.parse(lastSavedMeta ?? "{}")).toMatchObject({
+      description: "typed mid-save",
+      image: "/MOCK_STORYBOOK_ASSET",
+    })
   },
 }
