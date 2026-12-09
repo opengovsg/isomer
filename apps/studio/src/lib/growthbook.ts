@@ -26,6 +26,11 @@ export const IS_ASSET_REGISTRY_ENABLED_FEATURE_KEY = "is-asset-registry-enabled"
 
 export const IS_SINGPASS_ENABLED_FEATURE_KEY_FALLBACK_VALUE = true
 
+// Kill switch for email OTP delivery. OFF sends the login OTP by SMS to the
+// user's registered phone instead. Falls back to email if GrowthBook is down.
+export const IS_EMAIL_OTP_ENABLED_FEATURE_KEY = "is-email-otp-enabled"
+export const IS_EMAIL_OTP_ENABLED_FEATURE_KEY_FALLBACK_VALUE = true
+
 interface GetIsSingpassEnabledProps {
   gb: GrowthBook
 }
@@ -50,5 +55,14 @@ export const getIsSingpassDisabledInNonPreview = ({
   return !gb.getFeatureValue(
     IS_SINGPASS_ENABLED_FEATURE_KEY,
     IS_SINGPASS_ENABLED_FEATURE_KEY_FALLBACK_VALUE,
+  )
+}
+
+export const getIsEmailOtpEnabled = ({
+  gb,
+}: GetIsSingpassEnabledProps): boolean => {
+  return gb.getFeatureValue(
+    IS_EMAIL_OTP_ENABLED_FEATURE_KEY,
+    IS_EMAIL_OTP_ENABLED_FEATURE_KEY_FALLBACK_VALUE,
   )
 }

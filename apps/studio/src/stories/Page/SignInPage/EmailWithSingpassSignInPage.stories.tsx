@@ -69,3 +69,39 @@ export const VerifyOTP: Story = {
     })
   },
 }
+
+// With email OTP disabled the server texts the OTP and returns the masked number
+export const VerifySmsOTP: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        meHandlers.unauthorized(),
+        authEmailHandlers.login({
+          email: VALID_AUTH_EMAIL,
+          otpPrefix: "TST",
+          maskedPhone: "******41",
+        }),
+        authEmailHandlers.verifyOtp.default(),
+      ],
+    },
+  },
+  play: async ({ canvasElement, step }) => {
+    const canvas = within(canvasElement)
+
+    await step("Enter valid email address", async () => {
+      await userEvent.type(
+        await canvas.findByLabelText(/email/i),
+        VALID_AUTH_EMAIL,
+      )
+    })
+
+    await step("Attempt log in", async () => {
+      await userEvent.click(await canvas.findByText(/send/i))
+      await expect(
+        await canvas.findByText(
+          "We’ve sent an OTP to your registered phone number ******41.",
+        ),
+      ).toBeInTheDocument()
+    })
+  },
+}

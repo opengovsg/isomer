@@ -22,7 +22,7 @@ const EmailInputErrorMessage = ({ type, message }: Partial<FieldError>) => {
     case "INTERNAL_SERVER_ERROR":
       return (
         <Text>
-          We are having trouble sending an OTP to this email address.{" "}
+          We are having trouble sending you an OTP.{" "}
           <Link
             href={`${ISOMER_SUPPORT_LINK}?subject=I can't receive OTP on Isomer Studio`}
             color="utility.feedback.critical"

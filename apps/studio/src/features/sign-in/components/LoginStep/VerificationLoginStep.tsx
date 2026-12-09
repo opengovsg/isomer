@@ -16,7 +16,9 @@ export const VerificationLoginStep = (): JSX.Element => {
 
       <VStack w="100%" spacing="0.25rem" alignItems="start">
         <Text color="base.content.strong" textStyle="subhead-1">
-          We’ve sent an OTP to {vfnStepData?.email}.
+          {vfnStepData?.maskedPhone
+            ? `We’ve sent an OTP to your registered phone number ${vfnStepData.maskedPhone}.`
+            : `We’ve sent an OTP to ${vfnStepData?.email}.`}
         </Text>
 
         <Button

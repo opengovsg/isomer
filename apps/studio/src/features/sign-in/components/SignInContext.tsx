@@ -56,6 +56,8 @@ interface SignInContextProviderProps {
 export interface VfnStepData {
   email: string
   otpPrefix: string
+  // Set when the OTP went by SMS instead of email
+  maskedPhone?: string
 }
 
 export const SignInContextProvider = ({
