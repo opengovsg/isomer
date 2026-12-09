@@ -50,6 +50,11 @@ export { InfoCardsSchema, type InfoCardsProps } from "./InfoCards/InfoCards"
 export { CARDS_WITHOUT_IMAGES, CARDS_WITH_IMAGES } from "./InfoCards/constants"
 export { InfoColsSchema, type InfoColsProps } from "./InfoCols"
 export {
+  LinkHubSchema,
+  type LinkHubLinkProps,
+  type LinkHubProps,
+} from "./LinkHub"
+export {
   InfobarDefaultSchema,
   InfobarHomepageSchema,
   type InfobarProps,
