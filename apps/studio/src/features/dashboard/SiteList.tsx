@@ -9,15 +9,19 @@ import {
   SimpleGrid,
   Skeleton,
   Text,
+  Tooltip,
 } from "@chakra-ui/react"
-import { Link } from "@opengovsg/design-system-react"
+import { Link, Searchbar } from "@opengovsg/design-system-react"
 import NextLink from "next/link"
+import { useState } from "react"
 import { NoResultIcon } from "~/components/Svg/NoResultIcon"
 import { ISOMER_SUPPORT_LINK } from "~/constants/misc"
 import { withSuspense } from "~/hocs/withSuspense"
 import { captureSiteEvent } from "~/lib/posthogCapture"
 import { generateAssetUrl } from "~/utils/generateAssetUrl"
 import { trpc } from "~/utils/trpc"
+
+import { filterAndSortSites } from "./utils/filterAndSortSites"
 
 const DEFAULT_ASSET_LOGO = "/assets/isomer-logo-color.svg"
 
@@ -80,14 +84,20 @@ const Site = ({
               </Button>
             </Box>
           </Box>
-          <Text
-            textStyle="subhead-2"
-            noOfLines={2}
-            overflow="hidden"
-            textOverflow="ellipsis"
-          >
-            {siteName}
-          </Text>
+          <Tooltip label={siteName} placement="bottom-start" openDelay={300}>
+            {/* `position="relative"` lifts the name above LinkOverlay's
+                full-card `::before`, so hovering it reaches the Tooltip.
+                It stays inside the link, so clicking it still opens the site. */}
+            <Text
+              position="relative"
+              textStyle="subhead-2"
+              noOfLines={3}
+              overflow="hidden"
+              textOverflow="ellipsis"
+            >
+              {siteName}
+            </Text>
+          </Tooltip>
         </Flex>
       </LinkOverlay>
     </LinkBox>
@@ -108,15 +118,43 @@ const SiteListSection = ({
         </Link>
         .
       </Text>
-      <SimpleGrid columns={3} gap="2.5rem" width="100%">
-        {children}
-      </SimpleGrid>
+      {children}
+    </Flex>
+  )
+}
+
+const SiteGrid = ({ children }: { children: React.ReactNode }) => {
+  return (
+    <SimpleGrid columns={3} gap="2.5rem" width="100%">
+      {children}
+    </SimpleGrid>
+  )
+}
+
+const NoSitesFound = (): JSX.Element => {
+  return (
+    <Flex
+      flexDirection="column"
+      gap="1.5rem"
+      alignItems="center"
+      marginTop="3rem"
+    >
+      <NoResultIcon />
+      <Flex flexDirection="column" gap="0.5rem" alignItems="center">
+        <Text textStyle="h5" textAlign="center">
+          No sites found
+        </Text>
+        <Text textStyle="body-2" textAlign="center">
+          Try searching for a different site name.
+        </Text>
+      </Flex>
     </Flex>
   )
 }
 
 const SuspendableSiteList = (): JSX.Element => {
   const [sites] = trpc.site.list.useSuspenseQuery()
+  const [searchTerm, setSearchTerm] = useState("")
 
   if (sites.length === 0) {
     return (
@@ -144,17 +182,34 @@ const SuspendableSiteList = (): JSX.Element => {
     )
   }
 
+  const visibleSites = filterAndSortSites(sites, searchTerm)
+
   return (
     <SiteListSection>
-      {sites.map((site) => (
-        <Site
-          siteId={site.id}
-          siteName={site.config.siteName}
-          siteLogoUrl={generateAssetUrl(
-            site.config.logoUrl ?? DEFAULT_ASSET_LOGO,
-          )}
-        />
-      ))}
+      <Searchbar
+        defaultIsExpanded
+        value={searchTerm}
+        onChange={({ target }) => setSearchTerm(target.value)}
+        w="full"
+        placeholder="Search sites by name"
+        aria-label="Search sites by name"
+      />
+      {visibleSites.length === 0 ? (
+        <NoSitesFound />
+      ) : (
+        <SiteGrid>
+          {visibleSites.map((site) => (
+            <Site
+              key={site.id}
+              siteId={site.id}
+              siteName={site.config.siteName}
+              siteLogoUrl={generateAssetUrl(
+                site.config.logoUrl ?? DEFAULT_ASSET_LOGO,
+              )}
+            />
+          ))}
+        </SiteGrid>
+      )}
     </SiteListSection>
   )
 }
@@ -162,13 +217,15 @@ const SuspendableSiteList = (): JSX.Element => {
 const SiteListSkeleton = (): JSX.Element => {
   return (
     <SiteListSection>
-      {[1, 2, 3].map((index) => (
-        <Card key={index} width="100%">
-          <Skeleton>
-            <Site />
-          </Skeleton>
-        </Card>
-      ))}
+      <SiteGrid>
+        {[1, 2, 3].map((index) => (
+          <Card key={index} width="100%">
+            <Skeleton>
+              <Site />
+            </Skeleton>
+          </Card>
+        ))}
+      </SiteGrid>
     </SiteListSection>
   )
 }
