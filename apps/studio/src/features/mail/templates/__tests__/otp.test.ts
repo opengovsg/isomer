@@ -1,8 +1,16 @@
 import { ISOMER_SUPPORT_EMAIL } from "~/constants/misc"
 import { getBaseUrl } from "~/utils/getBaseUrl"
 
-import { getEnvironmentLabel } from "../layout"
+import { renderOtpEmailSubject } from "../otp"
 import { templates } from "../templates"
+
+const mockEnv = vi.hoisted(() => ({ NEXT_PUBLIC_APP_ENV: "production" }))
+
+vi.mock("~/env.mjs", () => ({ env: mockEnv }))
+
+beforeEach(() => {
+  mockEnv.NEXT_PUBLIC_APP_ENV = "production"
+})
 
 describe("otpTemplate", () => {
   const mockData = {
@@ -12,10 +20,10 @@ describe("otpTemplate", () => {
     expiryMinutes: 10,
   }
 
-  it("uses the environment label in the subject and never the token", () => {
+  it("uses the subject without the token", () => {
     const { subject } = templates.otp(mockData)
 
-    expect(subject).toBe(`Your Isomer Studio${getEnvironmentLabel()} OTP`)
+    expect(subject).toBe("Your Isomer Studio OTP")
     expect(subject).not.toContain(mockData.token)
   })
 
@@ -68,14 +76,16 @@ describe("otpTemplate", () => {
   })
 })
 
-describe("getEnvironmentLabel", () => {
-  it("is empty in production and when unset", () => {
-    expect(getEnvironmentLabel("production")).toBe("")
-    expect(getEnvironmentLabel(undefined)).toBe("")
+describe("renderOtpEmailSubject", () => {
+  it("has no environment label in production", () => {
+    expect(renderOtpEmailSubject()).toBe("Your Isomer Studio OTP")
   })
 
   it("brackets and capitalises non-production environments", () => {
-    expect(getEnvironmentLabel("staging")).toBe(" (Staging)")
-    expect(getEnvironmentLabel("development")).toBe(" (Development)")
+    mockEnv.NEXT_PUBLIC_APP_ENV = "staging"
+    expect(renderOtpEmailSubject()).toBe("Your Isomer Studio (Staging) OTP")
+
+    mockEnv.NEXT_PUBLIC_APP_ENV = "development"
+    expect(renderOtpEmailSubject()).toBe("Your Isomer Studio (Development) OTP")
   })
 })

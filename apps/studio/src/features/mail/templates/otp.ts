@@ -1,6 +1,8 @@
+import { ISOMER_SUPPORT_EMAIL, ISOMER_SUPPORT_LINK } from "~/constants/misc"
 import { env } from "~/env.mjs"
 import { getBaseUrl } from "~/utils/getBaseUrl"
 
+import type { OtpEmailTemplateData } from "./types"
 import { escapeHtml } from "../utils"
 
 // Classic Outlook for Windows uses a limited HTML engine, so this uses tables,
@@ -28,26 +30,30 @@ const LOGO_HEIGHT = 32
 
 const getAssetUrl = (path: string) => new URL(path, getBaseUrl()).toString()
 
-export const getEnvironmentLabel = (appEnv = env.NEXT_PUBLIC_APP_ENV) => {
-  if (!appEnv || appEnv === "production") return ""
+const getEnvironmentLabel = () => {
+  const appEnv = env.NEXT_PUBLIC_APP_ENV
+  if (appEnv === "production") return ""
   return ` (${appEnv.charAt(0).toUpperCase()}${appEnv.slice(1)})`
 }
 
-export const renderBaseUrlHostLink = () => {
+export const renderOtpEmailSubject = () =>
+  `Your Isomer Studio${getEnvironmentLabel()} OTP`
+
+const renderBaseUrlHostLink = () => {
   const url = new URL(getBaseUrl())
   return `<a href="${escapeHtml(url.origin)}" target="_blank" style="color: ${COLORS.link}; text-decoration: underline; font-weight: bold;">${escapeHtml(url.host)}</a>`
 }
 
-export const renderParagraph = (html: string) =>
+const renderParagraph = (html: string) =>
   `<p style="margin: 0 0 24px; font-family: ${FONT_FAMILY}; font-size: 15px; line-height: 24px; color: ${COLORS.text};">${html}</p>`
 
-export const renderHeading = (text: string) =>
+const renderHeading = (text: string) =>
   `<h1 style="margin: 0 0 24px; font-family: ${FONT_FAMILY}; font-size: 22px; line-height: 30px; font-weight: bold; color: ${COLORS.text};">${text}</h1>`
 
-export const renderLink = (href: string, text: string) =>
+const renderLink = (href: string, text: string) =>
   `<a href="${href}" style="color: ${COLORS.link}; text-decoration: underline;">${text}</a>`
 
-export const renderCodeBox = ({
+const renderCodeBox = ({
   code,
   prefix,
 }: {
@@ -64,7 +70,7 @@ export const renderCodeBox = ({
   </tr>
 </table>`
 
-export const renderCallout = (html: string) =>
+const renderCallout = (html: string) =>
   `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin: 0 0 24px; border-collapse: separate;">
   <tr>
     <td class="callout" bgcolor="${COLORS.calloutBackground}" style="background-color: ${COLORS.calloutBackground}; border: 1.5px solid ${COLORS.calloutBorder}; border-radius: 8px; padding: 16px 20px; font-family: ${FONT_FAMILY}; font-size: 15px; line-height: 24px; color: ${COLORS.text};">${html}</td>
@@ -102,10 +108,10 @@ const renderLogo = () => {
 const renderPreheader = (text: string) =>
   `<div style="display: none; max-height: 0; overflow: hidden; mso-hide: all; font-size: 1px; line-height: 1px; color: ${COLORS.pageBackground};">${text}${"&#847;&zwnj;&nbsp;".repeat(40)}</div>`
 
-export const FOOTER_TEXT =
+const FOOTER_TEXT =
   "This is an auto-generated message. Please do not reply to this email."
 
-export const renderEmailLayout = ({
+const renderEmailLayout = ({
   preheader,
   content,
 }: {
@@ -141,3 +147,28 @@ ${renderPreheader(preheader)}
 </table>
 </body>
 </html>`
+
+export const renderOtpEmailContent = ({
+  otpPrefix,
+  token,
+  expiryMinutes,
+}: OtpEmailTemplateData): string => {
+  const content = [
+    renderHeading("Your OTP"),
+    renderCodeBox({ code: token, prefix: otpPrefix }),
+    renderParagraph(
+      `This OTP expires in <b>${expiryMinutes} minutes</b> and can only be used once. Requesting a new OTP will cancel this one.`,
+    ),
+    renderCallout(
+      `Make sure you're on ${renderBaseUrlHostLink()} before entering this OTP. Don't share it with anyone. The Isomer team will never ask for it.`,
+    ),
+    renderParagraph(
+      `Didn't request this? You can safely ignore this email. If it keeps happening, contact ${renderLink(ISOMER_SUPPORT_LINK, ISOMER_SUPPORT_EMAIL)}.`,
+    ),
+  ].join("\n")
+
+  return renderEmailLayout({
+    preheader: `Reference ${otpPrefix} &middot; expires in ${expiryMinutes} minutes`,
+    content,
+  })
+}

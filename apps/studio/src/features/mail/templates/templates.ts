@@ -33,16 +33,7 @@ import type {
   SiteUpdatedTemplateData,
 } from "./types"
 import { escapeHtml, escapeTemplateArguments, unescapeHtml } from "../utils"
-import {
-  getEnvironmentLabel,
-  renderCallout,
-  renderCodeBox,
-  renderEmailLayout,
-  renderHeading,
-  renderLink,
-  renderParagraph,
-  renderBaseUrlHostLink,
-} from "./layout"
+import { renderOtpEmailContent, renderOtpEmailSubject } from "./otp"
 
 // `sizeInBytes` is `null` only when the size genuinely couldn't be
 // determined (e.g. a HEAD request failing) — a real 0-byte file must still
@@ -509,31 +500,10 @@ ${failedSection}
   }
 }
 
-const otpTemplate = (data: OtpEmailTemplateData): EmailTemplate => {
-  const { otpPrefix, token, expiryMinutes } = data
-
-  const content = [
-    renderHeading("Your OTP"),
-    renderCodeBox({ code: token, prefix: otpPrefix }),
-    renderParagraph(
-      `This OTP expires in <b>${expiryMinutes} minutes</b> and can only be used once. Requesting a new OTP will cancel this one.`,
-    ),
-    renderCallout(
-      `Make sure you're on ${renderBaseUrlHostLink()} before entering this OTP. Don't share it with anyone. The Isomer team will never ask for it.`,
-    ),
-    renderParagraph(
-      `Didn't request this? You can safely ignore this email. If it keeps happening, contact ${renderLink(ISOMER_SUPPORT_LINK, ISOMER_SUPPORT_EMAIL)}.`,
-    ),
-  ].join("\n")
-
-  return {
-    subject: `Your Isomer Studio${getEnvironmentLabel()} OTP`,
-    body: renderEmailLayout({
-      preheader: `Reference ${otpPrefix} &middot; expires in ${expiryMinutes} minutes`,
-      content,
-    }),
-  }
-}
+const otpTemplate = (data: OtpEmailTemplateData): EmailTemplate => ({
+  subject: renderOtpEmailSubject(),
+  body: renderOtpEmailContent(data),
+})
 
 const _templates = {
   otp: otpTemplate satisfies EmailTemplateFunction<OtpEmailTemplateData>,
