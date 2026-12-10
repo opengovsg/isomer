@@ -1,20 +1,10 @@
-import type { Decorator, Meta, StoryObj } from "@storybook/nextjs-vite"
-import { useEffect, useState } from "react"
-import { vi } from "vitest"
+import type { Meta, StoryObj } from "@storybook/nextjs-vite"
+import { useState } from "react"
 import { templates } from "~/features/mail/templates"
-import * as getBaseUrlModule from "~/utils/getBaseUrl"
 
 import { withArgosModes } from "@isomer/storybook-config"
 
-const OTP_STORY_BASE_URL = "https://studio.isomer.gov.sg"
-
-const withOtpEmailBaseUrl: Decorator = (Story) => {
-  const spy = vi
-    .spyOn(getBaseUrlModule, "getBaseUrl")
-    .mockReturnValue(OTP_STORY_BASE_URL)
-  useEffect(() => () => spy.mockRestore(), [spy])
-  return <Story />
-}
+const OTP_STORY_URL = new URL("https://studio.isomer.gov.sg")
 
 interface OtpEmailPreviewProps {
   otpPrefix: string
@@ -40,6 +30,13 @@ const OtpEmailPreview = ({
   })
 
   let html = body
+    // Pin the Studio link host so Argos snapshots don't vary by local port,
+    // while keeping logo `src` URLs on the Storybook origin.
+    .replace(
+      `href="${window.location.origin}"`,
+      `href="${OTP_STORY_URL.origin}"`,
+    )
+    .replace(`>${window.location.host}</a>`, `>${OTP_STORY_URL.host}</a>`)
   if (forceDarkMode) {
     html = html.replace("@media (prefers-color-scheme: dark)", "@media all")
   }
@@ -68,7 +65,6 @@ const OtpEmailPreview = ({
 const meta: Meta<typeof OtpEmailPreview> = {
   title: "Emails/OTP Email",
   component: OtpEmailPreview,
-  decorators: [withOtpEmailBaseUrl],
   parameters: {
     layout: "padded",
     argos: withArgosModes(["gsib", "mobile"]),

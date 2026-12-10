@@ -1,4 +1,3 @@
-import twColors from "tailwindcss/colors"
 import { env } from "~/env.mjs"
 import { getBaseUrl } from "~/utils/getBaseUrl"
 
@@ -18,8 +17,8 @@ const COLORS = {
   codeBackground: "#EEF3FC",
   codeBorder: "#C9D6F5",
   codeText: "#1B3A80",
-  calloutBackground: twColors.gray["100"],
-  calloutBorder: twColors.gray["300"],
+  calloutBackground: "#F3F4F6",
+  calloutBorder: "#D1D5DB",
 } as const
 
 const FONT_FAMILY = "Arial, Helvetica, sans-serif"
@@ -29,8 +28,7 @@ const LOGO_HEIGHT = 32
 
 const getAssetUrl = (path: string) => new URL(path, getBaseUrl()).toString()
 
-export const getEnvironmentLabel = () => {
-  const appEnv = env.NEXT_PUBLIC_APP_ENV
+export const getEnvironmentLabel = (appEnv = env.NEXT_PUBLIC_APP_ENV) => {
   if (!appEnv || appEnv === "production") return ""
   return ` (${appEnv.charAt(0).toUpperCase()}${appEnv.slice(1)})`
 }

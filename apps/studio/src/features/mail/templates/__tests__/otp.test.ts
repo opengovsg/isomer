@@ -1,5 +1,4 @@
 import { ISOMER_SUPPORT_EMAIL } from "~/constants/misc"
-import { env } from "~/env.mjs"
 import { getBaseUrl } from "~/utils/getBaseUrl"
 
 import { getEnvironmentLabel } from "../layout"
@@ -70,14 +69,13 @@ describe("otpTemplate", () => {
 })
 
 describe("getEnvironmentLabel", () => {
-  it("is empty in production and bracketed elsewhere", () => {
-    const appEnv = env.NEXT_PUBLIC_APP_ENV
-    const label = getEnvironmentLabel()
+  it("is empty in production and when unset", () => {
+    expect(getEnvironmentLabel("production")).toBe("")
+    expect(getEnvironmentLabel(undefined)).toBe("")
+  })
 
-    if (appEnv === "production") {
-      expect(label).toBe("")
-    } else {
-      expect(label).toMatch(/^ \([A-Z].*\)$/)
-    }
+  it("brackets and capitalises non-production environments", () => {
+    expect(getEnvironmentLabel("staging")).toBe(" (Staging)")
+    expect(getEnvironmentLabel("development")).toBe(" (Development)")
   })
 })
