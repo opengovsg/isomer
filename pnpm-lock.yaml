@@ -348,8 +348,8 @@ catalogs:
       specifier: ^6.2.18
       version: 6.2.19
     jotai:
-      specifier: ^3.0.1
-      version: 3.0.1
+      specifier: ^3.1.0
+      version: 3.1.0
     js-md5:
       specifier: ^0.10.0
       version: 0.10.0
@@ -1050,7 +1050,7 @@ importers:
         version: 6.2.19
       jotai:
         specifier: 'catalog:'
-        version: 3.0.1(@types/react@18.3.31)(react@18.3.1)
+        version: 3.1.0(@types/react@18.3.31)(react@18.3.1)
       jsdom:
         specifier: 'catalog:'
         version: 31.0.1(@noble/hashes@2.2.0)
@@ -9377,8 +9377,8 @@ packages:
   jose@6.2.19:
     resolution: {integrity: sha512-NnThKzdK4dJTUQOBoMB0bF3Xmw4EtbFTo4xzeLaoBwcuOdBVDQcKB3/86DUTWjVMXkZOdaqZVo2OU6DllhS+9Q==}
 
-  jotai@3.0.1:
-    resolution: {integrity: sha512-6tS7wY9otdiNp26Wqb/1ds3OuVJVoV+tJlN4hpLrYmfFf/t9bauVt+zKBNSpS5qSl5h6GieVQ+OknVraZX+udQ==}
+  jotai@3.1.0:
+    resolution: {integrity: sha512-WF8XycAynX1HqDuJuyG8RVqN/oXhXB6ZAbBXkvFt32zlpdlUMZT7I2jRbDqCOP42QCYmuBUiCfpWGl39o1sTfg==}
     engines: {node: '>=22.12.0'}
     peerDependencies:
       '@types/react': '>=18.0.0'
@@ -20128,7 +20128,7 @@ snapshots:
 
   jose@6.2.19: {}
 
-  jotai@3.0.1(@types/react@18.3.31)(react@18.3.1):
+  jotai@3.1.0(@types/react@18.3.31)(react@18.3.1):
     optionalDependencies:
       '@types/react': 18.3.31
       react: 18.3.1
