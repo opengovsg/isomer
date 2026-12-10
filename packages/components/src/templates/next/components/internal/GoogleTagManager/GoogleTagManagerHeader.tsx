@@ -1,6 +1,6 @@
 import type { GoogleTagManagerHeaderProps } from "~/interfaces"
 
-import { serializeForInlineScript } from "@isomer/shared"
+import { serializeForInlineScript } from "@isomer/shared/validators"
 
 export const GoogleTagManagerHeader = ({
   siteGtmId,

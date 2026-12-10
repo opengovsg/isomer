@@ -1,7 +1,7 @@
 import { REFERENCE_LINK_REGEX } from "@opengovsg/isomer-components"
 import { differenceInMinutes, format, isToday, isYesterday } from "date-fns"
 
-import { publishedRedirectDestination } from "@isomer/shared"
+import { publishedRedirectDestination } from "@isomer/shared/redirects"
 
 // Coarse relative time for the "Added" column, matching the design:
 // "just now" → "today" → "yesterday" → "12 Sep 2024"
