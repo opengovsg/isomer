@@ -1846,6 +1846,9 @@ importers:
         specifier: catalog:pg
         version: 8.23.1
     devDependencies:
+      '@isomer/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       '@isomer/tsconfig':
         specifier: workspace:*
         version: link:../typescript
