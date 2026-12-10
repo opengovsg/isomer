@@ -67,7 +67,7 @@ const meta: Meta<typeof OtpEmailPreview> = {
   component: OtpEmailPreview,
   parameters: {
     layout: "padded",
-    argos: withArgosModes(["gsib", "mobile"]),
+    argos: withArgosModes(["gsib", "mobile", "mobileSmall"]),
   },
   args: {
     otpPrefix: "MZS",

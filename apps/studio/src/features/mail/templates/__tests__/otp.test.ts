@@ -41,7 +41,6 @@ describe("otpTemplate", () => {
     const { body } = templates.otp(mockData)
 
     expect(body).toContain("expires in <b>10 minutes</b>")
-    expect(body).toContain("Requesting a new OTP will cancel this one.")
     expect(body).toContain("The Isomer team will never ask for it.")
     expect(body).toContain(ISOMER_SUPPORT_EMAIL)
     expect(body).toContain(
@@ -54,7 +53,9 @@ describe("otpTemplate", () => {
     const url = new URL(getBaseUrl())
 
     expect(body).toMatch(
-      new RegExp(`<a href="${url.origin}"[^>]*>${url.host}</a>`),
+      new RegExp(
+        `<a href="${RegExp.escape(url.origin)}"[^>]*>${RegExp.escape(url.host)}</a>`,
+      ),
     )
   })
 

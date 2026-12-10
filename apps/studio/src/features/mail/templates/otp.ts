@@ -78,8 +78,14 @@ const renderCallout = (html: string) =>
 </table>`
 
 // Outlook.com and the Outlook apps mark dark mode on the root with `[data-ogsc]`.
-const DARK_MODE_STYLES = `
+const EMAIL_STYLES = `
   .logo-dark { display: none; }
+  @media (max-width: 480px) {
+    .page-cell { padding: 24px 8px !important; }
+    .card-body { padding: 24px 20px !important; }
+    .card .code-prefix { padding-right: 8px !important; font-size: 16px !important; }
+    .card .code-box { padding: 10px 12px 10px 14px !important; font-size: 24px !important; line-height: 32px !important; letter-spacing: 2px !important; }
+  }
   @media (prefers-color-scheme: dark) {
     body, .page { background-color: #1A2233 !important; }
     .card { background-color: #202124 !important; border-color: #34415E !important; }
@@ -124,17 +130,17 @@ const renderEmailLayout = ({
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="color-scheme" content="light dark" />
 <meta name="supported-color-schemes" content="light dark" />
-<style>${DARK_MODE_STYLES}</style>
+<style>${EMAIL_STYLES}</style>
 </head>
 <body style="margin: 0; padding: 0; background-color: ${COLORS.pageBackground};">
 ${renderPreheader(preheader)}
 <table class="page" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${COLORS.pageBackground}" style="background-color: ${COLORS.pageBackground};">
   <tr>
-    <td align="center" style="padding: 32px 16px;">
+    <td class="page-cell" align="center" style="padding: 32px 16px;">
       <!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
       <table class="card" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${COLORS.cardBackground}" style="max-width: 600px; background-color: ${COLORS.cardBackground}; border: 1px solid ${COLORS.cardBorder}; border-radius: 8px;">
         <tr>
-          <td style="padding: 40px;">
+          <td class="card-body" style="padding: 40px;">
             <div style="margin: 0 0 36px;">${renderLogo()}</div>
             ${content}
             <p class="footer" style="margin: 16px 0 0; padding: 24px 0 0; border-top: 1px solid ${COLORS.divider}; font-family: ${FONT_FAMILY}; font-size: 12px; line-height: 18px; color: ${COLORS.mutedText};">${FOOTER_TEXT}</p>
@@ -157,7 +163,7 @@ export const renderOtpEmailContent = ({
     renderHeading("Your OTP"),
     renderCodeBox({ code: token, prefix: otpPrefix }),
     renderParagraph(
-      `This OTP expires in <b>${expiryMinutes} minutes</b> and can only be used once. Requesting a new OTP will cancel this one.`,
+      `This OTP expires in <b>${expiryMinutes} minutes</b> and can only be used once.`,
     ),
     renderCallout(
       `Make sure you're on ${renderBaseUrlHostLink()} before entering this OTP. Don't share it with anyone. The Isomer team will never ask for it.`,
