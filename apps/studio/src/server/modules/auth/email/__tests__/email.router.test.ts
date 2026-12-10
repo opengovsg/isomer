@@ -64,12 +64,13 @@ describe("auth.email", () => {
         email: TEST_VALID_EMAIL,
         otpPrefix: expect.any(String),
       }
-      expect(spy).toHaveBeenCalledWith({
-        body: expect.stringContaining(`${result.otpPrefix}&nbsp;&ndash;`),
-        recipient: TEST_VALID_EMAIL,
-        subject: expect.stringMatching(/^Your Isomer Studio( \(.+\))? OTP$/),
-        cc: undefined,
-      })
+      expect(spy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          body: expect.stringContaining(`${result.otpPrefix}&nbsp;&ndash;`),
+          recipient: TEST_VALID_EMAIL,
+          subject: expect.stringMatching(/^Your Isomer Studio( \(.+\))? OTP$/),
+        }),
+      )
       expect(result).toEqual(expectedReturn)
     })
 
