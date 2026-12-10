@@ -24,6 +24,7 @@ import type {
   GazetteDeletionEmailTemplateData,
   InvitationEmailTemplateData,
   LoginAlertEmailTemplateData,
+  OtpEmailTemplateData,
   PublishAlertContentPublisherEmailTemplateData,
   PublishAlertSiteAdminEmailTemplateData,
   SchedulePageTemplateData,
@@ -32,6 +33,7 @@ import type {
   SiteUpdatedTemplateData,
 } from "./types"
 import { escapeHtml, escapeTemplateArguments, unescapeHtml } from "../utils"
+import { renderOtpEmailContent, renderOtpEmailSubject } from "./otp"
 
 // `sizeInBytes` is `null` only when the size genuinely couldn't be
 // determined (e.g. a HEAD request failing) — a real 0-byte file must still
@@ -498,7 +500,13 @@ ${failedSection}
   }
 }
 
+const otpTemplate = (data: OtpEmailTemplateData): EmailTemplate => ({
+  subject: renderOtpEmailSubject(),
+  body: renderOtpEmailContent(data),
+})
+
 const _templates = {
+  otp: otpTemplate satisfies EmailTemplateFunction<OtpEmailTemplateData>,
   invitation:
     invitationTemplate satisfies EmailTemplateFunction<InvitationEmailTemplateData>,
   loginAlert:
