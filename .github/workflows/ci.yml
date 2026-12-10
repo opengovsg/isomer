@@ -213,6 +213,18 @@ jobs:
           NODE_OPTIONS: -r ${{ env.DD_TRACE_PACKAGE }} --import ${{ env.DD_TRACE_ESM_IMPORT }}
           TZ: Asia/Singapore
 
+  test-export-import:
+    name: Test Export Import
+    needs: optimize_ci
+    runs-on: ubuntu-latest
+    if: needs.optimize_ci.outputs.skip == 'false'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup
+        uses: ./.github/actions/setup
+      - name: Test Export Import
+        run: pnpm exec turbo test-ci:unit --filter=@isomer/export-import --env-mode=loose
+
   test-pgboss:
     name: Test pgboss
     needs: optimize_ci
@@ -416,6 +428,7 @@ jobs:
       - test-components
       - test-template
       - test-shared
+      - test-export-import
       - test-pgboss
       - publishing-script-tests
       - e2e-tests
@@ -432,6 +445,7 @@ jobs:
             test-components,
             test-template,
             test-shared,
+            test-export-import,
             test-pgboss,
             publishing-script-tests,
             e2e-tests,
