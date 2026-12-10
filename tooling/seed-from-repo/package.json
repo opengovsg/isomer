@@ -13,8 +13,7 @@
     "links": "tsx convert-links.ts",
     "lint": "oxlint --type-aware .",
     "lint:fix": "oxlint --type-aware --fix .",
-    "start": "tsx index.ts",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "tsx index.ts"
   },
   "dependencies": {
     "@octokit/rest": "catalog:",

@@ -5,7 +5,8 @@
   "scripts": {
     "egazette": "dotenv -e egazette/.env -- tsx egazette/index.ts",
     "egazette:test": "tsx --test egazette/apps/create-static-page.test.ts",
-    "isomer-admin": "dotenv -e isomer-admin/.env -- tsx isomer-admin/index.ts"
+    "isomer-admin": "dotenv -e isomer-admin/.env -- tsx isomer-admin/index.ts",
+    "test-ci:unit": "pnpm run egazette:test"
   },
   "dependencies": {
     "@aws-sdk/client-codebuild": "catalog:aws-sdk",
