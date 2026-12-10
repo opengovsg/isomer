@@ -1,1 +1,0 @@
-export { serializeForInlineScript } from "./serializeForInlineScript"

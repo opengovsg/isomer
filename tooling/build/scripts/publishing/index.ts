@@ -5,7 +5,7 @@ import { performance } from "perf_hooks"
 import { Client } from "pg"
 import { ResourceType } from "~generated/generatedEnums"
 
-import { publishedRedirectDestination } from "@isomer/redirects"
+import { publishedRedirectDestination } from "@isomer/shared"
 
 import type { PageResourceType } from "./constants"
 import type { PageOnlySitemapEntry, Resource, SitemapEntry } from "./types"

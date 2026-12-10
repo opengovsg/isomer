@@ -13,7 +13,7 @@ import {
 import { Inter } from "next/font/google"
 import Script from "next/script"
 
-import { serializeForInlineScript } from "@isomer/validators"
+import { serializeForInlineScript } from "@isomer/shared"
 
 import { IsomerProviders } from "./providers"
 
