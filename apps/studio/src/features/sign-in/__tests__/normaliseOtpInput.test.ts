@@ -21,4 +21,12 @@ describe("normaliseOtpInput", () => {
   ])("normalises %s", (_, input, expected) => {
     expect(normaliseOtpInput(input)).toBe(expected)
   })
+
+  it.each([
+    ["paste after existing text", "ABCMZS-JHDZRB", "ABCMZS"],
+    ["extra copied text around the code", "Reference MZS – JHDZRB", "REFERE"],
+    ["prefix from a different email", "KQP-JHDZRB", "JHDZRB"],
+  ])("keeps the first characters for %s", (_, input, expected) => {
+    expect(normaliseOtpInput(input)).toBe(expected)
+  })
 })
