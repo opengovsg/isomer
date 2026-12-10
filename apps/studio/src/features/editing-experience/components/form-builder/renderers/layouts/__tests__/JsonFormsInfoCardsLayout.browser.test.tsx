@@ -50,7 +50,10 @@ const renderLayout = (cardCount: number) => {
         renderers={renderers}
         ajv={ajv}
         onChange={({ data }) => {
-          changes.push(data)
+          const display = (data as { display?: unknown } | null)?.display
+          changes.push({
+            display: typeof display === "string" ? display : undefined,
+          })
         }}
       />
     </ThemeProvider>,
@@ -64,17 +67,22 @@ describe("JsonFormsInfoCardsLayout", () => {
     const changes = renderLayout(INFOCARDS_CAROUSEL_MAX_CARDS + 1)
 
     // Act
-    await userEvent.click(
-      screen.getByRole("radio", { name: /Show as a carousel/i }),
-    )
+    const carouselRadio = screen.getByRole("radio", {
+      name: /Show as a carousel/i,
+    })
+    await userEvent.click(carouselRadio.closest("label") ?? carouselRadio)
 
     // Assert
     expect(
       screen.getByText("Too many cards for a carousel"),
     ).toBeInTheDocument()
     expect(
-      screen.getByRole("radio", { name: /Wrap to the next line/i }),
+      screen.getByRole("radio", {
+        name: /Wrap to the next line/i,
+        hidden: true,
+      }),
     ).toBeChecked()
+    await new Promise((resolve) => setTimeout(resolve, 30))
     expect(
       changes.some((data) => data.display === INFOCARDS_DISPLAY.carousel),
     ).toBe(false)
@@ -85,17 +93,20 @@ describe("JsonFormsInfoCardsLayout", () => {
     const changes = renderLayout(INFOCARDS_CAROUSEL_MAX_CARDS)
 
     // Act
-    await userEvent.click(
-      screen.getByRole("radio", { name: /Show as a carousel/i }),
-    )
+    const carouselRadio = screen.getByRole("radio", {
+      name: /Show as a carousel/i,
+    })
+    await userEvent.click(carouselRadio.closest("label") ?? carouselRadio)
 
     // Assert
     expect(screen.queryByText("Too many cards for a carousel")).toBeNull()
     expect(
       screen.getByRole("radio", { name: /Show as a carousel/i }),
     ).toBeChecked()
-    expect(
-      changes.some((data) => data.display === INFOCARDS_DISPLAY.carousel),
-    ).toBe(true)
+    await expect
+      .poll(() =>
+        changes.some((data) => data.display === INFOCARDS_DISPLAY.carousel),
+      )
+      .toBe(true)
   })
 })

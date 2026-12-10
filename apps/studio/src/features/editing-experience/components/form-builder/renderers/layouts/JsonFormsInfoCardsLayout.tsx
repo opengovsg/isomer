@@ -59,7 +59,8 @@ function JsonFormsInfoCardsLayout({
   cells,
 }: LayoutProps) {
   const { dispatch } = useJsonForms()
-  // The tester guarantees a VerticalLayout of the display + maxColumns controls
+  // The tester matches a VerticalLayout with the infocards-layout format.
+  // Homepage schemas include display; other pages only include maxColumns.
   const { elements } = uischema as VerticalLayout
   const { display, cards } = data as Pick<InfoCardsProps, "display" | "cards">
   const { isOpen, onOpen, onClose } = useDisclosure()
@@ -158,9 +159,16 @@ function JsonFormsInfoCardsLayout({
             <Button
               onClick={() => {
                 onClose()
-                document
-                  .querySelector(`[data-path="${cardsPath}"]`)
-                  ?.scrollIntoView({ behavior: "smooth", block: "start" })
+                const cardsElement = document.querySelector<HTMLElement>(
+                  `[data-path="${cardsPath}"]`,
+                )
+                if (!cardsElement) return
+                cardsElement.tabIndex = -1
+                cardsElement.scrollIntoView({
+                  behavior: "smooth",
+                  block: "start",
+                })
+                cardsElement.focus({ preventScroll: true })
               }}
             >
               Go to cards

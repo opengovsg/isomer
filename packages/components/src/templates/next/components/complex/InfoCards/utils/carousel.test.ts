@@ -115,10 +115,10 @@ describe("pageIndexForFirstVisibleCard", () => {
     ).toBe(2)
     expect(
       pageIndexForFirstVisibleCard({
-        firstVisibleIndex: firstVisible,
+        firstVisibleIndex: 5,
         cardsPerPage: 2,
         cardCount: 7,
       }),
-    ).toBeLessThan(pageCount({ cardCount: 7, cardsPerPage: 2 }))
+    ).toBe(3)
   })
 })

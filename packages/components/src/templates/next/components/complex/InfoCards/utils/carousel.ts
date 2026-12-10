@@ -19,6 +19,7 @@ export function pageStartIndex({
   cardsPerPage: number
   cardCount: number
 }): number {
+  if (cardsPerPage <= 0) return 0
   const pages = pageCount({ cardCount, cardsPerPage })
   const clampedPage = Math.min(Math.max(pageIndex, 0), pages - 1)
   if (clampedPage === pages - 1) {

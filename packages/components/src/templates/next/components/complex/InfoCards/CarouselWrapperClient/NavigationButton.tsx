@@ -4,8 +4,9 @@ import { forwardRef } from "react"
 
 type NavigationButtonProps = Pick<
   ComponentProps<"button">,
-  "aria-label" | "disabled" | "onClick"
+  "disabled" | "onClick"
 > & {
+  "aria-label": string
   Icon: IconType
 }
 

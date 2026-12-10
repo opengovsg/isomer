@@ -102,17 +102,9 @@ export const CarouselWrapperClient = ({
     const root = rootRef.current
     if (!root) return
     const active = document.activeElement
-    if (active instanceof HTMLElement && root.contains(active)) {
-      if (active.closest("[inert]")) {
-        ;(
-          root.querySelector<HTMLElement>("button:not([disabled])") ?? root
-        ).focus()
-      }
-      return
-    }
-    if (!showControls && active === document.body) {
-      root.focus()
-    }
+    if (!(active instanceof HTMLElement) || !root.contains(active)) return
+    if (!active.closest("[inert]")) return
+    ;(root.querySelector<HTMLElement>("button:not([disabled])") ?? root).focus()
   }, [pageStart, showControls, cardsPerPage])
 
   return (

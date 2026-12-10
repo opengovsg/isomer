@@ -1,5 +1,5 @@
 import { act, render, screen } from "@testing-library/react"
-import { afterEach, describe, expect, it } from "vitest"
+import { beforeEach, describe, expect, it } from "vitest"
 import { page } from "vitest/browser"
 import { INFOCARDS_CAROUSEL_MAX_CARDS, INFOCARDS_DISPLAY } from "~/interfaces"
 import { generateSiteConfig } from "~/stories/helpers"
@@ -44,7 +44,7 @@ const pageToEnd = (next: HTMLElement) => {
   }
 }
 
-afterEach(async () => {
+beforeEach(async () => {
   await page.viewport(1280, 800)
 })
 
