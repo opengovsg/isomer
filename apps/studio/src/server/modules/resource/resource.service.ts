@@ -11,6 +11,7 @@ import type {
 } from "~/schemas/resource"
 import {
   createChildrenPagesComparator,
+  schema,
   type ImageAdjustment,
   type IsomerSitemap,
 } from "@opengovsg/isomer-components"
@@ -23,6 +24,7 @@ import {
   normalizeRedirectPath,
   normalizeRedirectSource,
 } from "~/schemas/redirect/utils"
+import { ajv } from "~/utils/ajv"
 import {
   type FirstImage,
   getSitemapTree,
@@ -61,6 +63,10 @@ import {
 } from "./resource.error"
 import { type Page } from "./resource.types"
 import { tokenizeSearchQuery } from "./resource.utils"
+
+// Compiled once at import, like the save-path validators in page.router.ts and
+// schemas/page.ts. Used to warn (not block) on publishing schema-invalid content.
+const publishBlobValidator = ajv.compile(schema)
 
 // Specify the default columns to return from the Resource table
 export const defaultResourceSelect = [
@@ -2185,6 +2191,22 @@ export const publishPageResource = async ({
         `No draft found for resource ${resourceId} in site ${siteId}. Publish aborted.`,
       )
       return
+    }
+
+    // Non-blocking: publish does not gate on schema (historical content predates
+    // today's stricter schema, and blocking would strand existing live pages).
+    // Warn only, so invalid content is visible in logs instead of staying silent
+    // until it crashes a site build. structuredClone: ajv useDefaults mutates input.
+    if (!publishBlobValidator(structuredClone(fullResource.content))) {
+      logger.warn(
+        {
+          siteId,
+          resourceId,
+          blobId: fullResource.draftBlobId,
+          errors: publishBlobValidator.errors,
+        },
+        `Published invalid content for resource ${resourceId} (site ${siteId})`,
+      )
     }
 
     if (fullResource.scheduledAt) {
