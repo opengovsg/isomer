@@ -16,9 +16,10 @@ import { useDisabledArrowFocus } from "./useDisabledArrowFocus"
 
 interface UseNavigationProps {
   cardCount: number
+  variant: string
 }
 
-export const useNavigation = ({ cardCount }: UseNavigationProps) => {
+export const useNavigation = ({ cardCount, variant }: UseNavigationProps) => {
   const viewportRef = useRef<HTMLDivElement>(null)
   const [metrics, setMetrics] = useState<TrackMetrics | null>(null)
   // Track the first visible card rather than the page index, so the position
@@ -34,7 +35,7 @@ export const useNavigation = ({ cardCount }: UseNavigationProps) => {
   useResizeObserver({ ref: viewportRef, onResize: measure })
 
   // Adding a card doesn't resize the viewport, so re-measure on cardCount too.
-  useEffect(measure, [measure, cardCount])
+  useEffect(measure, [measure, cardCount, variant])
 
   const cardsPerPage = metrics?.cardsPerPage ?? 0
   const pages = pageCount({ cardCount, cardsPerPage })

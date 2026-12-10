@@ -94,10 +94,13 @@ function JsonFormsInfoCardsLayout({
             value={selectedDisplay}
             isDisabled={enabled === false}
             onChange={(value) => {
-              dispatch?.(update(composePaths(path, "display"), () => value))
-              if (value === INFOCARDS_DISPLAY.carousel && cardsToRemove > 0) {
+              const exceedsCarouselLimit =
+                value === INFOCARDS_DISPLAY.carousel && cardsToRemove > 0
+              if (exceedsCarouselLimit) {
                 onOpen()
+                return
               }
+              dispatch?.(update(composePaths(path, "display"), () => value))
             }}
           >
             <Radio

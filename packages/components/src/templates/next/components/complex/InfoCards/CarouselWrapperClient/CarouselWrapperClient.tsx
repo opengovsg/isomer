@@ -2,7 +2,7 @@
 
 import type { CSSProperties, ReactNode } from "react"
 import type { VariantProps } from "tailwind-variants"
-import { Children } from "react"
+import { Children, useEffect, useRef } from "react"
 import { BiChevronLeft, BiChevronRight } from "react-icons/bi"
 import { INFOCARD_VARIANT } from "~/interfaces/complex/InfoCards/constants"
 import { tv } from "~/lib/tv"
@@ -93,12 +93,30 @@ export const CarouselWrapperClient = ({
     pageStart,
     announcement,
     goToPage,
-  } = useNavigation({ cardCount })
+  } = useNavigation({ cardCount, variant })
 
   const fadeSide = isLastPage ? "left" : "right"
+  const rootRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const root = rootRef.current
+    if (!root) return
+    const active = document.activeElement
+    if (active instanceof HTMLElement && root.contains(active)) {
+      if (active.closest("[inert]")) {
+        ;(
+          root.querySelector<HTMLElement>("button:not([disabled])") ?? root
+        ).focus()
+      }
+      return
+    }
+    if (!showControls && active === document.body) {
+      root.focus()
+    }
+  }, [pageStart, showControls, cardsPerPage])
 
   return (
-    <div>
+    <div ref={rootRef} tabIndex={-1}>
       <div
         ref={viewportRef}
         className={carousel.viewport({ variant })}

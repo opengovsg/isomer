@@ -1,5 +1,6 @@
 import { act, render, screen } from "@testing-library/react"
-import { describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it } from "vitest"
+import { page } from "vitest/browser"
 import { INFOCARDS_CAROUSEL_MAX_CARDS, INFOCARDS_DISPLAY } from "~/interfaces"
 import { generateSiteConfig } from "~/stories/helpers"
 
@@ -42,6 +43,10 @@ const pageToEnd = (next: HTMLElement) => {
     })
   }
 }
+
+afterEach(async () => {
+  await page.viewport(1280, 800)
+})
 
 describe("InfoCards carousel paging", () => {
   it("disables Next and hides earlier slides on the last page", async () => {
@@ -90,5 +95,43 @@ describe("InfoCards carousel paging", () => {
     ).toBe(true)
     expect(screen.getByRole("status").textContent).toMatch(/^Page 1 of /)
     expect(container.querySelector("[data-fade-side='right']")).toBeTruthy()
+  })
+
+  it("shows cards 3, 4, and 5 on the last page of five", async () => {
+    // Arrange
+    await page.viewport(1280, 800)
+    const fiveCards = Array.from({ length: 5 }, (_, index) => ({
+      title: `Card ${index + 1}`,
+      description: "A short description.",
+    }))
+    const { container } = render(
+      <div style={{ width: 1280 }}>
+        <InfoCards
+          type="infocards"
+          site={generateSiteConfig()}
+          layout="homepage"
+          maxColumns="3"
+          display={INFOCARDS_DISPLAY.carousel}
+          variant="cardsWithoutImages"
+          title="Section title"
+          headingLevel={2}
+          cards={fiveCards}
+        />
+      </div>,
+    )
+    const next = await screen.findByRole("button", { name: "Next page" })
+
+    // Act
+    act(() => {
+      next.click()
+    })
+
+    // Assert
+    const slides = [...container.querySelectorAll(`[${SLIDE_DATA_ATTRIBUTE}]`)]
+    expect(
+      slides.flatMap((slide, index) =>
+        slide.hasAttribute("inert") ? [] : [index],
+      ),
+    ).toEqual([2, 3, 4])
   })
 })

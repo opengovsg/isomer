@@ -1,0 +1,101 @@
+import type { JsonFormsRendererRegistryEntry } from "@jsonforms/core"
+import { JsonForms } from "@jsonforms/react"
+import { ThemeProvider } from "@opengovsg/design-system-react"
+import {
+  INFOCARDS_CAROUSEL_MAX_CARDS,
+  INFOCARDS_DISPLAY,
+  INFOCARDS_LAYOUT_FORMAT,
+} from "@opengovsg/isomer-components"
+import { render, screen } from "@testing-library/react"
+import { describe, expect, it } from "vitest"
+import { userEvent } from "vitest/browser"
+import { theme } from "~/theme"
+import { ajv } from "~/utils/ajv"
+
+import JsonFormsInfoCardsLayout, {
+  jsonFormsInfoCardsLayoutTester,
+} from "../JsonFormsInfoCardsLayout"
+
+const renderers: JsonFormsRendererRegistryEntry[] = [
+  {
+    tester: jsonFormsInfoCardsLayoutTester,
+    renderer: JsonFormsInfoCardsLayout,
+  },
+]
+
+const schema = {
+  type: "object",
+  format: INFOCARDS_LAYOUT_FORMAT,
+  properties: {
+    display: { type: "string" },
+  },
+}
+
+const uischema = {
+  type: "VerticalLayout",
+  elements: [{ type: "Control", scope: "#/properties/display" }],
+}
+
+const cards = (count: number) =>
+  Array.from({ length: count }, (_, index) => ({ title: `Card ${index + 1}` }))
+
+const renderLayout = (cardCount: number) => {
+  const changes: { display?: string }[] = []
+  render(
+    <ThemeProvider theme={theme}>
+      <JsonForms
+        schema={schema}
+        uischema={uischema}
+        data={{ display: INFOCARDS_DISPLAY.wrap, cards: cards(cardCount) }}
+        renderers={renderers}
+        ajv={ajv}
+        onChange={({ data }) => {
+          changes.push(data)
+        }}
+      />
+    </ThemeProvider>,
+  )
+  return changes
+}
+
+describe("JsonFormsInfoCardsLayout", () => {
+  it("keeps wrap selected and warns when carousel would exceed the card limit", async () => {
+    // Arrange
+    const changes = renderLayout(INFOCARDS_CAROUSEL_MAX_CARDS + 1)
+
+    // Act
+    await userEvent.click(
+      screen.getByRole("radio", { name: /Show as a carousel/i }),
+    )
+
+    // Assert
+    expect(
+      screen.getByText("Too many cards for a carousel"),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("radio", { name: /Wrap to the next line/i }),
+    ).toBeChecked()
+    expect(
+      changes.some((data) => data.display === INFOCARDS_DISPLAY.carousel),
+    ).toBe(false)
+  })
+
+  it("selects carousel when the card count is within the limit", async () => {
+    // Arrange
+    const changes = renderLayout(INFOCARDS_CAROUSEL_MAX_CARDS)
+
+    // Act
+    await userEvent.click(
+      screen.getByRole("radio", { name: /Show as a carousel/i }),
+    )
+
+    // Assert
+    expect(screen.queryByText("Too many cards for a carousel")).toBeNull()
+    expect(
+      screen.getByRole("radio", { name: /Show as a carousel/i }),
+    ).toBeChecked()
+    expect(
+      changes.some((data) => data.display === INFOCARDS_DISPLAY.carousel),
+    ).toBe(true)
+  })
+})
