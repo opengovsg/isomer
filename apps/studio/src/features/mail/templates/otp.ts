@@ -32,7 +32,7 @@ const getAssetUrl = (path: string) => new URL(path, getBaseUrl()).toString()
 
 const getEnvironmentLabel = () => {
   const appEnv = env.NEXT_PUBLIC_APP_ENV
-  if (appEnv === "production") return ""
+  if (!appEnv || appEnv === "production") return ""
   return ` (${appEnv.charAt(0).toUpperCase()}${appEnv.slice(1)})`
 }
 

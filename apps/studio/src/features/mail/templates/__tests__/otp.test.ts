@@ -4,7 +4,9 @@ import { getBaseUrl } from "~/utils/getBaseUrl"
 import { renderOtpEmailSubject } from "../otp"
 import { templates } from "../templates"
 
-const mockEnv = vi.hoisted(() => ({ NEXT_PUBLIC_APP_ENV: "production" }))
+const mockEnv = vi.hoisted(() => ({
+  NEXT_PUBLIC_APP_ENV: "production" as string | undefined,
+}))
 
 vi.mock("~/env.mjs", () => ({ env: mockEnv }))
 
@@ -77,7 +79,10 @@ describe("otpTemplate", () => {
 })
 
 describe("renderOtpEmailSubject", () => {
-  it("has no environment label in production", () => {
+  it("has no environment label in production and when unset", () => {
+    expect(renderOtpEmailSubject()).toBe("Your Isomer Studio OTP")
+
+    mockEnv.NEXT_PUBLIC_APP_ENV = undefined
     expect(renderOtpEmailSubject()).toBe("Your Isomer Studio OTP")
   })
 
