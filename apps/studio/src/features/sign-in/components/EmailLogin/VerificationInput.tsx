@@ -150,9 +150,6 @@ export const VerificationInput = (): JSX.Element | null => {
                   placeholder="ABC123"
                   {...field}
                   value={value}
-                  // No maxLength: it would cut a pasted "MZS-JHDZRB" to
-                  // "MZS-JH" before it could be cleaned. The length is capped
-                  // after normalising instead.
                   onChange={(e) => onChange(normaliseOtpInput(e.target.value))}
                 />
               </InputGroup>
