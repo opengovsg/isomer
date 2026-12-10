@@ -93,7 +93,7 @@ catalog:
   node-mocks-http: ^1.18.1
   npm-run-all2: ^9.1.0
   "@octokit/rest": ^22.0.1
-  "@inquirer/prompts": ^8.7.4
+  "@inquirer/prompts": ^8.8.1
   "@opengovsg/design-system-react": ^1.35.1
   "@opengovsg/validators": ^1.4.1
   "@paralleldrive/cuid2": ^3.3.0
