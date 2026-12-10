@@ -40,8 +40,8 @@ export type DestinationDisplay =
 
 // Maps a stored destination to its display state: a reference resolves to the
 // page's current permalink (or "missing" once we know the page is gone), and is
-// "resolving" until the lookup lands. Resolved paths show as published, with
-// the trailing slash an exact redirect gets.
+// "resolving" until the lookup lands. Every resolved label, reference or not,
+// shows as published, so an exact redirect to a page gains its trailing slash.
 export const getDestinationDisplay = (
   destination: string,
   source: string,
