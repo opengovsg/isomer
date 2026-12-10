@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@aws-sdk/client-s3": "catalog:aws-sdk",
+    "@isomer/shared": "workspace:*",
     "@opengovsg/isomer-components": "workspace:*",
     "date-fns": "catalog:",
     "date-fns-tz": "catalog:",
