@@ -44,6 +44,10 @@ const pageToEnd = (next: HTMLElement) => {
   }
 }
 
+const querySlides = (container: HTMLElement) => [
+  ...container.querySelectorAll(`[${SLIDE_DATA_ATTRIBUTE}]`),
+]
+
 beforeEach(async () => {
   await page.viewport(1280, 800)
 })
@@ -58,7 +62,7 @@ describe("InfoCards carousel paging", () => {
     pageToEnd(next)
 
     // Assert
-    const slides = [...container.querySelectorAll(`[${SLIDE_DATA_ATTRIBUTE}]`)]
+    const slides = querySlides(container)
     const firstInteractive = slides.findIndex(
       (slide) => !slide.hasAttribute("inert"),
     )
@@ -75,6 +79,26 @@ describe("InfoCards carousel paging", () => {
     ).toBe(true)
     expect(slides.some((slide) => slide.hasAttribute("inert"))).toBe(true)
     expect(screen.getByRole("status").textContent).toMatch(/^Page (\d+) of \1$/)
+
+    const track = slides[0]?.parentElement
+    const viewport = track?.parentElement
+    expect(track).toBeTruthy()
+    expect(viewport).toBeTruthy()
+    await expect
+      .poll(() => slides[0]!.getBoundingClientRect().left)
+      .toBeLessThan(viewport!.getBoundingClientRect().left)
+    const lastVisible = slides
+      .filter((slide) => !slide.hasAttribute("inert"))
+      .at(-1)
+    expect(lastVisible).toBeTruthy()
+    await expect
+      .poll(() =>
+        Math.abs(
+          lastVisible!.getBoundingClientRect().right -
+            viewport!.getBoundingClientRect().right,
+        ),
+      )
+      .toBeLessThanOrEqual(2)
   })
 
   it("returns to the first page from a page dot", async () => {
@@ -127,11 +151,48 @@ describe("InfoCards carousel paging", () => {
     })
 
     // Assert
-    const slides = [...container.querySelectorAll(`[${SLIDE_DATA_ATTRIBUTE}]`)]
+    const slides = querySlides(container)
     expect(
       slides.flatMap((slide, index) =>
         slide.hasAttribute("inert") ? [] : [index],
       ),
     ).toEqual([2, 3, 4])
+  })
+
+  it("recomputes pages and rescues focus when resizing across breakpoints", async () => {
+    // Arrange
+    const linkedCards = cards.map((card, index) => ({
+      ...card,
+      url: `https://example.com/${index + 1}`,
+    }))
+    const { container } = render(
+      <InfoCards
+        type="infocards"
+        site={generateSiteConfig()}
+        layout="homepage"
+        maxColumns="3"
+        display={INFOCARDS_DISPLAY.carousel}
+        variant="cardsWithoutImages"
+        title="Section title"
+        headingLevel={2}
+        cards={linkedCards}
+      />,
+    )
+    const slides = querySlides(container)
+    const thirdCardLink = slides[2]?.querySelector<HTMLElement>("a")
+    expect(thirdCardLink).toBeTruthy()
+    thirdCardLink!.focus()
+    expect(document.activeElement).toBe(thirdCardLink)
+
+    // Act — shrink from lg (3/page, 2 pages) to md (2/page, 3 pages)
+    await page.viewport(768, 800)
+
+    // Assert
+    await expect
+      .poll(() => screen.queryByRole("button", { name: "Go to page 3 of 3" }))
+      .toBeTruthy()
+    expect(slides[2]!.hasAttribute("inert")).toBe(true)
+    expect(document.activeElement).not.toBe(thirdCardLink)
+    expect(container.contains(document.activeElement)).toBe(true)
   })
 })

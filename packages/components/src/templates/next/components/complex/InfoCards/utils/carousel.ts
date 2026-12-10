@@ -28,31 +28,6 @@ export function pageStartIndex({
   return clampedPage * cardsPerPage
 }
 
-export function pageOffsetPx({
-  pageIndex,
-  cardsPerPage,
-  cardCount,
-  cardWidth,
-  gap,
-  viewportWidth,
-}: {
-  pageIndex: number
-  cardsPerPage: number
-  cardCount: number
-  cardWidth: number
-  gap: number
-  viewportWidth: number
-}): number {
-  if (cardsPerPage <= 0 || cardCount <= cardsPerPage || cardWidth <= 0) {
-    return 0
-  }
-
-  const contentWidth = cardCount * cardWidth + (cardCount - 1) * gap
-  const maxOffset = Math.max(0, contentWidth - viewportWidth)
-  const rawOffset = pageIndex * cardsPerPage * (cardWidth + gap)
-  return Math.min(Math.max(0, rawOffset), maxOffset)
-}
-
 /** Page whose visible cards include `firstVisibleIndex`, preferring the later page when ranges overlap. */
 export function pageIndexForFirstVisibleCard({
   firstVisibleIndex,

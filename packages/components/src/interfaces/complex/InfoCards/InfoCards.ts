@@ -97,46 +97,50 @@ const InfoCardsBaseSchema = Type.Object({
   ),
 })
 
+const InfoCardsMaxColumnsSchema = Type.Object({
+  maxColumns: Type.Optional(
+    Type.Union(
+      [
+        Type.Literal("1", { title: "1 column" }),
+        Type.Literal("2", { title: "2 columns" }),
+        Type.Literal("3", { title: "3 columns" }),
+      ],
+      {
+        title: "Number of columns",
+        description: "This only affects how the block appears on large screens",
+        default: "3",
+      },
+    ),
+  ),
+})
+
 // Type.Intersect keeps display and maxColumns on the component object.
 // The Studio renderer matches format infocards-layout and hides maxColumns
 // when display is carousel.
-const InfoCardsLayoutSchema = Type.Object(
-  {
-    display: Type.Optional(
-      Type.Union(
-        [
-          Type.Literal(INFOCARDS_DISPLAY.wrap, {
-            title: "Wrap to the next line",
-          }),
-          Type.Literal(INFOCARDS_DISPLAY.carousel, {
-            title: "Show as a carousel",
-          }),
-        ],
-        {
-          title: "Cards layout",
-          description:
-            "Applies when there are more cards than fit on one line.",
-          default: INFOCARDS_DISPLAY.wrap,
-          format: ARRAY_RADIO_FORMAT,
-        },
+const InfoCardsLayoutSchema = Type.Composite(
+  [
+    Type.Object({
+      display: Type.Optional(
+        Type.Union(
+          [
+            Type.Literal(INFOCARDS_DISPLAY.wrap, {
+              title: "Wrap to the next line",
+            }),
+            Type.Literal(INFOCARDS_DISPLAY.carousel, {
+              title: "Show as a carousel",
+            }),
+          ],
+          {
+            title: "Cards layout",
+            description:
+              "Applies when there are more cards than fit on one line.",
+            default: INFOCARDS_DISPLAY.wrap,
+          },
+        ),
       ),
-    ),
-    maxColumns: Type.Optional(
-      Type.Union(
-        [
-          Type.Literal("1", { title: "1 column" }),
-          Type.Literal("2", { title: "2 columns" }),
-          Type.Literal("3", { title: "3 columns" }),
-        ],
-        {
-          title: "Number of columns",
-          description:
-            "This only affects how the block appears on large screens",
-          default: "3",
-        },
-      ),
-    ),
-  },
+    }),
+    InfoCardsMaxColumnsSchema,
+  ],
   { format: INFOCARDS_LAYOUT_FORMAT },
 )
 
@@ -226,13 +230,7 @@ export const InfoCardsHomepageSchema = Type.Intersect(
 // Omits display. Carousel is homepage-only until it ships on other pages.
 // TODO: Collapse InfoCardsHomepageSchema and InfoCardsDefaultSchema into one schema.
 export const InfoCardsDefaultSchema = Type.Intersect(
-  [
-    InfoCardsBaseSchema,
-    Type.Omit(InfoCardsLayoutSchema, ["display"], {
-      format: INFOCARDS_LAYOUT_FORMAT,
-    }),
-    InfoCardsVariantSchema,
-  ],
+  [InfoCardsBaseSchema, InfoCardsMaxColumnsSchema, InfoCardsVariantSchema],
   { title: "Cards" },
 )
 

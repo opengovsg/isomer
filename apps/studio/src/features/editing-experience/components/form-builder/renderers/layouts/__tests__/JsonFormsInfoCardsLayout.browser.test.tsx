@@ -2,6 +2,7 @@ import type { JsonFormsRendererRegistryEntry } from "@jsonforms/core"
 import { JsonForms } from "@jsonforms/react"
 import { ThemeProvider } from "@opengovsg/design-system-react"
 import {
+  getComponentSchema,
   INFOCARDS_CAROUSEL_MAX_CARDS,
   INFOCARDS_DISPLAY,
   INFOCARDS_LAYOUT_FORMAT,
@@ -108,5 +109,38 @@ describe("JsonFormsInfoCardsLayout", () => {
         changes.some((data) => data.display === INFOCARDS_DISPLAY.carousel),
       )
       .toBe(true)
+  })
+
+  it("only matches homepage InfoCards schema, not non-homepage layouts", () => {
+    // Arrange
+    const verticalLayout = { type: "VerticalLayout", elements: [] }
+    const homepageSchema = getComponentSchema({
+      component: "infocards",
+      layout: "homepage",
+    }) as { allOf?: Record<string, unknown>[] }
+    const contentSchema = getComponentSchema({
+      component: "infocards",
+      layout: "content",
+    }) as { allOf?: Record<string, unknown>[] }
+
+    // Act
+    const homepageMatches = (homepageSchema.allOf ?? []).some(
+      (subschema) =>
+        jsonFormsInfoCardsLayoutTester(verticalLayout, subschema, {
+          rootSchema: homepageSchema,
+          config: {},
+        }) !== -1,
+    )
+    const contentMatches = (contentSchema.allOf ?? []).some(
+      (subschema) =>
+        jsonFormsInfoCardsLayoutTester(verticalLayout, subschema, {
+          rootSchema: contentSchema,
+          config: {},
+        }) !== -1,
+    )
+
+    // Assert
+    expect(homepageMatches).toBe(true)
+    expect(contentMatches).toBe(false)
   })
 })

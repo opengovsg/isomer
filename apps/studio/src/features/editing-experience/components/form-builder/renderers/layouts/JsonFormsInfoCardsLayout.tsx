@@ -59,16 +59,17 @@ function JsonFormsInfoCardsLayout({
   cells,
 }: LayoutProps) {
   const { dispatch } = useJsonForms()
-  // The tester matches a VerticalLayout with the infocards-layout format.
-  // Homepage schemas include display; other pages only include maxColumns.
+  // The tester matches a VerticalLayout with the infocards-layout format,
+  // which is only set on schemas that include display (e.g. homepage).
   const { elements } = uischema as VerticalLayout
   const { display, cards } = data as Pick<InfoCardsProps, "display" | "cards">
-  const { isOpen, onOpen, onClose } = useDisclosure()
-  const cardsToRemove = cards.length - INFOCARDS_CAROUSEL_MAX_CARDS
+  const {
+    isOpen: isTooManyCardsModalOpen,
+    onOpen: onTooManyCardsModalOpen,
+    onClose: onTooManyCardsModalClose,
+  } = useDisclosure()
+  const cardsToRemove = (cards?.length ?? 0) - INFOCARDS_CAROUSEL_MAX_CARDS
   const cardsPath = composePaths(path, "cards")
-  const hasDisplay = elements.some(
-    (element) => (element as ControlElement).scope === DISPLAY_SCOPE,
-  )
   // Column count only applies when extra cards wrap to the next line.
   // Display is rendered here, not dispatched, so the two options stay side by side.
   const visibleElements = elements.filter((element) => {
@@ -83,53 +84,47 @@ function JsonFormsInfoCardsLayout({
 
   return (
     <Box w="100%" display="flex" flexDirection="column" gap="1.25rem">
-      {hasDisplay && (
-        <FormControl isRequired isDisabled={enabled === false} gap="0.5rem">
-          <FormLabel description="Applies when there are more cards than fit on one line.">
-            Cards layout
-          </FormLabel>
-          <Radio.RadioGroup
-            display="flex"
-            flexDir="row"
-            gap={2}
-            value={selectedDisplay}
-            isDisabled={enabled === false}
-            onChange={(value) => {
-              const exceedsCarouselLimit =
-                value === INFOCARDS_DISPLAY.carousel && cardsToRemove > 0
-              if (exceedsCarouselLimit) {
-                onOpen()
-                return
-              }
-              dispatch?.(update(composePaths(path, "display"), () => value))
-            }}
+      <FormControl isRequired isDisabled={enabled === false} gap="0.5rem">
+        <FormLabel description="Applies when there are more cards than fit on one line.">
+          Cards layout
+        </FormLabel>
+        <Radio.RadioGroup
+          display="flex"
+          flexDir="row"
+          gap={2}
+          value={selectedDisplay}
+          isDisabled={enabled === false}
+          onChange={(value) => {
+            const exceedsCarouselLimit =
+              value === INFOCARDS_DISPLAY.carousel && cardsToRemove > 0
+            if (exceedsCarouselLimit) {
+              onTooManyCardsModalOpen()
+              return
+            }
+            dispatch?.(update(composePaths(path, "display"), () => value))
+          }}
+        >
+          <Radio value={INFOCARDS_DISPLAY.wrap} allowDeselect={false} size="sm">
+            Wrap to the next line
+            <Box mt="0.625rem">
+              <IconInfoCardsWrap />
+            </Box>
+          </Radio>
+          <Radio
+            value={INFOCARDS_DISPLAY.carousel}
+            allowDeselect={false}
+            size="sm"
           >
-            <Radio
-              value={INFOCARDS_DISPLAY.wrap}
-              allowDeselect={false}
-              size="sm"
-            >
-              Wrap to the next line
-              <Box mt="0.625rem">
-                <IconInfoCardsWrap />
-              </Box>
-            </Radio>
-            <Radio
-              value={INFOCARDS_DISPLAY.carousel}
-              allowDeselect={false}
-              size="sm"
-            >
-              <Flex as="span" align="center">
-                Show as a carousel
-                <NewFeatureBadge />
-              </Flex>
-              <Box mt="0.625rem">
-                <IconInfoCardsCarousel />
-              </Box>
-            </Radio>
-          </Radio.RadioGroup>
-        </FormControl>
-      )}
+            <Flex as="span" align="center">
+              Show as a carousel
+              <NewFeatureBadge />
+            </Flex>
+            <Box mt="0.625rem">
+              <IconInfoCardsCarousel />
+            </Box>
+          </Radio>
+        </Radio.RadioGroup>
+      </FormControl>
       {visibleElements.map((element, index) => (
         <JsonFormsDispatch
           key={`${path}-${index}`}
@@ -143,7 +138,11 @@ function JsonFormsInfoCardsLayout({
       ))}
       {/* Returning focus to the radio on close scrolls it back into view,
           cancelling the "Go to cards" scroll */}
-      <Modal isOpen={isOpen} onClose={onClose} returnFocusOnClose={false}>
+      <Modal
+        isOpen={isTooManyCardsModalOpen}
+        onClose={onTooManyCardsModalClose}
+        returnFocusOnClose={false}
+      >
         <ModalOverlay />
         <ModalContent>
           <ModalHeader mr="3.5rem">Too many cards for a carousel</ModalHeader>
@@ -158,7 +157,7 @@ function JsonFormsInfoCardsLayout({
           <ModalFooter>
             <Button
               onClick={() => {
-                onClose()
+                onTooManyCardsModalClose()
                 const cardsElement = document.querySelector<HTMLElement>(
                   `[data-path="${cardsPath}"]`,
                 )
