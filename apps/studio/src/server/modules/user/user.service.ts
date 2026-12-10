@@ -56,12 +56,6 @@ export const createUserWithPermission = async ({
     })
   }
 
-  const byUser = await db
-    .selectFrom("User")
-    .where("id", "=", byUserId)
-    .selectAll()
-    .executeTakeFirstOrThrow()
-
   const createUserInTransaction = async () => {
     const user = await tx
       .insertInto("User")
@@ -79,7 +73,7 @@ export const createUserWithPermission = async ({
     if (user) {
       await logUserEvent(tx, {
         eventType: AuditLogEvent.UserCreate,
-        by: byUser,
+        by: { id: byUserId },
         delta: { before: null, after: user },
       })
       return user
@@ -118,7 +112,7 @@ export const createUserWithPermission = async ({
 
     await logPermissionEvent(tx, {
       eventType: AuditLogEvent.PermissionCreate,
-      by: byUser,
+      by: { id: byUserId },
       delta: { before: null, after: resourcePermission },
       siteId,
     })
@@ -202,12 +196,6 @@ export const deleteUserPermission = async ({
   siteId,
 }: DeleteUserPermissionProps) => {
   // Putting outside the tx to reduce unnecessary extended DB locks
-  const byUser = await db
-    .selectFrom("User")
-    .where("id", "=", byUserId)
-    .selectAll()
-    .executeTakeFirstOrThrow()
-
   await db.transaction().execute(async (tx) => {
     const userPermissionsToDelete = await tx
       .selectFrom("ResourcePermission")
@@ -262,7 +250,7 @@ export const deleteUserPermission = async ({
 
       await logPermissionEvent(tx, {
         eventType: AuditLogEvent.PermissionDelete,
-        by: byUser,
+        by: { id: byUserId },
         delta: { before, after: deletedUserPermission },
         siteId,
       })
@@ -297,18 +285,10 @@ export const updateUserDetails = async ({
 
     await logUserEvent(tx, {
       eventType: AuditLogEvent.UserUpdate,
-      by: user,
+      by: { id: user.id },
       delta: { before: user, after: updatedUser },
     })
 
     return updatedUser
   })
-}
-
-export const getUserById = async (userId: string) => {
-  return await db
-    .selectFrom("User")
-    .selectAll()
-    .where("id", "=", userId)
-    .executeTakeFirstOrThrow()
 }
