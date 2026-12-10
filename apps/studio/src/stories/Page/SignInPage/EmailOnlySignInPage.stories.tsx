@@ -67,8 +67,6 @@ export const VerifyOTP: Story = {
   },
 }
 
-// Copying the code from the OTP email often picks up the reference and dash
-// ("TST – ABC234"); the input should keep only the code.
 export const PasteOtpWithReference: Story = {
   play: async ({ canvasElement, step }) => {
     const canvas = within(canvasElement)
