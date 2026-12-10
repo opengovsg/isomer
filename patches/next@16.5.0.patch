@@ -1,8 +1,8 @@
 diff --git a/dist/esm/export/routes/app-page.js b/dist/esm/export/routes/app-page.js
-index 9e09b8c9dbda809058cf50a2b303ca49851869eb..d5a4139b8fa48a0e8b0185e39166b911da4aff36 100644
+index c6b344b3f048a2e27f9638a2c076a3cce35b0c52..e619b173a32b4efea7663f81812ee286879bb3e9 100644
 --- a/dist/esm/export/routes/app-page.js
 +++ b/dist/esm/export/routes/app-page.js
-@@ -92,19 +92,10 @@ import { UNDERSCORE_GLOBAL_ERROR_ROUTE_ENTRY, UNDERSCORE_NOT_FOUND_ROUTE_ENTRY }
+@@ -95,19 +95,10 @@ import { UNDERSCORE_GLOBAL_ERROR_ROUTE_ENTRY, UNDERSCORE_NOT_FOUND_ROUTE_ENTRY }
                  fileWriter.append(htmlFilepath.replace(/\.html$/, RSC_SUFFIX), flightData);
              }
          }
@@ -27,10 +27,10 @@ index 9e09b8c9dbda809058cf50a2b303ca49851869eb..d5a4139b8fa48a0e8b0185e39166b911
              ...metadata.headers
          };
 diff --git a/dist/export/routes/app-page.js b/dist/export/routes/app-page.js
-index 3273610e477eb94716e5dbf20c89a08b3e7822df..b4150199525dc1ab8c9456328c5d5c31fa05bcc3 100644
+index a8e63ca203c4fb505e415c4ec8763cd8cddfbd39..0d993a294d4e81c508471e3ab24ccb705ae8614d 100644
 --- a/dist/export/routes/app-page.js
 +++ b/dist/export/routes/app-page.js
-@@ -100,19 +100,10 @@ async function exportAppPage(req, res, page, path, pathname, query, fallbackRout
+@@ -103,19 +103,10 @@ async function exportAppPage(initialStatusCode, requestUrl, page, path, pathname
                  fileWriter.append(htmlFilepath.replace(/\.html$/, _constants.RSC_SUFFIX), flightData);
              }
          }
