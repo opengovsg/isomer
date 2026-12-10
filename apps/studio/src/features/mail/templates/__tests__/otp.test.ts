@@ -24,7 +24,6 @@ describe("otpTemplate", () => {
     const { body } = templates.otp(mockData)
 
     expect(body).toContain(`>MZS&nbsp;&ndash;</td>`)
-    // The code cell holds only the code so selecting it copies nothing else
     expect(body).toMatch(/class="code-box"[^>]*>JHDZRB<\/td>/)
     expect(body).not.toContain("MZS-JHDZRB")
   })

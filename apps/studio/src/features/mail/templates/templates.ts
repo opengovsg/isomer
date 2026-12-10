@@ -41,7 +41,7 @@ import {
   renderHeading,
   renderLink,
   renderParagraph,
-  renderStudioLink,
+  renderBaseUrlHostLink,
 } from "./layout"
 
 // `sizeInBytes` is `null` only when the size genuinely couldn't be
@@ -509,9 +509,6 @@ ${failedSection}
   }
 }
 
-// A utility email: no greeting or sign-off, so the code sits at the top.
-// Never put the token in the subject: subjects are logged and appear on lock
-// screens.
 const otpTemplate = (data: OtpEmailTemplateData): EmailTemplate => {
   const { otpPrefix, token, expiryMinutes } = data
 
@@ -522,7 +519,7 @@ const otpTemplate = (data: OtpEmailTemplateData): EmailTemplate => {
       `This OTP expires in <b>${expiryMinutes} minutes</b> and can only be used once. Requesting a new OTP will cancel this one.`,
     ),
     renderCallout(
-      `Make sure you're on ${renderStudioLink()} before entering this OTP. Don't share it with anyone. The Isomer team will never ask for it.`,
+      `Make sure you're on ${renderBaseUrlHostLink()} before entering this OTP. Don't share it with anyone. The Isomer team will never ask for it.`,
     ),
     renderParagraph(
       `Didn't request this? You can safely ignore this email. If it keeps happening, contact ${renderLink(ISOMER_SUPPORT_LINK, ISOMER_SUPPORT_EMAIL)}.`,

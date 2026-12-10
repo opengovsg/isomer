@@ -1,15 +1,11 @@
+import twColors from "tailwindcss/colors"
 import { env } from "~/env.mjs"
 import { getBaseUrl } from "~/utils/getBaseUrl"
 
 import { escapeHtml } from "../utils"
 
-// Shared shell for Studio emails. The OTP email is the first to use it; other
-// emails can move onto it by passing their own `content`.
-//
-// Email clients (classic Outlook for Windows in particular) render with a
-// limited HTML engine, so this deliberately uses tables, inline styles and
-// `bgcolor` attributes instead of modern CSS. The <style> block only carries
-// progressive enhancements (dark mode); everything must still read without it.
+// Classic Outlook for Windows uses a limited HTML engine, so this uses tables,
+// inline styles and `bgcolor` instead of modern CSS.
 
 const COLORS = {
   pageBackground: "#EEF2FB",
@@ -22,29 +18,24 @@ const COLORS = {
   codeBackground: "#EEF3FC",
   codeBorder: "#C9D6F5",
   codeText: "#1B3A80",
-  // Component library `note` callout: base-canvas-backdrop / base-divider-medium
-  calloutBackground: "#F3F4F6",
-  calloutBorder: "#D1D5DB",
+  calloutBackground: twColors.gray["100"],
+  calloutBorder: twColors.gray["300"],
 } as const
 
 const FONT_FAMILY = "Arial, Helvetica, sans-serif"
 
-// Displayed at 113x32; the PNGs are exported at 3x for high-density screens.
 const LOGO_WIDTH = 113
 const LOGO_HEIGHT = 32
 
 const getAssetUrl = (path: string) => new URL(path, getBaseUrl()).toString()
 
-// e.g. "" in production, " (Staging)" in staging
 export const getEnvironmentLabel = () => {
   const appEnv = env.NEXT_PUBLIC_APP_ENV
   if (!appEnv || appEnv === "production") return ""
   return ` (${appEnv.charAt(0).toUpperCase()}${appEnv.slice(1)})`
 }
 
-// A link whose visible text is exactly the host it points to, so users can
-// check where it goes. Always the deployment that sent the email.
-export const renderStudioLink = () => {
+export const renderBaseUrlHostLink = () => {
   const url = new URL(getBaseUrl())
   return `<a href="${escapeHtml(url.origin)}" target="_blank" style="color: ${COLORS.link}; text-decoration: underline; font-weight: bold;">${escapeHtml(url.host)}</a>`
 }
@@ -58,9 +49,6 @@ export const renderHeading = (text: string) =>
 export const renderLink = (href: string, text: string) =>
   `<a href="${href}" style="color: ${COLORS.link}; text-decoration: underline;">${text}</a>`
 
-// Code shown in its own cell so double-click / long-press selects only the
-// code. Spacing between characters is CSS letter-spacing only: real spaces
-// would break whole-word selection and paste.
 export const renderCodeBox = ({
   code,
   prefix,
@@ -78,10 +66,6 @@ export const renderCodeBox = ({
   </tr>
 </table>`
 
-// The grey "note" callout from the Isomer component library. Grey so it
-// doesn't compete with the blue code box. Use at most once per email so it
-// keeps its meaning. A bordered table cell, because classic Outlook drops
-// borders on <div>s (it also squares the corners, which is acceptable).
 export const renderCallout = (html: string) =>
   `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin: 0 0 24px; border-collapse: separate;">
   <tr>
@@ -89,10 +73,7 @@ export const renderCallout = (html: string) =>
   </tr>
 </table>`
 
-// Dark mode is best-effort: Apple Mail and some Outlooks honour these rules,
-// Gmail ignores them and inverts colours itself (the outlined logo covers
-// that case). `[data-ogsc]` / `[data-ogsb]` are how Outlook.com and the
-// Outlook apps mark dark mode.
+// Outlook.com and the Outlook apps mark dark mode on the root with `[data-ogsc]`.
 const DARK_MODE_STYLES = `
   .logo-dark { display: none; }
   @media (prefers-color-scheme: dark) {
@@ -115,13 +96,11 @@ const renderLogo = () => {
   const img = (className: string, src: string, extraStyle = "") =>
     `<img class="${className}" src="${escapeHtml(getAssetUrl(src))}" width="${LOGO_WIDTH}" height="${LOGO_HEIGHT}" alt="Isomer" style="display: block; width: ${LOGO_WIDTH}px; height: ${LOGO_HEIGHT}px; border: 0; outline: none; text-decoration: none; font-family: ${FONT_FAMILY}; font-size: 22px; font-weight: bold; color: ${COLORS.text};${extraStyle}" />`
 
-  // The dark logo is hidden by default and never shown in classic Outlook.
   return `${img("logo-light", "/assets/email/isomer-logo-email.png")}
 <!--[if !mso]><!-->${img("logo-dark", "/assets/email/isomer-logo-email-dark.png", " display: none; max-height: 0; overflow: hidden;")}<!--<![endif]-->`
 }
 
-// Hidden text shown by inbox lists as the preview snippet. The trailing
-// zero-width characters stop clients pulling body text into the preview.
+// `&#847;&zwnj;` padding stops clients from pulling body text into the preview snippet.
 const renderPreheader = (text: string) =>
   `<div style="display: none; max-height: 0; overflow: hidden; mso-hide: all; font-size: 1px; line-height: 1px; color: ${COLORS.pageBackground};">${text}${"&#847;&zwnj;&nbsp;".repeat(40)}</div>`
 

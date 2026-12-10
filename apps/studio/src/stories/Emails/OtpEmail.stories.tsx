@@ -1,22 +1,26 @@
-import type { Meta, StoryObj } from "@storybook/nextjs-vite"
-import { useState } from "react"
+import type { Decorator, Meta, StoryObj } from "@storybook/nextjs-vite"
+import { useEffect, useState } from "react"
+import { vi } from "vitest"
 import { templates } from "~/features/mail/templates"
+import * as getBaseUrlModule from "~/utils/getBaseUrl"
 
 import { withArgosModes } from "@isomer/storybook-config"
 
-// Preview environments use a static OTP and never send the email, so this is
-// the way to review it without a real send. It renders the exact HTML the
-// template produces. The Studio link shows this Storybook's host, because the
-// email always links to the deployment that sent it.
+const OTP_STORY_BASE_URL = "https://studio.isomer.gov.sg"
+
+const withOtpEmailBaseUrl: Decorator = (Story) => {
+  const spy = vi
+    .spyOn(getBaseUrlModule, "getBaseUrl")
+    .mockReturnValue(OTP_STORY_BASE_URL)
+  useEffect(() => () => spy.mockRestore(), [spy])
+  return <Story />
+}
 
 interface OtpEmailPreviewProps {
   otpPrefix: string
   token: string
   expiryMinutes: number
-  // Forces the email's own dark-mode rules on, as Apple Mail and some
-  // Outlooks apply them. Gmail ignores them and inverts colours itself.
   forceDarkMode?: boolean
-  // Shows what users see before they allow images, e.g. in Outlook
   blockImages?: boolean
 }
 
@@ -64,6 +68,7 @@ const OtpEmailPreview = ({
 const meta: Meta<typeof OtpEmailPreview> = {
   title: "Emails/OTP Email",
   component: OtpEmailPreview,
+  decorators: [withOtpEmailBaseUrl],
   parameters: {
     layout: "padded",
     argos: withArgosModes(["gsib", "mobile"]),
