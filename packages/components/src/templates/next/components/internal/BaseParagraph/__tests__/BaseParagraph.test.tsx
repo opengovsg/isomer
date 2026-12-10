@@ -213,6 +213,22 @@ describe("prose text rendering", () => {
     expect(html).toContain("<i>End</i>")
   })
 
+  it("renders invalid text-less nodes as empty instead of throwing", () => {
+    // Arrange
+    // Migrated content has misspelt node types such as "hardbreak"
+    const content = [
+      { type: "text", text: "Before" },
+      { type: "hardbreak" } as unknown as TextProps,
+      { type: "text", text: "After" },
+    ] satisfies TextProps[]
+
+    // Act
+    const html = getTextAsHtml({ site, content })
+
+    // Assert
+    expect(html).toBe("BeforeAfter")
+  })
+
   it("escapes quotes in link mark attributes", () => {
     // Arrange
     const href = '/page"><a href="javascript:alert(1)"><img src="injected.png'
