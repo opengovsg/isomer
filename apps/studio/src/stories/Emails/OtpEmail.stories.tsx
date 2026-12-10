@@ -1,8 +1,8 @@
-import type { Meta, StoryObj } from "@storybook/nextjs"
+import type { Meta, StoryObj } from "@storybook/nextjs-vite"
 import { useState } from "react"
 import { templates } from "~/features/mail/templates"
 
-import { withChromaticModes } from "@isomer/storybook-config"
+import { withArgosModes } from "@isomer/storybook-config"
 
 // Preview environments use a static OTP and never send the email, so this is
 // the way to review it without a real send. It renders the exact HTML the
@@ -66,7 +66,7 @@ const meta: Meta<typeof OtpEmailPreview> = {
   component: OtpEmailPreview,
   parameters: {
     layout: "padded",
-    chromatic: withChromaticModes(["gsib", "mobile"]),
+    argos: withArgosModes(["gsib", "mobile"]),
   },
   args: {
     otpPrefix: "MZS",
