@@ -1,17 +1,31 @@
 import type { Static } from "@sinclair/typebox"
 import type { NextPageWithLayout } from "~/lib/types"
-import { Box, chakra, Grid, GridItem, Text, VStack } from "@chakra-ui/react"
-import { useToast } from "@opengovsg/design-system-react"
+import {
+  Box,
+  chakra,
+  Flex,
+  Grid,
+  GridItem,
+  Text,
+  VStack,
+} from "@chakra-ui/react"
+import { Button, useToast } from "@opengovsg/design-system-react"
 import { getLayoutMetadataSchema } from "@opengovsg/isomer-components"
-import { get } from "lodash-es"
+import { isEmpty } from "lodash-es"
+import { useState } from "react"
 import { Controller } from "react-hook-form"
 import { z } from "zod"
 import { PermissionsBoundary } from "~/components/AuthWrappers"
 import { BRIEF_TOAST_SETTINGS } from "~/constants/toast"
 import { EditorDrawerProvider } from "~/contexts/EditorDrawerContext"
-import { ErrorProvider } from "~/features/editing-experience/components/form-builder/ErrorProvider"
+import {
+  ErrorProvider,
+  useBuilderErrors,
+} from "~/features/editing-experience/components/form-builder/ErrorProvider"
 import FormBuilder from "~/features/editing-experience/components/form-builder/FormBuilder"
+import { UnsavedSettingModal } from "~/features/editing-experience/components/UnsavedSettingModal"
 import { pageSchema } from "~/features/editing-experience/schema"
+import { useNavigationEffect } from "~/hooks/useNavigationEffect"
 import { useQueryParse } from "~/hooks/useQueryParse"
 import { useZodForm } from "~/lib/form"
 import { updatePageMetaSchema } from "~/schemas/page"
@@ -62,7 +76,7 @@ const PageSettings: NextPageWithLayout = () => {
   const toast = useToast(BRIEF_TOAST_SETTINGS)
   const utils = trpc.useUtils()
 
-  const { mutate: updateMeta } = trpc.page.updateMeta.useMutation({
+  const { mutate: updateMeta, isPending } = trpc.page.updateMeta.useMutation({
     onSuccess: async () => {
       // TODO: we should use a specialised query for this rather than the general one that retrives the page and the blob
       await utils.page.invalidate()
@@ -84,11 +98,14 @@ const PageSettings: NextPageWithLayout = () => {
         description: error.message,
         status: "error",
       })
-      reset()
     },
   })
 
-  const saveMeta = (meta: unknown) =>
+  const [nextUrl, setNextUrl] = useState("")
+  const isOpen = !!nextUrl
+  useNavigationEffect({ isOpen, isDirty, callback: setNextUrl })
+
+  const onSubmit = handleSubmit(({ meta }) =>
     updateMeta(
       { resourceId: String(pageId), siteId, meta: JSON.stringify(meta) },
       // keep values and field refs so edits typed during the save stay unsaved
@@ -96,11 +113,8 @@ const PageSettings: NextPageWithLayout = () => {
         onSuccess: () =>
           reset({ meta }, { keepValues: true, keepFieldsRef: true }),
       },
-    )
-
-  const onSubmit = handleSubmit(({ meta }) => {
-    if (isDirty) saveMeta(meta)
-  })
+    ),
+  )
 
   return (
     <EditorDrawerProvider
@@ -112,47 +126,71 @@ const PageSettings: NextPageWithLayout = () => {
       updatedAt={updatedAt}
       title={title}
     >
-      <chakra.form onBlur={onSubmit} overflowY="auto" width="100%">
-        <Grid w="100%" my="3rem" templateColumns="repeat(4, 1fr)">
-          <GridItem gridColumn="2/4">
-            <VStack w="100%" gap="2rem" alignItems="flex-start">
-              <Box>
-                <Text as="h3" textStyle="h3-semibold">
-                  Meta settings
-                </Text>
-                <Text textStyle="body-2" mt="0.5rem">
-                  These settings will only affect this page. Publish the page to
-                  make these changes live.
-                </Text>
-              </Box>
+      <UnsavedSettingModal
+        isOpen={isOpen}
+        onClose={() => setNextUrl("")}
+        nextUrl={nextUrl}
+      />
+      <ErrorProvider>
+        <chakra.form onSubmit={onSubmit} overflowY="auto" width="100%">
+          <Grid w="100%" my="3rem" templateColumns="repeat(4, 1fr)">
+            <GridItem gridColumn="2/4">
+              <VStack w="100%" gap="2rem" alignItems="flex-start">
+                <Flex w="100%" justifyContent="space-between" gap="1rem">
+                  <Box>
+                    <Text as="h3" textStyle="h3-semibold">
+                      Meta settings
+                    </Text>
+                    <Text textStyle="body-2" mt="0.5rem">
+                      These settings will only affect this page. Publish the
+                      page to make these changes live.
+                    </Text>
+                  </Box>
+                  <SaveButton isLoading={isPending} isDirty={isDirty} />
+                </Flex>
 
-              <Controller
-                control={control}
-                name="meta"
-                render={({ field: { onChange, value } }) => (
-                  <Box w="100%">
-                    <ErrorProvider>
+                <Controller
+                  control={control}
+                  name="meta"
+                  render={({ field: { onChange, value } }) => (
+                    <Box w="100%">
                       <FormBuilder<Static<typeof pageMetaSchema>>
                         schema={pageMetaSchema}
                         validateFn={validateFn}
                         data={value}
-                        handleChange={(next) => {
-                          onChange(next)
-                          // image uploads resolve after the blur that would have saved them
-                          if (get(next, "image") !== get(value, "image")) {
-                            saveMeta(next)
-                          }
-                        }}
+                        handleChange={onChange}
                       />
-                    </ErrorProvider>
-                  </Box>
-                )}
-              />
-            </VStack>
-          </GridItem>
-        </Grid>
-      </chakra.form>
+                    </Box>
+                  )}
+                />
+              </VStack>
+            </GridItem>
+          </Grid>
+        </chakra.form>
+      </ErrorProvider>
     </EditorDrawerProvider>
+  )
+}
+
+const SaveButton = ({
+  isLoading,
+  isDirty,
+}: {
+  isLoading: boolean
+  isDirty: boolean
+}) => {
+  const { errors } = useBuilderErrors()
+
+  return (
+    <Button
+      type="submit"
+      size="xs"
+      flexShrink={0}
+      isLoading={isLoading}
+      isDisabled={!isDirty || !isEmpty(errors)}
+    >
+      Save changes
+    </Button>
   )
 }
 

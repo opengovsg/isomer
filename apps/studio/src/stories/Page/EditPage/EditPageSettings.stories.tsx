@@ -160,7 +160,7 @@ export const ImageLoaded: Story = {
 
 let savedMeta: string | undefined
 
-export const ImageSavedAfterUpload: Story = {
+export const SaveImageAfterUpload: Story = {
   parameters: {
     disableMockDate: true,
     msw: {
@@ -180,39 +180,40 @@ export const ImageSavedAfterUpload: Story = {
   },
   play: async ({ canvasElement }) => {
     const screen = within(canvasElement)
-    const fileInput = await screen.findByTestId("file-upload")
+    const saveButton = await screen.findByRole("button", {
+      name: "Save changes",
+    })
+    await expect(saveButton).toBeDisabled()
 
     await userEvent.upload(
-      fileInput,
+      await screen.findByTestId("file-upload"),
       new File(["x"], "file.jpg", { type: "image/jpeg" }),
     )
+    // nothing saves until the button is pressed
+    await waitFor(() => expect(saveButton).toBeEnabled(), { timeout: 10000 })
+    await expect(savedMeta).toBeUndefined()
 
-    await within(document.body).findByText(
-      "Saved page metadata",
-      {},
-      { timeout: 10000 },
-    )
+    await userEvent.click(saveButton)
+    await within(document.body).findByText("Saved page metadata")
     await expect(JSON.parse(savedMeta ?? "{}")).toMatchObject({
       image: "/MOCK_STORYBOOK_ASSET",
     })
+    await expect(saveButton).toBeDisabled()
   },
 }
 
 let resolveSave: (() => void) | undefined
 let lastSavedMeta: string | undefined
-let saveCount = 0
 
-export const TypingDuringImageSaveIsKept: Story = {
+export const TypingDuringSaveIsKept: Story = {
   parameters: {
     disableMockDate: true,
     msw: {
       handlers: [
         pageHandlers.updateMeta.default((meta) => {
           lastSavedMeta = meta
-          saveCount++
           return new Promise<void>((resolve) => (resolveSave = resolve))
         }),
-        imageHandler.blank(),
         ...COMMON_HANDLERS,
       ],
     },
@@ -221,33 +222,31 @@ export const TypingDuringImageSaveIsKept: Story = {
     mockdate.reset()
     resolveSave = undefined
     lastSavedMeta = undefined
-    saveCount = 0
   },
   play: async ({ canvasElement }) => {
     const screen = within(canvasElement)
-    const fileInput = await screen.findByTestId("file-upload")
-    await userEvent.upload(
-      fileInput,
-      new File(["x"], "file.jpg", { type: "image/jpeg" }),
-    )
-    await waitFor(() => expect(saveCount).toBe(1), { timeout: 10000 })
-
-    const description = screen.getByRole("textbox", {
+    const description = await screen.findByRole("textbox", {
       name: /Meta description/i,
     })
-    await userEvent.type(description, "typed mid-save")
-    resolveSave?.()
+    const saveButton = screen.getByRole("button", { name: "Save changes" })
 
+    // paste is one input event; per-key typing drops keys under the story's debounce
+    await userEvent.click(description)
+    await userEvent.paste("first")
+    await waitFor(() => expect(saveButton).toBeEnabled())
+    await userEvent.click(saveButton)
+    await waitFor(() => expect(lastSavedMeta).toBeDefined())
+
+    await userEvent.click(description)
+    await userEvent.paste("Second")
+    resolveSave?.()
     await within(document.body).findByText("Saved page metadata")
-    await expect(description).toHaveValue("typed mid-save")
 
-    // still unsaved, so blurring saves it
-    await userEvent.tab()
-    await waitFor(() => expect(saveCount).toBe(2))
-    resolveSave?.()
+    // the text typed mid-save is kept and still counts as unsaved
+    await expect(description).toHaveValue("firstSecond")
     await expect(JSON.parse(lastSavedMeta ?? "{}")).toMatchObject({
-      description: "typed mid-save",
-      image: "/MOCK_STORYBOOK_ASSET",
+      description: "first",
     })
+    await waitFor(() => expect(saveButton).toBeEnabled())
   },
 }
