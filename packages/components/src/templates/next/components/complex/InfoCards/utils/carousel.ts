@@ -9,7 +9,6 @@ export function pageCount({
   return Math.max(1, Math.ceil(cardCount / cardsPerPage))
 }
 
-/** On the last page, the first visible card index is cardCount - cardsPerPage. */
 export function pageStartIndex({
   pageIndex,
   cardsPerPage,
@@ -28,7 +27,6 @@ export function pageStartIndex({
   return clampedPage * cardsPerPage
 }
 
-/** Page whose visible cards include `firstVisibleIndex`, preferring the later page when ranges overlap. */
 export function pageIndexForFirstVisibleCard({
   firstVisibleIndex,
   cardsPerPage,
@@ -39,13 +37,12 @@ export function pageIndexForFirstVisibleCard({
   cardCount: number
 }): number {
   const pages = pageCount({ cardCount, cardsPerPage })
-  let match = 0
-  for (let page = 0; page < pages; page++) {
+  for (let page = pages - 1; page >= 0; page--) {
     const start = pageStartIndex({ pageIndex: page, cardsPerPage, cardCount })
     const end = start + cardsPerPage
     if (firstVisibleIndex >= start && firstVisibleIndex < end) {
-      match = page
+      return page
     }
   }
-  return match
+  return 0
 }

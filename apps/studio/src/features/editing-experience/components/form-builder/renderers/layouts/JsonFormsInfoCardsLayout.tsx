@@ -59,8 +59,6 @@ function JsonFormsInfoCardsLayout({
   cells,
 }: LayoutProps) {
   const { dispatch } = useJsonForms()
-  // The tester matches a VerticalLayout with the infocards-layout format,
-  // which is only set on schemas that include display (e.g. homepage).
   const { elements } = uischema as VerticalLayout
   const { display, cards } = data as Pick<InfoCardsProps, "display" | "cards">
   const {
@@ -70,8 +68,6 @@ function JsonFormsInfoCardsLayout({
   } = useDisclosure()
   const cardsToRemove = (cards?.length ?? 0) - INFOCARDS_CAROUSEL_MAX_CARDS
   const cardsPath = composePaths(path, "cards")
-  // Column count only applies when extra cards wrap to the next line.
-  // Display is rendered here, not dispatched, so the two options stay side by side.
   const visibleElements = elements.filter((element) => {
     const scope = (element as ControlElement).scope
     if (scope === DISPLAY_SCOPE) return false

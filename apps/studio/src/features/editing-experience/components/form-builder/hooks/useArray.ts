@@ -39,8 +39,6 @@ export interface UseArrayReturn {
   onDragEnd: (result: DropResult) => void
 }
 
-// A root-level if/then can tighten an array's maxItems based on sibling data,
-// e.g. infocards caps cards at 6 when display is carousel.
 // ponytail: only reads root if/then on top-level arrays, extend if nested conditionals appear
 export const getConditionalMaxItems = (
   rootSchema: JsonSchema,

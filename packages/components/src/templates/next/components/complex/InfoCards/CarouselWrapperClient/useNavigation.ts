@@ -22,8 +22,6 @@ export const useNavigation = ({
   onBreakpointChangeRef.current = onBreakpointChange
 
   const [cardsPerPage, setCardsPerPage] = useState(0)
-  // Track the first visible card rather than the page index, so the position
-  // survives cardsPerPage changing across breakpoints.
   const [firstVisible, setFirstVisible] = useState(0)
   const [announcement, setAnnouncement] = useState("")
 

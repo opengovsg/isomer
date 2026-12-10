@@ -99,7 +99,6 @@ const generateComponentSchema = ({ component, layout }: ComponentSchema) => {
     return layout === "homepage" ? InfobarHomepageSchema : InfobarDefaultSchema
   }
 
-  // TODO: remove when we are rolling out to all pages beyond the homepage
   if (component === "infocards") {
     return layout === "homepage"
       ? InfoCardsHomepageSchema

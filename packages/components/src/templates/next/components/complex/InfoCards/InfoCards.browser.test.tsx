@@ -184,7 +184,7 @@ describe("InfoCards carousel paging", () => {
     thirdCardLink!.focus()
     expect(document.activeElement).toBe(thirdCardLink)
 
-    // Act — shrink from lg (3/page, 2 pages) to md (2/page, 3 pages)
+    // Act
     await page.viewport(768, 800)
 
     // Assert

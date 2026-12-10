@@ -114,9 +114,6 @@ const InfoCardsMaxColumnsSchema = Type.Object({
   ),
 })
 
-// Type.Intersect keeps display and maxColumns on the component object.
-// The Studio renderer matches format infocards-layout and hides maxColumns
-// when display is carousel.
 const InfoCardsLayoutSchema = Type.Composite(
   [
     Type.Object({
@@ -216,7 +213,6 @@ export const InfoCardsHomepageSchema = Type.Intersect(
   [InfoCardsBaseSchema, InfoCardsLayoutSchema, InfoCardsVariantSchema],
   {
     title: "Cards",
-    // Carousel caps cards. Set on the intersect so it sees both display and cards.
     if: {
       properties: { display: { const: INFOCARDS_DISPLAY.carousel } },
       required: ["display"],
@@ -227,8 +223,6 @@ export const InfoCardsHomepageSchema = Type.Intersect(
   },
 )
 
-// Omits display. Carousel is homepage-only until it ships on other pages.
-// TODO: Collapse InfoCardsHomepageSchema and InfoCardsDefaultSchema into one schema.
 export const InfoCardsDefaultSchema = Type.Intersect(
   [InfoCardsBaseSchema, InfoCardsMaxColumnsSchema, InfoCardsVariantSchema],
   { title: "Cards" },
