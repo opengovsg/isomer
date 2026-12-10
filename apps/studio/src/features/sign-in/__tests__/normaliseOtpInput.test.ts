@@ -29,4 +29,13 @@ describe("normaliseOtpInput", () => {
   ])("keeps the first characters for %s", (_, input, expected) => {
     expect(normaliseOtpInput(input)).toBe(expected)
   })
+
+  it.each([
+    ["typing into a full field", "ABCX234", "ABC234", "ABC234"],
+    ["pasting into a full field", "ABC234MZS-JHDZRB", "ABC234", "ABC234"],
+    ["pasting over a selected full field", "MZS – JHDZRB", "ABC234", "JHDZRB"],
+    ["deleting from a full field", "ABC23", "ABC234", "ABC23"],
+  ])("handles %s", (_, input, previous, expected) => {
+    expect(normaliseOtpInput(input, previous)).toBe(expected)
+  })
 })

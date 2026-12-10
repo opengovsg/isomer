@@ -150,7 +150,9 @@ export const VerificationInput = (): JSX.Element | null => {
                   placeholder="ABC123"
                   {...field}
                   value={value}
-                  onChange={(e) => onChange(normaliseOtpInput(e.target.value))}
+                  onChange={(e) =>
+                    onChange(normaliseOtpInput(e.target.value, value))
+                  }
                 />
               </InputGroup>
             )}
