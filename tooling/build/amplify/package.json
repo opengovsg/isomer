@@ -6,8 +6,7 @@
   "author": "",
   "main": "create-app.js",
   "scripts": {
-    "create-apps": "node create-app.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "create-apps": "node create-app.js"
   },
   "dependencies": {
     "@aws-sdk/client-amplify": "catalog:aws-sdk",
