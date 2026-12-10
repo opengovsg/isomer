@@ -183,6 +183,7 @@ const config = {
     "@isomer/algolia",
     "@isomer/logging",
     "@isomer/pgboss",
+    "@isomer/shared",
     "@sinclair/typebox",
     "@opengovsg/validators",
   ],

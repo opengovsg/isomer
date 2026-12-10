@@ -16,7 +16,7 @@ import {
 } from "@opengovsg/isomer-components"
 import { notFound } from "next/navigation"
 
-import { serializeForInlineScript } from "@isomer/validators"
+import { serializeForInlineScript } from "@isomer/shared/validators"
 
 export const dynamic = "force-static"
 
