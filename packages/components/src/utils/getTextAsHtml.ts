@@ -70,8 +70,9 @@ export const getHtmlAsPlainText = (html: string) => {
 
 // Stored text uses references such as "&nbsp;". Decode the valid ones before
 // escaping, so the HTML parser never sees a raw reference it could misread.
-const decodeCharacterReferences = (text: string) =>
-  text.replace(CHARACTER_REFERENCE_REGEX, (reference) => {
+// Text is undefined for invalid nodes such as a misspelt "hardbreak".
+const decodeCharacterReferences = (text: string | undefined) =>
+  (text ?? "").replace(CHARACTER_REFERENCE_REGEX, (reference) => {
     const decoded = getHtmlAsPlainText(reference)
     const isValid =
       decoded !== reference &&
