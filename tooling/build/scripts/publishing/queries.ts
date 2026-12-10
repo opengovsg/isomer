@@ -123,6 +123,8 @@ SELECT source, destination FROM (
             -- "||" (not CONCAT) so an unresolved reference stays NULL and is
             -- dropped below; CONCAT would coerce NULL to '' and emit "/".
             -- Strips a trailing "_index"/"_meta" to match getConvertedPermalink.
+            -- The published trailing slash is added afterwards by
+            -- publishedRedirectDestination (@isomer/shared/redirects).
             THEN '/' || regexp_replace(root."fullPermalink", '(^|/)(_index|_meta)$', '')
             ELSE redirect.destination
         END AS destination
