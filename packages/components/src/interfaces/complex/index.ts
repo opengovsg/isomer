@@ -46,8 +46,17 @@ export {
   type ImageProps,
   type ImageAdjustment,
 } from "./Image"
-export { InfoCardsSchema, type InfoCardsProps } from "./InfoCards/InfoCards"
-export { CARDS_WITHOUT_IMAGES, CARDS_WITH_IMAGES } from "./InfoCards/constants"
+export {
+  InfoCardsDefaultSchema,
+  InfoCardsHomepageSchema,
+  INFOCARDS_CAROUSEL_MAX_CARDS,
+  type InfoCardsProps,
+} from "./InfoCards/InfoCards"
+export {
+  CARDS_WITHOUT_IMAGES,
+  CARDS_WITH_IMAGES,
+  INFOCARDS_DISPLAY,
+} from "./InfoCards/constants"
 export { InfoColsSchema, type InfoColsProps } from "./InfoCols"
 export {
   InfobarDefaultSchema,
