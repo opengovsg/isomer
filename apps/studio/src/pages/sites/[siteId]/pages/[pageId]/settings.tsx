@@ -1,14 +1,6 @@
 import type { Static } from "@sinclair/typebox"
 import type { NextPageWithLayout } from "~/lib/types"
-import {
-  Box,
-  chakra,
-  Flex,
-  Grid,
-  GridItem,
-  Text,
-  VStack,
-} from "@chakra-ui/react"
+import { Box, chakra, Grid, GridItem, Text, VStack } from "@chakra-ui/react"
 import { Button, useToast } from "@opengovsg/design-system-react"
 import { getLayoutMetadataSchema } from "@opengovsg/isomer-components"
 import { isEmpty } from "lodash-es"
@@ -135,18 +127,15 @@ const PageSettings: NextPageWithLayout = () => {
           <Grid w="100%" my="3rem" templateColumns="repeat(4, 1fr)">
             <GridItem gridColumn="2/4">
               <VStack w="100%" gap="2rem" alignItems="flex-start">
-                <Flex w="100%" justifyContent="space-between" gap="1rem">
-                  <Box>
-                    <Text as="h3" textStyle="h3-semibold">
-                      Meta settings
-                    </Text>
-                    <Text textStyle="body-2" mt="0.5rem">
-                      These settings will only affect this page. Publish the
-                      page to make these changes live.
-                    </Text>
-                  </Box>
-                  <SaveButton isLoading={isPending} isDirty={isDirty} />
-                </Flex>
+                <Box>
+                  <Text as="h3" textStyle="h3-semibold">
+                    Meta settings
+                  </Text>
+                  <Text textStyle="body-2" mt="0.5rem">
+                    These settings will only affect this page. Publish the page
+                    to make these changes live.
+                  </Text>
+                </Box>
 
                 <Controller
                   control={control}
@@ -162,6 +151,8 @@ const PageSettings: NextPageWithLayout = () => {
                     </Box>
                   )}
                 />
+
+                <SaveButton isLoading={isPending} isDirty={isDirty} />
               </VStack>
             </GridItem>
           </Grid>
@@ -183,8 +174,6 @@ const SaveButton = ({
   return (
     <Button
       type="submit"
-      size="xs"
-      flexShrink={0}
       isLoading={isLoading}
       isDisabled={!isDirty || !isEmpty(errors)}
     >
