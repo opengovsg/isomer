@@ -166,7 +166,7 @@ catalog:
   postcss-load-config: ^6.0.1
   posthog-js: ^1.455.4
   posthog-node: ^6.2.2
-  rate-limiter-flexible: ^11.2.3
+  rate-limiter-flexible: ^11.6.2
   react-error-boundary: ^6.1.6
   react-frame-component: ^5.3.2
   react-hook-form: ^7.92.0
