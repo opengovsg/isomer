@@ -45,14 +45,14 @@ function JsonFormsMetaImageControl(props: JsonFormsMetaImageControlProps) {
   const { label, handleChange, path, required, errors, description, data } =
     props
   const { image } = useS3Image(data)
-  const { handleAssetUpload, isLoading } = useAssetUpload({})
+  const { handleAssetUpload } = useAssetUpload({})
   const { siteId, pageId } = useQueryParse(pageSchema)
   const toast = useToast()
   const { mutateAsync: uploadFile } = useUploadAssetMutation({
     siteId,
     resourceId: String(pageId),
   })
-  const { mutate: uploadImage } = useMutation({
+  const { mutate: uploadImage, isPending: isUploading } = useMutation({
     mutationKey: META_IMAGE_UPLOAD_MUTATION_KEY,
     mutationFn: async (file: File) =>
       handleAssetUpload((await uploadFile({ file })).path),
@@ -70,7 +70,8 @@ function JsonFormsMetaImageControl(props: JsonFormsMetaImageControlProps) {
     <Box as={FormControl} isRequired={required} isInvalid={!!errors}>
       <FormLabel description={description}>{label}</FormLabel>
 
-      <Skeleton isLoaded={!isLoading}>
+      {/* hides the picker for the whole upload so a second file can't race it */}
+      <Skeleton isLoaded={!isUploading}>
         <Attachment
           accept={uniq([
             ...Object.keys(IMAGE_ACCEPTED_MIME_TYPE_MAPPING),
