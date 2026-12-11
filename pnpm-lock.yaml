@@ -426,8 +426,8 @@ catalogs:
       specifier: ^6.2.2
       version: 6.8.0
     rate-limiter-flexible:
-      specifier: ^11.2.3
-      version: 11.2.3
+      specifier: ^11.6.2
+      version: 11.7.1
     react-error-boundary:
       specifier: ^6.1.6
       version: 6.1.6
@@ -1086,7 +1086,7 @@ importers:
         version: 6.8.0(@opentelemetry/api@1.9.1)(rxjs@7.8.2)
       rate-limiter-flexible:
         specifier: 'catalog:'
-        version: 11.2.3
+        version: 11.7.1
       react:
         specifier: catalog:react
         version: 18.3.1
@@ -10935,8 +10935,8 @@ packages:
     resolution: {integrity: sha512-Hrgsx+orqoygnmhFbKaHE6c296J+HTAQXoxEF6gNupROmmGJRoyzfG3ccAveqCBrwr/2yxQ5BVd/GTl5agOwSg==}
     engines: {node: '>= 0.6'}
 
-  rate-limiter-flexible@11.2.3:
-    resolution: {integrity: sha512-w4HX4toAsEbu1VksOauZwI9d6URb6/4WqJJ5Hg1bESihMt2KJfQ2iTwvDkhIg+y2HetLh65DGu/8xIkUz/xNPA==}
+  rate-limiter-flexible@11.7.1:
+    resolution: {integrity: sha512-zp5+SxZD4ySSRsvwSslTlKzm1JWywbNxUc0pmMitJ8hwldf2Dasz64wU1juzhujLUNWODHLSnYzVVVSQBEVwTw==}
 
   rc9@3.0.1:
     resolution: {integrity: sha512-gMDyleLWVE+i6Sgtc0QbbY6pEKqYs97NGi6isHQPqYlLemPoO8dxQ3uGi0f4NiP98c+jMW6cG1Kx9dDwfvqARQ==}
@@ -13148,10 +13148,10 @@ snapshots:
       '@babel/generator': 8.1.5
       '@babel/helper-compilation-targets': 8.1.5
       '@babel/helpers': 8.0.0
-      '@babel/parser': 8.1.5
+      '@babel/parser': 8.1.6
       '@babel/template': 8.1.5
-      '@babel/traverse': 8.1.5
-      '@babel/types': 8.1.5
+      '@babel/traverse': 8.1.6
+      '@babel/types': 8.1.6
       '@types/gensync': 1.0.5
       convert-source-map: 2.0.0
       empathic: 2.0.1
@@ -13347,7 +13347,7 @@ snapshots:
   '@babel/helpers@8.0.0':
     dependencies:
       '@babel/template': 8.1.5
-      '@babel/types': 8.1.5
+      '@babel/types': 8.1.6
 
   '@babel/parser@7.29.8':
     dependencies:
@@ -20755,7 +20755,7 @@ snapshots:
 
   msw@2.15.0(@types/node@26.6.6)(typescript@6.0.3):
     dependencies:
-      '@inquirer/confirm': 6.3.5(@types/node@26.6.6)
+      '@inquirer/confirm': 6.4.2(@types/node@26.6.6)
       '@mswjs/interceptors': 0.41.3
       '@open-draft/deferred-promise': 3.0.0
       '@types/statuses': 2.0.6
@@ -22059,7 +22059,7 @@ snapshots:
 
   range-parser@1.2.1: {}
 
-  rate-limiter-flexible@11.2.3: {}
+  rate-limiter-flexible@11.7.1: {}
 
   rc9@3.0.1:
     dependencies:
