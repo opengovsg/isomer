@@ -130,9 +130,7 @@ export const MobileFilterDrawerClearAll: Story = {
   args: MobileFilterButton.args,
   play: async (context) => {
     const { canvasElement } = context
-    // Required since drawer is a portal
-    // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
-    const screen = within(canvasElement.parentElement!)
+    const screen = within(canvasElement)
 
     await MobileFilterDrawer.play?.(context)
     await userEvent.click(
@@ -319,11 +317,7 @@ export const DateFilterDateRangeOnlyMobileDrawer: Story = {
     await userEvent.click(
       await canvas.findByRole("button", { name: /filter results/i }),
     )
-    // Drawer portals outside the story canvas. findByLabelText still matches
-    // the desktop aside, which stays mounted with display:none on mobile.
-    // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
-    const screen = within(canvasElement.parentElement!)
-    const dialog = await screen.findByRole("dialog")
+    const dialog = await canvas.findByRole("dialog")
     await assertDateFilterControls(within(dialog), {
       showStatusLabelsFilter: false,
       showDateRangeFilter: true,
