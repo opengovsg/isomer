@@ -31,6 +31,7 @@ import { useOptionalEditorDrawerContext } from "~/contexts/EditorDrawerContext"
 import { fetchImageBlob } from "~/features/editing-experience/components/ImageAdjustmentModal/useSaveImageAdjustment"
 import { pageOrLinkSchema } from "~/features/editing-experience/schema"
 import { useQueryParse } from "~/hooks/useQueryParse"
+import { useUploadLinkTarget } from "~/hooks/useUploadLinkTarget"
 import { MAX_IMG_FILE_SIZE_BYTES } from "~/lib/fileUpload"
 import {
   canBakeImage,
@@ -99,6 +100,7 @@ function JsonFormsImageControl({
   // string and fail server-side), so hide Adjust rather than let an editor
   // open the modal, make changes, and hit a save error.
   const hasResourceContext = resourceId !== undefined
+  const uploadTarget = useUploadLinkTarget()
 
   const {
     block,
@@ -249,7 +251,6 @@ function JsonFormsImageControl({
     acceptedFileTypes:
       schema.allowedMimeTypeMappings ?? IMAGE_ACCEPTED_MIME_TYPE_MAPPING,
     siteId,
-    resourceId,
     onUploadedFile: (file: File) => {
       pendingFileRef.current = file
     },
@@ -428,20 +429,26 @@ function JsonFormsImageControl({
               </RadioGroup>
             </FormControl>
           )}
-          {!canAdjust && (
+          {!canAdjust && uploadTarget && (
             // Hidden. "Replace image" above clicks its file input.
             <Box display="none">
               <FileAttachment
                 ref={replaceUploadRef}
                 {...uploadFileAttachmentProps}
+                target={uploadTarget}
               />
             </Box>
           )}
         </Box>
       ) : (
-        <Box>
-          <FileAttachment {...uploadFileAttachmentProps} />
-        </Box>
+        uploadTarget && (
+          <Box>
+            <FileAttachment
+              {...uploadFileAttachmentProps}
+              target={uploadTarget}
+            />
+          </Box>
+        )
       )}
       {!!errors && (
         <FormErrorMessage>
