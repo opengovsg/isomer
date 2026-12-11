@@ -100,10 +100,7 @@ const PageSettings: NextPageWithLayout = () => {
   const onSubmit = handleSubmit(({ meta }) =>
     updateMeta(
       { resourceId: String(pageId), siteId, meta: JSON.stringify(meta) },
-      // keep values so edits typed during the save stay unsaved
-      {
-        onSuccess: () => reset({ meta }, { keepValues: true }),
-      },
+      { onSuccess: () => reset({ meta }) },
     ),
   )
 
@@ -137,20 +134,28 @@ const PageSettings: NextPageWithLayout = () => {
                   </Text>
                 </Box>
 
-                <Controller
-                  control={control}
-                  name="meta"
-                  render={({ field: { onChange, value } }) => (
-                    <Box w="100%">
+                {/* native disabled fieldset locks every field while saving */}
+                <chakra.fieldset
+                  disabled={isPending}
+                  w="100%"
+                  minW={0}
+                  m={0}
+                  p={0}
+                  border={0}
+                >
+                  <Controller
+                    control={control}
+                    name="meta"
+                    render={({ field: { onChange, value } }) => (
                       <FormBuilder<Static<typeof pageMetaSchema>>
                         schema={pageMetaSchema}
                         validateFn={validateFn}
                         data={value}
                         handleChange={onChange}
                       />
-                    </Box>
-                  )}
-                />
+                    )}
+                  />
+                </chakra.fieldset>
 
                 <SaveButton isLoading={isPending} isDirty={isDirty} />
               </VStack>

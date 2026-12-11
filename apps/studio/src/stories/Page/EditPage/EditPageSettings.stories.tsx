@@ -204,17 +204,15 @@ export const SaveImageAfterUpload: Story = {
 }
 
 let resolveSave: (() => void) | undefined
-let lastSavedMeta: string | undefined
 
-export const TypingDuringSaveIsKept: Story = {
+export const LocksFieldsWhileSaving: Story = {
   parameters: {
     disableMockDate: true,
     msw: {
       handlers: [
-        pageHandlers.updateMeta.default((meta) => {
-          lastSavedMeta = meta
-          return new Promise<void>((resolve) => (resolveSave = resolve))
-        }),
+        pageHandlers.updateMeta.default(
+          () => new Promise<void>((resolve) => (resolveSave = resolve)),
+        ),
         ...COMMON_HANDLERS,
       ],
     },
@@ -222,7 +220,6 @@ export const TypingDuringSaveIsKept: Story = {
   beforeEach: () => {
     mockdate.reset()
     resolveSave = undefined
-    lastSavedMeta = undefined
   },
   play: async ({ canvasElement }) => {
     const screen = within(canvasElement)
@@ -231,24 +228,18 @@ export const TypingDuringSaveIsKept: Story = {
     })
     const saveButton = screen.getByRole("button", { name: "Save changes" })
 
-    // paste is one input event; per-key typing drops keys under the story's debounce
     await userEvent.click(description)
     await userEvent.paste("first")
     await waitFor(() => expect(saveButton).toBeEnabled())
     await userEvent.click(saveButton)
-    await waitFor(() => expect(lastSavedMeta).toBeDefined())
 
-    await userEvent.click(description)
-    await userEvent.paste("Second")
+    await waitFor(() => expect(description).toBeDisabled())
+    await waitFor(() => expect(resolveSave).toBeDefined())
     resolveSave?.()
     await within(document.body).findByText("Saved page metadata")
-
-    // the text typed mid-save is kept and still counts as unsaved
-    await waitFor(() => expect(description).toHaveValue("firstSecond"))
-    await expect(JSON.parse(lastSavedMeta ?? "{}")).toMatchObject({
-      description: "first",
-    })
-    await waitFor(() => expect(saveButton).toBeEnabled())
+    await waitFor(() => expect(description).toBeEnabled())
+    await expect(description).toHaveValue("first")
+    await waitFor(() => expect(saveButton).toBeDisabled())
   },
 }
 
