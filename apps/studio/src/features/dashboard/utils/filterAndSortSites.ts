@@ -1,3 +1,5 @@
+import { tokenizeSearchQuery } from "~/utils/tokenizeSearchQuery"
+
 interface SiteWithName {
   config: { siteName: string }
 }
@@ -8,21 +10,24 @@ const compareSiteNames = (a: SiteWithName, b: SiteWithName): number =>
     numeric: true,
   })
 
-// Filters sites whose name contains the search term (case-insensitive) and
-// sorts them A–Z by name. `site.list` returns every site the user can see,
+// Same rule as Studio's page search (`getSearchResults` in resource.service):
+// a word matches if the name starts with it or has it right after a space.
+const nameHasWordStartingWith = (lowercasedName: string, word: string) =>
+  lowercasedName.startsWith(word) || lowercasedName.includes(` ${word}`)
+
+// Keeps sites whose name matches every word in the search term, in any order,
+// and sorts them A–Z by name. `site.list` returns every site the user can see,
 // ordered by id, so both happen on the client.
 export const filterAndSortSites = <T extends SiteWithName>(
   sites: readonly T[],
   searchTerm: string,
 ): T[] => {
-  const normalisedTerm = searchTerm.trim().toLowerCase()
+  const words = tokenizeSearchQuery(searchTerm)
 
-  const matchingSites =
-    normalisedTerm === ""
-      ? [...sites]
-      : sites.filter(({ config }) =>
-          config.siteName.toLowerCase().includes(normalisedTerm),
-        )
+  const matchingSites = sites.filter(({ config }) => {
+    const lowercasedName = config.siteName.toLowerCase()
+    return words.every((word) => nameHasWordStartingWith(lowercasedName, word))
+  })
 
   return matchingSites.sort(compareSiteNames)
 }

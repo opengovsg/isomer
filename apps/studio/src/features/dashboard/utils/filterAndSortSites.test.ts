@@ -23,7 +23,7 @@ describe("filterAndSortSites", () => {
     expect(result.map(({ id }) => id)).toEqual([2, 4, 3, 1])
   })
 
-  it("keeps only sites whose name contains the search term, ignoring case", () => {
+  it("keeps only sites with a word starting with the search term, ignoring case", () => {
     // Arrange / Act
     const result = filterAndSortSites(sites, "MINISTRY")
 
@@ -37,6 +37,35 @@ describe("filterAndSortSites", () => {
 
     // Assert
     expect(result.map(({ id }) => id)).toEqual([3])
+  })
+
+  it("matches the start of a word, not text in the middle of one", () => {
+    // Arrange
+    const sampleSites = [makeSite(1, "Sample Site")]
+
+    // Act
+    const midWordResult = filterAndSortSites(sampleSites, "ample")
+    const wordStartResult = filterAndSortSites(sampleSites, "sam")
+
+    // Assert
+    expect(midWordResult).toEqual([])
+    expect(wordStartResult.map(({ id }) => id)).toEqual([1])
+  })
+
+  it("matches every word in the search term, in any order", () => {
+    // Arrange / Act
+    const result = filterAndSortSites(sites, "health ministry")
+
+    // Assert
+    expect(result.map(({ id }) => id)).toEqual([3])
+  })
+
+  it("leaves out a site when any word in the search term doesn't match", () => {
+    // Arrange / Act
+    const result = filterAndSortSites(sites, "ministry finance")
+
+    // Assert
+    expect(result).toEqual([])
   })
 
   it("returns an empty list when nothing matches", () => {

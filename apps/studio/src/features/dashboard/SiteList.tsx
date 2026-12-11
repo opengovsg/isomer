@@ -190,6 +190,8 @@ const SuspendableSiteList = (): JSX.Element => {
         defaultIsExpanded
         value={searchTerm}
         onChange={({ target }) => setSearchTerm(target.value)}
+        // Clearing an empty field does nothing, so only offer it once there's text
+        showClearButton={searchTerm !== ""}
         w="full"
         placeholder="Search sites by name"
         aria-label="Search sites by name"

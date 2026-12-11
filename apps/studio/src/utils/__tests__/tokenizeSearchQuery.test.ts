@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { tokenizeSearchQuery } from "../resource.utils"
+import { tokenizeSearchQuery } from "../tokenizeSearchQuery"
 
 describe("tokenizeSearchQuery", () => {
   it("returns empty array for empty string", () => {
