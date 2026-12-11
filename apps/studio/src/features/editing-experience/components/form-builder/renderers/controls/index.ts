@@ -87,6 +87,7 @@ export {
 export {
   default as JsonFormsMetaImageControl,
   jsonFormsMetaImageControlTester,
+  META_IMAGE_UPLOAD_MUTATION_KEY,
 } from "./JsonFormsMetaImageControl"
 export {
   default as JsonFormsChildrenPagesLayoutControl,

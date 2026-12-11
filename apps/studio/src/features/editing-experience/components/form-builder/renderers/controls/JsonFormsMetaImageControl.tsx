@@ -12,6 +12,7 @@ import {
   IMAGE_ACCEPTED_MIME_TYPE_MAPPING,
   META_IMAGE_FORMAT,
 } from "@opengovsg/isomer-components"
+import { useMutation } from "@tanstack/react-query"
 import { uniq } from "lodash-es"
 import { JSON_FORMS_RANKING } from "~/constants/formBuilder"
 import { BRIEF_TOAST_SETTINGS } from "~/constants/toast"
@@ -34,6 +35,9 @@ export const jsonFormsMetaImageControlTester: RankedTester = rankWith(
     schemaMatches((schema) => schema.format === META_IMAGE_FORMAT),
   ),
 )
+// lets the page settings form tell when an upload (S3 + CDN poll) is running
+export const META_IMAGE_UPLOAD_MUTATION_KEY = ["meta-image-upload"]
+
 interface JsonFormsMetaImageControlProps extends ControlProps {
   data: string
 }
@@ -41,19 +45,33 @@ function JsonFormsMetaImageControl(props: JsonFormsMetaImageControlProps) {
   const { label, handleChange, path, required, errors, description, data } =
     props
   const { image } = useS3Image(data)
-  const { handleAssetUpload, isLoading } = useAssetUpload({})
+  const { handleAssetUpload } = useAssetUpload({})
   const { siteId, pageId } = useQueryParse(pageSchema)
   const toast = useToast()
-  const { mutate: uploadFile } = useUploadAssetMutation({
+  const { mutateAsync: uploadFile } = useUploadAssetMutation({
     siteId,
     resourceId: String(pageId),
+  })
+  const { mutate: uploadImage, isPending: isUploading } = useMutation({
+    mutationKey: META_IMAGE_UPLOAD_MUTATION_KEY,
+    mutationFn: async (file: File) =>
+      handleAssetUpload((await uploadFile({ file })).path),
+    onSuccess: (src) => handleChange(path, src),
+    onError: () =>
+      toast({
+        title: "Failed to upload image",
+        description: "Please try again.",
+        status: "error",
+        ...BRIEF_TOAST_SETTINGS,
+      }),
   })
 
   return (
     <Box as={FormControl} isRequired={required} isInvalid={!!errors}>
       <FormLabel description={description}>{label}</FormLabel>
 
-      <Skeleton isLoaded={!isLoading}>
+      {/* hides the picker for the whole upload so a second file can't race it */}
+      <Skeleton isLoaded={!isUploading}>
         <Attachment
           accept={uniq([
             ...Object.keys(IMAGE_ACCEPTED_MIME_TYPE_MAPPING),
@@ -82,25 +100,7 @@ function JsonFormsMetaImageControl(props: JsonFormsMetaImageControlProps) {
               return
             }
 
-            uploadFile(
-              { file },
-              {
-                onSuccess: ({ path: imagePath }) => {
-                  void handleAssetUpload(imagePath)
-                    .then((src) => {
-                      handleChange(path, src)
-                    })
-                    .catch(() => {
-                      toast({
-                        title: "Failed to upload image",
-                        description: "Please try again.",
-                        status: "error",
-                        ...BRIEF_TOAST_SETTINGS,
-                      })
-                    })
-                },
-              },
-            )
+            uploadImage(file)
           }}
           imagePreview="small"
         />
