@@ -54,7 +54,7 @@ const {
 // `~/lib/s3` (mocked below) is the only thing in this service's import chain
 // that requires `S3_STUDIO_ASSETS_BUCKET_NAME`, and `~/lib/logger` only
 // reads NODE_ENV / NEXT_PUBLIC_APP_ENV. The DB still needs the real connection
-// string, which dotenv-cli has already loaded into `process.env` from
+// string, which `node --env-file` has already loaded into `process.env` from
 // `.env.test`. We bypass the validated env schema (which would reject the
 // missing audit-bucket var) and read what we need straight from `process.env`.
 vi.mock("~/env.mjs", () => ({

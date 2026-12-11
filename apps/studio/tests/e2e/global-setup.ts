@@ -16,8 +16,8 @@ import { mintStorageStateForRole } from "./fixtures/session-mint"
 const E2E_DATABASE_NAME = "test"
 
 const resetE2EDatabase = async (): Promise<void> => {
-  // dotenv (used to load .env.test) does not override an already-set
-  // DATABASE_URL by default, so a shell that already has the dev DATABASE_URL
+  // node --env-file (used to load .env.test) does not override an already-set
+  // DATABASE_URL, so a shell that already has the dev DATABASE_URL
   // exported would otherwise cause this to silently truncate the dev
   // database instead of the disposable e2e one.
   const databaseName = new URL(env.DATABASE_URL).pathname.replace(/^\//, "")

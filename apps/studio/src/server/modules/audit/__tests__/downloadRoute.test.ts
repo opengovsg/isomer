@@ -13,8 +13,8 @@ const BUCKET = "test-audit-bucket"
 
 // `~/lib/s3` and the token module both read the validated env, which would
 // reject the missing audit-bucket var in test. Bypass it and feed exactly what
-// the route needs; the DB still uses the real connection string dotenv-cli
-// loaded into process.env from `.env.test`.
+// the route needs; the DB still uses the real connection string that
+// `node --env-file` loaded into process.env from `.env.test`.
 vi.mock("~/env.mjs", () => ({
   env: {
     // oxlint-disable-next-line node/no-process-env

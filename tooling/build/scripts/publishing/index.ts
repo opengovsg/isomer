@@ -1,4 +1,3 @@
-import * as dotenv from "dotenv"
 import * as fs from "fs"
 import * as path from "path"
 import { performance } from "perf_hooks"
@@ -21,7 +20,11 @@ import {
 } from "./utils/getIndexPageContent"
 import { getResourceFirstImage } from "./utils/getResourceFirstImage"
 
-dotenv.config()
+try {
+  process.loadEnvFile()
+} catch (error: unknown) {
+  if ((error as { code?: string }).code !== "ENOENT") throw error
+}
 
 // Env vars
 const DB_USERNAME = process.env.DB_USERNAME

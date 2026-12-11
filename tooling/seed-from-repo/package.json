@@ -46,7 +46,6 @@
     "@tiptap/html": "catalog:tiptap",
     "cheerio": "catalog:",
     "dayjs": "catalog:",
-    "dotenv": "catalog:",
     "pg": "catalog:pg",
     "tsx": "catalog:"
   },

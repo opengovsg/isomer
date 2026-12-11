@@ -3,9 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "egazette": "dotenv -e egazette/.env -- tsx egazette/index.ts",
+    "egazette": "node --env-file-if-exists=egazette/.env ./node_modules/tsx/dist/cli.mjs egazette/index.ts",
     "egazette:test": "tsx --test egazette/apps/create-static-page.test.ts",
-    "isomer-admin": "dotenv -e isomer-admin/.env -- tsx isomer-admin/index.ts"
+    "isomer-admin": "node --env-file-if-exists=isomer-admin/.env ./node_modules/tsx/dist/cli.mjs isomer-admin/index.ts"
   },
   "dependencies": {
     "@aws-sdk/client-codebuild": "catalog:aws-sdk",
@@ -16,8 +16,6 @@
     "@paralleldrive/cuid2": "catalog:",
     "ajv": "catalog:",
     "date-fns-tz": "catalog:",
-    "dotenv": "catalog:",
-    "dotenv-cli": "catalog:",
     "pg": "catalog:pg",
     "tsx": "catalog:"
   },

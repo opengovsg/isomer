@@ -1,11 +1,12 @@
 import path from "path";
 import { Client } from "pg";
 import { confirm } from "@inquirer/prompts";
-import * as dotenv from "dotenv";
 
-dotenv.config({
-  path: path.join(__dirname, "..", ".env"),
-});
+try {
+  process.loadEnvFile(path.join(__dirname, "..", ".env"));
+} catch (error: unknown) {
+  if ((error as { code?: string }).code !== "ENOENT") throw error;
+}
 
 export const createDbClient = () => {
   return new Client({

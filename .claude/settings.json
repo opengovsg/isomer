@@ -35,7 +35,7 @@
       "Bash(pnpm --filter isomer-studio run db:connect:*)",
       "Bash(pnpm --filter isomer-studio db:connect:*)",
       "Bash(turbo run db:connect:*)",
-      "Bash(dotenv -- turbo run db:connect:*)",
+      "Bash(node --env-file-if-exists=.env ./node_modules/turbo/bin/turbo run db:connect:*)",
       "Bash(pnpm exec turbo run db:connect:*)",
       "Bash(npm run db:connect:*)",
       "Bash(yarn db:connect:*)",

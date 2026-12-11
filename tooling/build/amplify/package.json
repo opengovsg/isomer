@@ -10,7 +10,6 @@
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "dependencies": {
-    "@aws-sdk/client-amplify": "catalog:aws-sdk",
-    "dotenv": "catalog:"
+    "@aws-sdk/client-amplify": "catalog:aws-sdk"
   }
 }

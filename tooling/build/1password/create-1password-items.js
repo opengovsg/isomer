@@ -5,7 +5,11 @@ const {
   AutofillBehavior,
 } = require("@1password/sdk")
 const fs = require("fs")
-require("dotenv").config()
+try {
+  process.loadEnvFile()
+} catch (error) {
+  if (error.code !== "ENOENT") throw error
+}
 
 // Input file path - update this to point to your Amplify output file
 const INPUT_FILE_PATH = ""

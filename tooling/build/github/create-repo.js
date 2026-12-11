@@ -1,7 +1,11 @@
 #!/usr/bin/env node
 
 const { Octokit } = require("@octokit/rest")
-require("dotenv").config()
+try {
+  process.loadEnvFile()
+} catch (error) {
+  if (error.code !== "ENOENT") throw error
+}
 
 // Configuration
 const GITHUB_TOKEN = process.env.GITHUB_TOKEN

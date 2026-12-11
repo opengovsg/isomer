@@ -5,7 +5,11 @@ const {
   StartJobCommand,
 } = require("@aws-sdk/client-amplify")
 const fs = require("fs")
-require("dotenv").config()
+try {
+  process.loadEnvFile()
+} catch (error) {
+  if (error.code !== "ENOENT") throw error
+}
 const { generatePassword } = require("./utils")
 const { AMPLIFY_BUILD_SPEC } = require("./constants")
 

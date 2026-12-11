@@ -10,7 +10,6 @@
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "dependencies": {
-    "@octokit/rest": "catalog:",
-    "dotenv": "catalog:"
+    "@octokit/rest": "catalog:"
   }
 }

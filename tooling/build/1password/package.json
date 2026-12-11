@@ -10,7 +10,6 @@
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "dependencies": {
-    "@1password/sdk": "catalog:",
-    "dotenv": "catalog:"
+    "@1password/sdk": "catalog:"
   }
 }

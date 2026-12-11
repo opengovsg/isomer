@@ -4,7 +4,6 @@
 /* oxlint-disable @typescript-eslint/no-unsafe-return */
 /* oxlint-disable @typescript-eslint/no-unsafe-member-access */
 /* oxlint-disable @typescript-eslint/no-non-null-assertion */
-import * as dotenv from "dotenv";
 import * as fs from "fs";
 import * as path from "path";
 import type { Client } from "pg";
@@ -27,7 +26,11 @@ interface Redirect {
   destination: string;
 }
 
-dotenv.config();
+try {
+  process.loadEnvFile();
+} catch (error: unknown) {
+  if ((error as { code?: string }).code !== "ENOENT") throw error;
+}
 
 export async function migrate(
   client: Client,

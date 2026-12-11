@@ -81,8 +81,6 @@ catalog:
   clean-webpack-plugin: ^4.0.0
   dayjs: ^1.11.23
   date-fns: ^4.4.0
-  dotenv: ^16.6.1
-  dotenv-cli: ^11.1.0
   jsdom: ^31.0.1
   is-animated: ^3.0.22
   isomorphic-dompurify: ^4.9.0
