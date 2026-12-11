@@ -30,6 +30,7 @@ import {
   isCollectionItem,
   overwriteCollectionChildrenForCollectionBlock,
 } from "~/utils/sitemap"
+import { tokenizeSearchQuery } from "~/utils/tokenizeSearchQuery"
 import {
   AuditLogEvent,
   ScheduledAction,
@@ -60,7 +61,6 @@ import {
   ScheduledActionConflictError,
 } from "./resource.error"
 import { type Page } from "./resource.types"
-import { tokenizeSearchQuery } from "./resource.utils"
 
 // Specify the default columns to return from the Resource table
 export const defaultResourceSelect = [

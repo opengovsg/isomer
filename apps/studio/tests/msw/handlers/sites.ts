@@ -66,9 +66,43 @@ const siteListQuery = ({
   })
 }
 
+// Real-world agency names of varying length, in id order (not alphabetical),
+// so stories show the A–Z sort, the 3-line clamp and the search filter.
+const LONG_SITE_NAMES = [
+  "Ministry of Trade and Industry",
+  "Singapore Food Agency",
+  "Agency for Integrated Care",
+  "Building and Construction Authority",
+  "Civil Aviation Authority of Singapore Academy for Aviation Safety, Security and Operational Excellence in the Asia-Pacific Region",
+  "Ministry of Health",
+  "Housing & Development Board",
+  "National Council of Social Service Community Care and Inclusion Grants and Programmes Portal for Social Service Agencies",
+  "Early Childhood Development Agency",
+  "Infocomm Media Development Authority",
+]
+
+const siteListWithLongNamesQuery = () => {
+  return trpcMsw.site.list.query(() => {
+    return LONG_SITE_NAMES.map((siteName, index) => ({
+      id: index + 1,
+      name: siteName,
+      config: {
+        theme: "isomer-next",
+        siteName,
+        url: "https://www.isomer.gov.sg",
+        logoUrl: "",
+        search: undefined,
+        isGovernment: true,
+      } as PrismaJson.SiteJsonConfig,
+      role: RoleType.Admin,
+    }))
+  })
+}
+
 export const sitesHandlers = {
   list: {
     default: () => siteListQuery({}),
+    longNames: () => siteListWithLongNamesQuery(),
     loading: () => siteListQuery({ wait: "infinite" }),
     empty: () => siteListQuery({ isEmpty: true }),
   },
