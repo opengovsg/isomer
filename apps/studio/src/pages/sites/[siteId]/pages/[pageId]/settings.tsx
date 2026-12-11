@@ -108,10 +108,9 @@ const PageSettings: NextPageWithLayout = () => {
   const onSubmit = handleSubmit(({ meta }) =>
     updateMeta(
       { resourceId: String(pageId), siteId, meta: JSON.stringify(meta) },
-      // keep values and field refs so edits typed during the save stay unsaved
+      // keep values so edits typed during the save stay unsaved
       {
-        onSuccess: () =>
-          reset({ meta }, { keepValues: true, keepFieldsRef: true }),
+        onSuccess: () => reset({ meta }, { keepValues: true }),
       },
     ),
   )

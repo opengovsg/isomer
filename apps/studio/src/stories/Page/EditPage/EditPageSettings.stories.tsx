@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite"
+import { TRPCError } from "@trpc/server"
 import mockdate from "mockdate"
 import { delay, http, HttpResponse } from "msw"
 import { expect, userEvent, waitFor, within } from "storybook/test"
@@ -198,7 +199,7 @@ export const SaveImageAfterUpload: Story = {
     await expect(JSON.parse(savedMeta ?? "{}")).toMatchObject({
       image: "/MOCK_STORYBOOK_ASSET",
     })
-    await expect(saveButton).toBeDisabled()
+    await waitFor(() => expect(saveButton).toBeDisabled())
   },
 }
 
@@ -243,10 +244,43 @@ export const TypingDuringSaveIsKept: Story = {
     await within(document.body).findByText("Saved page metadata")
 
     // the text typed mid-save is kept and still counts as unsaved
-    await expect(description).toHaveValue("firstSecond")
+    await waitFor(() => expect(description).toHaveValue("firstSecond"))
     await expect(JSON.parse(lastSavedMeta ?? "{}")).toMatchObject({
       description: "first",
     })
+    await waitFor(() => expect(saveButton).toBeEnabled())
+  },
+}
+
+export const FailedSaveKeepsEdits: Story = {
+  parameters: {
+    disableMockDate: true,
+    msw: {
+      handlers: [
+        pageHandlers.updateMeta.default(() => {
+          throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" })
+        }),
+        ...COMMON_HANDLERS,
+      ],
+    },
+  },
+  beforeEach: () => {
+    mockdate.reset()
+  },
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement)
+    const description = await screen.findByRole("textbox", {
+      name: /Meta description/i,
+    })
+    const saveButton = screen.getByRole("button", { name: "Save changes" })
+
+    await userEvent.click(description)
+    await userEvent.paste("not lost")
+    await waitFor(() => expect(saveButton).toBeEnabled())
+    await userEvent.click(saveButton)
+
+    await within(document.body).findByText("Failed to save page metadata")
+    await expect(description).toHaveValue("not lost")
     await waitFor(() => expect(saveButton).toBeEnabled())
   },
 }
