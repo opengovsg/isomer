@@ -204,15 +204,17 @@ export const SaveImageAfterUpload: Story = {
 }
 
 let resolveSave: (() => void) | undefined
+let lockedSaveMeta: string | undefined
 
 export const LocksFieldsWhileSaving: Story = {
   parameters: {
     disableMockDate: true,
     msw: {
       handlers: [
-        pageHandlers.updateMeta.default(
-          () => new Promise<void>((resolve) => (resolveSave = resolve)),
-        ),
+        pageHandlers.updateMeta.default((meta) => {
+          lockedSaveMeta = meta
+          return new Promise<void>((resolve) => (resolveSave = resolve))
+        }),
         ...COMMON_HANDLERS,
       ],
     },
@@ -220,6 +222,7 @@ export const LocksFieldsWhileSaving: Story = {
   beforeEach: () => {
     mockdate.reset()
     resolveSave = undefined
+    lockedSaveMeta = undefined
   },
   play: async ({ canvasElement }) => {
     const screen = within(canvasElement)
@@ -239,6 +242,39 @@ export const LocksFieldsWhileSaving: Story = {
     await within(document.body).findByText("Saved page metadata")
     await waitFor(() => expect(description).toBeEnabled())
     await expect(description).toHaveValue("first")
+    await expect(JSON.parse(lockedSaveMeta ?? "{}")).toMatchObject({
+      description: "first",
+    })
+    await waitFor(() => expect(saveButton).toBeDisabled())
+  },
+}
+
+export const SaveDisabledWhileImageUploads: Story = {
+  parameters: {
+    disableMockDate: true,
+    msw: {
+      handlers: [imageHandler.default("infinite"), ...COMMON_HANDLERS],
+    },
+  },
+  beforeEach: () => {
+    mockdate.reset()
+  },
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement)
+    const description = await screen.findByRole("textbox", {
+      name: /Meta description/i,
+    })
+    const saveButton = screen.getByRole("button", { name: "Save changes" })
+
+    await userEvent.click(description)
+    await userEvent.paste("edited")
+    await waitFor(() => expect(saveButton).toBeEnabled())
+
+    // the CDN poll never resolves, so the upload stays in flight
+    await userEvent.upload(
+      await screen.findByTestId("file-upload"),
+      new File(["x"], "file.jpg", { type: "image/jpeg" }),
+    )
     await waitFor(() => expect(saveButton).toBeDisabled())
   },
 }

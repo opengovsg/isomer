@@ -3,6 +3,7 @@ import type { NextPageWithLayout } from "~/lib/types"
 import { Box, chakra, Grid, GridItem, Text, VStack } from "@chakra-ui/react"
 import { Button, useToast } from "@opengovsg/design-system-react"
 import { getLayoutMetadataSchema } from "@opengovsg/isomer-components"
+import { useIsMutating } from "@tanstack/react-query"
 import { isEmpty } from "lodash-es"
 import { useState } from "react"
 import { Controller } from "react-hook-form"
@@ -15,6 +16,7 @@ import {
   useBuilderErrors,
 } from "~/features/editing-experience/components/form-builder/ErrorProvider"
 import FormBuilder from "~/features/editing-experience/components/form-builder/FormBuilder"
+import { META_IMAGE_UPLOAD_MUTATION_KEY } from "~/features/editing-experience/components/form-builder/renderers/controls"
 import { UnsavedSettingModal } from "~/features/editing-experience/components/UnsavedSettingModal"
 import { pageSchema } from "~/features/editing-experience/schema"
 import { useNavigationEffect } from "~/hooks/useNavigationEffect"
@@ -93,9 +95,17 @@ const PageSettings: NextPageWithLayout = () => {
     },
   })
 
+  // the image only reaches the form once its upload finishes
+  const isUploadingImage =
+    useIsMutating({ mutationKey: META_IMAGE_UPLOAD_MUTATION_KEY }) > 0
+
   const [nextUrl, setNextUrl] = useState("")
   const isOpen = !!nextUrl
-  useNavigationEffect({ isOpen, isDirty, callback: setNextUrl })
+  useNavigationEffect({
+    isOpen,
+    isDirty: isDirty || isUploadingImage,
+    callback: setNextUrl,
+  })
 
   const onSubmit = handleSubmit(({ meta }) =>
     updateMeta(
@@ -157,7 +167,10 @@ const PageSettings: NextPageWithLayout = () => {
                   />
                 </chakra.fieldset>
 
-                <SaveButton isLoading={isPending} isDirty={isDirty} />
+                <SaveButton
+                  isLoading={isPending}
+                  isDisabled={!isDirty || isUploadingImage}
+                />
               </VStack>
             </GridItem>
           </Grid>
@@ -169,10 +182,10 @@ const PageSettings: NextPageWithLayout = () => {
 
 const SaveButton = ({
   isLoading,
-  isDirty,
+  isDisabled,
 }: {
   isLoading: boolean
-  isDirty: boolean
+  isDisabled: boolean
 }) => {
   const { errors } = useBuilderErrors()
 
@@ -180,7 +193,7 @@ const SaveButton = ({
     <Button
       type="submit"
       isLoading={isLoading}
-      isDisabled={!isDirty || !isEmpty(errors)}
+      isDisabled={isDisabled || !isEmpty(errors)}
     >
       Save changes
     </Button>
