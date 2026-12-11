@@ -82,6 +82,27 @@ describe("Link", () => {
     expect(link.textContent).not.toContain("↗")
   })
 
+  it("does not make a scrolling container show a horizontal scrollbar when the external icon ends the line", () => {
+    // Arrange: a container that scrolls sideways and is exactly as wide as the
+    // link, like the article column when the icon falls at the end of a line
+    const { getByTestId } = render(
+      <div
+        data-testid="scroll-container"
+        className="inline-block w-max overflow-x-auto whitespace-nowrap"
+      >
+        <Link href="https://www.example.com" isExternal showExternalIcon>
+          Open Innovation Platform
+        </Link>
+      </div>,
+    )
+
+    // Act
+    const container = getByTestId("scroll-container")
+
+    // Assert
+    expect(container.scrollWidth).toBeLessThanOrEqual(container.clientWidth)
+  })
+
   it("includes text rendered by a nested component in the accessible name", () => {
     // Arrange
     const { getByRole } = render(
