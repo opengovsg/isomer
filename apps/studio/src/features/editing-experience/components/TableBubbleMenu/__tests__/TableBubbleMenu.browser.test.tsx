@@ -2026,9 +2026,9 @@ describe("TableBubbleMenu", () => {
     await activateTableBubbleMenu(findByRole)
     await findByText("Delete row")
 
-    const menuEl = document.querySelector(
+    const menuEl = document.querySelector<HTMLElement>(
       "[data-table-bubble-menu]",
-    ) as HTMLElement | null
+    )
     expect(menuEl).not.toBeNull()
 
     await waitFor(() => {
@@ -2038,7 +2038,7 @@ describe("TableBubbleMenu", () => {
 
     const scrollParent = container.querySelector(
       '[data-testid="scroll-parent"]',
-    ) as HTMLElement
+    )!
 
     // Act: scroll while the selection corner is still inside the editor.
     act(() => {
@@ -2089,7 +2089,7 @@ describe("TableBubbleMenu", () => {
     const trigger = await findByRole("button", { name: "Table actions" })
     const scrollParent = container.querySelector(
       '[data-testid="scroll-parent"]',
-    ) as HTMLElement
+    )!
     const cell = readyEditor.view.nodeDOM(nthCellPos(readyEditor, 5))
     if (!(cell instanceof HTMLElement)) throw new Error("cell missing")
 
