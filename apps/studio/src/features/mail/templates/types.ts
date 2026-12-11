@@ -136,6 +136,12 @@ export interface AuditLogExportBatchReadyEmailTemplateData extends BaseEmailTemp
   failedSiteNames: string[]
 }
 
+export interface OtpEmailTemplateData extends BaseEmailTemplateData {
+  otpPrefix: string
+  token: string
+  expiryMinutes: number
+}
+
 export interface EmailTemplate {
   subject: string
   body: string
