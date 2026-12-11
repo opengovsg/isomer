@@ -233,7 +233,7 @@ catalogs:
     "@prisma/client": 7.10.1
     prisma: 7.10.1
     prisma-json-types-generator: 6.0.1
-    prisma-kysely: 3.2.1
+    prisma-kysely: 3.2.2
   react:
     react: ^18.3.1
     react-dom: ^18.3.1
