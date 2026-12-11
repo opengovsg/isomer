@@ -13,8 +13,10 @@ import { CARDS_PER_PAGE_CSS_VAR, SLIDE_DATA_ATTRIBUTE } from "./constants"
 import { useNavigation } from "./useNavigation"
 
 // Written in full so Tailwind extracts every utility.
+// 100% is the track, set to the viewport width. cqi, container-type, flex gap,
+// and min()/max() are outside the supported browser list (Safari 12, Chrome 64).
 const viewportClass =
-  "relative overflow-hidden [--card-width:calc((100cqi-var(--sliver)-(var(--cards-per-page)-1)*var(--gap))/var(--cards-per-page))] [--cards-per-page:1] [--has-next:min(1,max(0,var(--card-count)-var(--cards-per-page)))] [--sliver:calc((var(--gap)+5rem)*var(--has-next))] [container-type:inline-size] md:[--cards-per-page:2] lg:[--cards-per-page:3] lg:[--sliver:calc(8.75rem*var(--has-next))]"
+  "relative w-full min-w-0 overflow-hidden [--card-width:calc((100%-var(--sliver)-(var(--cards-per-page)-1)*var(--gap))/var(--cards-per-page))] [--cards-per-page:1] [--sliver:calc((var(--gap)+5rem)*var(--has-next))] md:[--cards-per-page:2] lg:[--cards-per-page:3] lg:[--sliver:calc(8.75rem*var(--has-next))]"
 
 if (!viewportClass.includes(CARDS_PER_PAGE_CSS_VAR)) {
   throw new Error(
@@ -26,8 +28,9 @@ const carouselStyles = tv({
   slots: {
     viewport: viewportClass,
     track:
-      "ease flex gap-[var(--gap)] transition-transform duration-300 motion-reduce:transition-none",
-    slide: "flex w-[var(--card-width)] shrink-0 flex-col",
+      "ease flex w-full transition-transform duration-300 motion-reduce:transition-none",
+    slide:
+      "flex w-[var(--card-width)] shrink-0 flex-col [&:not(:last-child)]:mr-[var(--gap)]",
     fade: "pointer-events-none absolute inset-y-0 z-10 w-6 md:w-10 lg:w-[8.75rem]",
   },
   variants: {
@@ -37,10 +40,20 @@ const carouselStyles = tv({
       },
       [INFOCARD_VARIANT.bold]: {
         viewport: "[--gap:0.25rem]",
+        // Avoid flex-col min-height:auto overriding the tile's aspect-ratio on portrait images.
+        slide: "block",
       },
       [INFOCARD_VARIANT.block]: {
         viewport: "[--gap:1.75rem]",
       },
+    },
+    // Matches the 1 / 2 / 3 --cards-per-page breakpoints in pure CSS so SSR
+    // renders the sliver on first paint without min()/max().
+    overflow: {
+      none: { viewport: "[--has-next:0]" },
+      mobileOnly: { viewport: "[--has-next:1] md:[--has-next:0]" },
+      untilDesktop: { viewport: "[--has-next:1] lg:[--has-next:0]" },
+      always: { viewport: "[--has-next:1]" },
     },
     fadeSide: {
       right: {
@@ -159,13 +172,20 @@ export const CarouselWrapperClient = ({
   } = useNavigation({ cardCount, onBreakpointChange: rescueFocus })
 
   const fadeSide = isLastPage ? "left" : "right"
+  const overflow =
+    cardCount <= 1
+      ? "none"
+      : cardCount === 2
+        ? "mobileOnly"
+        : cardCount === 3
+          ? "untilDesktop"
+          : "always"
 
   return (
     <div ref={rootRef} tabIndex={-1}>
       <div
         ref={viewportRef}
-        className={carousel.viewport({ variant })}
-        style={{ "--card-count": cardCount } as CSSProperties}
+        className={carousel.viewport({ variant, overflow })}
       >
         <div
           className={carousel.track()}
@@ -174,7 +194,7 @@ export const CarouselWrapperClient = ({
               "--page-start": pageStart,
               "--is-last-page": showControls && isLastPage ? 1 : 0,
               transform:
-                "translateX(calc(-1 * max(0px, var(--page-start) * (var(--card-width) + var(--gap)) - var(--is-last-page) * var(--sliver))))",
+                "translateX(calc(-1 * (var(--page-start) * (var(--card-width) + var(--gap)) - var(--is-last-page) * var(--sliver))))",
             } as CSSProperties
           }
         >
@@ -191,8 +211,13 @@ export const CarouselWrapperClient = ({
                 aria-roledescription="slide"
                 aria-label={`${index + 1} of ${cardCount}`}
                 aria-hidden={interactive ? undefined : true}
-                className={carousel.slide()}
-                {...(interactive ? {} : { inert: "" })}
+                className={carousel.slide({ variant })}
+                // React 18 drops inert={true}. React 19 drops inert="".
+                ref={(node) => {
+                  if (!node) return
+                  if (interactive) node.removeAttribute("inert")
+                  else node.setAttribute("inert", "")
+                }}
               >
                 {slide}
               </div>
