@@ -95,14 +95,18 @@ describe("buildGazetteSearchRecords", () => {
       parsedText: longText,
     })
 
-    // Assert
-    expect(result.length).toBeGreaterThanOrEqual(2)
+    // Assert — the split must keep the whitespace on the first chunk.
+    // A non-whitespace boundary still yields two records, so length alone
+    // does not lock the regex.
+    expect(result).toHaveLength(2)
     expect(result[0]!.objectID).toBe(
       "2026/Government Gazette/Public/notice-123.pdf-text-0",
     )
     expect(result[1]!.objectID).toBe(
       "2026/Government Gazette/Public/notice-123.pdf-text-1",
     )
+    expect(result[0]!.text).toBe(`${chunk1} `)
+    expect(result[1]!.text).toBe(chunk2)
   })
 
   it("sets objectGroup correctly on every record", () => {

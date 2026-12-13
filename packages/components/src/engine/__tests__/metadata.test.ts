@@ -119,6 +119,149 @@ describe("getMetadata", () => {
       expect(actual).toBe("Custom description")
     })
   })
+
+  describe("open graph, robots, and canonical url", () => {
+    it("uses the site name as the Open Graph title on the homepage", () => {
+      // Arrange
+      const props = {
+        layout: ISOMER_PAGE_LAYOUTS.Homepage,
+        site: baseSite,
+        page: basePage,
+        content: [{ type: "hero", subtitle: "Welcome to our site" }],
+      } as unknown as IsomerPageSchemaType
+
+      // Act
+      const metadata = getMetadata(props)
+
+      // Assert
+      expect(metadata.openGraph.title).toBe(baseSite.siteName)
+      expect(metadata.openGraph.type).toBe("website")
+      expect(metadata.robots.index).toBe(true)
+    })
+
+    it("uses the page title as the Open Graph title off the homepage", () => {
+      // Arrange
+      const props = {
+        layout: ISOMER_PAGE_LAYOUTS.Content,
+        site: baseSite,
+        page: {
+          permalink: "/about",
+          title: "About us",
+          contentPageHeader: { summary: "About the ministry" },
+        },
+        content: [],
+      } as unknown as IsomerPageSchemaType
+
+      // Act
+      const metadata = getMetadata(props)
+
+      // Assert
+      expect(metadata.openGraph.title).toBe("About us")
+      expect(metadata.openGraph.type).toBe("website")
+      expect(metadata.robots.index).toBe(true)
+    })
+
+    it("marks article pages as article Open Graph type", () => {
+      // Arrange
+      const props = {
+        layout: ISOMER_PAGE_LAYOUTS.Article,
+        site: baseSite,
+        page: {
+          permalink: "/news/story",
+          title: "A story",
+          articlePageHeader: { summary: "Summary" },
+          image: { src: "/article.jpg" },
+        },
+        content: [],
+      } as unknown as IsomerPageSchemaType
+
+      // Act
+      const metadata = getMetadata(props)
+
+      // Assert
+      expect(metadata.openGraph.type).toBe("article")
+      expect(metadata.openGraph.title).toBe("A story")
+      expect(metadata.openGraph.images).toEqual([{ url: "/article.jpg" }])
+    })
+
+    it("prefers the meta image over the article image", () => {
+      // Arrange
+      const props = {
+        layout: ISOMER_PAGE_LAYOUTS.Article,
+        site: baseSite,
+        page: {
+          permalink: "/news/story",
+          title: "A story",
+          articlePageHeader: { summary: "Summary" },
+          image: { src: "/article.jpg" },
+        },
+        meta: { image: "/meta.jpg" },
+        content: [],
+      } as unknown as IsomerPageSchemaType
+
+      // Act
+      const metadata = getMetadata(props)
+
+      // Assert
+      expect(metadata.openGraph.images).toEqual([{ url: "/meta.jpg" }])
+    })
+
+    it.each([
+      ISOMER_PAGE_LAYOUTS.Link,
+      ISOMER_PAGE_LAYOUTS.Search,
+      ISOMER_PAGE_LAYOUTS.NotFound,
+    ])("keeps %s pages out of the index", (layout) => {
+      // Arrange
+      const props = {
+        layout,
+        site: baseSite,
+        page: { permalink: "/hidden", title: "Hidden" },
+        content: [],
+      } as unknown as IsomerPageSchemaType
+
+      // Act
+      const metadata = getMetadata(props)
+
+      // Assert
+      expect(metadata.robots.index).toBe(false)
+    })
+
+    it("keeps a page out of the index when noIndex is set", () => {
+      // Arrange
+      const props = {
+        layout: ISOMER_PAGE_LAYOUTS.Content,
+        site: baseSite,
+        page: {
+          permalink: "/draft",
+          title: "Draft",
+          contentPageHeader: { summary: "Not for search" },
+        },
+        meta: { noIndex: true },
+        content: [],
+      } as unknown as IsomerPageSchemaType
+
+      // Act
+      const metadata = getMetadata(props)
+
+      // Assert
+      expect(metadata.robots.index).toBe(false)
+    })
+
+    it("rejects a site url that does not use https", () => {
+      // Arrange
+      const props = {
+        layout: ISOMER_PAGE_LAYOUTS.Homepage,
+        site: { ...baseSite, url: "http://www.mfa.gov.sg" },
+        page: basePage,
+        content: [],
+      } as unknown as IsomerPageSchemaType
+
+      // Act / Assert
+      expect(() => getMetadata(props)).toThrow(
+        "Invalid site.url. Must be a valid URL starting with https://",
+      )
+    })
+  })
 })
 
 const getSerializedJsonLd = (

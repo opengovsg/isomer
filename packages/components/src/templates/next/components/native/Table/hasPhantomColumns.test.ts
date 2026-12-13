@@ -226,23 +226,43 @@ describe("hasPhantomColumns", () => {
   })
 
   it("returns false for tables above MAX_TABLE_ROWS without scanning every row", () => {
-    // Arrange
-    const paragraph = {
-      type: "paragraph" as const,
-      content: [{ type: "text" as const, text: "" }],
-    }
-    const rows = Array.from({ length: MAX_TABLE_ROWS + 1 }, () => ({
-      type: "tableRow" as const,
-      content: [
-        {
-          type: "tableCell" as const,
-          attrs: { colspan: 1, rowspan: 2 },
-          content: [paragraph],
-        },
-      ],
-    })) as TableProps["content"]
+    // Arrange — colspan 2 with no colspan-1 cell is a phantom layout.
+    // The cap must return before that scan, including columnCount 0.
+    const rows = phantomRows(MAX_TABLE_ROWS + 1)
 
-    // Act / Assert
-    expect(checkPhantomColumns(rows).hasPhantomColumns).toBe(false)
+    // Act
+    const result = checkPhantomColumns(rows)
+
+    // Assert
+    expect(result).toEqual({ hasPhantomColumns: false, columnCount: 0 })
+  })
+
+  it("still detects phantom columns at exactly MAX_TABLE_ROWS", () => {
+    // Arrange
+    const rows = phantomRows(MAX_TABLE_ROWS)
+
+    // Act
+    const result = checkPhantomColumns(rows)
+
+    // Assert
+    expect(result).toEqual({ hasPhantomColumns: true, columnCount: 2 })
   })
 })
+
+const phantomRows = (length: number): TableProps["content"] => {
+  const paragraph = {
+    type: "paragraph" as const,
+    content: [{ type: "text" as const, text: "" }],
+  }
+
+  return Array.from({ length }, () => ({
+    type: "tableRow" as const,
+    content: [
+      {
+        type: "tableCell" as const,
+        attrs: { colspan: 2, rowspan: 1 },
+        content: [paragraph],
+      },
+    ],
+  })) as TableProps["content"]
+}

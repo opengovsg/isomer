@@ -33,9 +33,14 @@ describe("getParsedDate", () => {
     expect(result).toStrictEqual(new Date(2023, 5, 15))
   })
 
-  it("parses ISO 8601 format correctly in Singapore timezone", () => {
+  it("parses an ISO 8601 instant as that UTC time", () => {
+    // Arrange / Act
+    // 16:00Z is 21 Jul 2023 00:00 in Singapore. Compare the instant:
+    // `new Date(2023, 6, 21)` is local midnight and only matches in SGT.
     const result = getParsedDate("2023-07-20T16:00:00.000Z")
-    expect(result).toStrictEqual(new Date(2023, 6, 21, 0, 0, 0, 0))
+
+    // Assert
+    expect(result).toStrictEqual(new Date("2023-07-20T16:00:00.000Z"))
   })
 
   it("returns current date for unsupported format", () => {

@@ -175,6 +175,38 @@ describe("validation", () => {
       })
     })
 
+    it("should accept Google, OneMap, and OGP embed urls via isValidMapEmbedUrl", () => {
+      // Arrange
+      const testCases = [
+        "https://www.google.com/maps/embed?pb=1",
+        "https://www.google.com/maps/d/embed?mid=1",
+        "https://www.onemap.gov.sg/minimap/minimap.html?zoomLevel=15",
+        "https://www.onemap.gov.sg/amm/amm.html?zoomLevel=15",
+        "https://maps.gov.sg/scdf-aed",
+      ]
+
+      // Act / Assert
+      testCases.forEach((testCase) => {
+        expect(isValidMapEmbedUrl(testCase)).toBe(true)
+      })
+    })
+
+    it("should reject map urls that are not embed endpoints via isValidMapEmbedUrl", () => {
+      // Arrange
+      const testCases = [
+        "https://www.google.com/maps?pb=1",
+        "https://maps.google.com/maps/embed?pb=1",
+        "https://www.onemap.gov.sg/minimap/amm.html",
+        "https://mobile.onemap.gov.sg/",
+        "https://notmaps.gov.sg/scdf-aed",
+      ]
+
+      // Act / Assert
+      testCases.forEach((testCase) => {
+        expect(isValidMapEmbedUrl(testCase)).toBe(false)
+      })
+    })
+
     it("should allow OGP Maps embed URLs", () => {
       const testCases = [
         "https://maps.gov.sg/scdf-aed",
