@@ -388,23 +388,23 @@ const getScrollParent = (element: HTMLElement): HTMLElement => {
   throw new Error("No scrolling ancestor found")
 }
 
-/** The nested editor's bordered box, which carries the 200px floor. */
+/** The nested editor's bordered box, which carries the 360px floor. */
 const getEditorBox = (editor: Editor): HTMLElement => {
   let node = editor.view.dom.parentElement
   while (node) {
-    if (getComputedStyle(node).minHeight === "200px") return node
+    if (getComputedStyle(node).minHeight === "360px") return node
     node = node.parentElement
   }
   throw new Error("Nested editor box not found")
 }
 
-/** An empty nested editor keeps a 200px floor, toolbar included. */
+/** An empty nested editor keeps a 360px floor, toolbar included. */
 export const AccordionEmpty: Story = {
   parameters: SHORT_VIEWPORT,
   play: async ({ canvasElement }) => {
     await openAccordionBlock(canvasElement)
     const box = getEditorBox(getEditorFromCanvas(canvasElement))
-    await expect(box.getBoundingClientRect().height).toBeGreaterThanOrEqual(200)
+    await expect(box.getBoundingClientRect().height).toBeGreaterThanOrEqual(360)
   },
 }
 
@@ -462,7 +462,17 @@ export const AccordionTablePencilFollowsDrawerScroll: Story = {
   play: async ({ canvasElement }) => {
     await openAccordionBlock(canvasElement)
     const editor = getEditorFromCanvas(canvasElement)
-    editor.commands.setContent(LONG_ACCORDION_CONTENT)
+    // Extra text below the table, so the drawer can scroll the selected row
+    // up under the pinned toolbar.
+    editor.commands.setContent({
+      ...LONG_ACCORDION_CONTENT,
+      content: [
+        ...LONG_ACCORDION_CONTENT.content,
+        ...Array.from({ length: 8 }, (_, index) =>
+          paragraph(`Further guidance, part ${index + 1}.`),
+        ),
+      ],
+    })
 
     const scroller = getScrollParent(editor.view.dom)
     // Centre the row's last cell in the drawer so the pencil, which sits on
@@ -494,6 +504,27 @@ export const AccordionTablePencilFollowsDrawerScroll: Story = {
     await waitFor(() =>
       expect(pencil.getBoundingClientRect().top - before).toBeCloseTo(60, -1),
     )
+
+    // Pinned toolbar covering the corner: the pencil hides rather than
+    // painting over the toolbar, and comes back once the corner clears it.
+    const toolbarBar = (
+      await within(canvasElement).findByRole("button", { name: /^bold$/i })
+    ).parentElement
+    if (!toolbarBar) throw new Error("Toolbar not found")
+    const scrollCornerBelowToolbarBy = (gap: number) => {
+      scroller.scrollTop +=
+        corner.getBoundingClientRect().bottom -
+        toolbarBar.getBoundingClientRect().bottom -
+        gap
+    }
+    const queryPencil = () =>
+      withinPortals(canvasElement).queryByRole("button", {
+        name: "Table actions",
+      })
+    scrollCornerBelowToolbarBy(-8)
+    await waitFor(() => expect(queryPencil()).not.toBeInTheDocument())
+    scrollCornerBelowToolbarBy(40)
+    await waitFor(() => expect(queryPencil()).toBeInTheDocument())
 
     // Scrolled back to the top, the selected row is far below the drawer.
     scroller.scrollTop = 0
@@ -539,8 +570,8 @@ export const AccordionCaretClearsStickyToolbar: Story = {
     const toolbar = await within(canvasElement).findByRole("button", {
       name: /^bold$/i,
     })
-    const toolbarBottom =
-      toolbar.parentElement?.getBoundingClientRect().bottom ?? 0
+    if (!toolbar.parentElement) throw new Error("Toolbar not found")
+    const toolbarBottom = toolbar.parentElement.getBoundingClientRect().bottom
     await waitFor(() =>
       expect(
         editor.view.coordsAtPos(editor.state.selection.from).top,

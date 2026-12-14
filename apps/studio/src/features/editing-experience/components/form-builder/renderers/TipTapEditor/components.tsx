@@ -28,8 +28,11 @@ import {
 /** Room left between the pinned toolbar and the caret. */
 const CARET_GAP_BELOW_TOOLBAR = 18
 
-/** Toolbar included, so an empty nested editor still reads as a text area. */
-const NESTED_EDITOR_MIN_HEIGHT = "12.5rem"
+/**
+ * Toolbar included. Matches the old fixed height, so no nested editor is ever
+ * shorter than it used to be.
+ */
+const NESTED_EDITOR_MIN_HEIGHT = "22.5rem"
 
 const EditorContainer = ({
   children,
@@ -185,7 +188,10 @@ export const Editor = ({ editor, menubar, isNested }: EditorProps) => {
   const [stickyToolbarHeight, setStickyToolbarHeight] = useState(0)
   // Sticky offsets start inside the scroller's padding, which differs between
   // drawers (16px) and settings pages (24px), so cancel the real padding.
-  const [stickyToolbarTop, setStickyToolbarTop] = useState("-1rem")
+  // null: the form has no scroll area of its own. Pages that scroll the whole
+  // window (the central banner) have a fixed header the toolbar would hide
+  // under, so it does not pin there.
+  const [stickyToolbarTop, setStickyToolbarTop] = useState<string | null>(null)
   // Expanding a table takes the editor out of the form, which shrinks it and
   // resets its scroll, so remember where the officer was and go back there.
   const formScrollTopRef = useRef<number | null>(null)
@@ -194,13 +200,15 @@ export const Editor = ({ editor, menubar, isNested }: EditorProps) => {
     if (!hasStickyToolbar || !toolbar) return
     let scroller: HTMLElement | null = null
     for (let node = toolbar.parentElement; node; node = node.parentElement) {
-      const { overflowY, paddingTop } = getComputedStyle(node)
+      const { overflowY } = getComputedStyle(node)
       if (overflowY === "auto" || overflowY === "scroll") {
-        setStickyToolbarTop(`-${paddingTop}`)
         scroller = node
         break
       }
     }
+    setStickyToolbarTop(
+      scroller ? `-${getComputedStyle(scroller).paddingTop}` : null,
+    )
     if (!scroller) return
     const form = scroller
     if (formScrollTopRef.current !== null) {
@@ -225,7 +233,7 @@ export const Editor = ({ editor, menubar, isNested }: EditorProps) => {
   }, [hasStickyToolbar])
 
   useEffect(() => {
-    if (!hasStickyToolbar || stickyToolbarHeight === 0) return
+    if (stickyToolbarTop === null || stickyToolbarHeight === 0) return
     const previous = editor.options.editorProps
     const clearance = stickyToolbarHeight + CARET_GAP_BELOW_TOOLBAR
     // The pinned toolbar covers the top of the drawer, so keep the caret
@@ -248,7 +256,7 @@ export const Editor = ({ editor, menubar, isNested }: EditorProps) => {
         },
       })
     }
-  }, [editor, hasStickyToolbar, stickyToolbarHeight])
+  }, [editor, stickyToolbarTop, stickyToolbarHeight])
 
   useEffect(() => {
     if (!editorInDialog) return
@@ -277,8 +285,8 @@ export const Editor = ({ editor, menubar, isNested }: EditorProps) => {
           // editor is on screen, so formatting stays in reach.
           <Box
             ref={stickyToolbarRef}
-            position="sticky"
-            top={stickyToolbarTop}
+            position={stickyToolbarTop === null ? "relative" : "sticky"}
+            top={stickyToolbarTop ?? undefined}
             zIndex={1}
             w="100%"
             flexShrink={0}
