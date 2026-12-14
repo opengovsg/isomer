@@ -16,7 +16,6 @@ const hasDirectTestFiles = (dir: string): boolean =>
     (entry) => entry.endsWith(".e2e.ts") && statSync(join(dir, entry)).isFile(),
   )
 
-/** Immediate child dirs that contain at least one `*.e2e.ts`. */
 const subdirsWithTests = (parent: string): string[] =>
   readdirSync(parent)
     .filter((entry) => {
