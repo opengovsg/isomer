@@ -191,9 +191,15 @@ export const LinkModalSortMenu: Story = {
   play: async (context) => {
     const { canvasElement } = context
     const screen = within(canvasElement.ownerDocument.body)
+    // Picker rows are named "<title> /<permalink>"
+    const getFirstRowText = () =>
+      screen.getAllByRole("button", { name: / \/[a-z0-9-]+$/ })[0]?.textContent
     await LinkModal.play?.(context)
 
     await screen.findByText(/^\d+ items?$/)
+    await screen.findByRole("button", { name: /^Test folder 1/ })
+    await expect(getFirstRowText()).toMatch(/^Test folder 1/)
+
     await userEvent.click(
       await screen.findByRole("button", { name: /recently edited/i }),
     )
@@ -203,6 +209,7 @@ export const LinkModalSortMenu: Story = {
     )
 
     await screen.findByRole("button", { name: /alphabetical/i })
+    await waitFor(() => expect(getFirstRowText()).toMatch(/^Press Releases/))
   },
 }
 

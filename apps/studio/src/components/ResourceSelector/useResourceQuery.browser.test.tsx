@@ -13,6 +13,8 @@ const batchAncestryInputsSpy = vi.hoisted(() =>
   vi.fn<(input: { siteId: string; resourceIds: string[] }) => void>(),
 )
 
+const refetchChildrenSpy = vi.hoisted(() => vi.fn())
+
 const childrenState = vi.hoisted<{
   pages: { items: { id: string }[]; nextOffset: number | null }[]
   isError: boolean
@@ -36,7 +38,7 @@ vi.mock("~/utils/trpc", () => {
     isLoading: false,
     isError: childrenState.isError,
     isFetching: false,
-    refetch: vi.fn(),
+    refetch: refetchChildrenSpy,
   })
 
   return {
@@ -126,8 +128,28 @@ describe("useResourceQuery", () => {
     batchAncestryInputsSpy.mockClear()
     childrenState.pages = []
     childrenState.isError = false
+    refetchChildrenSpy.mockClear()
     ancestryErrorState.erroringIds.clear()
     ancestryOrderState.isReversed = false
+  })
+
+  it("refetches from the start when an edit between Load-more requests shifts a loaded row onto the next page", () => {
+    // Arrange - an unseen item was saved after page 1 loaded, so it jumped to
+    // the top and pushed page 1's last row ("1") onto page 2
+    childrenState.pages = [
+      { items: [{ id: "0" }, { id: "1" }], nextOffset: 2 },
+      { items: [{ id: "1" }], nextOffset: null },
+    ]
+
+    // Act
+    const { result } = renderHook(() => useResourceQuery(defaultProps))
+
+    // Assert
+    expect(refetchChildrenSpy).toHaveBeenCalledTimes(1)
+    const ids = result.current.resourceItemsWithAncestryStack?.map(
+      (stack) => stack[stack.length - 1]?.id,
+    )
+    expect(ids).toEqual(["0", "1"])
   })
 
   it("reports a failed list request as an error instead of an empty folder", () => {

@@ -115,6 +115,8 @@ export const ResourceTable = ({
     },
     {
       placeholderData: keepPreviousData, // Required for table to show previous data while fetching next page
+      // Ranked by last edit, so a save in the editor must show on return
+      staleTime: 0,
     },
   )
   const totalCount = data?.totalCount ?? 0

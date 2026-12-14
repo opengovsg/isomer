@@ -112,6 +112,8 @@ export const CollectionTable = ({
     },
     {
       placeholderData: keepPreviousData, // Required for table to show previous data while fetching next page
+      // Ranked by last edit, so a save in the editor must show on return
+      staleTime: 0,
     },
   )
 

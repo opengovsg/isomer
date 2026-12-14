@@ -8,7 +8,7 @@ export const resourceHandlers = {
   getChildrenOf: {
     default: () => {
       return trpcMsw.resource.getChildrenOf.query(
-        ({ input: { resourceId } }) => {
+        ({ input: { resourceId, orderBy } }) => {
           const items = DEFAULT_PAGE_ITEMS.map((item) => ({
             title: item.title,
             permalink: item.permalink,
@@ -21,8 +21,16 @@ export const resourceHandlers = {
             id: `${resourceId}-${item.title}-${item.id}`,
             parentId: item.parentId,
           }))
+          // Later fixtures count as more recently edited, so the two sorts
+          // start with different rows and stories can tell them apart
+          const sortedItems =
+            orderBy === "updated-desc"
+              ? items.toReversed()
+              : orderBy === "title-asc"
+                ? items.toSorted((a, b) => a.title.localeCompare(b.title))
+                : items
           return {
-            items,
+            items: sortedItems,
             nextOffset: null,
             totalCount: items.length,
           }

@@ -124,7 +124,6 @@ export const applyResourceOrderBy = <O>(
   }
 }
 
-// Fetches one extra row to tell whether another page exists
 export const paginateChildren = async <O>(
   query: SelectQueryBuilder<DB, "Resource", O>,
   { offset, limit }: { offset: number; limit: number },
@@ -139,21 +138,14 @@ export const paginateChildren = async <O>(
       eb.fn.countAll<string>().over().as("totalCount"),
     ])
     .offset(offset)
-    .limit(limit + 1)
+    .limit(limit)
     .execute()
+  const totalCount = await countChildren(query, rows[0]?.totalCount)
 
   return {
-    items: rows
-      .slice(0, limit)
-      .map(({ title, permalink, type, id, parentId }) => ({
-        title,
-        permalink,
-        type,
-        id,
-        parentId,
-      })),
-    nextOffset: rows.length > limit ? offset + limit : null,
-    totalCount: await countChildren(query, rows[0]?.totalCount),
+    items: rows.map(({ totalCount: _totalCount, ...item }) => item),
+    nextOffset: offset + limit < totalCount ? offset + limit : null,
+    totalCount,
   }
 }
 

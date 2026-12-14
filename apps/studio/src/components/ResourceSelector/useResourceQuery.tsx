@@ -3,7 +3,7 @@ import type {
   ResourceOrderByOption,
 } from "~/schemas/resource"
 import { chunk } from "lodash-es"
-import { useRef } from "react"
+import { useEffect, useRef } from "react"
 import { MAX_BATCH_RESOURCE_IDS } from "~/schemas/resource"
 import { trpc } from "~/utils/trpc"
 
@@ -52,6 +52,8 @@ export const useResourceQuery = ({
     },
     {
       getNextPageParam: (lastPage) => lastPage.nextOffset,
+      // Ranked by last edit, so a save elsewhere must show on the next open
+      staleTime: 0,
     },
   )
 
@@ -63,9 +65,18 @@ export const useResourceQuery = ({
   // rather than being re-queried on every render within the same mount.
   const ancestryCacheRef = useRef<Map<string, ResourceItemContent[]>>(new Map())
 
-  const allBrowseIds = pages
-    .flatMap(({ items }) => items)
-    .map((item) => item.id)
+  const loadedIds = pages.flatMap(({ items }) => items).map((item) => item.id)
+  const allBrowseIds = [...new Set(loadedIds)]
+
+  // A save between Load-more requests can move an unseen item above the loaded
+  // pages, pushing a loaded row onto the next page and hiding the saved item.
+  // Refetching every loaded page from offset 0 brings it back.
+  const hasShiftedPages = allBrowseIds.length !== loadedIds.length
+  useEffect(() => {
+    if (hasShiftedPages && !isFetchingChildren) {
+      void refetchChildren()
+    }
+  }, [hasShiftedPages, isFetchingChildren, refetchChildren])
 
   const idsToFetch = useResourceIdsFromSearch
     ? (resourceIds ?? [])
