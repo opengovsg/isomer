@@ -35,7 +35,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
       role: "Editor",
       siteId,
     })
-    await expectUserRoleOnSite(siteId, inviteeEmail).toBe("Editor")
+    await expectUserRoleOnSite(siteId, inviteeEmail, "Editor")
     await users.goto(siteId)
     await setOfflineGrowthBookFeature(
       page,

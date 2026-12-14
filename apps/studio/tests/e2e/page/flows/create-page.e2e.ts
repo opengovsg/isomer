@@ -1,6 +1,6 @@
 import crypto from "crypto"
 import { TEST_EMAILS, roleTag } from "~e2e/helpers/auth"
-import { expectResourceByTitle } from "~e2e/helpers/resource.expect"
+import { expectResourceByTitleMatches } from "~e2e/helpers/resource.expect"
 import { seedFolder } from "~e2e/helpers/resource.factory"
 import { provisionE2ESite } from "~e2e/helpers/site.factory"
 import { ensureUserOnboarded } from "~e2e/helpers/user.factory"
@@ -39,11 +39,14 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await editor.expectLoaded()
 
     // Assert
-    await expectResourceByTitle({ siteId, title }).toMatchObject({
-      state: "Draft",
-      type: "Page",
-      parentId: null,
-    })
+    await expectResourceByTitleMatches(
+      { siteId, title },
+      {
+        state: "Draft",
+        type: "Page",
+        parentId: null,
+      },
+    )
   })
 })
 
@@ -107,10 +110,13 @@ test.describe(
       })
 
       // Assert
-      await expectResourceByTitle({ siteId, title }).toMatchObject({
-        state: "Draft",
-        parentId: folderId,
-      })
+      await expectResourceByTitleMatches(
+        { siteId, title },
+        {
+          state: "Draft",
+          parentId: folderId,
+        },
+      )
     })
   },
 )
@@ -143,10 +149,13 @@ test.describe(
       })
 
       // Assert
-      await expectResourceByTitle({ siteId, title }).toMatchObject({
-        state: "Draft",
-        parentId: folderId,
-      })
+      await expectResourceByTitleMatches(
+        { siteId, title },
+        {
+          state: "Draft",
+          parentId: folderId,
+        },
+      )
     })
   },
 )
@@ -179,10 +188,13 @@ test.describe(
       })
 
       // Assert
-      await expectResourceByTitle({ siteId, title }).toMatchObject({
-        state: "Draft",
-        parentId: folderId,
-      })
+      await expectResourceByTitleMatches(
+        { siteId, title },
+        {
+          state: "Draft",
+          parentId: folderId,
+        },
+      )
     })
   },
 )

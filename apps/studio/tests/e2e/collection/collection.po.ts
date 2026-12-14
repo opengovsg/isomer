@@ -1,5 +1,11 @@
-import type { Page } from "@playwright/test"
+import type { Locator, Page } from "@playwright/test"
 import { expect } from "@playwright/test"
+import {
+  expectAnyVisible,
+  setCheckedByKeyboard,
+} from "~e2e/helpers/locators.po"
+
+const FAILED_QUERY_FALLBACK_TIMEOUT_MS = 20_000
 
 export class CollectionPO {
   constructor(private readonly page: Page) {}
@@ -55,7 +61,7 @@ export class CollectionPO {
   async expectFiltersHidden() {
     await expect(
       this.page.getByRole("button", { name: /Filters/i }),
-    ).not.toBeVisible()
+    ).toBeHidden()
   }
 
   async openFilters() {
@@ -122,16 +128,20 @@ export class CollectionPO {
   }
 
   async openArticleHeader() {
-    await this.page
-      .getByRole("button", { name: "Article page header" })
-      .click({ force: true })
+    await this.page.getByRole("button", { name: "Article page header" }).click()
   }
 
   async openCollectionDisplay() {
     await this.page.getByRole("button", { name: /Collection display/i }).click()
-    await expect(
-      this.page.getByText("Collection display").first(),
-    ).toBeVisible()
+    await expect(this.page.getByPlaceholder("Summary")).toBeVisible()
+  }
+
+  filterRows() {
+    return this.page.getByRole("group", { name: /^Filter \d+$/ })
+  }
+
+  optionRows() {
+    return this.page.getByRole("group", { name: /^Option \d+$/ })
   }
 
   async addFilter() {
@@ -144,7 +154,7 @@ export class CollectionPO {
   }
 
   async openFilterNamed(name: string) {
-    await this.page.getByText(name, { exact: true }).first().click()
+    await this.page.getByRole("button", { name }).click()
     await expect(this.page.getByText(/Edit Filters/i)).toBeVisible()
   }
 
@@ -159,37 +169,25 @@ export class CollectionPO {
   }
 
   async setFilterRequired(required: boolean) {
-    const toggle = this.page.getByLabel("This filter is required")
-    const isChecked = await toggle.isChecked()
-    if (isChecked !== required) {
-      await toggle.click({ force: true })
-    }
+    await setCheckedByKeyboard(
+      this.page.getByLabel("This filter is required"),
+      required,
+    )
   }
 
   async chooseFilterPresentation(presentation: "Pills" | "Plaintext") {
-    await this.page
-      .getByRole("radio", { name: presentation })
-      .click({ force: true })
+    await setCheckedByKeyboard(
+      this.page.getByRole("radio", { name: presentation }),
+    )
   }
 
   async addOption() {
     await this.page.getByRole("button", { name: /^Add option$/i }).click()
   }
 
-  optionRow(index0Based: number) {
-    return this.page
-      .locator("[data-rfd-draggable-id], [data-rbd-draggable-id]")
-      .nth(index0Based)
-  }
-
   async openOptionInlineEdit(index0Based: number) {
     const optionName = `Option ${index0Based + 1}`
-    // EditableLabel is Chakra Text-as-button. The wrapping Body `as="button"`
-    // has no onClick and intercepts a click on the first button in the row.
-    await this.optionRow(index0Based)
-      .locator(".chakra-text")
-      .first()
-      .click({ force: true })
+    await this.page.getByRole("button", { name: `${optionName} name` }).click()
     await this.page
       .getByRole("textbox", { name: `${optionName} name` })
       .waitFor()
@@ -211,11 +209,15 @@ export class CollectionPO {
   }
 
   async expectOptionNameError(message: string | RegExp) {
-    await expect(this.page.getByText(message).first()).toBeVisible()
+    const activeNameField = this.page.getByRole("textbox", {
+      name: /Option \d+ name/,
+    })
+    const row = this.optionRows().filter({ has: activeNameField })
+    await expect(row.getByText(message)).toBeVisible()
   }
 
   async expectFilterNameError(message: string | RegExp) {
-    await expect(this.page.getByText(message).first()).toBeVisible()
+    await expectAnyVisible(this.filterRows().getByText(message))
   }
 
   async expectFilterNamedVisible(name: string) {
@@ -238,34 +240,18 @@ export class CollectionPO {
         `^(${names.map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})$`,
       ),
     )
-    await expect(list).toHaveCount(names.length)
-    for (const [index, name] of names.entries()) {
-      await expect(list.nth(index)).toHaveText(name)
-    }
+    await expect(list).toHaveText(names)
   }
 
   async reorderFirstFilterDown() {
     await this.reorderDraggableDown(
-      this.page
-        .locator(
-          "[data-rfd-drag-handle-draggable-id], [data-rbd-drag-handle-draggable-id]",
-        )
-        .first(),
+      this.page.getByRole("button", { name: "Reorder Filter 1", exact: true }),
     )
   }
 
   async reorderFirstOptionDown() {
-    const row = this.optionRow(0)
-    const draggableId =
-      (await row.getAttribute("data-rfd-draggable-id")) ??
-      (await row.getAttribute("data-rbd-draggable-id"))
-    if (!draggableId) {
-      throw new Error("Expected option row to expose a draggable id")
-    }
     await this.reorderDraggableDown(
-      this.page.locator(
-        `[data-rfd-drag-handle-draggable-id="${draggableId}"], [data-rbd-drag-handle-draggable-id="${draggableId}"]`,
-      ),
+      this.page.getByRole("button", { name: "Reorder Option 1", exact: true }),
     )
   }
 
@@ -273,7 +259,7 @@ export class CollectionPO {
     await this.expectFilterOrder(names)
   }
 
-  async reorderDraggableDown(handle: ReturnType<Page["locator"]>) {
+  async reorderDraggableDown(handle: Locator) {
     await expect(handle).toBeVisible()
     await handle.focus()
     await this.page.keyboard.press("Space")
@@ -315,7 +301,7 @@ export class CollectionPO {
     await this.deleteOptionDialog()
       .getByRole("button", { name: /No, keep filter option/i })
       .click()
-    await expect(this.deleteOptionDialog()).not.toBeVisible()
+    await expect(this.deleteOptionDialog()).toBeHidden()
   }
 
   async confirmDeleteOption() {
@@ -326,7 +312,7 @@ export class CollectionPO {
     await dialog
       .getByRole("button", { name: /^Delete filter option$/i })
       .click()
-    await expect(dialog).not.toBeVisible()
+    await expect(dialog).toBeHidden()
   }
 
   async confirmDeleteFilter() {
@@ -336,7 +322,7 @@ export class CollectionPO {
     await this.page.getByRole("button", { name: /^Delete filter$/i }).click()
     await expect(
       this.page.getByText(/You are deleting an entire filter\./i),
-    ).not.toBeVisible()
+    ).toBeHidden()
   }
 
   async expectUsedOptionWarning(count: number) {
@@ -366,7 +352,7 @@ export class CollectionPO {
       this.page.getByText(
         /To undo this change, you will need to create and re-assign this option/i,
       ),
-    ).toBeVisible({ timeout: 20_000 })
+    ).toBeVisible({ timeout: FAILED_QUERY_FALLBACK_TIMEOUT_MS })
     await expect(
       this.page.getByText(/This option is being used in|It’s being used on/),
     ).toHaveCount(0)
@@ -384,8 +370,7 @@ export class CollectionPO {
 
   async expectInlineOptionSaveDisabled() {
     await expect(
-      this.page
-        .locator("[data-rfd-draggable-id], [data-rbd-draggable-id]")
+      this.optionRows()
         .filter({ has: this.page.getByRole("textbox") })
         .getByRole("button", { name: "Save changes" }),
     ).toBeDisabled()
@@ -427,7 +412,7 @@ export class CollectionPO {
   }
 
   async chooseLayout(layout: "1-column" | "2-column") {
-    await this.page.getByRole("radio", { name: layout }).click({ force: true })
+    await setCheckedByKeyboard(this.page.getByRole("radio", { name: layout }))
   }
 
   async chooseSortOrder(label: string) {
@@ -442,23 +427,19 @@ export class CollectionPO {
   }
 
   async setShowDate(show: boolean) {
-    const toggle = this.page.getByLabel("Show date on all items")
-    const isChecked = await toggle.isChecked()
-    if (isChecked !== show) {
-      await toggle.click({ force: true })
-    }
+    await setCheckedByKeyboard(
+      this.page.getByLabel("Show date on all items"),
+      show,
+    )
   }
 
   async enableThumbnails(fallback: "Use site logo" | "Use first image") {
-    // ODS Switch is unlabeled; the title sits in a sibling FormControl.
-    const thumbnailSwitch = this.page
-      .getByText("Display thumbnail on all items", { exact: true })
-      .locator("xpath=ancestor::div[.//input[@type='checkbox']][1]")
-      .locator("input[type='checkbox']")
-    if (!(await thumbnailSwitch.isChecked())) {
-      await thumbnailSwitch.click({ force: true })
-    }
-    await this.page.getByText(fallback, { exact: false }).click({ force: true })
+    await setCheckedByKeyboard(
+      this.page.getByRole("checkbox", {
+        name: "Display thumbnail on all items",
+      }),
+    )
+    await setCheckedByKeyboard(this.page.getByRole("radio", { name: fallback }))
   }
 
   async expectLayoutSelected(layout: "1-column" | "2-column") {

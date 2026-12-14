@@ -95,7 +95,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
 
     // Assert
     await site.waitForSettingsSection("colours")
-    await expectSiteName(siteId).toBe(siteName)
+    await expectSiteName(siteId, siteName)
   })
 
   test("failed save keeps form values", async ({ page, site }) => {
@@ -113,7 +113,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     // Assert
     await expect(site.siteUpdateFailureText()).toBeVisible()
     await expect(site.siteNameField()).toHaveValue(renamedSiteName)
-    await expectSiteName(siteId).toBe(siteName)
+    await expectSiteName(siteId, siteName)
   })
 
   test("admin can publish after a transient save failure", async ({
@@ -136,7 +136,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await site.expectChangesPublishedToast()
 
     // Assert
-    await expectSiteName(siteId).toBe(renamedSiteName)
+    await expectSiteName(siteId, renamedSiteName)
   })
 
   test("preview reflects unsaved edits immediately, persisted state only changes after Publish", async ({
@@ -154,7 +154,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     // Assert: the form reflects the edit immediately...
     await expect(site.siteNameField()).toHaveValue(editedSiteName)
     // ...while the persisted value is untouched until Publish is clicked.
-    await expectSiteName(siteId).toBe(siteName)
+    await expectSiteName(siteId, siteName)
 
     await site.reloadSettingsSection("agency")
     await expect(site.siteNameField()).toHaveValue(siteName)

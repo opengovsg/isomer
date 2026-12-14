@@ -34,6 +34,14 @@ const useBaseEditor = ({
   useEditor({
     immediatelyRender: false,
     shouldRerenderOnTransaction: true,
+    // ProseMirror's contenteditable has no role or name by default.
+    editorProps: {
+      attributes: {
+        role: "textbox",
+        "aria-multiline": "true",
+        "aria-label": "Rich text editor",
+      },
+    },
     enableContentCheck: true,
     extensions: [
       ...BASE_EXTENSIONS,

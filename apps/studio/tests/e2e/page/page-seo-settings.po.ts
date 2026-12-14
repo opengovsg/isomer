@@ -1,4 +1,6 @@
 import { expect, type Page } from "@playwright/test"
+import { setCheckedByKeyboard } from "~e2e/helpers/locators.po"
+import { waitForToastWithText } from "~e2e/helpers/toast.po"
 
 export class PageSeoSettingsPO {
   constructor(private readonly page: Page) {}
@@ -44,11 +46,7 @@ export class PageSeoSettingsPO {
   }
 
   async setNoIndex(checked: boolean) {
-    const toggle = this.noIndexSwitch()
-    if ((await toggle.isChecked()) !== checked) {
-      // Chakra switch label intercepts pointer events on the checkbox input.
-      await toggle.click({ force: true })
-    }
+    await setCheckedByKeyboard(this.noIndexSwitch(), checked)
   }
 
   async expectNoIndex(checked: boolean) {
@@ -61,8 +59,6 @@ export class PageSeoSettingsPO {
 
   async saveByBlur() {
     await this.page.getByRole("heading", { name: "Meta settings" }).click()
-    await expect(
-      this.page.getByText("Saved page metadata", { exact: true }).first(),
-    ).toBeVisible()
+    await waitForToastWithText(this.page, "Saved page metadata")
   }
 }

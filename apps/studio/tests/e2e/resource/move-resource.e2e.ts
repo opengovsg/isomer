@@ -47,7 +47,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await dashboard.confirmMove()
 
     // Assert
-    await expectResourceParentId(seededPage.id).toBe(folder.id)
+    await expectResourceParentId(seededPage.id, folder.id)
     await dashboard.gotoFolder(siteId, folder.id)
     await dashboard.expectResourceLinkVisible(pageTitle)
     await dashboard.gotoSite(siteId)
@@ -76,7 +76,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await dashboard.confirmMove()
 
     // Assert
-    await expectResourceParentId(sourceFolder.id).toBe(destFolder.id)
+    await expectResourceParentId(sourceFolder.id, destFolder.id)
     await dashboard.gotoFolder(siteId, destFolder.id)
     await dashboard.expectResourceLinkVisible(sourceTitle)
   })
@@ -100,7 +100,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await dashboard.confirmMove()
 
     // Assert
-    await expectResourceParentId(collection.id).toBe(folder.id)
+    await expectResourceParentId(collection.id, folder.id)
     await dashboard.gotoFolder(siteId, folder.id)
     await dashboard.expectResourceLinkVisible(collectionTitle)
     await dashboard.gotoSite(siteId)
@@ -127,7 +127,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await dashboard.confirmMove()
 
     // Assert
-    await expectResourceParentId(collectionPage.id).toBe(destCollection.id)
+    await expectResourceParentId(collectionPage.id, destCollection.id)
     await dashboard.gotoCollection(siteId, destCollection.id)
     await dashboard.expectResourceLinkVisible(collectionPage.title)
   })
@@ -150,7 +150,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await dashboard.cancelMove()
 
     // Assert
-    await expectResourceParentId(seededPage.id).toBeNull()
+    await expectResourceParentId(seededPage.id, null)
     await dashboard.expectResourceLinkVisible(pageTitle)
   })
 
@@ -183,8 +183,10 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await dashboard.confirmMove()
 
     // Assert
-    await expectResourceParentId(seededPage.id).toBe(destFolder.id)
-    await expectRedirectDestination(siteId, oldSource).toBe(
+    await expectResourceParentId(seededPage.id, destFolder.id)
+    await expectRedirectDestination(
+      siteId,
+      oldSource,
       getReferenceLink({ siteId: String(siteId), resourceId: seededPage.id }),
     )
   })
@@ -219,8 +221,8 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await dashboard.confirmMove()
 
     // Assert
-    await expectResourceParentId(seededPage.id).toBe(destFolder.id)
-    await expectRedirectDestination(siteId, oldSource).toBeNull()
+    await expectResourceParentId(seededPage.id, destFolder.id)
+    await expectRedirectDestination(siteId, oldSource, null)
   })
 })
 
@@ -257,7 +259,7 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
 
     // Assert
     await dashboard.expectMoveMenuDisabled()
-    await expectResourceParentId(folder.id).toBeNull()
+    await expectResourceParentId(folder.id, null)
   })
 
   test("editor cannot move a root-level collection when the menu disables move", async ({
@@ -276,6 +278,6 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
 
     // Assert
     await dashboard.expectMoveMenuDisabled()
-    await expectResourceParentId(collection.id).toBeNull()
+    await expectResourceParentId(collection.id, null)
   })
 })

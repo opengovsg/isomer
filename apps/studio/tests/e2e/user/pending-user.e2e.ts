@@ -37,7 +37,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
       role: "Editor",
       siteId,
     })
-    await expectUserRoleOnSite(siteId, inviteeEmail).toBe("Editor")
+    await expectUserRoleOnSite(siteId, inviteeEmail, "Editor")
 
     // Act
     await users.goto(siteId)

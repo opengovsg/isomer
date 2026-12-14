@@ -37,7 +37,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await site.expectChangesPublishedToast()
 
     // Assert
-    await expectRedirectDestination(siteId, source).toBe(destination)
+    await expectRedirectDestination(siteId, source, destination)
     await expect(site.redirectPathText(`/${source}`)).toBeVisible()
   })
 
@@ -55,9 +55,9 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await site.expectChangesPublishedToast()
 
     // Assert
-    await expectRedirectDeleted(siteId, source).toBe(true)
+    await expectRedirectDeleted(siteId, source)
     await site.reloadSettingsSection("redirects")
-    await expect(site.deleteRedirectButton(source)).not.toBeVisible()
+    await expect(site.deleteRedirectButton(source)).toBeHidden()
   })
 
   test("admin can cancel deleting a redirect", async ({ site }) => {
@@ -73,7 +73,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await site.cancelDeleteRedirect(source)
 
     // Assert
-    await expectRedirectDestination(siteId, source).toBe(destination)
+    await expectRedirectDestination(siteId, source, destination)
     await expect(site.redirectPathText(`/${source}`)).toBeVisible()
   })
 })

@@ -2,7 +2,7 @@ import { expect } from "@playwright/test"
 import crypto from "crypto"
 import { roleTag, TEST_EMAILS } from "~e2e/helpers/auth"
 import { mockTrpcMutationError } from "~e2e/helpers/network"
-import { expectResourceByTitle } from "~e2e/helpers/resource.expect"
+import { expectResourceByTitleMatches } from "~e2e/helpers/resource.expect"
 import {
   expectFooterContains,
   expectNavbarContains,
@@ -33,20 +33,26 @@ test.describe("core", { tag: roleTag("core") }, () => {
     await godmode.expectSiteCreatedToast(siteName)
     const siteId = await godmode.expectRedirectToCreatedSite()
     expect(siteId).toBeGreaterThan(0)
-    await expectSiteName(siteId).toBe(siteName)
-    await expectSiteThemeBrandColour(siteId).toBe(DEFAULT_THEME_BRAND)
-    await expectNavbarContains(siteId, "Expandable nav item").toBe(true)
-    await expectFooterContains(siteId, "About us").toBe(true)
+    await expectSiteName(siteId, siteName)
+    await expectSiteThemeBrandColour(siteId, DEFAULT_THEME_BRAND)
+    await expectNavbarContains(siteId, "Expandable nav item")
+    await expectFooterContains(siteId, "About us")
 
-    await expectResourceByTitle({ siteId, title: "Home" }).toMatchObject({
-      type: "RootPage",
-      state: "Published",
-    })
+    await expectResourceByTitleMatches(
+      { siteId, title: "Home" },
+      {
+        type: "RootPage",
+        state: "Published",
+      },
+    )
 
-    await expectResourceByTitle({ siteId, title: "Search" }).toMatchObject({
-      type: "Page",
-      state: "Published",
-    })
+    await expectResourceByTitleMatches(
+      { siteId, title: "Search" },
+      {
+        type: "Page",
+        state: "Published",
+      },
+    )
 
     await dashboard.expectCreateButtonVisible()
     await dashboard.expectHomepageRowVisible()
@@ -80,6 +86,6 @@ test.describe("core", { tag: roleTag("core") }, () => {
     await godmode.expectSiteCreatedToast(siteName)
     const siteId = await godmode.expectRedirectToCreatedSite()
     expect(siteId).toBeGreaterThan(0)
-    await expectSiteName(siteId).toBe(siteName)
+    await expectSiteName(siteId, siteName)
   })
 })

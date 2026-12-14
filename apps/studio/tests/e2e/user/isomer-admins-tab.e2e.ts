@@ -20,12 +20,12 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     isomerAdminEmail = isomerAdmin.email
   })
 
-  test.afterAll(async () => {
-    await deleteUsersByEmail(isomerAdminEmail)
-  })
-
   test.beforeEach(async () => {
     await ensureUserOnboarded(TEST_EMAILS.admin)
+  })
+
+  test.afterAll(async () => {
+    await deleteUsersByEmail(isomerAdminEmail)
   })
 
   test("agency admin sees Isomer admins tab without row actions", async ({

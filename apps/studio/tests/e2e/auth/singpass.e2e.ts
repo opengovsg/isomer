@@ -18,7 +18,7 @@ const test = base.extend<{ signIn: SignInPO }>({
   },
 })
 
-test.skip("first login with singpass should succeed", async ({ signIn }) => {
+test.fixme("first login with singpass should succeed", async ({ signIn }) => {
   // Arrange
   const editorEmail = "editor@open.gov.sg"
   await resetUserSingpassState(editorEmail)
@@ -36,7 +36,7 @@ test.skip("first login with singpass should succeed", async ({ signIn }) => {
   await signIn.expectWelcomeModalVisible()
 })
 
-test.skip("logins should not succeed when the uuid is different", async ({
+test.fixme("logins should not succeed when the uuid is different", async ({
   signIn,
 }) => {
   // Arrange
@@ -56,7 +56,7 @@ test.skip("logins should not succeed when the uuid is different", async ({
   await expect(signIn.singpassButton).toBeVisible()
 })
 
-test.skip("subsequent login should succeed when the uuid matches", async ({
+test.fixme("subsequent login should succeed when the uuid matches", async ({
   signIn,
 }) => {
   // Arrange
@@ -78,7 +78,7 @@ test.skip("subsequent login should succeed when the uuid matches", async ({
   await signIn.expectSitesHeadingVisible()
 })
 
-test.skip("user should still be allowed to login even when there are no sites tied to them", async ({
+test.fixme("user should still be allowed to login even when there are no sites tied to them", async ({
   signIn,
 }) => {
   // Arrange

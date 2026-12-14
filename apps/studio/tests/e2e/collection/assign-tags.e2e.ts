@@ -1,4 +1,3 @@
-import { expect } from "@playwright/test"
 import { TEST_EMAILS, roleTag } from "~e2e/helpers/auth"
 import {
   createCollectionLink,
@@ -66,9 +65,10 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await collection.saveArticleHeaderChanges()
 
     // Assert
-    await expectResourceDraftTagged(collectionPage.id).toEqual(
-      expect.arrayContaining([REQUIRED_OPTION_ID, OPTIONAL_OPTION_ID]),
-    )
+    await expectResourceDraftTagged(collectionPage.id, [
+      REQUIRED_OPTION_ID,
+      OPTIONAL_OPTION_ID,
+    ])
   })
 
   test("admin can assign required and optional tags on a collection link", async ({
@@ -93,8 +93,9 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await collection.saveCollectionLink()
 
     // Assert
-    await expectResourceDraftTagged(link.id).toEqual(
-      expect.arrayContaining([REQUIRED_OPTION_ID, OPTIONAL_OPTION_ID]),
-    )
+    await expectResourceDraftTagged(link.id, [
+      REQUIRED_OPTION_ID,
+      OPTIONAL_OPTION_ID,
+    ])
   })
 })

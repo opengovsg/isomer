@@ -33,7 +33,7 @@ Import via the `~e2e/*` path alias (`apps/studio/tsconfig.json`); only same-fold
 | `helpers/auth.ts`             | `ROLES`, `TEST_EMAILS`, `roleTag`, `storageStateFor`, cross-role page-editor sessions.                                                 |
 | `helpers/<entity>.db.ts`      | Read-only queries for persisted state.                                                                                                 |
 | `helpers/<entity>.factory.ts` | Writes a test needs: seed rows, provision a site (`provisionE2ESite`), reset site settings, or set state the UI can't (`setKnownOtp`). |
-| `helpers/<entity>.expect.ts`  | `expect.poll` assertions over `.db.ts` getters.                                                                                        |
+| `helpers/<entity>.expect.ts`  | Complete assertions over `.db.ts` getters: each takes the expected value and polls.                                                    |
 | `helpers/network.ts`          | `page.route` stubs (S3 upload, GrowthBook, tRPC failures).                                                                             |
 | `global-setup.ts` + `setup/`  | Runs once per run: wipe the e2e DB (`setup/db.ts`), seed roles (`setup/seed.ts`). `setup/session.ts` mints session cookies.            |
 | `auth.setup.ts`               | Mints one role's session cookie per `setup:<role>` project; runs only when selected tests need that role.                              |
@@ -59,6 +59,8 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
 - Tests do not call Playwright `page.*` except as allowed in the [conventions doc](../../../../.claude/skills/isomer-conventions/conventions/e2e-tests.md).
 - `page/blocks/`, `page/settings/`, `page/flows/` — page editor E2E split across three CI shards (block matrix, meta/header settings, publish/create flows). Page objects shared by them stay in `page/`.
 
+Key rules are enforced by Oxlint via the `isomer/*` rules from `@isomer/oxlint-config/plugin` (source in `tooling/oxlint/plugin/rules/e2e/`; enabled in `apps/studio/oxlint.config.ts`, alongside the `eslint-plugin-playwright` rules from `@isomer/oxlint-config/playwright.ts`).
+
 ## Role projects
 
 Auth uses Playwright **projects**, not per-file `test.use({ storageState })`.
@@ -73,7 +75,7 @@ Auth uses Playwright **projects**, not per-file `test.use({ storageState })`.
 
 Each role project depends on its `setup:<role>` project, so a run mints only the roles its selected tests need.
 
-`auth/` and `public/` specs are untagged, so they run under `unauthenticated`. The Mockpass sign-in tests (`auth/singpass.e2e.ts` and the OTP + Singpass test in `auth/sign-in.e2e.ts`) are `test.skip` until Mockpass supports FAPI 2.0 — remove `.skip` locally to run against Mockpass.
+`auth/` and `public/` specs are untagged, so they run under `unauthenticated`. The Mockpass sign-in tests (`auth/singpass.e2e.ts` and the OTP + Singpass test in `auth/sign-in.e2e.ts`) are `test.fixme` until Mockpass supports FAPI 2.0 — remove `.fixme` locally to run against Mockpass.
 
 Tag each role `describe` with `roleTag(...)` from `~e2e/helpers/auth` (typed from `ROLES`). Do not use `test.use({ storageState })` or raw `"@role:admin"` strings — see conventions doc.
 

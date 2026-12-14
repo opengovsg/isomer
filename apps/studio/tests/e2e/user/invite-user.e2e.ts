@@ -48,7 +48,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     })
 
     // Assert
-    await expectUserRoleOnSite(siteId, inviteeEmail).toBe("Editor")
+    await expectUserRoleOnSite(siteId, inviteeEmail, "Editor")
   })
 
   test("admin can invite a new collaborator as Publisher", async ({
@@ -64,7 +64,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     })
 
     // Assert
-    await expectUserRoleOnSite(siteId, inviteeEmail).toBe("Publisher")
+    await expectUserRoleOnSite(siteId, inviteeEmail, "Publisher")
   })
 
   test("admin can invite a new collaborator as Admin", async ({ users }) => {
@@ -78,7 +78,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     })
 
     // Assert
-    await expectUserRoleOnSite(siteId, inviteeEmail).toBe("Admin")
+    await expectUserRoleOnSite(siteId, inviteeEmail, "Admin")
   })
 
   test("admin can invite a whitelisted vendor collaborator as Admin", async ({
@@ -97,7 +97,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     })
 
     // Assert
-    await expectUserRoleOnSite(siteId, vendorEmail).toBe("Admin")
+    await expectUserRoleOnSite(siteId, vendorEmail, "Admin")
   })
 
   test("admin sees AddAdminWarning when selecting Admin role in invite modal", async ({

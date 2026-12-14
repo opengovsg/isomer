@@ -146,7 +146,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
 
       // Assert
       await editor.expectRiskyFileWarningHidden()
-      await expect(editor.removeUploadedImageButton()).not.toBeVisible()
+      await expect(editor.removeUploadedImageButton()).toBeHidden()
     })
 
     test("confirming the risky-file-extension warning uploads the file", async ({

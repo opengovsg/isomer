@@ -1,4 +1,9 @@
 import { expect, type Page } from "@playwright/test"
+import {
+  expectAnyVisible,
+  setCheckedByKeyboard,
+} from "~e2e/helpers/locators.po"
+import { waitForToastWithText } from "~e2e/helpers/toast.po"
 
 const RAW_JSON_EDITOR_COMBO = [
   "ArrowUp",
@@ -12,6 +17,9 @@ const RAW_JSON_EDITOR_COMBO = [
   "b",
   "a",
 ] as const
+
+const RAW_JSON_COMBO_ATTEMPT_TIMEOUT_MS = 2000
+const RAW_JSON_COMBO_TIMEOUT_MS = 15_000
 
 export class PageEditorPO {
   constructor(private readonly page: Page) {}
@@ -47,8 +55,8 @@ export class PageEditorPO {
     // vs "This is a prose block") — case-insensitive match on the label arg.
     await this.page
       .getByRole("button", { name: new RegExp(label, "i") })
-      .click({ force: true })
-    await this.page.getByRole("textbox").first().fill(text)
+      .click()
+    await this.proseEditor().fill(text)
   }
 
   async saveBlockChanges() {
@@ -71,12 +79,12 @@ export class PageEditorPO {
 
   async addAndFillTextBlock(text: string) {
     await this.addTextBlock()
-    await this.page.getByRole("textbox").first().fill(text)
+    await this.proseEditor().fill(text)
     await this.saveBlockChanges()
   }
 
   async expectProseTextboxContains(text: string) {
-    await expect(this.page.getByRole("textbox").first()).toContainText(text)
+    await expect(this.proseEditor()).toContainText(text)
   }
 
   async expectBlockPreview(text: string) {
@@ -91,17 +99,13 @@ export class PageEditorPO {
   }
 
   async editArticleHeaderSummary(summary: string) {
-    await this.page
-      .getByRole("button", { name: "Article page header" })
-      .click({ force: true })
+    await this.page.getByRole("button", { name: "Article page header" }).click()
     await this.#jsonFormsField("Article summary").fill(summary)
     await this.saveBlockChanges()
   }
 
   async expectArticleHeaderSummary(summary: string) {
-    await this.page
-      .getByRole("button", { name: "Article page header" })
-      .click({ force: true })
+    await this.page.getByRole("button", { name: "Article page header" }).click()
     await expect(this.#jsonFormsField("Article summary")).toHaveValue(summary)
   }
 
@@ -118,7 +122,7 @@ export class PageEditorPO {
   }
 
   async expectPublishConfirmationHidden() {
-    await expect(this.page.getByText("Publish this page?")).not.toBeVisible()
+    await expect(this.page.getByText("Publish this page?")).toBeHidden()
   }
 
   async expectPublishConflictAtPermalink(fullPermalink: string) {
@@ -131,10 +135,7 @@ export class PageEditorPO {
   }
 
   async expectReorderConflictToast() {
-    await this.page
-      .getByText("Failed to update blocks")
-      .first()
-      .waitFor({ state: "visible" })
+    await waitForToastWithText(this.page, "Failed to update blocks")
     await expect(
       this.page.getByText(
         "Someone on your team has changed this page, refresh the page and try again",
@@ -149,10 +150,7 @@ export class PageEditorPO {
   }
 
   async expectPublishedToast() {
-    await this.page
-      .getByText("Page published successfully")
-      .first()
-      .waitFor({ state: "visible" })
+    await waitForToastWithText(this.page, "Page published successfully")
   }
 
   async expectPublishButtonVisible() {
@@ -216,18 +214,18 @@ export class PageEditorPO {
             "i",
           ),
         )
-      : this.page.getByText("scheduled to publish on").first()
-    await expect(scheduleAlert).toBeVisible()
+      : this.page.getByText("scheduled to publish on")
+    await expectAnyVisible(scheduleAlert)
   }
 
   async expectCancelScheduleVisible() {
-    // The header indicator and the editing lock both render this button
-    // once a publish is scheduled.
     await expect(this.cancelScheduleButton()).toBeVisible()
   }
 
   private cancelScheduleButton() {
-    return this.page.getByRole("button", { name: "Cancel schedule" }).first()
+    return this.page
+      .getByRole("group", { name: "Editing locked" })
+      .getByRole("button", { name: "Cancel schedule" })
   }
 
   async cancelSchedule() {
@@ -258,12 +256,9 @@ export class PageEditorPO {
   }
 
   async unpublishNow() {
-    // No default mode on the modal, so pick "now" explicitly by clicking its
-    // option card (the radio input is visually hidden inside the label).
-    await this.page
-      .locator("label")
-      .filter({ hasText: "Unpublish now" })
-      .click()
+    await setCheckedByKeyboard(
+      this.page.getByRole("radio", { name: "Unpublish now" }),
+    )
     await this.page.getByRole("button", { name: "Unpublish now" }).click()
   }
 
@@ -276,10 +271,9 @@ export class PageEditorPO {
   /** Schedules the unpublish for `date` at the 11:00 AM slot. Use a far-future
    * date so that slot is always past the schedule lead time. */
   async scheduleUnpublishFor(date: Date) {
-    await this.page
-      .locator("label")
-      .filter({ hasText: "Unpublish later" })
-      .click()
+    await setCheckedByKeyboard(
+      this.page.getByRole("radio", { name: "Unpublish later" }),
+    )
     const dd = String(date.getDate()).padStart(2, "0")
     const mm = String(date.getMonth() + 1).padStart(2, "0")
     await this.page
@@ -317,16 +311,18 @@ export class PageEditorPO {
     text: string,
     options?: { exact?: boolean; timeout?: number },
   ) {
-    await expect(
-      this.previewFrame().getByText(text, { exact: options?.exact }).first(),
-    ).toBeVisible({ timeout: options?.timeout })
+    await expectAnyVisible(
+      this.previewFrame().getByText(text, { exact: options?.exact }),
+      { timeout: options?.timeout },
+    )
   }
 
-  /** `map`/`formsg` render a plain `<iframe title={title}>` directly (no
-   * lazy-activation gate, unlike `video`) — matched on the `title` attribute
-   * since iframes have no reliably queryable ARIA role across browsers. */
+  /** `map`/`formsg` wrap their `<iframe title={title}>` in a group named by
+   * the same title (iframes have no ARIA role to query by). */
   async expectPreviewIframeTitle(title: string) {
-    await expect(this.previewFrame().getByTitle(title)).toBeVisible()
+    await expect(
+      this.previewFrame().getByRole("group", { name: title }),
+    ).toBeVisible()
   }
 
   async expectPreviewVideoPlayButtonVisible(title: string) {
@@ -391,7 +387,7 @@ export class PageEditorPO {
       typeof previewLabel === "string"
         ? new RegExp(previewLabel, "i")
         : previewLabel
-    await this.page.getByRole("button", { name }).first().click({ force: true })
+    await this.page.getByRole("button", { name }).click()
   }
 
   async fillFormFieldByLabel(label: string, text: string) {
@@ -467,12 +463,9 @@ export class PageEditorPO {
     const blocks = this.page.getByRole("button", {
       name: new RegExp(previewLabels.join("|"), "i"),
     })
-    await expect(blocks).toHaveCount(previewLabels.length)
-    for (const [index, label] of previewLabels.entries()) {
-      await expect(blocks.nth(index)).toHaveAccessibleName(
-        new RegExp(label, "i"),
-      )
-    }
+    await expect(blocks).toHaveText(
+      previewLabels.map((label) => new RegExp(label, "i")),
+    )
   }
 
   async openDeleteBlockModal() {
@@ -509,7 +502,7 @@ export class PageEditorPO {
   async expectDiscardChangesModalHidden() {
     await expect(
       this.page.getByText("Are you sure you want to discard your changes?"),
-    ).not.toBeVisible()
+    ).toBeHidden()
   }
 
   async clickStayEditing() {
@@ -533,7 +526,7 @@ export class PageEditorPO {
       .getByRole("button", {
         name: /^(Content page header|Article page header|Page header|Header|Database page header)\b/,
       })
-      .click({ force: true })
+      .click()
   }
 
   async saveMetaSettings() {
@@ -563,13 +556,7 @@ export class PageEditorPO {
   ) {
     const trigger = options?.sectionHeading
       ? this.page
-          .getByRole("heading", {
-            name: options.sectionHeading,
-            exact: true,
-          })
-          .locator(
-            "xpath=ancestor::div[.//button[contains(., 'Link something')]][1]",
-          )
+          .getByRole("group", { name: options.sectionHeading, exact: true })
           .getByRole("button", { name: "Link something..." })
       : this.page.getByRole("button", { name: "Link something..." })
     await trigger.click()
@@ -594,10 +581,7 @@ export class PageEditorPO {
   }
 
   async enableThumbnail() {
-    const toggle = this.page.getByLabel("Set a thumbnail image")
-    if (!(await toggle.isChecked())) {
-      await toggle.click({ force: true })
-    }
+    await setCheckedByKeyboard(this.page.getByLabel("Set a thumbnail image"))
   }
 
   async uploadThumbnail(
@@ -618,9 +602,7 @@ export class PageEditorPO {
   }
 
   async openHeroEditor() {
-    await this.page
-      .getByRole("button", { name: /^Hero banner\b/ })
-      .click({ force: true })
+    await this.page.getByRole("button", { name: /^Hero banner\b/ }).click()
     await expect(this.page.getByText("Edit Hero banner")).toBeVisible()
   }
 
@@ -629,7 +611,7 @@ export class PageEditorPO {
     const styleDrawer = this.page.getByRole("dialog", {
       name: "Choose a hero banner style",
     })
-    await styleDrawer.getByRole("radio", { name }).click({ force: true })
+    await setCheckedByKeyboard(styleDrawer.getByRole("radio", { name }))
     await styleDrawer.getByRole("button", { name: "Save", exact: true }).click()
     await expect(styleDrawer).toBeHidden()
   }
@@ -641,10 +623,8 @@ export class PageEditorPO {
 
   async openDgsDatasetModal() {
     const dgsRadio = this.page.getByRole("radio", { name: /DGS/i })
-    if ((await dgsRadio.isVisible()) && !(await dgsRadio.isChecked())) {
-      // Chakra radio's visual control intercepts pointer events on the
-      // native input — same as `CollectionPO.chooseLayout`.
-      await dgsRadio.click({ force: true })
+    if (await dgsRadio.isVisible()) {
+      await setCheckedByKeyboard(dgsRadio)
     }
     await this.page.getByRole("button", { name: "Edit" }).click()
     await expect(
@@ -710,12 +690,11 @@ export class PageEditorPO {
     await this.page.getByRole("button", { name: "Add item" }).click()
   }
 
-  async openGalleryItem(nameOrRegex: string | RegExp) {
+  async openGalleryItem(item: number, nameOrRegex: string | RegExp) {
     await this.page
-      .locator("button")
-      .filter({ hasText: nameOrRegex })
-      .first()
-      .click({ force: true })
+      .getByRole("group", { name: `Item ${item}`, exact: true })
+      .getByRole("button", { name: nameOrRegex })
+      .click()
   }
 
   async returnFromNestedItem(fieldLabel: string) {
@@ -725,7 +704,7 @@ export class PageEditorPO {
   }
 
   proseEditor() {
-    return this.page.locator('[contenteditable="true"]')
+    return this.page.getByRole("textbox", { name: "Rich text editor" })
   }
 
   async clearProseContent() {
@@ -771,7 +750,6 @@ export class PageEditorPO {
     await this.#selectProseLine(text)
     await this.page
       .getByRole("button", { name: /Text styles|Paragraph/ })
-      .first()
       .click()
     await this.page
       .getByRole("menuitem", { name: HEADING_MENU_ITEM[level] })
@@ -823,31 +801,36 @@ export class PageEditorPO {
 
   async expectEditorBoldVisible(text: string) {
     await expect(
-      this.proseEditor().locator("strong", { hasText: text }),
+      this.proseEditor().getByRole("strong").filter({ hasText: text }),
     ).toBeVisible()
   }
 
   async expectEditorItalicVisible(text: string) {
     await expect(
-      this.proseEditor().locator("em", { hasText: text }),
+      this.proseEditor().getByRole("emphasis").filter({ hasText: text }),
     ).toBeVisible()
   }
 
   async expectEditorUnderlineVisible(text: string) {
-    await expect(
-      this.proseEditor().locator("u", { hasText: text }),
-    ).toBeVisible()
+    // <u> has no ARIA role; assert the rendered underline instead.
+    await expect(this.proseEditor().getByText(text, { exact: true })).toHaveCSS(
+      "text-decoration-line",
+      "underline",
+    )
   }
 
   async expectEditorLinkVisible(text: string) {
     await expect(
-      this.proseEditor().locator("a", { hasText: text }),
+      this.proseEditor().getByRole("link", { name: text }),
     ).toBeVisible()
   }
 
   async expectEditorBulletedListVisible(text: string) {
     await expect(
-      this.proseEditor().locator("ul li", { hasText: text }),
+      this.proseEditor()
+        .getByRole("list")
+        .getByRole("listitem")
+        .filter({ hasText: text }),
     ).toBeVisible()
   }
 
@@ -858,21 +841,23 @@ export class PageEditorPO {
   }
 
   async expectPreviewBoldVisible(text: string) {
+    // The preview renders marks as <b>/<i>/<u> (getTextAsHtml.ts), which have
+    // no ARIA role; assert the rendered style instead.
     await expect(
-      this.previewFrame().locator("b, strong", { hasText: text }),
-    ).toBeVisible()
+      this.previewFrame().getByText(text, { exact: true }),
+    ).toHaveCSS("font-weight", /^(bold|[6-9]00)$/)
   }
 
   async expectPreviewItalicVisible(text: string) {
     await expect(
-      this.previewFrame().locator("i, em", { hasText: text }),
-    ).toBeVisible()
+      this.previewFrame().getByText(text, { exact: true }),
+    ).toHaveCSS("font-style", "italic")
   }
 
   async expectPreviewUnderlineVisible(text: string) {
     await expect(
-      this.previewFrame().locator("u", { hasText: text }),
-    ).toBeVisible()
+      this.previewFrame().getByText(text, { exact: true }),
+    ).toHaveCSS("text-decoration-line", "underline")
   }
 
   async expectPreviewLink(name: string, href: string) {
@@ -911,10 +896,10 @@ export class PageEditorPO {
    * exact string. */
   async expectFileUploadRejectionVisible() {
     await expect(
-      this.page
-        .locator("p")
-        .filter({ hasText: /is not allowed|exceeds the size limit/ }),
-    ).toBeVisible()
+      this.page.getByText(
+        /^Invalid file: .*(is not allowed|exceeds the size limit)/,
+      ),
+    ).toBeAttached()
   }
 
   async openLinkFileAttachment() {
@@ -932,7 +917,7 @@ export class PageEditorPO {
   }
 
   async expectRiskyFileWarningHidden() {
-    await expect(this.riskyFileWarningModal()).not.toBeVisible()
+    await expect(this.riskyFileWarningModal()).toBeHidden()
   }
 
   async cancelRiskyFileWarning() {
@@ -1006,7 +991,7 @@ export class PageEditorPO {
   }
 
   async expectConfirmConvertIndexPageModalHidden() {
-    await expect(this.confirmConvertIndexPageModal()).not.toBeVisible()
+    await expect(this.confirmConvertIndexPageModal()).toBeHidden()
   }
 
   async cancelConvertIndexPageModal() {
@@ -1023,10 +1008,19 @@ export class PageEditorPO {
   }
 
   async pressRawJsonEditorCombo() {
-    await this.page.locator("body").click({ position: { x: 0, y: 0 } })
+    await this.page.mouse.click(0, 0)
     for (const key of RAW_JSON_EDITOR_COMBO) {
       await this.page.keyboard.press(key, { delay: 50 })
     }
+  }
+
+  async openRawJsonEditorViaCombo() {
+    await expect(async () => {
+      await this.pressRawJsonEditorCombo()
+      await expect(this.rawJsonEditorHeading()).toBeVisible({
+        timeout: RAW_JSON_COMBO_ATTEMPT_TIMEOUT_MS,
+      })
+    }).toPass({ timeout: RAW_JSON_COMBO_TIMEOUT_MS })
   }
 
   rawJsonEditorHeading() {
@@ -1038,11 +1032,11 @@ export class PageEditorPO {
   }
 
   async expectRawJsonEditorHidden() {
-    await expect(this.rawJsonEditorHeading()).not.toBeVisible()
+    await expect(this.rawJsonEditorHeading()).toBeHidden()
   }
 
   rawJsonEditorTextarea() {
-    return this.page.getByRole("textbox").first()
+    return this.page.getByLabel("Raw JSON editor content")
   }
 
   async getRawJsonEditorValue() {

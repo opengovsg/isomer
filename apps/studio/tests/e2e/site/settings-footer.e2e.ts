@@ -37,7 +37,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await site.expectChangesPublishedToast()
 
     // Assert
-    await expectFooterContains(siteId, updatedLabel).toBe(true)
+    await expectFooterContains(siteId, updatedLabel)
     await site.reloadSettingsSection("footer")
     await expect(site.footerLinkButton(updatedLabel)).toBeVisible()
   })
@@ -60,7 +60,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await site.expectChangesPublishedToast()
 
     // Assert
-    await expectFooterContains(siteId, column2NewLabel).toBe(true)
+    await expectFooterContains(siteId, column2NewLabel)
     await site.reloadSettingsSection("footer")
     await expect(site.footerLinkButton(column2NewLabel)).toBeVisible()
   })
@@ -92,9 +92,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await site.expectChangesPublishedToast()
 
     // Assert
-    await expectFooterContains(siteId, "https://www.facebook.com/isomer").toBe(
-      true,
-    )
+    await expectFooterContains(siteId, "https://www.facebook.com/isomer")
   })
 
   test("admin can reconfigure the contact us link", async ({ site }) => {
@@ -111,7 +109,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await site.expectChangesPublishedToast()
 
     // Assert
-    await expectFooterContains(siteId, "example.com/contact").toBe(true)
+    await expectFooterContains(siteId, "example.com/contact")
   })
 
   test("privacy statement and terms of use links are required", async ({

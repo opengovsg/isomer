@@ -63,6 +63,6 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
     await collection.saveArticleHeaderChanges()
 
     // Assert
-    await expectResourceDraftTagged(collectionPage.id).toContain(TAG_OPTION_ID)
+    await expectResourceDraftTagged(collectionPage.id, [TAG_OPTION_ID])
   })
 })

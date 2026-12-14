@@ -208,12 +208,14 @@ const JsonFormsTagCategoryOptionsArrayLayoutInner = (
                         {({ draggableProps, dragHandleProps, innerRef }) => (
                           <DraggableTagButton.Root
                             draggableProps={draggableProps}
+                            label={optionName}
                             isError={hasError}
                             isDragDisabled={isAnyRowEditing}
                             ref={innerRef}
                           >
                             <DraggableTagButton.Handle
                               dragHandleProps={dragHandleProps}
+                              label={optionName}
                             />
                             <DraggableTagButton.Body>
                               <DraggableTagButton.Content

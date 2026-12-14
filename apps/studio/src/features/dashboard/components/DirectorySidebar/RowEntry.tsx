@@ -87,6 +87,7 @@ export const RowEntry = ({
       </Button>
       {isExpandable && (
         <AccordionButton
+          aria-label={`Toggle ${label}`}
           pos="absolute"
           display="flex"
           alignItems="center"

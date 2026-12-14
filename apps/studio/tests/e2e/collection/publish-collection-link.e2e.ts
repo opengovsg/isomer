@@ -47,8 +47,8 @@ test.describe("publisher", { tag: roleTag("publisher") }, () => {
       await editor.expectPublishedToast()
 
       // Assert
-      await expectResourceState(link.id).toBe(ResourceState.Published)
-      await expectResourceDraftBlobId(link.id).toBeNull()
+      await expectResourceState(link.id, ResourceState.Published)
+      await expectResourceDraftBlobId(link.id, null)
     } finally {
       await deleteCollection(collectionId)
     }

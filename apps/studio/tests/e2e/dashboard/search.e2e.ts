@@ -177,8 +177,11 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     // Arrange
     await dashboard.gotoSite(siteId)
 
-    // Act / Assert
+    // Act
     await dashboard.openSearchViaShortcut()
+
+    // Assert
+    await dashboard.expectSearchModalOpen()
   })
 
   test("Escape closes the search modal and returns focus to the search trigger", async ({

@@ -16,7 +16,11 @@ export const FormSG = ({ title, url, shouldLazyLoad = true }: FormSGProps) => {
         className="prose-body-base pb-2 pt-1 text-base-content opacity-90"
       />
 
-      <div className="relative w-full overflow-hidden">
+      <div
+        className="relative w-full overflow-hidden"
+        role="group"
+        aria-label={title || "FormSG form embedded in the page"}
+      >
         <iframe
           src={url}
           width="100%"

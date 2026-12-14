@@ -1,6 +1,7 @@
 import { roleTag, TEST_EMAILS } from "~e2e/helpers/auth"
 import {
   expectResourceDraftBlobId,
+  expectResourceHasDraft,
   expectResourceState,
 } from "~e2e/helpers/resource.expect"
 import { seedFolderWithPage } from "~e2e/helpers/resource.factory"
@@ -48,8 +49,8 @@ test.describe("publisher", { tag: roleTag("publisher") }, () => {
 
     // Assert: the draft is untouched by the failed attempt
     await editor.expectPublishButtonEnabled()
-    await expectResourceState(seededPage.id).toBe(ResourceState.Draft)
-    await expectResourceDraftBlobId(seededPage.id).not.toBeNull()
+    await expectResourceState(seededPage.id, ResourceState.Draft)
+    await expectResourceHasDraft(seededPage.id)
   })
 
   test("publish succeeds after removing the blocking redirect", async ({
@@ -73,7 +74,7 @@ test.describe("publisher", { tag: roleTag("publisher") }, () => {
     await editor.expectPublishedToast()
 
     // Assert
-    await expectResourceState(seededPage.id).toBe(ResourceState.Published)
-    await expectResourceDraftBlobId(seededPage.id).toBeNull()
+    await expectResourceState(seededPage.id, ResourceState.Published)
+    await expectResourceDraftBlobId(seededPage.id, null)
   })
 })

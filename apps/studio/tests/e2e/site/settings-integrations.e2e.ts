@@ -38,7 +38,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await site.expectChangesPublishedToast()
 
     // Assert
-    await expectSiteGtmId(siteId).toBe("GTM-TESTE2E01")
+    await expectSiteGtmId(siteId, "GTM-TESTE2E01")
     await site.reloadSettingsSection("integrations")
     await expect(site.gtmIdField()).toHaveValue("GTM-TESTE2E01")
   })
@@ -55,7 +55,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
 
     // Assert
     await expect(site.gtmIdField()).toHaveValue("")
-    await expectSiteGtmId(siteId).toBeNull()
+    await expectSiteGtmId(siteId, null)
   })
 
   test("invalid GTM ID prevents publishing", async ({ site }) => {
@@ -68,7 +68,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     // Assert
     await expect(site.gtmIdValidationError()).toBeVisible()
     await expect(site.publishButton()).toBeDisabled()
-    await expectSiteGtmId(siteId).toBeNull()
+    await expectSiteGtmId(siteId, null)
   })
 
   test("admin can configure AskGov", async ({ site }) => {
@@ -79,7 +79,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await site.configureAskgov("e2e-agency")
 
     // Assert
-    await expectSiteAskgovId(siteId).toBe("e2e-agency")
+    await expectSiteAskgovId(siteId, "e2e-agency")
   })
 
   test("admin can remove AskGov", async ({ site }) => {
@@ -92,7 +92,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await site.removeAskgov()
 
     // Assert
-    await expectSiteAskgovId(siteId).toBeNull()
+    await expectSiteAskgovId(siteId, null)
   })
 
   test("admin can configure VICA", async ({ site }) => {
@@ -103,7 +103,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await site.configureVica("e2e-vica-app")
 
     // Assert
-    await expectSiteVicaId(siteId).toBe("e2e-vica-app")
+    await expectSiteVicaId(siteId, "e2e-vica-app")
   })
 
   test("admin can remove VICA", async ({ site }) => {
@@ -116,6 +116,6 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await site.removeVica()
 
     // Assert
-    await expectSiteVicaId(siteId).toBeNull()
+    await expectSiteVicaId(siteId, null)
   })
 })

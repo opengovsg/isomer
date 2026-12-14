@@ -1,5 +1,5 @@
 import { roleTag, TEST_EMAILS } from "~e2e/helpers/auth"
-import { expectResource } from "~e2e/helpers/resource.expect"
+import { expectResourceMatches } from "~e2e/helpers/resource.expect"
 import { seedFolder, seedPublishedPage } from "~e2e/helpers/resource.factory"
 import { provisionE2ESite } from "~e2e/helpers/site.factory"
 import { getE2EUserId } from "~e2e/helpers/user.db"
@@ -40,7 +40,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
 
     // Assert
     await editor.expectUnpublishedToast()
-    await expectResource(live.id).toMatchObject({ publishedVersionId: null })
+    await expectResourceMatches(live.id, { publishedVersionId: null })
   })
 
   test("admin can schedule a live page to unpublish later", async ({
@@ -56,7 +56,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
 
     // Assert
     await editor.expectScheduledUnpublishToast()
-    await expectResource(live.id).toMatchObject({
+    await expectResourceMatches(live.id, {
       scheduledAction: ScheduledAction.Unpublish,
     })
   })
@@ -76,7 +76,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await editor.cancelSchedule()
 
     // Assert
-    await expectResource(live.id).toMatchObject({ scheduledAction: null })
+    await expectResourceMatches(live.id, { scheduledAction: null })
   })
 
   test("a landing page with a live child cannot be unpublished", async ({

@@ -115,7 +115,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
       await editor.removeUploadedImageButton().click()
 
       // Assert
-      await expect(editor.removeUploadedImageButton()).not.toBeVisible()
+      await expect(editor.removeUploadedImageButton()).toBeHidden()
       await editor.expectSaveBlockButtonDisabled()
     })
   })
@@ -139,14 +139,14 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
 
       // Act
       await editor.addBlockByLabel("Image gallery")
-      await editor.openGalleryItem(/placeholder_no_image|Item 1/)
+      await editor.openGalleryItem(1, /placeholder_no_image|Item 1/)
       await editor.uploadImageAndSkipAdjustment(LOGO_FIXTURE)
       await expect(editor.imageFilenameText(LOGO_FILENAME)).toBeVisible()
       await editor.fillFormFieldByLabel("Alternate text", alt1)
       await editor.fillFormFieldByLabel("Caption", caption1)
       await editor.returnFromNestedItem("Images")
 
-      await editor.openGalleryItem(/placeholder_no_image|Item 2/)
+      await editor.openGalleryItem(2, /placeholder_no_image|Item 2/)
       await editor.uploadImageAndSkipAdjustment(galleryImage2)
       await expect(editor.imageFilenameText(galleryImage2.name)).toBeVisible()
       await editor.fillFormFieldByLabel("Alternate text", alt2)
@@ -159,12 +159,12 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
       await editor.openBlockEditor("Image Gallery")
 
       // Assert
-      await editor.openGalleryItem(/e2e-logo\.png|Item 1/)
+      await editor.openGalleryItem(1, /e2e-logo\.png|Item 1/)
       await editor.expectFormFieldValue("Alternate text", alt1)
       await editor.expectFormFieldValue("Caption", caption1)
       await editor.returnFromNestedItem("Images")
 
-      await editor.openGalleryItem(/gallery-image-2\.png|Item 2/)
+      await editor.openGalleryItem(2, /gallery-image-2\.png|Item 2/)
       await editor.expectFormFieldValue("Alternate text", alt2)
       await editor.expectFormFieldValue("Caption", caption2)
     })

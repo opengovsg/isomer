@@ -39,7 +39,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await folderSettings.saveChanges()
 
     // Assert
-    await expectResourceTitle(folder.id).toBe(newTitle)
+    await expectResourceTitle(folder.id, newTitle)
     await dashboard.expectResourceLinkVisible(newTitle)
   })
 
@@ -60,7 +60,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await folderSettings.closeWithoutSaving()
 
     // Assert
-    await expectResourceTitle(folder.id).toBe(folderTitle)
+    await expectResourceTitle(folder.id, folderTitle)
     await dashboard.expectResourceLinkVisible(folderTitle)
     await dashboard.expectResourceLinkHidden(newTitle)
   })
@@ -89,7 +89,7 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
     await folderSettings.saveChanges()
 
     // Assert
-    await expectResourceTitle(folder.id).toBe(newTitle)
+    await expectResourceTitle(folder.id, newTitle)
     await dashboard.expectResourceLinkVisible(newTitle)
   })
 })

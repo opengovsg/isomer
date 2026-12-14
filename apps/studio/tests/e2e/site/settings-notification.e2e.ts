@@ -42,7 +42,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await site.expectChangesPublishedToast()
 
     // Assert
-    await expectSiteNotificationTitle(siteId).toBe(notificationTitle)
+    await expectSiteNotificationTitle(siteId, notificationTitle)
     await site.reloadSettingsSection("notification")
     await expect(site.notificationBannerToggle()).toBeChecked()
     await expect(site.notificationTitleField()).toHaveValue(notificationTitle)
@@ -60,7 +60,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await site.fillNotificationTitle(notificationTitle)
     await site.clickPublish()
     await site.expectChangesPublishedToast()
-    await expectSiteNotificationTitle(siteId).toBe(notificationTitle)
+    await expectSiteNotificationTitle(siteId, notificationTitle)
 
     // Act
     await site.disableNotificationBanner()
@@ -68,7 +68,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await site.expectChangesPublishedToast()
 
     // Assert
-    await expectSiteNotificationTitle(siteId).toBeNull()
+    await expectSiteNotificationTitle(siteId, null)
     await site.reloadSettingsSection("notification")
     await expect(site.notificationBannerToggle()).not.toBeChecked()
   })
@@ -136,8 +136,8 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await site.expectChangesPublishedToast()
 
     // Assert
-    await expectSiteNotificationType(siteId).toBe("antiscam")
-    await expectSiteNotificationTitle(siteId).toBeFalsy()
+    await expectSiteNotificationType(siteId, "antiscam")
+    await expectSiteNotificationTitle(siteId, null)
     await site.reloadSettingsSection("notification")
     await expect(site.notificationBannerToggle()).toBeChecked()
     await expect(

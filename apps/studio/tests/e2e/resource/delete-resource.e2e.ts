@@ -1,6 +1,9 @@
 import crypto from "crypto"
 import { TEST_EMAILS, roleTag } from "~e2e/helpers/auth"
-import { expectResourceId } from "~e2e/helpers/resource.expect"
+import {
+  expectResourceDeleted,
+  expectResourceExists,
+} from "~e2e/helpers/resource.expect"
 import {
   seedCollectionWithLink,
   seedCollectionWithPage,
@@ -42,7 +45,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await dashboard.confirmDeleteResource("page", { title: pageTitle })
 
     // Assert
-    await expectResourceId(seededPage.id).toBeNull()
+    await expectResourceDeleted(seededPage.id)
     await dashboard.expectResourceLinkHidden(pageTitle)
   })
 
@@ -63,8 +66,8 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await dashboard.confirmDeleteResource("folder", { title: folderTitle })
 
     // Assert
-    await expectResourceId(folder.id).toBeNull()
-    await expectResourceId(childPage.id).toBeNull()
+    await expectResourceDeleted(folder.id)
+    await expectResourceDeleted(childPage.id)
     await dashboard.expectResourceLinkHidden(folderTitle)
   })
 
@@ -85,8 +88,8 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     })
 
     // Assert
-    await expectResourceId(collection.id).toBeNull()
-    await expectResourceId(collectionPage.id).toBeNull()
+    await expectResourceDeleted(collection.id)
+    await expectResourceDeleted(collectionPage.id)
     await dashboard.expectResourceLinkHidden(collectionTitle)
   })
 
@@ -105,8 +108,8 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await dashboard.confirmDeleteResource("page", { title: pageTitle })
 
     // Assert
-    await expectResourceId(collectionPage.id).toBeNull()
-    await expectResourceId(collection.id).not.toBeNull()
+    await expectResourceDeleted(collectionPage.id)
+    await expectResourceExists(collection.id)
     await dashboard.expectResourceLinkHidden(pageTitle)
   })
 
@@ -125,8 +128,8 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await dashboard.confirmDeleteResource("page", { title: linkTitle })
 
     // Assert
-    await expectResourceId(collectionLink.id).toBeNull()
-    await expectResourceId(collection.id).not.toBeNull()
+    await expectResourceDeleted(collectionLink.id)
+    await expectResourceExists(collection.id)
     await dashboard.expectResourceLinkHidden(linkTitle)
   })
 
@@ -144,7 +147,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await dashboard.cancelDeleteResource("page", { title: pageTitle })
 
     // Assert
-    await expectResourceId(seededPage.id).not.toBeNull()
+    await expectResourceExists(seededPage.id)
     await dashboard.expectResourceLinkVisible(pageTitle)
   })
 })
@@ -186,7 +189,7 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
 
     // Assert
     await dashboard.expectDeleteMenuDisabled()
-    await expectResourceId(folder.id).not.toBeNull()
+    await expectResourceExists(folder.id)
   })
 
   test("editor cannot delete a root-level collection when the menu disables delete", async ({
@@ -205,6 +208,6 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
 
     // Assert
     await dashboard.expectDeleteMenuDisabled()
-    await expectResourceId(collection.id).not.toBeNull()
+    await expectResourceExists(collection.id)
   })
 })

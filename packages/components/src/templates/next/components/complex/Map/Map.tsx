@@ -42,7 +42,11 @@ export const Map = ({ title, url, shouldLazyLoad = true }: MapProps) => {
       )}
 
       {/* NOTE: 75% is a 4:3 aspect ratio */}
-      <div className={compoundStyles.innerContainer()}>
+      <div
+        className={compoundStyles.innerContainer()}
+        role="group"
+        aria-label={title || "Map embedded in the page"}
+      >
         <iframe
           height="100%"
           width="100%"

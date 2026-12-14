@@ -31,7 +31,13 @@ const GroupComponent = React.memo(function GroupComponent({
   }
 
   return (
-    <Box display="flex" flexDirection="column" gap="1.25rem">
+    <Box
+      display="flex"
+      flexDirection="column"
+      gap="1.25rem"
+      role="group"
+      aria-label={label}
+    >
       <Divider borderColor="base.divider.medium" />
 
       <Box w="100%">
