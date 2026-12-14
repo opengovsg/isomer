@@ -72,7 +72,7 @@ Keep SKILL.md lean: detail lives in the entry files, never inline here.
 ### Testing
 
 - [Structure tests as Arrange / Act / Assert](conventions/tests-arrange-act-assert.md) — best practice: mark AAA phases (collapse adjacent markers when trivial), one Act per test
-- [E2E test conventions (Studio Playwright suite)](conventions/e2e-tests.md) — best practice: enforceable rules and violation smells for Studio Playwright e2e (onboarding: `apps/studio/tests/e2e/README.md`); only what Oxlint can't enforce (mechanical rules live in `apps/studio/.oxlintrc.json`)
+- [E2E test conventions (Studio Playwright suite)](conventions/e2e-tests.md) — best practice: enforceable rules and violation smells for Studio Playwright e2e (onboarding: `apps/studio/tests/e2e/README.md`); only what Oxlint can't enforce (mechanical rules live in `apps/studio/oxlint.config.ts`)
 
 ### Feature flags
 

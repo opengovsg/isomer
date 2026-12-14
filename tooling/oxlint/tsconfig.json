@@ -4,6 +4,6 @@
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true
   },
-  "include": ["plugin/**/*.ts"],
+  "include": ["plugin/**/*.ts", "playwright.ts", "plugin-rules.ts"],
   "exclude": ["node_modules"]
 }

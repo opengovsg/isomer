@@ -210,7 +210,6 @@
     "commander": "catalog:",
     "dotenv": "catalog:",
     "dotenv-cli": "catalog:",
-    "eslint-plugin-playwright": "catalog:",
     "eslint-plugin-storybook": "catalog:storybook",
     "mockdate": "catalog:",
     "msw": "catalog:",

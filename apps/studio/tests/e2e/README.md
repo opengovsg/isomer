@@ -59,7 +59,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
 - Tests do not call Playwright `page.*` except as allowed in the [conventions doc](../../../../.claude/skills/isomer-conventions/conventions/e2e-tests.md).
 - `page/blocks/`, `page/settings/`, `page/flows/` — page editor E2E split across three CI shards (block matrix, meta/header settings, publish/create flows). Page objects shared by them stay in `page/`.
 
-Key rules are enforced by Oxlint via the `isomer/*` rules from `@isomer/oxlint-config/plugin` (source in `tooling/oxlint/plugin/rules/e2e/`; enabled in `apps/studio/.oxlintrc.json`).
+Key rules are enforced by Oxlint via the `isomer/*` rules from `@isomer/oxlint-config/plugin` (source in `tooling/oxlint/plugin/rules/e2e/`; enabled in `apps/studio/oxlint.config.ts`, alongside the `eslint-plugin-playwright` rules from `@isomer/oxlint-config/playwright.ts`).
 
 ## Role projects
 

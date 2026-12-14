@@ -8,6 +8,8 @@
     ".": "./package.json",
     "./base": "./base.json",
     "./base.json": "./base.json",
+    "./playwright.ts": "./playwright.ts",
+    "./plugin-rules.ts": "./plugin-rules.ts",
     "./plugin": "./plugin/index.ts"
   },
   "scripts": {
@@ -25,6 +27,7 @@
   "devDependencies": {
     "@isomer/tsconfig": "workspace:*",
     "@typescript/native-preview": "catalog:",
+    "eslint-plugin-playwright": "catalog:",
     "oxfmt": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:vitest"

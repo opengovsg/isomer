@@ -10,7 +10,7 @@ Rules and **violation smells** for `apps/studio/tests/e2e/` that the linter
 **Onboarding** (how to run tests, import paths, project layout, PO exports):
 `apps/studio/tests/e2e/README.md`.
 
-Everything mechanical is enforced by Oxlint (`apps/studio/.oxlintrc.json`) and is
+Everything mechanical is enforced by Oxlint (`apps/studio/oxlint.config.ts`) and is
 **not repeated here**: file names and layout, `~e2e/` imports, `test` from
 `~e2e/test`, no PO/DB imports in specs, read-only `.db.ts`, `page.route` only in
 `helpers/network.ts`, no `page.*` in specs, `clock.install` before navigation,
