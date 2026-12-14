@@ -658,6 +658,53 @@ describe("TableBubbleMenu", () => {
     ])
   })
 
+  const mergeStrayRowByColumn = (editor: Editor) => {
+    // Each merge removes one stray cell, so the stray row's cells shift left.
+    for (const upperIndex of [8, 9, 10]) {
+      selectCells(editor, upperIndex, 11)
+      act(() => {
+        editor.chain().focus().mergeCells().run()
+      })
+    }
+  }
+
+  it("removes the stray row after merging it one column at a time (ISOM-2892)", async () => {
+    // Arrange
+    const { editor } = await renderHarness(MERGED_CLASS_CONTENT)
+
+    // Act: the third merge (Email) empties the stray row
+    mergeStrayRowByColumn(editor)
+
+    // Assert
+    const rows = (editor.getJSON().content?.[0]?.content ?? []) as JSONContent[]
+    expect(rows).toHaveLength(4)
+    expect(rows[1]?.content?.[0]?.attrs?.rowspan).toBe(2)
+    expect(rows[2]?.content?.map((cell) => cell.attrs?.rowspan ?? 1)).toEqual([
+      1, 1, 1,
+    ])
+    expect(rowTextsAt(editor, 2)).toEqual([
+      "Form teacher 2",
+      "Teacher 2",
+      "Email 2",
+    ])
+  })
+
+  it("undoes the merge and the row removal in one step (ISOM-2892)", async () => {
+    // Arrange
+    const { editor } = await renderHarness(MERGED_CLASS_CONTENT)
+    mergeStrayRowByColumn(editor)
+
+    // Act
+    act(() => {
+      editor.commands.undo()
+    })
+
+    // Assert: only the last merge is undone, so the stray row is back with
+    // its one remaining cell
+    expect(tableRowCount(editor)).toBe(5)
+    expect(rowCellCount(editor, 3)).toBe(1)
+  })
+
   it("splits a cell created by merging a full row", async () => {
     // Arrange
     const { editor, findByText, findByRole } = await renderHarness()

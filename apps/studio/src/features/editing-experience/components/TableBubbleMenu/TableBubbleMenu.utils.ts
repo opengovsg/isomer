@@ -66,7 +66,8 @@ interface MergeSelectionRect {
   table: Node
 }
 
-// TipTap can omit row `content` when a row has no cells, which breaks publish layout.
+// Merging two or more whole rows or columns stays blocked (#3480) as a product
+// choice; rows a merge empties are removed by removeRowsEmptiedByMerge.
 export const canMergeCellSelection = (rect: MergeSelectionRect): boolean => {
   const coversMultipleWholeRows =
     rect.left === 0 &&
