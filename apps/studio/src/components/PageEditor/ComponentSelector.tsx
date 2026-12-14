@@ -116,6 +116,7 @@ function ComponentSelector() {
   const {
     setCurrActiveIdx,
     savedPageState,
+    drawerState,
     setDrawerState,
     setSavedPageState,
     setPreviewPageState,
@@ -160,17 +161,31 @@ function ComponentSelector() {
       | IsomerComponent
       | undefined
 
+    const insertionIndex =
+      drawerState.state === "addBlock" && drawerState.insertAt !== undefined
+        ? Math.min(
+            Math.max(drawerState.insertAt, 0),
+            savedPageState.content.length,
+          )
+        : savedPageState.content.length
     const updatedBlocks = newComponent
-      ? [...savedPageState.content, newComponent]
+      ? [
+          ...savedPageState.content.slice(0, insertionIndex),
+          newComponent,
+          ...savedPageState.content.slice(insertionIndex),
+        ]
       : savedPageState.content
     const nextPageState = {
       ...savedPageState,
       content: updatedBlocks,
     }
+    const activeIndex = newComponent
+      ? insertionIndex
+      : nextPageState.content.length - 1
     setSavedPageState(nextPageState)
     setDrawerState({ state: nextState })
-    setCurrActiveIdx(nextPageState.content.length - 1)
-    setAddedBlockIndex(nextPageState.content.length - 1)
+    setCurrActiveIdx(activeIndex)
+    setAddedBlockIndex(activeIndex)
     setPreviewPageState(nextPageState)
   }
 

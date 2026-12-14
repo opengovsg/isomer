@@ -8,6 +8,8 @@ interface RawJsonEditorModeDrawerState {
 
 interface AddNewBlockState {
   state: "addBlock"
+  // Index in `content` where the new block is spliced. Omitted means append.
+  insertAt?: number
 }
 
 interface NativeEditorState {
