@@ -8,9 +8,7 @@ interface RawJsonEditorModeDrawerState {
 
 interface AddNewBlockState {
   state: "addBlock"
-  // Index in `content` where the new block is spliced. Omitted means append.
   insertAt?: number
-  // Picker subtitle for an in-list insert, e.g. "Adds after Image block".
   insertCaption?: string
 }
 

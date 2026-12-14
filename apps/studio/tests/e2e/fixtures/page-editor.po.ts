@@ -19,15 +19,7 @@ export class PageEditorPO {
     await this.page.reload()
   }
 
-  /**
-   * Opens a root-drawer block by its accessible name, then fills the first
-   * textbox in the block editor. Label examples: "Content page header",
-   * "Test block" (seeded prose preview text).
-   */
-  private blockButton(label: string) {
-    // Insert controls reuse the preview in their accessible name ("Add block
-    // after …") but have no visible text. Match the name, then keep the row
-    // that actually shows the label.
+  private visibleBlockButton(label: string) {
     const name = new RegExp(label, "i")
     return this.page.getByRole("button", { name }).filter({ hasText: name })
   }
@@ -35,7 +27,7 @@ export class PageEditorPO {
   async fillBlock(label: string, text: string) {
     // Block buttons in the root drawer use mixed casing ("Article page header"
     // vs "This is a prose block") — case-insensitive match on the label arg.
-    await this.blockButton(label).click({ force: true })
+    await this.visibleBlockButton(label).click({ force: true })
     await this.page.getByRole("textbox").first().fill(text)
   }
 
@@ -67,7 +59,7 @@ export class PageEditorPO {
 
   async expectBlockPreview(text: string) {
     // Drawer block buttons mirror fillBlock's case-insensitive label match.
-    await expect(this.blockButton(text)).toBeVisible()
+    await expect(this.visibleBlockButton(text)).toBeVisible()
   }
 
   async editArticleHeaderSummary(summary: string) {

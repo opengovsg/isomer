@@ -252,10 +252,8 @@ describe("RootStateDrawer", () => {
   })
 
   it("has no in-list insert controls when the custom list is empty", () => {
-    // Arrange / Act
     renderInsertFlow(CONTENT_PAGE)
 
-    // Assert
     expect(
       screen.queryByRole("button", {
         name: /Add block (before|after)/,
@@ -265,10 +263,8 @@ describe("RootStateDrawer", () => {
   })
 
   it("inserts a block after the hovered custom block and opens it", () => {
-    // Arrange
     renderInsertFlow(TWO_BUTTONS_PAGE)
 
-    // Act
     const [firstInsertAfterButton] = screen.getAllByRole("button", {
       name: "Add block after Button block",
     })
@@ -277,7 +273,6 @@ describe("RootStateDrawer", () => {
     expect(screen.getByText("Adds after Button block")).toBeTruthy()
     pickButtonBlock()
 
-    // Assert
     expect(screen.getByText("editor open")).toBeTruthy()
     expect(screen.getByTestId("page-content").textContent).toBe(
       "First action|Enter your button text.|Second action",
@@ -285,22 +280,18 @@ describe("RootStateDrawer", () => {
   })
 
   it("still appends when Add block in the header is used", () => {
-    // Arrange
     renderInsertFlow(TWO_BUTTONS_PAGE)
 
-    // Act
     fireEvent.click(screen.getByRole("button", { name: "Add block" }))
     expect(screen.getByText("Click a block to add to the page")).toBeTruthy()
     pickButtonBlock()
 
-    // Assert
     expect(screen.getByTestId("page-content").textContent).toBe(
       "First action|Second action|Enter your button text.",
     )
   })
 
   it("inserts at the lower visible block when a hidden child-pages block sits between them", () => {
-    // Arrange
     renderInsertFlow({
       ...CONTENT_PAGE,
       content: [
@@ -310,7 +301,6 @@ describe("RootStateDrawer", () => {
       ],
     })
 
-    // Act
     const [firstInsertAfterButton] = screen.getAllByRole("button", {
       name: "Add block after Button block",
     })
@@ -318,14 +308,12 @@ describe("RootStateDrawer", () => {
     expect(screen.getByText("Adds after Button block")).toBeTruthy()
     pickButtonBlock()
 
-    // Assert — new block is before the lower visible row, after the hidden entry
     expect(screen.getByTestId("page-content").textContent).toBe(
       "First action|childrenpages:hidden|Enter your button text.|Second action",
     )
   })
 
   it("inserts the first custom block under a fixed hero", () => {
-    // Arrange
     renderInsertFlow(
       {
         page: { title: "Home", description: "Home" },
@@ -344,7 +332,6 @@ describe("RootStateDrawer", () => {
       ResourceType.RootPage,
     )
 
-    // Act
     fireEvent.click(
       screen.getByRole("button", {
         name: "Add block before Button block",
@@ -357,14 +344,12 @@ describe("RootStateDrawer", () => {
       }),
     )
 
-    // Assert
     expect(screen.getByTestId("page-content").textContent).toBe(
       "hero|blockquote|First action",
     )
   })
 
   it("moves a hidden child-pages block into the chosen gap", () => {
-    // Arrange — hidden child pages sits before the two buttons
     renderInsertFlow(
       {
         ...CONTENT_PAGE,
@@ -377,7 +362,6 @@ describe("RootStateDrawer", () => {
       ResourceType.IndexPage,
     )
 
-    // Act
     const [insertAfterFirst] = screen.getAllByRole("button", {
       name: "Add block after Button block",
     })
@@ -388,7 +372,6 @@ describe("RootStateDrawer", () => {
       }),
     )
 
-    // Assert
     expect(screen.getByText("editor open")).toBeTruthy()
     expect(screen.getByTestId("page-content").textContent).toBe(
       "First action|childrenpages|Second action",
@@ -396,7 +379,6 @@ describe("RootStateDrawer", () => {
   })
 
   it("restores a hidden child-pages block in place from the header Add block", () => {
-    // Arrange
     renderInsertFlow(
       {
         ...CONTENT_PAGE,
@@ -408,7 +390,6 @@ describe("RootStateDrawer", () => {
       ResourceType.IndexPage,
     )
 
-    // Act
     fireEvent.click(screen.getByRole("button", { name: "Add block" }))
     fireEvent.click(
       screen.getByRole("button", {
@@ -416,20 +397,16 @@ describe("RootStateDrawer", () => {
       }),
     )
 
-    // Assert
     expect(screen.getByTestId("page-content").textContent).toBe(
       "childrenpages|First action",
     )
   })
 
   it("hides in-list insert controls while the page is scheduled", () => {
-    // Arrange
     scheduledAt.current = "2026-12-20T00:00:00.000Z"
 
-    // Act
     renderInsertFlow(TWO_BUTTONS_PAGE)
 
-    // Assert
     expect(
       screen.queryByRole("button", {
         name: /Add block (before|after)/,
@@ -438,13 +415,10 @@ describe("RootStateDrawer", () => {
   })
 
   it("hides in-list insert controls while a reorder is still saving", () => {
-    // Arrange
     reorderPending.current = true
 
-    // Act
     renderInsertFlow(TWO_BUTTONS_PAGE)
 
-    // Assert
     expect(
       screen.queryByRole("button", {
         name: /Add block (before|after)/,

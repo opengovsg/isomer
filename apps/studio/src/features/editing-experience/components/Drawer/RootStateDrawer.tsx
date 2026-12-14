@@ -20,7 +20,7 @@ import {
   ISOMER_USABLE_PAGE_LAYOUTS,
   schema,
 } from "@opengovsg/isomer-components"
-import { useCallback, useMemo, useState } from "react"
+import { useCallback, useMemo, useRef, useState } from "react"
 import {
   BiCog,
   BiData,
@@ -211,26 +211,24 @@ export default function RootStateDrawer() {
     roles: [IsomerAdminRole.Core, IsomerAdminRole.Migrator],
   })
   const toast = useToast()
+  const reorderRollback = useRef<IsomerSchema["content"] | null>(null)
   const { mutate, isPending: isReordering } =
     trpc.page.reorderBlock.useMutation({
       onSuccess: async () => {
         await utils.page.readPage.invalidate({ pageId, siteId })
       },
-      onError: (error, variables) => {
-        // NOTE: rollback to last known good state
-        // @ts-expect-error Our zod validator runs between frontend and backend
-        // and the error type is automatically inferred from the zod validator.
-        // However, the type that we use on `pageState` is the full type
-        // because `Preview` (amongst other things) requires the other properties on the actual schema type
-        setPreviewPageState((prevPreview) => ({
-          ...prevPreview,
-          content: variables.blocks,
-        }))
-        // @ts-expect-error See above
-        setSavedPageState((prevSavedPageState) => ({
-          ...prevSavedPageState,
-          content: variables.blocks,
-        }))
+      onError: (error) => {
+        const blocks = reorderRollback.current
+        if (blocks) {
+          setPreviewPageState((prevPreview) => ({
+            ...prevPreview,
+            content: blocks,
+          }))
+          setSavedPageState((prevSavedPageState) => ({
+            ...prevSavedPageState,
+            content: blocks,
+          }))
+        }
         toast({
           title: "Failed to update blocks",
           description: error.message,
@@ -276,9 +274,7 @@ export default function RootStateDrawer() {
       if (from >= contentLength || to >= contentLength || from < 0 || to < 0)
         return
 
-      // NOTE: We eagerly update their page state here
-      // and if it fails on the backend,
-      // we rollback to what we passed them
+      reorderRollback.current = savedPageState.content
       const updatedBlocks = Array.from(savedPageState.content)
       const [movedBlock] = updatedBlocks.splice(from, 1)
 
@@ -669,18 +665,15 @@ export default function RootStateDrawer() {
                                             )}
                                           <DraggableBlock
                                             block={block}
-                                            // TODO: Use block ID when instead of index for uniquely identifying blocks
                                             draggableId={`${block.type}-${index}`}
                                             index={index}
                                             onClick={() => {
                                               setCurrActiveIdx(index)
-                                              // TODO: we should automatically do this probably?
                                               const nextState =
                                                 savedPageState.content[index]
                                                   ?.type === "prose"
                                                   ? "nativeEditor"
                                                   : "complexEditor"
-                                              // NOTE: SNAPSHOT
                                               setDrawerState({
                                                 state: nextState,
                                               })
