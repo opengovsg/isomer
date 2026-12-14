@@ -142,7 +142,9 @@ export const Datatable = <T extends RowData>({
                   key={row.id}
                   ref={isHighlighted ? highlightedRowRef : undefined}
                   data-highlighted={isHighlighted || undefined}
-                  bgColor={isHighlighted ? "interaction.muted.main.active" : undefined}
+                  bgColor={
+                    isHighlighted ? "interaction.muted.main.active" : undefined
+                  }
                   borderBottomWidth="1px"
                   // LinkBox rows don't pick up the Table theme's `tr` styles,
                   // so restate the ones we rely on here.
