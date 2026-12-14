@@ -1,6 +1,6 @@
 # @isomer/oxlint-config
 
-Shared **Oxlint** configuration for Isomer. This package **depends on** `oxlint` and `oxlint-tsgolint`. Workspaces that run lint only need `@isomer/oxlint-config` for those CLIs.
+Shared **Oxlint** configuration for Isomer. This package depends on **oxlint** and **tsrs**; with Oxlint ≥ 1.92, type-aware rules use **tsrs-lint** automatically when `tsrs` is installed (see [tsrs type-aware lint](https://github.com/oxc-project/tsrs#type-aware-lint)).
 
 Workspaces whose `.oxlintrc.json` uses **`jsPlugins`: `eslint-plugin-storybook`** (for `storybook/*` rules) should list **`eslint-plugin-storybook`** in their own `devDependencies`—Oxlint loads that package via [JS plugins](https://oxc.rs/docs/guide/usage/linter/js-plugins); **ESLint itself is not required**.
 
@@ -10,11 +10,11 @@ Add the config package to any workspace that runs lint:
 
 ```json
 "devDependencies": {
-  "@isomer/oxlint-config": "*"
+  "@isomer/oxlint-config": "workspace:*"
 }
 ```
 
-Lint scripts should invoke the hoisted CLI (same as with ESLint):
+Lint scripts invoke Oxlint directly (no custom wrapper):
 
 ```json
 "scripts": {
@@ -23,7 +23,9 @@ Lint scripts should invoke the hoisted CLI (same as with ESLint):
 }
 ```
 
-`oxlint` is provided transitively via this package and appears under the root `node_modules/.bin` after `pnpm install`.
+`oxlint` and `tsrs` are provided via this package and appear under the root `node_modules/.bin` after `pnpm install`.
+
+Optional: set `TSRS_FAST=1` (or export it in CI) when running Oxlint, as in the [tsrs README](https://github.com/oxc-project/tsrs#get-started). Whole-program typechecking stays on `tsrs --noEmit --fast` in each package’s `typecheck` script—not `oxlint --type-check`.
 
 ## Extend shared presets in `.oxlintrc.json`
 
@@ -48,14 +50,6 @@ If a package sits at another depth, adjust the `../../` prefix (or use `./node_m
 
 1. Add the dependency (publish `@isomer/oxlint-config` or use `file:` / git / workspace protocol).
 2. In `.oxlintrc.json`, use `extends` as above, then add app-specific `ignorePatterns`, `overrides`, and `rules`.
-
-Type-aware linting requires `oxlint-tsgolint` (already a dependency of this package). Run:
-
-```bash
-oxlint --type-aware
-```
-
-Or set `"options": { "typeAware": true }` in the root Oxlint config only.
 
 ## Exports
 
