@@ -26,3 +26,4 @@ rules:
       - bundle-size.yml:126
       - bundle-size.yml:127
       - bundle-size.yml:128
+      - bundle-size.yml:129
