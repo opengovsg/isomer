@@ -25,12 +25,12 @@ inferred and ask them to confirm or correct before implementing.
 
 Gather context from the highest-signal source available:
 
-| Source | What to read |
-| ------ | ------------ |
-| User description | Surfaces touched, roles, happy path, edge cases |
-| `git diff` / PR diff | Changed `features/`, `pages/`, `server/modules/`, new routes |
-| Existing tests in the module | `apps/studio/tests/e2e/<module>/` — avoid duplicating coverage |
-| Router integration tests | `__tests__/<module>.router.test.ts` — map `describe` blocks to UI surfaces, but do **not** port validation/audit scenarios |
+| Source                       | What to read                                                                                                               |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| User description             | Surfaces touched, roles, happy path, edge cases                                                                            |
+| `git diff` / PR diff         | Changed `features/`, `pages/`, `server/modules/`, new routes                                                               |
+| Existing tests in the module | `apps/studio/tests/e2e/<module>/` — avoid duplicating coverage                                                             |
+| Router integration tests     | `__tests__/<module>.router.test.ts` — map `describe` blocks to UI surfaces, but do **not** port validation/audit scenarios |
 
 Identify:
 
@@ -69,11 +69,11 @@ suggestions. Use this structure:
 
 ### Suggested tests
 
-| # | Test title | Role(s) | Type | File | Notes |
-|---|------------|---------|------|------|-------|
-| 1 | … | admin | happy path | … | PO: `DashboardPO` |
-| 2 | … | editor | permission | … | expect hidden control |
-| … | | | | | |
+| #   | Test title | Role(s) | Type       | File | Notes                 |
+| --- | ---------- | ------- | ---------- | ---- | --------------------- |
+| 1   | …          | admin   | happy path | …    | PO: `DashboardPO`     |
+| 2   | …          | editor  | permission | …    | expect hidden control |
+| …   |            |         |            |      |                       |
 
 ### Fixture / PO work
 
@@ -92,12 +92,12 @@ suggestions. Use this structure:
 
 **Suggestion rules** (from repo practice):
 
-| Cover in E2E | Do **not** cover in E2E |
-| ------------ | ----------------------- |
-| User-visible happy paths (create, edit, save, publish, toast) | Zod validation error messages |
-| Permission signals in the UI (hidden/disabled/redirect) | Audit log entries |
-| Persisted settings / resource state after UI action | Internal tRPC error codes |
-| Cross-page flows users actually perform | Scenarios already asserted in integration tests |
+| Cover in E2E                                                  | Do **not** cover in E2E                         |
+| ------------------------------------------------------------- | ----------------------------------------------- |
+| User-visible happy paths (create, edit, save, publish, toast) | Zod validation error messages                   |
+| Permission signals in the UI (hidden/disabled/redirect)       | Audit log entries                               |
+| Persisted settings / resource state after UI action           | Internal tRPC error codes                       |
+| Cross-page flows users actually perform                       | Scenarios already asserted in integration tests |
 
 **Permission tests:** add when the UI exposes a boundary. Reuse an existing
 `*-permissions.e2e.ts` in the module when one already covers the same gate
@@ -154,7 +154,7 @@ Use `--project=admin` (or the relevant role) matching the `describe` under test.
 Before claiming done:
 
 ```bash
-pnpm lint    # catches isomer-e2e PO/page.* violations
+pnpm lint    # catches e2e layout, locator and page.* violations (isomer/* + playwright/* rules)
 ```
 
 Run the new spec file against the role project(s) it tags. Fix lint and flake
@@ -162,8 +162,9 @@ before committing.
 
 ## Hard rules
 
-- **Load conventions (step 2) first** — PO and layering rules are partially
-  enforced by `eslint-plugin-isomer-e2e`; violating them fails CI.
+- **Load conventions (step 2) first** — layout, locator and DB-assertion rules
+  are enforced by Oxlint (`eslint-plugin-playwright` + the `isomer/*` rules in `tooling/oxlint/plugin/`);
+  violating them fails CI.
 - **Suggest before writing** unless the user explicitly asked to implement
   immediately.
 - **Infer from branch/PR when unsaid** — do not ask "what feature?" without
