@@ -22,6 +22,8 @@ declare global {
     interface SiteJsonConfig {}
     interface SiteThemeJson {}
     interface BlobJsonContent {}
+    interface SitemapThumbnailAdjustment {}
+    interface SitemapFirstImage {}
     interface NavbarJsonContent {}
     interface FooterJsonContent {}
     interface AuditLogDeltaJsonContent {}

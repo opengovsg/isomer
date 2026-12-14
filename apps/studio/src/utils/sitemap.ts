@@ -79,8 +79,46 @@ export const isCollectionItem = (
   )
 }
 
+const isSitemapChild = (resource: ResourceDto) => {
+  if (resource.parentId === null) {
+    return (
+      resource.type !== ResourceType.RootPage &&
+      resource.type !== ResourceType.FolderMeta &&
+      resource.type !== ResourceType.CollectionMeta
+    )
+  }
+  return resource.permalink !== INDEX_PAGE_PERMALINK
+}
+
+// One pass, so building the tree stays linear in the number of rows. The SQL
+// result is already ordered by title, and pushing in that order keeps it.
+const indexSitemapResources = (resources: ResourceDto[]) => {
+  const childrenByParent = new Map<string | null, ResourceDto[]>()
+  const indexPageByParent = new Map<string, ResourceDto>()
+
+  for (const resource of resources) {
+    if (
+      resource.type === ResourceType.IndexPage &&
+      resource.permalink === INDEX_PAGE_PERMALINK &&
+      resource.parentId &&
+      !indexPageByParent.has(resource.parentId)
+    ) {
+      indexPageByParent.set(resource.parentId, resource)
+    }
+    if (!isSitemapChild(resource)) continue
+
+    const siblings = childrenByParent.get(resource.parentId)
+    if (siblings) siblings.push(resource)
+    else childrenByParent.set(resource.parentId, [resource])
+  }
+
+  return { childrenByParent, indexPageByParent }
+}
+
 const getSitemapTreeFromArray = (
   resources: ResourceDto[],
+  childrenByParent: Map<string | null, ResourceDto[]>,
+  indexPageByParent: Map<string, ResourceDto>,
   parentId: string | null,
   path: string,
 ): IsomerSitemap[] | undefined => {
@@ -88,21 +126,7 @@ const getSitemapTreeFromArray = (
     return undefined
   }
 
-  // Get the immediate children of the resource with the given parent ID
-  const children = resources.filter((resource) => {
-    if (parentId === null) {
-      return (
-        resource.parentId === null &&
-        resource.type !== ResourceType.RootPage &&
-        resource.type !== ResourceType.FolderMeta &&
-        resource.type !== ResourceType.CollectionMeta
-      )
-    }
-    return (
-      resource.parentId === parentId &&
-      resource.permalink !== INDEX_PAGE_PERMALINK
-    )
-  })
+  const children = childrenByParent.get(parentId) ?? []
 
   // TODO: Sort the children by the page ordering if the FolderMeta resource exists
   return children.map((resource) => {
@@ -173,12 +197,7 @@ const getSitemapTreeFromArray = (
       }
     }
 
-    const indexPage = resources.find(
-      (child) =>
-        child.type === ResourceType.IndexPage &&
-        child.permalink === INDEX_PAGE_PERMALINK &&
-        child.parentId === resource.id,
-    )
+    const indexPage = indexPageByParent.get(resource.id)
 
     const titleOfPage = indexPage?.title
     const summaryOfPage = indexPage?.summary
@@ -201,6 +220,8 @@ const getSitemapTreeFromArray = (
       firstImage,
       children: getSitemapTreeFromArray(
         resources,
+        childrenByParent,
+        indexPageByParent,
         resource.id,
         `${permalink}/`,
       ),
@@ -213,6 +234,8 @@ export const getSitemapTree = (
   rootResource: ResourceDto,
   resources: ResourceDto[],
 ): IsomerSitemap => {
+  const { childrenByParent, indexPageByParent } =
+    indexSitemapResources(resources)
   return {
     id: String(rootResource.id),
     layout: "homepage", // Note: We are not using the layout field in our previews
@@ -222,7 +245,13 @@ export const getSitemapTree = (
       .toISOString(),
     // NOTE: This permalink is unused in the preview
     permalink: "/",
-    children: getSitemapTreeFromArray(resources, null, "/"),
+    children: getSitemapTreeFromArray(
+      resources,
+      childrenByParent,
+      indexPageByParent,
+      null,
+      "/",
+    ),
   }
 }
 

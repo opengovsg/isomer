@@ -647,74 +647,31 @@ export const getLocalisedSitemap = async (
   siteId: number,
   resourceId: number,
 ) => {
-  const headerSql = sql<string>`
-    CASE
-      WHEN (published.content ->> 'layout') IN ('index','content')
-      THEN (published.content -> 'page' -> 'contentPageHeader' ->> 'summary')
-      WHEN (published.content ->> 'layout') = 'collection'
-      THEN (published.content -> 'page' ->> 'subtitle')
-      ELSE (published.content -> 'page' -> 'articlePageHeader' ->> 'summary')
-    END
-`.as("summary")
-  const thumbnailSql = sql<string>`
-        published.content->'page'->'image'->> 'src'
-    `.as("thumbnail")
+  // These columns are maintained from `content` by sync_blob_sitemap_projection().
+  // A missing published blob (left join) still has to yield '' for category
+  // and date, which is what the old CASE expression produced for null content.
+  const headerSql = sql<string>`published."sitemapSummary"`.as("summary")
+  const thumbnailSql = sql<string>`published."sitemapThumbnail"`.as("thumbnail")
   // Fit and adjustment metadata for the thumbnail above. CollectionCard and
   // BlogCard apply them at render.
   const thumbnailImageFitSql = sql<"cover" | "contain" | null>`
-        published.content->'page'->'image'->> 'imageFit'
-    `.as("thumbnailImageFit")
+    published."sitemapThumbnailImageFit"
+  `.as("thumbnailImageFit")
   const thumbnailAdjustmentSql = sql<ImageAdjustment | null>`
-        published.content->'page'->'image'->'imageAdjustment'
-    `.as("thumbnailAdjustment")
+    published."sitemapThumbnailAdjustment"
+  `.as("thumbnailAdjustment")
   const categorySql = sql<string>`
-    CASE
-      WHEN (published.content ->> 'layout') IN ('article','link')
-      THEN (published.content -> 'page' ->> 'category')
-      ELSE ''
-    END
-`.as("category")
+    CASE WHEN published.id IS NULL THEN '' ELSE published."sitemapCategory" END
+  `.as("category")
   const dateSql = sql<string>`
-    CASE
-      WHEN (published.content ->> 'layout') IN ('article','link')
-      THEN (published.content -> 'page' ->> 'date')
-      ELSE ''
-    END
-`.as("date")
-  // Only the first top-level image block is ever consumed (as the collection
-  // card thumbnail fallback), so project it here instead of returning the
-  // entire page body, which is unbounded in the size of a collection.
-  const firstImageSql = sql<FirstImage | null>`
-    CASE
-      WHEN (published.content ->> 'layout') IN ('article','link')
-       AND jsonb_typeof(published.content -> 'content') = 'array'
-      THEN (
-        /* ORDER BY ord makes document order explicit; a bare LIMIT 1 would
-           rely on the function scan's emission order */
-        SELECT jsonb_build_object('src', block ->> 'src', 'alt', block ->> 'alt')
-        FROM jsonb_array_elements(published.content -> 'content')
-          WITH ORDINALITY AS t(block, ord)
-        WHERE block ->> 'type' = 'image'
-        ORDER BY ord
-        LIMIT 1
-      )
-      ELSE NULL
-    END
-`.as("firstImage")
-  const taggedSql = sql<string | null>`
-    CASE
-      WHEN (published.content ->> 'layout') IN ('article','link')
-      THEN (published.content -> 'page' ->> 'tagged')
-      ELSE NULL
-    END
-`.as("tagged")
-  const dateTaggedSql = sql<string | null>`
-    CASE
-      WHEN (published.content ->> 'layout') IN ('article','link')
-      THEN (published.content -> 'page' ->> 'dateTagged')
-      ELSE NULL
-    END
-`.as("dateTagged")
+    CASE WHEN published.id IS NULL THEN '' ELSE published."sitemapDate" END
+  `.as("date")
+  const firstImageSql =
+    sql<FirstImage | null>`published."sitemapFirstImage"`.as("firstImage")
+  const taggedSql = sql<string | null>`published."sitemapTagged"`.as("tagged")
+  const dateTaggedSql = sql<string | null>`published."sitemapDateTagged"`.as(
+    "dateTagged",
+  )
 
   // Get the actual resource first
   const resource = await getById(db, { resourceId, siteId })
@@ -803,8 +760,10 @@ export const getLocalisedSitemap = async (
           ...defaultResourceSelect,
         ]),
     )
-    // Step 3: Get all nested folders and collections
-    .withRecursive("nestedResources", (eb) =>
+    // Step 3: Every published folder, collection, and index page. The base
+    // filter already matches the whole site, so a recursive walk only repeated
+    // those rows once per depth.
+    .with("nestedResources", (eb) =>
       eb
         .selectFrom("Resource")
         .where("Resource.siteId", "=", siteId)
@@ -827,37 +786,7 @@ export const getLocalisedSitemap = async (
           eb.cast<string | null>(eb.val(null), "text").as("tagged"),
           eb.cast<string | null>(eb.val(null), "text").as("dateTagged"),
           ...defaultResourceSelect,
-        ])
-        .unionAll((fb) =>
-          fb
-            .selectFrom("Resource")
-            .innerJoin(
-              "nestedResources",
-              "nestedResources.id",
-              "Resource.parentId",
-            )
-            .where("Resource.siteId", "=", Number(siteId))
-            .where("Resource.type", "in", [
-              ResourceType.Folder,
-              ResourceType.Collection,
-              ResourceType.IndexPage,
-            ])
-            .where("Resource.state", "=", ResourceState.Published)
-            .leftJoin("Version", "Version.id", "Resource.publishedVersionId")
-            .leftJoin("Blob as published", "Version.blobId", "published.id")
-            .select(({ eb }) => [
-              headerSql,
-              thumbnailSql,
-              thumbnailImageFitSql,
-              thumbnailAdjustmentSql,
-              categorySql,
-              dateSql,
-              firstImageSql,
-              eb.cast<string | null>(eb.val(null), "text").as("tagged"),
-              eb.cast<string | null>(eb.val(null), "text").as("dateTagged"),
-              ...defaultResourceSelect,
-            ]),
-        ),
+        ]),
     )
     // Step 4: Combine all the resources in a single array
     .selectFrom("ancestors as Resource")
@@ -905,7 +834,7 @@ export const getLocalisedSitemap = async (
           ...defaultResourceSelect,
         ]),
     )
-    .orderBy("title asc")
+    .orderBy("title", "asc")
     .execute()
 
   // Step 5: Construct the localised sitemap object
