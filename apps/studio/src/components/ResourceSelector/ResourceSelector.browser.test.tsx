@@ -227,7 +227,10 @@ describe("ResourceSelector search", () => {
     ]
   }
 
-  const renderSelector = (searchResultIds: Record<string, string[]>) => {
+  const renderSelector = (
+    searchResultIds: Record<string, string[]>,
+    interactionType: "link" | "move" = "link",
+  ) => {
     const onChange = vi.fn()
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false, staleTime: Infinity } },
@@ -258,11 +261,16 @@ describe("ResourceSelector search", () => {
                     nextOffset: null,
                   })
                 }
-                case "resource.getChildrenOf": {
+                case "resource.getChildrenOf":
+                case "resource.getFolderChildrenOf": {
                   const { resourceId } = getChildrenSchema.parse(op.input)
+                  const isFoldersOnly =
+                    op.path === "resource.getFolderChildrenOf"
                   return respond({
                     items: resources.filter(
-                      (r) => r.parentId === (resourceId?.toString() ?? null),
+                      (r) =>
+                        r.parentId === (resourceId?.toString() ?? null) &&
+                        (!isFoldersOnly || r.type === ResourceType.Folder),
                     ),
                     nextOffset: null,
                   })
@@ -288,7 +296,7 @@ describe("ResourceSelector search", () => {
           <ThemeProvider theme={theme}>
             <ResourceSelector
               siteId={1}
-              interactionType="link"
+              interactionType={interactionType}
               onChange={onChange}
             />
           </ThemeProvider>
@@ -352,30 +360,6 @@ describe("ResourceSelector search", () => {
     )
   })
 
-  it("returns to the search results from a folder opened from search", async () => {
-    const { onChange, search } = renderSelector({ schemes: ["11"] })
-
-    search("schemes")
-    const schemes = await screen.findByRole("button", {
-      name: "Schemes /grants/schemes",
-    })
-    fireEvent.click(schemes)
-    fireEvent.click(schemes)
-
-    await screen.findByRole("button", {
-      name: "Enterprise /grants/schemes/enterprise",
-    })
-    fireEvent.click(
-      screen.getByRole("button", { name: 'Back to results for "schemes"' }),
-    )
-
-    const backToSchemes = await screen.findByRole("button", {
-      name: "Schemes /grants/schemes",
-    })
-    expect(backToSchemes.hasAttribute("data-selected")).toBe(true)
-    expect(onChange).toHaveBeenLastCalledWith("11", "grants/schemes")
-  })
-
   const openSchemesFromSearch = async (search: (query: string) => void) => {
     search("schemes")
     const schemes = await screen.findByRole("button", {
@@ -387,6 +371,23 @@ describe("ResourceSelector search", () => {
       name: "Enterprise /grants/schemes/enterprise",
     })
   }
+
+  it("returns to the search results from a folder opened from search", async () => {
+    const { onChange, search } = renderSelector({ schemes: ["11"] })
+    await openSchemesFromSearch(search)
+
+    fireEvent.click(
+      screen.getByRole("button", { name: 'Back to results for "schemes"' }),
+    )
+
+    const backToSchemes = await screen.findByRole("button", {
+      name: "Schemes /grants/schemes",
+    })
+    expect(backToSchemes.hasAttribute("data-selected")).toBe(true)
+    // Opening the folder and going Back must not select it again.
+    expect(onChange).toHaveBeenCalledTimes(1)
+    expect(onChange).toHaveBeenLastCalledWith("11", "grants/schemes")
+  })
 
   it("replaces an opened folder with new results and keeps the pick after clearing", async () => {
     const { search } = renderSelector({
@@ -440,5 +441,42 @@ describe("ResourceSelector search", () => {
     })
     expect(enterprise.hasAttribute("data-selected")).toBe(true)
     expect(onChange).toHaveBeenLastCalledWith("12", "grants/schemes/enterprise")
+  })
+
+  it("reports the highlighted folder as the Move destination after Back", async () => {
+    const { onChange, search } = renderSelector({ grants: ["10"] }, "move")
+
+    search("grants")
+    // Grants is also a top-level row before the debounced search lands.
+    await screen.findByText('1 result with "grants" in title')
+    const grants = screen.getByRole("button", { name: "Grants /grants" })
+    fireEvent.click(grants)
+    fireEvent.click(grants)
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Schemes /grants/schemes" }),
+    )
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Schemes /grants/schemes" }),
+    )
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "Enterprise /grants/schemes/enterprise",
+      }),
+    )
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Back to parent folder" }),
+    )
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: 'Back to results for "grants"',
+      }),
+    )
+
+    const backToGrants = await screen.findByRole("button", {
+      name: "Grants /grants",
+    })
+    expect(backToGrants.hasAttribute("data-selected")).toBe(true)
+    expect(onChange).toHaveBeenLastCalledWith("10", "grants")
   })
 })

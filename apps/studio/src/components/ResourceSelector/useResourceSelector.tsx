@@ -15,7 +15,6 @@ interface UseResourceSelectorProps {
   setIsResourceHighlighted: (isResourceHighlighted: boolean) => void
   existingResource: ResourceItemContent | undefined
   setResourceStack: (resourceStack: ResourceItemContent[]) => void
-  removeFromStack: (numberOfResources: number) => ResourceItemContent[]
   // fullPermalink is the selected resource's path (no leading slash), built from
   // the just-updated stack so it never lags a render behind resourceId.
   onChange: (resourceId: string | null, fullPermalink: string) => void
@@ -32,7 +31,6 @@ export const useResourceSelector = ({
   setIsResourceHighlighted,
   existingResource,
   setResourceStack,
-  removeFromStack,
   onChange,
   onOpenItem,
 }: UseResourceSelectorProps) => {
@@ -94,14 +92,11 @@ export const useResourceSelector = ({
   )
 
   const handleClickBackButton = useCallback(() => {
-    let updatedStack: ResourceItemContent[]
-
-    if (isResourceHighlighted) {
-      setIsResourceHighlighted(false)
-      updatedStack = removeFromStack(2)
-    } else {
-      updatedStack = removeFromStack(1)
-    }
+    // Slice here rather than in a state updater: React may run the updater
+    // after this returns, which reported an empty stack (the site root).
+    const updatedStack = resourceStack.slice(0, isResourceHighlighted ? -2 : -1)
+    setIsResourceHighlighted(false)
+    setResourceStack(updatedStack)
 
     const lastChild = lastResourceItemInAncestryStack(updatedStack)
     onChange(
@@ -111,8 +106,9 @@ export const useResourceSelector = ({
   }, [
     isResourceHighlighted,
     onChange,
-    removeFromStack,
+    resourceStack,
     setIsResourceHighlighted,
+    setResourceStack,
   ])
 
   const handleClickResourceItem = useCallback(

@@ -95,7 +95,6 @@ const SuspensableResourceSelector = ({
     isResourceHighlighted,
     setIsResourceHighlighted,
     setResourceStack,
-    removeFromStack,
   } = useResourceStack({
     siteId,
     selectedResourceId,
@@ -137,7 +136,6 @@ const SuspensableResourceSelector = ({
     setIsResourceHighlighted,
     existingResource,
     setResourceStack,
-    removeFromStack,
     onChange,
     onOpenItem: (stack) => {
       const folderId = lastResourceItemInAncestryStack(stack)?.id
