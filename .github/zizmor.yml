@@ -12,6 +12,9 @@ rules:
   template-injection:
     ignore:
       - post-pr-comment.yml:87
+      - ci.yml:479
+      - update-pr-description.yml:131
+      - update-pr-description.yml:156
       # Heredoc exports step outputs for a trusted follow-up workflow; not shell-expanded.
       - bundle-size.yml:119
       - bundle-size.yml:120

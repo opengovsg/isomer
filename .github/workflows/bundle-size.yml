@@ -91,6 +91,7 @@ jobs:
       - name: Build Template (main)
         id: base
         run: |
+          set -o pipefail
           git fetch --no-tags --depth=1 origin main
           git checkout --force FETCH_HEAD
           # main may have a different lockfile/deps than the PR branch.
