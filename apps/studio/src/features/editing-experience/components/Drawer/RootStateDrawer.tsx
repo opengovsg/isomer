@@ -20,6 +20,7 @@ import {
   ISOMER_USABLE_PAGE_LAYOUTS,
   schema,
 } from "@opengovsg/isomer-components"
+import { useAtom } from "jotai"
 import { useCallback, useMemo, useState } from "react"
 import {
   BiCog,
@@ -34,8 +35,10 @@ import { DEFAULT_BLOCKS } from "~/components/PageEditor/constants"
 import { BlockEditingPlaceholder } from "~/components/Svg"
 import { BRIEF_TOAST_SETTINGS } from "~/constants/toast"
 import { useEditorDrawerContext } from "~/contexts/useEditorDrawerContext"
+import { hoveredBlockIndexAtom } from "~/features/editing-experience/atoms"
 import { CanManageCollectionFilters } from "~/features/editing-experience/hooks/canManageCollectionFilters"
 import { useSelectBlock } from "~/features/editing-experience/hooks/useSelectBlock"
+import { useShowPreviewBlockHighlight } from "~/features/editing-experience/hooks/useShowPreviewBlockHighlight"
 import { useIsUserIsomerAdmin } from "~/hooks/useIsUserIsomerAdmin"
 import { useQueryParse } from "~/hooks/useQueryParse"
 import { captureSiteEvent } from "~/lib/posthogCapture"
@@ -88,6 +91,10 @@ const FIXED_BLOCK_CONTENT: Record<string, FixedBlockContent> = {
 const FixedBlock = () => {
   const { setDrawerState, previewPageState } = useEditorDrawerContext()
   const selectBlock = useSelectBlock()
+  const [hoveredBlockIndex, setHoveredBlockIndex] = useAtom(
+    hoveredBlockIndexAtom,
+  )
+  const showPreviewBlockHighlight = useShowPreviewBlockHighlight()
   const pageLayout = previewPageState.layout
   const isHeroFixedBlock = getIsHeroFirstBlock(pageLayout, previewPageState)
 
@@ -98,6 +105,15 @@ const FixedBlock = () => {
     return (
       <BaseBlock
         onClick={() => selectBlock(0, { state: "heroEditor" })}
+        isHighlighted={showPreviewBlockHighlight && hoveredBlockIndex === 0}
+        onMouseEnter={
+          showPreviewBlockHighlight ? () => setHoveredBlockIndex(0) : undefined
+        }
+        onMouseLeave={
+          showPreviewBlockHighlight
+            ? () => setHoveredBlockIndex(null)
+            : undefined
+        }
         label="Hero banner"
         description="Title, subtitle, and Call-to-Action"
         icon={TYPE_TO_ICON.hero}

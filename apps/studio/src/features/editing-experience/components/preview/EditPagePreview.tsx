@@ -3,7 +3,7 @@ import type { IframeCallbackFnProps } from "~/types/dom"
 import { Box, useDisclosure } from "@chakra-ui/react"
 import { HERO_STYLE } from "@opengovsg/isomer-components"
 import { useAtom } from "jotai"
-import { isEqual, merge } from "lodash-es"
+import { merge } from "lodash-es"
 import { useCallback, useState } from "react"
 import { createPortal } from "react-dom"
 import { useEditorDrawerContext } from "~/contexts/useEditorDrawerContext"
@@ -18,6 +18,11 @@ import { usePreviewHoverDetection } from "~/features/editing-experience/hooks/us
 import { useSelectBlock } from "~/features/editing-experience/hooks/useSelectBlock"
 import { useShowPreviewBlockHighlight } from "~/features/editing-experience/hooks/useShowPreviewBlockHighlight"
 import { getDrawerStateForBlock } from "~/features/editing-experience/utils/getDrawerStateForBlock"
+import {
+  decideDiscardSwitch,
+  decidePreviewEdit,
+  isPreviewBlockEditable,
+} from "~/features/editing-experience/utils/previewBlockSwitch"
 import { withSuspense } from "~/hocs/withSuspense"
 import { trpc } from "~/utils/trpc"
 
@@ -57,6 +62,10 @@ const SuspendableEditPagePreview = (): JSX.Element => {
     setPreviewPageState,
     savedPageState,
     currActiveIdx,
+    drawerState,
+    setDrawerState,
+    addedBlockIndex,
+    setAddedBlockIndex,
     pageId,
     updatedAt,
     siteId,
@@ -118,25 +127,43 @@ const SuspendableEditPagePreview = (): JSX.Element => {
   const selectBlock = useSelectBlock()
 
   const handleEditClick = useCallback(() => {
-    if (hoveredBlockIndex === null) return
-    const block = previewPageState.content[hoveredBlockIndex]
-    if (!block) return
-    const nextDrawerState = getDrawerStateForBlock(block)
-
-    const hasUnsavedChanges = !isEqual(previewPageState, savedPageState)
-    if (hasUnsavedChanges && hoveredBlockIndex !== currActiveIdx) {
-      setPendingBlockSelection({ block, index: hoveredBlockIndex })
+    const action = decidePreviewEdit({
+      hoveredBlockIndex,
+      previewPageState,
+      savedPageState,
+      currActiveIdx,
+      drawerState,
+      addedBlockIndex,
+    })
+    if (action.type === "ignore") return
+    if (action.type === "confirm") {
+      setPendingBlockSelection({ block: action.block, index: action.index })
       onDiscardChangesModalOpen()
       return
     }
-    selectBlock(hoveredBlockIndex, nextDrawerState, { scrollIntoView: false })
+
+    if (action.pageState !== previewPageState) {
+      // Unmount the open editor before the content array shrinks. The prose
+      // and complex editors read currActiveIdx during render.
+      setDrawerState({ state: "root" })
+      setPreviewPageState(action.pageState)
+    }
+    if (action.clearAddedBlock) setAddedBlockIndex(null)
+    selectBlock(action.index, getDrawerStateForBlock(action.block), {
+      scrollIntoView: false,
+    })
   }, [
     hoveredBlockIndex,
     previewPageState,
     savedPageState,
     currActiveIdx,
+    drawerState,
+    addedBlockIndex,
     selectBlock,
     onDiscardChangesModalOpen,
+    setDrawerState,
+    setPreviewPageState,
+    setAddedBlockIndex,
   ])
 
   const handleDiscardChangesModalClose = useCallback(() => {
@@ -145,32 +172,37 @@ const SuspendableEditPagePreview = (): JSX.Element => {
   }, [onDiscardChangesModalClose])
 
   const handleDiscardChanges = useCallback(() => {
-    setPreviewPageState(savedPageState)
     onDiscardChangesModalClose()
-    if (pendingBlockSelection) {
-      const { block, index } = pendingBlockSelection
-      const savedAtIndex = savedPageState.content[index]
-      let idx = isEqual(savedAtIndex, block)
-        ? index
-        : savedPageState.content.findIndex((b) => isEqual(b, block))
-      if (idx === -1 && savedAtIndex?.type === block.type) {
-        idx = index
-      }
-      if (idx !== -1) {
-        const restoredBlock = savedPageState.content[idx]
-        if (restoredBlock) {
-          selectBlock(idx, getDrawerStateForBlock(restoredBlock), {
-            scrollIntoView: false,
-          })
-        }
-      }
-      setPendingBlockSelection(null)
+    if (!pendingBlockSelection) return
+
+    const result = decideDiscardSwitch({
+      pendingBlock: pendingBlockSelection.block,
+      pendingIndex: pendingBlockSelection.index,
+      savedPageState,
+      addedBlockIndex,
+    })
+
+    if (result.clearAddedBlock) {
+      setDrawerState({ state: "root" })
     }
+    setPreviewPageState(result.pageState)
+    if (result.clearAddedBlock) setAddedBlockIndex(null)
+    if (result.selection) {
+      selectBlock(
+        result.selection.index,
+        getDrawerStateForBlock(result.selection.block),
+        { scrollIntoView: false },
+      )
+    }
+    setPendingBlockSelection(null)
   }, [
-    savedPageState,
-    setPreviewPageState,
-    onDiscardChangesModalClose,
     pendingBlockSelection,
+    savedPageState,
+    addedBlockIndex,
+    setDrawerState,
+    setPreviewPageState,
+    setAddedBlockIndex,
+    onDiscardChangesModalClose,
     selectBlock,
   ])
 
@@ -217,7 +249,14 @@ const SuspendableEditPagePreview = (): JSX.Element => {
             <BlockHighlightOverlay
               {...highlightRect}
               label={highlightLabel}
-              onEditClick={handleEditClick}
+              onEditClick={
+                isPreviewBlockEditable(
+                  previewPageState.content,
+                  hoveredBlockIndex,
+                )
+                  ? handleEditClick
+                  : undefined
+              }
             />,
             iframeDocument.body,
           )}

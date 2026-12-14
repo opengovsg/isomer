@@ -47,7 +47,12 @@ export function EditPageDrawer(): JSX.Element {
     case "nativeEditor": {
       const component = previewPageState.content[currActiveIdx]
       if (!component) return <div />
-      return <TipTapProseComponent content={inferAsProse(component)} />
+      return (
+        <TipTapProseComponent
+          key={currActiveIdx}
+          content={inferAsProse(component)}
+        />
+      )
     }
     case "complexEditor":
       return <ComplexEditorStateDrawer />
