@@ -111,9 +111,7 @@ export class DashboardPO {
       .getByRole("button", { name: "Close" })
       .filter({ hasText: "Close" })
       .click()
-    await expect(
-      this.page.getByText("Create a new collection"),
-    ).not.toBeVisible()
+    await expect(this.page.getByText("Create a new collection")).toBeHidden()
   }
 
   async openCollectionItemWizard() {
@@ -127,7 +125,7 @@ export class DashboardPO {
     await this.page.getByRole("button", { name: "Cancel" }).click()
     await expect(
       this.page.getByText("What kind of collection item are you creating?"),
-    ).not.toBeVisible()
+    ).toBeHidden()
   }
 
   async selectCollectionItemType(type: "Page" | "Link or file") {
@@ -306,7 +304,7 @@ export class DashboardPO {
     await this.page.getByRole("button", { name: `No, keep ${label}` }).click()
     await expect(
       this.page.getByRole("dialog").getByText(`Delete ${title}?`),
-    ).not.toBeVisible()
+    ).toBeHidden()
   }
 
   async selectMoveDestination(title: string) {
@@ -336,7 +334,7 @@ export class DashboardPO {
     await this.page.getByRole("button", { name: "Cancel", exact: true }).click()
     await expect(
       this.page.getByRole("dialog").getByText(/Move ".+" to\.\.\./),
-    ).not.toBeVisible()
+    ).toBeHidden()
   }
 
   async openSearch() {
@@ -551,6 +549,9 @@ export class DashboardPO {
         : "Control+k",
     )
     await this.page.keyboard.press(shortcut)
+  }
+
+  async expectSearchModalOpen() {
     await expect(
       this.page.getByPlaceholder(
         /Search pages, collections, or folders by name/,
@@ -564,7 +565,7 @@ export class DashboardPO {
       this.page.getByPlaceholder(
         /Search pages, collections, or folders by name/,
       ),
-    ).not.toBeVisible()
+    ).toBeHidden()
   }
 
   async expectSearchTriggerFocused() {

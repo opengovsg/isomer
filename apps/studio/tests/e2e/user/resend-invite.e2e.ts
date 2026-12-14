@@ -37,7 +37,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
       role: "Editor",
       siteId,
     })
-    await expectUserRoleOnSite(siteId, inviteeEmail).toBe("Editor")
+    await expectUserRoleOnSite(siteId, inviteeEmail, "Editor")
     await users.goto(siteId)
 
     // Act
@@ -53,7 +53,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     // Arrange
     const { email } = await seedLoggedInEditorOnSite({ siteId })
     loggedInEmail = email
-    await expectUserRoleOnSite(siteId, email).toBe("Editor")
+    await expectUserRoleOnSite(siteId, email, "Editor")
     await users.goto(siteId)
 
     // Assert

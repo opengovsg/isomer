@@ -40,7 +40,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
 
     // Assert
     await editor.expectUnpublishedToast()
-    await expectResource(live.id).toMatchObject({ publishedVersionId: null })
+    await expectResource(live.id, { publishedVersionId: null })
   })
 
   test("admin can schedule a live page to unpublish later", async ({
@@ -56,7 +56,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
 
     // Assert
     await editor.expectScheduledUnpublishToast()
-    await expectResource(live.id).toMatchObject({
+    await expectResource(live.id, {
       scheduledAction: ScheduledAction.Unpublish,
     })
   })
@@ -76,7 +76,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await editor.cancelSchedule()
 
     // Assert
-    await expectResource(live.id).toMatchObject({ scheduledAction: null })
+    await expectResource(live.id, { scheduledAction: null })
   })
 
   test("a landing page with a live child cannot be unpublished", async ({

@@ -120,7 +120,7 @@ export class PageEditorPO {
   }
 
   async expectPublishConfirmationHidden() {
-    await expect(this.page.getByText("Publish this page?")).not.toBeVisible()
+    await expect(this.page.getByText("Publish this page?")).toBeHidden()
   }
 
   async expectPublishConflictAtPermalink(fullPermalink: string) {
@@ -506,7 +506,7 @@ export class PageEditorPO {
   async expectDiscardChangesModalHidden() {
     await expect(
       this.page.getByText("Are you sure you want to discard your changes?"),
-    ).not.toBeVisible()
+    ).toBeHidden()
   }
 
   async clickStayEditing() {
@@ -931,7 +931,7 @@ export class PageEditorPO {
   }
 
   async expectRiskyFileWarningHidden() {
-    await expect(this.riskyFileWarningModal()).not.toBeVisible()
+    await expect(this.riskyFileWarningModal()).toBeHidden()
   }
 
   async cancelRiskyFileWarning() {
@@ -1005,7 +1005,7 @@ export class PageEditorPO {
   }
 
   async expectConfirmConvertIndexPageModalHidden() {
-    await expect(this.confirmConvertIndexPageModal()).not.toBeVisible()
+    await expect(this.confirmConvertIndexPageModal()).toBeHidden()
   }
 
   async cancelConvertIndexPageModal() {
@@ -1037,7 +1037,7 @@ export class PageEditorPO {
   }
 
   async expectRawJsonEditorHidden() {
-    await expect(this.rawJsonEditorHeading()).not.toBeVisible()
+    await expect(this.rawJsonEditorHeading()).toBeHidden()
   }
 
   rawJsonEditorTextarea() {

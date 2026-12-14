@@ -36,7 +36,7 @@ const seedSortableFolder = async (folderTitle: string) => {
       pagePermalink: `${permalinkPrefix}-${crypto.randomUUID().slice(0, 8)}`,
       updatedAt,
     })
-    await expectResource(page.id).toMatchObject({ updatedAt })
+    await expectResource(page.id, { updatedAt })
   }
 
   return { folder }

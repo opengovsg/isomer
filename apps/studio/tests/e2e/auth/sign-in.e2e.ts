@@ -30,7 +30,7 @@ test("does not start Datadog RUM", async ({ signIn }) => {
 })
 
 // Mockpass does not support FAPI 2.0 yet.
-test.skip("email OTP + Singpass + Mockpass signs in editor", async ({
+test.fixme("email OTP + Singpass + Mockpass signs in editor", async ({
   signIn,
 }) => {
   // Arrange

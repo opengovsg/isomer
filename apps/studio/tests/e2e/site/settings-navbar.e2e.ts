@@ -1,6 +1,9 @@
 import { expect } from "@playwright/test"
 import { roleTag, TEST_EMAILS } from "~e2e/helpers/auth"
-import { expectNavbarContains } from "~e2e/helpers/site.expect"
+import {
+  expectNavbarContains,
+  expectNavbarLacks,
+} from "~e2e/helpers/site.expect"
 import {
   resetSiteNavbar,
   resetSiteNavbarAtMaxItems,
@@ -37,7 +40,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await site.expectChangesPublishedToast()
 
     // Assert
-    await expectNavbarContains(siteId, updatedLabel).toBe(true)
+    await expectNavbarContains(siteId, updatedLabel)
     await site.reloadSettingsSection("navbar")
     await expect(site.navbarItemText(updatedLabel)).toBeVisible()
   })
@@ -61,7 +64,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
 
     // Assert
     await expect(site.navbarItemText(newLinkLabel)).toBeVisible()
-    await expectNavbarContains(siteId, newLinkLabel).toBe(true)
+    await expectNavbarContains(siteId, newLinkLabel)
   })
 
   test("admin can delete a published navbar link", async ({ site }) => {
@@ -72,7 +75,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await site.addNavbarLink(newLinkLabel, "example.com")
     await site.clickPublish()
     await site.expectChangesPublishedToast()
-    await expectNavbarContains(siteId, newLinkLabel).toBe(true)
+    await expectNavbarContains(siteId, newLinkLabel)
 
     // Act
     await site.deleteNavbarLink(newLinkLabel)
@@ -80,7 +83,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await site.expectChangesPublishedToast()
 
     // Assert
-    await expectNavbarContains(siteId, newLinkLabel).toBe(false)
+    await expectNavbarLacks(siteId, newLinkLabel)
   })
 
   test("admin can edit an existing sub-item", async ({ site }) => {
@@ -97,7 +100,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await site.expectChangesPublishedToast()
 
     // Assert
-    await expectNavbarContains(siteId, updatedSubItemLabel).toBe(true)
+    await expectNavbarContains(siteId, updatedSubItemLabel)
   })
 
   test("admin can delete an existing sub-item", async ({ site }) => {
@@ -117,7 +120,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await site.expectChangesPublishedToast()
 
     // Assert
-    await expectNavbarContains(siteId, updatedSubItemLabel).toBe(false)
+    await expectNavbarLacks(siteId, updatedSubItemLabel)
   })
 
   test("empty menu item label is rejected", async ({ site }) => {
@@ -178,8 +181,8 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await site.expectChangesPublishedToast()
 
     // Assert
-    await expectNavbarContains(siteId, "Apply now").toBe(true)
-    await expectNavbarContains(siteId, "isPinnedOnMobile").toBe(true)
+    await expectNavbarContains(siteId, "Apply now")
+    await expectNavbarContains(siteId, "isPinnedOnMobile")
   })
 
   test("admin can configure utility links and publish", async ({ site }) => {
@@ -198,6 +201,6 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await site.expectChangesPublishedToast()
 
     // Assert
-    await expectNavbarContains(siteId, "Login").toBe(true)
+    await expectNavbarContains(siteId, "Login")
   })
 })

@@ -38,20 +38,24 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await ensureUserOnboarded(TEST_EMAILS.admin)
   })
 
-  for (const section of ALL_SETTINGS_SECTIONS) {
+  // Agency is the landing section, so there is no side-nav hop to it.
+  test("admin can open agency settings via the side nav", async ({ site }) => {
+    // Arrange / Act
+    await site.gotoSettingsSection(siteId, "agency")
+
+    // Assert
+    await expect(SECTION_VISIBLE_ELEMENT.agency(site)).toBeVisible()
+  })
+
+  for (const section of ALL_SETTINGS_SECTIONS.filter((s) => s !== "agency")) {
     test(`admin can open ${section} settings via the side nav`, async ({
       site,
     }) => {
-      if (section === "agency") {
-        // Arrange / Act
-        await site.gotoSettingsSection(siteId, section)
-      } else {
-        // Arrange
-        await site.gotoSettingsSection(siteId, "agency")
+      // Arrange
+      await site.gotoSettingsSection(siteId, "agency")
 
-        // Act
-        await site.openSettingsSection(section)
-      }
+      // Act
+      await site.openSettingsSection(section)
 
       // Assert
       await expect(SECTION_VISIBLE_ELEMENT[section](site)).toBeVisible()

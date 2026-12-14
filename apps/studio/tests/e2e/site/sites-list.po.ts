@@ -18,7 +18,7 @@ export class SitesListPO {
   }
 
   async expectSiteLinkHidden(name: string) {
-    await expect(this.page.getByRole("link", { name })).not.toBeVisible()
+    await expect(this.page.getByRole("link", { name })).toBeHidden()
   }
 
   async clickSiteLink(name: string) {

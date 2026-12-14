@@ -43,7 +43,7 @@ export class SiteAdminPO {
     await this.jsonField(field).fill(value)
   }
 
-  async readJsonField<T extends Record<string, unknown>>(
+  async readJsonField<T extends object>(
     field: SiteAdminJsonField,
   ): Promise<T> {
     return JSON.parse(await this.jsonField(field).inputValue()) as T
@@ -112,8 +112,6 @@ export class SiteAdminPO {
 
   async expectRedirectedToSiteDashboard(siteId: number) {
     await expect(this.page).toHaveURL(new RegExp(`/sites/${siteId}$`))
-    await expect(
-      this.page.getByText("Manage site configurations"),
-    ).not.toBeVisible()
+    await expect(this.page.getByText("Manage site configurations")).toBeHidden()
   }
 }

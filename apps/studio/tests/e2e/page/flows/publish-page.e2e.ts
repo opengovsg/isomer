@@ -6,6 +6,7 @@ import {
 } from "~e2e/helpers/auth"
 import {
   expectResourceDraftBlobId,
+  expectResourceHasDraft,
   expectResourceState,
 } from "~e2e/helpers/resource.expect"
 import {
@@ -42,8 +43,8 @@ test.describe("publisher", { tag: roleTag("publisher") }, () => {
     await editor.expectPublishedToast()
 
     // Assert
-    await expectResourceState(seededPage.id).toBe(ResourceState.Published)
-    await expectResourceDraftBlobId(seededPage.id).toBeNull()
+    await expectResourceState(seededPage.id, ResourceState.Published)
+    await expectResourceDraftBlobId(seededPage.id, null)
   })
 
   test("cancelling the publish confirmation leaves the draft untouched", async ({
@@ -59,8 +60,8 @@ test.describe("publisher", { tag: roleTag("publisher") }, () => {
 
     // Assert
     await editor.expectPublishButtonEnabled()
-    await expectResourceState(seededPage.id).toBe(ResourceState.Draft)
-    await expectResourceDraftBlobId(seededPage.id).toBe(draftBlobIdBefore)
+    await expectResourceState(seededPage.id, ResourceState.Draft)
+    await expectResourceDraftBlobId(seededPage.id, draftBlobIdBefore)
   })
 
   test("publisher cannot publish a published page with no pending edits", async ({
@@ -79,7 +80,7 @@ test.describe("publisher", { tag: roleTag("publisher") }, () => {
 
     // Assert
     await editor.expectPublishButtonDisabled()
-    await expectResourceDraftBlobId(seededPage.id).toBeNull()
+    await expectResourceDraftBlobId(seededPage.id, null)
   })
 
   test("publisher can edit a published page and republish changes", async ({
@@ -97,14 +98,14 @@ test.describe("publisher", { tag: roleTag("publisher") }, () => {
     // Act
     await editor.open(siteId, seededPage.id)
     await editor.editProseBlock(SEEDED_PROSE_BLOCK_LABEL, editedText)
-    await expectResourceDraftBlobId(seededPage.id).not.toBeNull()
+    await expectResourceHasDraft(seededPage.id)
     await editor.expectPublishButtonEnabled()
     await editor.clickPublish()
     await editor.expectPublishedToast()
 
     // Assert
-    await expectResourceState(seededPage.id).toBe(ResourceState.Published)
-    await expectResourceDraftBlobId(seededPage.id).toBeNull()
+    await expectResourceState(seededPage.id, ResourceState.Published)
+    await expectResourceDraftBlobId(seededPage.id, null)
     await editor.expectBlockPreview(editedText)
   })
 })
@@ -165,7 +166,7 @@ test.describe("separation of duties", { tag: roleTag("editor") }, () => {
     await editor.open(siteId, seededPage.id)
     await editor.editProseBlock(SEEDED_PROSE_BLOCK_LABEL, editedText)
     await editor.expectPublishButtonDisabled()
-    await expectResourceDraftBlobId(seededPage.id).not.toBeNull()
+    await expectResourceHasDraft(seededPage.id)
 
     // Act — publisher publishes the editor's draft in a separate session
     await withSeededPageEditorAsRole(
@@ -180,8 +181,8 @@ test.describe("separation of duties", { tag: roleTag("editor") }, () => {
     )
 
     // Assert
-    await expectResourceState(seededPage.id).toBe(ResourceState.Published)
-    await expectResourceDraftBlobId(seededPage.id).toBeNull()
+    await expectResourceState(seededPage.id, ResourceState.Published)
+    await expectResourceDraftBlobId(seededPage.id, null)
     await editor.reload()
     await editor.expectBlockPreview(editedText)
   })

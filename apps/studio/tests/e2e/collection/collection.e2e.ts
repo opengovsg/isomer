@@ -71,7 +71,7 @@ test.describe(
       await collection.saveCollectionLink()
 
       // Assert
-      await expectResourceDraftTagged(linkId).toContain(TAG_OPTION_ID)
+      await expectResourceDraftTagged(linkId, [TAG_OPTION_ID])
     })
 
     test("save stays disabled while the required tag category is unfilled", async ({
@@ -132,7 +132,7 @@ test.describe(
       await collection.saveArticleHeaderChanges()
 
       // Assert
-      await expectResourceDraftTagged(pageId).toContain(TAG_OPTION_ID)
+      await expectResourceDraftTagged(pageId, [TAG_OPTION_ID])
     })
 
     test("save stays disabled while the required tag category is unfilled", async ({

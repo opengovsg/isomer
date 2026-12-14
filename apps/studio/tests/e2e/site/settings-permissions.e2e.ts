@@ -30,7 +30,7 @@ test.describe("publisher", { tag: roleTag("publisher") }, () => {
 
       // Assert
       await site.expectSettingsSectionLoaded(section)
-      await expect(site.publishButton()).not.toBeVisible()
+      await expect(site.publishButton()).toBeHidden()
     })
   }
 })
@@ -46,7 +46,7 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
 
     // Assert
     await expect(site.siteNameField()).toBeVisible()
-    await expect(site.publishButton()).not.toBeVisible()
+    await expect(site.publishButton()).toBeHidden()
   })
 
   for (const section of PUBLISH_GATED_SETTINGS_SECTIONS) {
@@ -58,7 +58,7 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
 
       // Assert
       await site.expectSettingsSectionLoaded(section)
-      await expect(site.publishButton()).not.toBeVisible()
+      await expect(site.publishButton()).toBeHidden()
     })
   }
 })

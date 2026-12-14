@@ -8,8 +8,9 @@ import {
   mockPresignedPutUrl,
 } from "~e2e/helpers/network"
 import {
-  expectSiteFaviconUrl,
-  expectSiteLogoUrl,
+  expectSiteFaviconSet,
+  expectSiteLogoRemoved,
+  expectSiteLogoSet,
 } from "~e2e/helpers/site.expect"
 import {
   resetSiteLogoSettings,
@@ -52,7 +53,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await site.expectChangesPublishedToast()
 
     // Assert
-    await expectSiteLogoUrl(siteId).toMatch(/.+/)
+    await expectSiteLogoSet(siteId)
     await site.reloadSettingsSection("logo")
     await expect(site.logoFilenameText(LOGO_FILENAME)).toBeVisible()
   })
@@ -69,7 +70,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await site.expectChangesPublishedToast()
 
     // Assert
-    await expectSiteFaviconUrl(siteId).toMatch(/.+/)
+    await expectSiteFaviconSet(siteId)
     await site.reloadSettingsSection("logo")
     await expect(site.logoFilenameText(LOGO_FILENAME)).toBeVisible()
   })
@@ -94,7 +95,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await site.expectChangesPublishedToast()
 
     // Assert
-    await expectSiteFaviconUrl(siteId).toMatch(/.+/)
+    await expectSiteFaviconSet(siteId)
     await site.reloadSettingsSection("logo")
     await expect(site.logoFilenameText(secondFavicon.name)).toBeVisible()
   })
@@ -119,7 +120,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     ).toBeVisible()
     await expect(
       site.removeUploadedFileButton(site.faviconUploadGroup()),
-    ).not.toBeVisible()
+    ).toBeHidden()
   })
 
   test("uploading an oversized favicon is rejected", async ({ site }) => {
@@ -140,7 +141,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     ).toBeVisible()
     await expect(
       site.removeUploadedFileButton(site.faviconUploadGroup()),
-    ).not.toBeVisible()
+    ).toBeHidden()
   })
 
   test("a failed upload does not commit a logo", async ({ page, site }) => {
@@ -152,8 +153,8 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await site.uploadLogo(LOGO_FIXTURE)
 
     // Assert: the dropzone never commits the file, so the form stays clean
-    await expect(site.logoFilenameText(LOGO_FILENAME)).not.toBeVisible()
+    await expect(site.logoFilenameText(LOGO_FILENAME)).toBeHidden()
     await expect(site.publishButton()).toBeDisabled()
-    await expectSiteLogoUrl(siteId).toBe("")
+    await expectSiteLogoRemoved(siteId)
   })
 })

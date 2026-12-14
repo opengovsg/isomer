@@ -52,10 +52,13 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     })
 
     // Assert
-    await expectResourceByTitle({ siteId, title: pageTitle }).toMatchObject({
-      state: ResourceState.Draft,
-      parentId: folderId,
-    })
+    await expectResourceByTitle(
+      { siteId, title: pageTitle },
+      {
+        state: ResourceState.Draft,
+        parentId: folderId,
+      },
+    )
   })
 
   test("admin can add a new block to a page and publish it", async ({
@@ -72,7 +75,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await editor.expectPublishedToast()
 
     // Assert
-    await expectResourceState(seededPage.id).toBe(ResourceState.Published)
+    await expectResourceState(seededPage.id, ResourceState.Published)
     await editor.expectBlockPreview(newBlockText)
   })
 
@@ -91,7 +94,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await editor.expectPublishedToast()
 
     // Assert
-    await expectResourceState(seededPage.id).toBe(ResourceState.Published)
+    await expectResourceState(seededPage.id, ResourceState.Published)
     await editor.expectBlockPreview(editedText)
   })
 })

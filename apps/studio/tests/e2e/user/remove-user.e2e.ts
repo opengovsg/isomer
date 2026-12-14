@@ -40,7 +40,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
       role: "Editor",
       siteId,
     })
-    await expectUserRoleOnSite(siteId, inviteeEmail).toBe("Editor")
+    await expectUserRoleOnSite(siteId, inviteeEmail, "Editor")
     await users.goto(siteId)
     await users.expectUserInTable(inviteeEmail)
 
@@ -51,7 +51,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     // Assert
     await users.expectRemovedFromSiteToast(inviteeEmail)
     await users.expectUserNotInTable(inviteeEmail)
-    await expectUserAbsentOnSite(siteId, inviteeEmail).toBeNull()
+    await expectUserAbsentOnSite(siteId, inviteeEmail)
   })
 
   test("admin can cancel RemoveUserModal without removing the collaborator", async ({
@@ -65,7 +65,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
       role: "Editor",
       siteId,
     })
-    await expectUserRoleOnSite(siteId, inviteeEmail).toBe("Editor")
+    await expectUserRoleOnSite(siteId, inviteeEmail, "Editor")
     await users.goto(siteId)
 
     // Act
@@ -75,6 +75,6 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     // Assert
     await users.expectUserInTable(inviteeEmail)
     await users.expectUserRole(inviteeEmail, "Editor")
-    await expectUserRoleOnSite(siteId, inviteeEmail).toBe("Editor")
+    await expectUserRoleOnSite(siteId, inviteeEmail, "Editor")
   })
 })

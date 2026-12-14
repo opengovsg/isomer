@@ -39,7 +39,7 @@ export class PageSettingsPO {
 
   async closeWithoutSaving() {
     await this.footerCloseButton().click()
-    await expect(this.page.getByLabel("Title")).not.toBeVisible()
+    await expect(this.page.getByLabel("Title")).toBeHidden()
   }
 
   async saveDraft() {

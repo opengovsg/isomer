@@ -37,7 +37,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
       role: "Editor",
       siteId,
     })
-    await expectUserRoleOnSite(siteId, inviteeEmail).toBe("Editor")
+    await expectUserRoleOnSite(siteId, inviteeEmail, "Editor")
     await users.openInviteModal(siteId)
 
     // Act
@@ -48,6 +48,6 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await users.expectCreateUserFailed(
       "User already has permission for this site",
     )
-    await expectUserRoleOnSite(siteId, inviteeEmail).toBe("Editor")
+    await expectUserRoleOnSite(siteId, inviteeEmail, "Editor")
   })
 })

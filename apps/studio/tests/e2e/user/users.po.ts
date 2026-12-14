@@ -26,7 +26,7 @@ export class UsersPO {
   async expectCollaboratorsPageHidden() {
     await expect(
       this.page.getByText("View users that work with you on this site."),
-    ).not.toBeVisible()
+    ).toBeHidden()
   }
 
   async expectNoSiteAccessError() {
@@ -174,7 +174,7 @@ export class UsersPO {
     await this.openUserMenu(email)
     await expect(
       this.page.getByRole("menuitem", { name: "Resend invite" }),
-    ).not.toBeVisible()
+    ).toBeHidden()
   }
 
   async expectResendInviteToast(email: string) {
@@ -225,7 +225,7 @@ export class UsersPO {
   async expectAddUsersEmptyPromptHidden() {
     await expect(
       this.page.getByText("Add users to start working with you on this site"),
-    ).not.toBeVisible()
+    ).toBeHidden()
   }
 
   /** Chakra keeps inactive tab panels in the DOM with `hidden`. */

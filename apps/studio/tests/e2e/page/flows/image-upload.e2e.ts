@@ -115,7 +115,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
       await editor.removeUploadedImageButton().click()
 
       // Assert
-      await expect(editor.removeUploadedImageButton()).not.toBeVisible()
+      await expect(editor.removeUploadedImageButton()).toBeHidden()
       await editor.expectSaveBlockButtonDisabled()
     })
   })

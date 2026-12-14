@@ -1,6 +1,6 @@
 import crypto from "crypto"
 import { TEST_EMAILS, roleTag } from "~e2e/helpers/auth"
-import { expectCollectionItemTitlesSorted } from "~e2e/helpers/collection.expect"
+import { expectCollectionItemTitles } from "~e2e/helpers/collection.expect"
 import { expectResourceState } from "~e2e/helpers/resource.expect"
 import { provisionE2ESite } from "~e2e/helpers/site.factory"
 import { ensureUserOnboarded } from "~e2e/helpers/user.factory"
@@ -64,11 +64,12 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await editor.expectPublishedToast()
 
     // Assert
-    await expectResourceState(pageId).toBe(ResourceState.Published)
-    await expectResourceState(linkId).toBe(ResourceState.Published)
-    await expectResourceState(indexPageId).toBe(ResourceState.Published)
+    await expectResourceState(pageId, ResourceState.Published)
+    await expectResourceState(linkId, ResourceState.Published)
+    await expectResourceState(indexPageId, ResourceState.Published)
 
-    await expectCollectionItemTitlesSorted(collectionId).toEqual(
+    await expectCollectionItemTitles(
+      collectionId,
       [linkTitle, pageTitle].sort(),
     )
 

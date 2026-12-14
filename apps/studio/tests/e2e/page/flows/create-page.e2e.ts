@@ -39,11 +39,14 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await editor.expectLoaded()
 
     // Assert
-    await expectResourceByTitle({ siteId, title }).toMatchObject({
-      state: "Draft",
-      type: "Page",
-      parentId: null,
-    })
+    await expectResourceByTitle(
+      { siteId, title },
+      {
+        state: "Draft",
+        type: "Page",
+        parentId: null,
+      },
+    )
   })
 })
 
@@ -107,10 +110,13 @@ test.describe(
       })
 
       // Assert
-      await expectResourceByTitle({ siteId, title }).toMatchObject({
-        state: "Draft",
-        parentId: folderId,
-      })
+      await expectResourceByTitle(
+        { siteId, title },
+        {
+          state: "Draft",
+          parentId: folderId,
+        },
+      )
     })
   },
 )
@@ -143,10 +149,13 @@ test.describe(
       })
 
       // Assert
-      await expectResourceByTitle({ siteId, title }).toMatchObject({
-        state: "Draft",
-        parentId: folderId,
-      })
+      await expectResourceByTitle(
+        { siteId, title },
+        {
+          state: "Draft",
+          parentId: folderId,
+        },
+      )
     })
   },
 )
@@ -179,10 +188,13 @@ test.describe(
       })
 
       // Assert
-      await expectResourceByTitle({ siteId, title }).toMatchObject({
-        state: "Draft",
-        parentId: folderId,
-      })
+      await expectResourceByTitle(
+        { siteId, title },
+        {
+          state: "Draft",
+          parentId: folderId,
+        },
+      )
     })
   },
 )

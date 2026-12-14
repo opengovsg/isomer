@@ -1,7 +1,10 @@
 import type { Page } from "@playwright/test"
 import { expect } from "@playwright/test"
-
 import { expectAnyVisible } from "~e2e/helpers/locators.po"
+
+// Failed queries retry up to 3 times with backoff (`src/utils/trpc.ts`) before
+// an ErrorBoundary fallback renders, which outlasts the default expect timeout.
+const FAILED_QUERY_FALLBACK_TIMEOUT_MS = 20_000
 
 export class CollectionPO {
   constructor(private readonly page: Page) {}
@@ -57,7 +60,7 @@ export class CollectionPO {
   async expectFiltersHidden() {
     await expect(
       this.page.getByRole("button", { name: /Filters/i }),
-    ).not.toBeVisible()
+    ).toBeHidden()
   }
 
   async openFilters() {
@@ -335,7 +338,7 @@ export class CollectionPO {
     await this.deleteOptionDialog()
       .getByRole("button", { name: /No, keep filter option/i })
       .click()
-    await expect(this.deleteOptionDialog()).not.toBeVisible()
+    await expect(this.deleteOptionDialog()).toBeHidden()
   }
 
   async confirmDeleteOption() {
@@ -346,7 +349,7 @@ export class CollectionPO {
     await dialog
       .getByRole("button", { name: /^Delete filter option$/i })
       .click()
-    await expect(dialog).not.toBeVisible()
+    await expect(dialog).toBeHidden()
   }
 
   async confirmDeleteFilter() {
@@ -356,7 +359,7 @@ export class CollectionPO {
     await this.page.getByRole("button", { name: /^Delete filter$/i }).click()
     await expect(
       this.page.getByText(/You are deleting an entire filter\./i),
-    ).not.toBeVisible()
+    ).toBeHidden()
   }
 
   async expectUsedOptionWarning(count: number) {
@@ -386,7 +389,7 @@ export class CollectionPO {
       this.page.getByText(
         /To undo this change, you will need to create and re-assign this option/i,
       ),
-    ).toBeVisible({ timeout: 20_000 })
+    ).toBeVisible({ timeout: FAILED_QUERY_FALLBACK_TIMEOUT_MS })
     await expect(
       this.page.getByText(/This option is being used in|It’s being used on/),
     ).toHaveCount(0)

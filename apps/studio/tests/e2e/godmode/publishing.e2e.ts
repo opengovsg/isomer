@@ -48,7 +48,7 @@ test.describe("core", { tag: roleTag("core") }, () => {
 
     // Assert
     await godmode.expectSitePublishedToast()
-    await expectSitePublishAuditLog(siteId).toBe(true)
+    await expectSitePublishAuditLog(siteId)
   })
 
   test("core admin cannot publish a site without a CodeBuild ID", async ({

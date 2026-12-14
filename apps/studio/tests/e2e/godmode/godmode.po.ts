@@ -7,6 +7,13 @@ type GodmodeRoute =
   | "/godmode/whitelist"
   | "/godmode/delete-assets"
 
+const ROUTE_HEADINGS: Record<GodmodeRoute, string> = {
+  "/godmode/create-site": "Create a new site",
+  "/godmode/publishing": "Publishing",
+  "/godmode/whitelist": "Whitelist",
+  "/godmode/delete-assets": "Delete assets",
+}
+
 export class GodmodePO {
   constructor(private readonly page: Page) {}
 
@@ -23,7 +30,7 @@ export class GodmodePO {
   }
 
   async expectHubLinkHidden(name: string) {
-    await expect(this.page.getByRole("link", { name })).not.toBeVisible()
+    await expect(this.page.getByRole("link", { name })).toBeHidden()
   }
 
   async expectRedirectToDashboard(path: string) {
@@ -39,7 +46,7 @@ export class GodmodePO {
     await expect(this.page).toHaveURL(/\/$/)
     await expect(
       this.page.getByRole("heading", { name: /God Mode/ }),
-    ).not.toBeVisible()
+    ).toBeHidden()
   }
 
   async gotoCreateSite() {
@@ -65,6 +72,12 @@ export class GodmodePO {
         await this.gotoDeleteAssets()
         break
     }
+  }
+
+  async expectRouteHeading(path: GodmodeRoute) {
+    await expect(
+      this.page.getByRole("heading", { name: ROUTE_HEADINGS[path] }),
+    ).toBeVisible()
   }
 
   async fillSiteName(siteName: string) {

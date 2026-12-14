@@ -1,8 +1,10 @@
 import { TEST_EMAILS, roleTag } from "~e2e/helpers/auth"
 import {
-  expectResourceScheduledAt,
+  expectResourceNotScheduled,
+  expectResourceScheduled,
   expectResourceScheduledAtChangesAfter,
-  expectResourceScheduledBy,
+  expectResourceScheduledByCleared,
+  expectResourceScheduledBySet,
 } from "~e2e/helpers/resource.expect"
 import { seedFolderWithPage } from "~e2e/helpers/resource.factory"
 import { provisionE2ESite } from "~e2e/helpers/site.factory"
@@ -49,8 +51,8 @@ test.describe("publisher", { tag: roleTag("publisher") }, () => {
     await editor.schedulePublishForToday()
     await editor.expectScheduledSuccessfully()
     await editor.expectCancelScheduleVisible()
-    await expectResourceScheduledAt(seededPage.id).not.toBeNull()
-    await expectResourceScheduledBy(seededPage.id).not.toBeNull()
+    await expectResourceScheduled(seededPage.id)
+    await expectResourceScheduledBySet(seededPage.id)
 
     await dashboard.gotoFolder(siteId, folder.id)
     await dashboard.expectScheduledBadge(DEFAULT_PAGE_TITLE)
@@ -60,8 +62,8 @@ test.describe("publisher", { tag: roleTag("publisher") }, () => {
     await editor.expectPublishButtonVisible()
 
     // Assert
-    await expectResourceScheduledAt(seededPage.id).toBeNull()
-    await expectResourceScheduledBy(seededPage.id).toBeNull()
+    await expectResourceNotScheduled(seededPage.id)
+    await expectResourceScheduledByCleared(seededPage.id)
   })
 
   test("publisher can reschedule a scheduled publish to a different time", async ({
@@ -78,7 +80,7 @@ test.describe("publisher", { tag: roleTag("publisher") }, () => {
     await editor.openScheduleModal()
     await editor.schedulePublishForToday("5:00 PM")
     await editor.expectScheduledSuccessfully("5:00 PM")
-    await expectResourceScheduledAt(seededPage.id).not.toBeNull()
+    await expectResourceScheduled(seededPage.id)
 
     // Act: cancel and reschedule to a different (earlier) slot.
     // Wait for the cancel's DB write (and its readPage refetch) to fully
@@ -87,7 +89,7 @@ test.describe("publisher", { tag: roleTag("publisher") }, () => {
     // this test just opened.
     await expectResourceScheduledAtChangesAfter(seededPage.id, async () => {
       await editor.cancelSchedule()
-      await expectResourceScheduledAt(seededPage.id).toBeNull()
+      await expectResourceNotScheduled(seededPage.id)
       await editor.openScheduleModal()
       await editor.schedulePublishForToday("9:00 AM")
       await editor.expectScheduledSuccessfully("9:00 AM")
@@ -112,7 +114,7 @@ test.describe("publisher", { tag: roleTag("publisher") }, () => {
     // Assert
     await editor.expectCancelScheduleVisible()
     await editor.expectScheduledEditingRestrictionBanner()
-    await expectResourceScheduledAt(seededPage.id).not.toBeNull()
+    await expectResourceScheduled(seededPage.id)
   })
 })
 

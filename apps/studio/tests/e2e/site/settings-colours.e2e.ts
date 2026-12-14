@@ -37,7 +37,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     // src/features/settings/utils.ts passesContrastCheck), so the palette
     // generator substitutes the closest passing shade instead of storing the
     // raw input verbatim.
-    await expectSiteThemeBrandColour(siteId).toBe("#b30000")
+    await expectSiteThemeBrandColour(siteId, "#b30000")
     await site.reloadSettingsSection("colours")
     await expect(site.mainBrandColourField()).toHaveValue("b30000")
   })
@@ -61,7 +61,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
       "rgb(51, 102, 153)", // #336699
     )
     // ...while nothing is persisted until Publish
-    await expectSiteThemeBrandColour(siteId).toBe(DEFAULT_BRAND_COLOUR)
+    await expectSiteThemeBrandColour(siteId, DEFAULT_BRAND_COLOUR)
   })
 
   test("admin unpublished colour change is discarded on reload", async ({
@@ -76,6 +76,6 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
 
     // Assert
     await expect(site.mainBrandColourField()).toHaveValue("00405f")
-    await expectSiteThemeBrandColour(siteId).toBe(DEFAULT_BRAND_COLOUR)
+    await expectSiteThemeBrandColour(siteId, DEFAULT_BRAND_COLOUR)
   })
 })

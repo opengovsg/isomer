@@ -46,7 +46,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await pageSettings.saveDraft()
 
     // Assert
-    await expectResourceTitle(seededPage.id).toBe(newTitle)
+    await expectResourceTitle(seededPage.id, newTitle)
   })
 
   test("admin does not see redirect option when changing permalink on a draft page", async ({
@@ -70,7 +70,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await pageSettings.closeWithoutSaving()
 
     // Assert
-    await expectResourcePermalink(seededPage.id).toBe(seededPage.permalink)
+    await expectResourcePermalink(seededPage.id, seededPage.permalink)
   })
 
   test("admin sees redirect option when changing permalink on a published page", async ({
@@ -97,7 +97,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await pageSettings.saveAndPublish()
 
     // Assert
-    await expectResourcePermalink(seededPage.id).toBe(newPermalink)
+    await expectResourcePermalink(seededPage.id, newPermalink)
   })
 })
 
@@ -128,7 +128,7 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
     await pageSettings.saveDraft()
 
     // Assert
-    await expectResourceTitle(seededPage.id).toBe(newTitle)
+    await expectResourceTitle(seededPage.id, newTitle)
   })
 
   test("editor can update published page title via PageSettingsModal", async ({
@@ -155,6 +155,6 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
     await pageSettings.saveAndPublish()
 
     // Assert
-    await expectResourceTitle(seededPage.id).toBe(newTitle)
+    await expectResourceTitle(seededPage.id, newTitle)
   })
 })

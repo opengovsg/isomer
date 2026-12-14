@@ -47,7 +47,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     })
 
     // Assert
-    await expectResource(itemId).toMatchObject({
+    await expectResource(itemId, {
       type: "CollectionPage",
       parentId: collectionId,
     })
@@ -68,7 +68,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     })
 
     // Assert
-    await expectResource(itemId).toMatchObject({
+    await expectResource(itemId, {
       type: "CollectionLink",
       parentId: collectionId,
     })
@@ -85,11 +85,14 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await dashboard.cancelCollectionItemWizard()
 
     // Assert
-    await expectResourcesByParentCount({
-      siteId,
-      parentId: collectionId,
-      type: ResourceType.CollectionPage,
-    }).toBe(0)
+    await expectResourcesByParentCount(
+      {
+        siteId,
+        parentId: collectionId,
+        type: ResourceType.CollectionPage,
+      },
+      0,
+    )
   })
 })
 
@@ -118,7 +121,7 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
     })
 
     // Assert
-    await expectResource(itemId).toMatchObject({
+    await expectResource(itemId, {
       type: "CollectionPage",
       parentId: collectionId,
     })
@@ -139,7 +142,7 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
     })
 
     // Assert
-    await expectResource(itemId).toMatchObject({
+    await expectResource(itemId, {
       type: "CollectionLink",
       parentId: collectionId,
     })

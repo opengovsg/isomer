@@ -41,9 +41,9 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     )
 
     // Assert
-    await expectLiveRedirectCount(siteId).toBe(BULK_REDIRECT_COUNT)
-    await expectRedirectDestination(siteId, "bulk-one").toBe("/dest-one")
-    await expectRedirectDestination(siteId, "bulk-two").toBe("/dest-two")
+    await expectLiveRedirectCount(siteId, BULK_REDIRECT_COUNT)
+    await expectRedirectDestination(siteId, "bulk-one", "/dest-one")
+    await expectRedirectDestination(siteId, "bulk-two", "/dest-two")
     await expect(site.redirectPathText("/bulk-one")).toBeVisible()
     await expect(site.redirectPathText("/bulk-two")).toBeVisible()
   })

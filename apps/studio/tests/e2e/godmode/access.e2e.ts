@@ -58,7 +58,8 @@ for (const role of ROLES) {
           // Act
           await godmode.gotoRoute(path)
 
-          // Assert — route-specific heading is asserted inside gotoRoute
+          // Assert
+          await godmode.expectRouteHeading(path)
         })
       }
     })
@@ -85,7 +86,8 @@ for (const role of ROLES) {
         // Act
         await godmode.gotoWhitelist()
 
-        // Assert — heading is asserted inside gotoWhitelist
+        // Assert
+        await godmode.expectRouteHeading("/godmode/whitelist")
       })
 
       for (const path of CORE_ONLY_GODMODE_PATHS) {

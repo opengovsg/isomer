@@ -1,4 +1,8 @@
-import type { ResourceType } from "~prisma/generated/generatedEnums"
+import type { PartialDeep } from "type-fest"
+import type {
+  ResourceState,
+  ResourceType,
+} from "~prisma/generated/generatedEnums"
 import { expect } from "@playwright/test"
 
 import {
@@ -17,61 +21,103 @@ import {
   listResourcesByParent,
 } from "./resource.db"
 
-export const expectResource = (resourceId: string) =>
-  expect.poll(() => getResource(resourceId))
+type Resource = NonNullable<Awaited<ReturnType<typeof getResource>>>
+type ResourceByTitle = NonNullable<
+  Awaited<ReturnType<typeof getResourceByTitle>>
+>
 
-export const expectResourceDraftTagged = (resourceId: string) =>
-  expect.poll(() => getResourceDraftTagged(resourceId))
+export const expectResource = (
+  resourceId: string,
+  expected: PartialDeep<Resource>,
+) => expect.poll(() => getResource(resourceId)).toMatchObject(expected)
 
-export const expectResourcesByParentCount = (opts: {
-  siteId: number
-  parentId: string
-  type: ResourceType
-}) => expect.poll(async () => (await listResourcesByParent(opts)).length)
+/** The draft is tagged with at least these tag option ids. */
+export const expectResourceDraftTagged = (
+  resourceId: string,
+  optionIds: string[],
+) =>
+  expect
+    .poll(() => getResourceDraftTagged(resourceId))
+    .toEqual(expect.arrayContaining(optionIds))
 
-export const expectResourceByTitle = (opts: {
+export const expectResourcesByParentCount = (
+  opts: { siteId: number; parentId: string; type: ResourceType },
+  count: number,
+) =>
+  expect
+    .poll(async () => (await listResourcesByParent(opts)).length)
+    .toBe(count)
+
+export const expectResourceByTitle = (
+  opts: { siteId: number; title: string },
+  expected: PartialDeep<ResourceByTitle>,
+) => expect.poll(() => getResourceByTitle(opts)).toMatchObject(expected)
+
+export const expectNoResourceWithTitle = (opts: {
   siteId: number
   title: string
-}) => expect.poll(() => getResourceByTitle(opts))
+}) => expect.poll(() => getResourceByTitle(opts)).toBeUndefined()
 
-export const expectResourceId = (resourceId: string) =>
-  expect.poll(() => getResourceId(resourceId))
+export const expectResourceExists = (resourceId: string) =>
+  expect.poll(() => getResourceId(resourceId)).toBe(resourceId)
 
-export const expectResourceParentId = (resourceId: string) =>
-  expect.poll(() => getResourceParentId(resourceId))
+export const expectResourceDeleted = (resourceId: string) =>
+  expect.poll(() => getResourceId(resourceId)).toBeNull()
 
-export const expectResourceTitle = (resourceId: string) =>
-  expect.poll(() => getResourceTitle(resourceId))
+/** `null` asserts the resource sits at the site root. */
+export const expectResourceParentId = (
+  resourceId: string,
+  parentId: string | null,
+) => expect.poll(() => getResourceParentId(resourceId)).toBe(parentId)
 
-export const expectResourceState = (resourceId: string) =>
-  expect.poll(() => getResourceState(resourceId))
+export const expectResourceTitle = (resourceId: string, title: string) =>
+  expect.poll(() => getResourceTitle(resourceId)).toBe(title)
 
-export const expectResourceDraftBlobId = (resourceId: string) =>
-  expect.poll(() => getResourceDraftBlobId(resourceId))
+export const expectResourceState = (resourceId: string, state: ResourceState) =>
+  expect.poll(() => getResourceState(resourceId)).toBe(state)
+
+/** `null` asserts there is no draft (e.g. after publishing). */
+export const expectResourceDraftBlobId = (
+  resourceId: string,
+  draftBlobId: string | null,
+) => expect.poll(() => getResourceDraftBlobId(resourceId)).toBe(draftBlobId)
+
+export const expectResourceHasDraft = (resourceId: string) =>
+  expect.poll(() => getResourceDraftBlobId(resourceId)).not.toBeNull()
 
 export const expectResourceDraftBlobContains = (
   resourceId: string,
   text: string,
 ) => expect.poll(() => getResourceDraftBlobContent(resourceId)).toContain(text)
 
-export const expectResourcePermalink = (resourceId: string) =>
-  expect.poll(() => getResourcePermalink(resourceId))
+export const expectResourcePermalink = (
+  resourceId: string,
+  permalink: string,
+) => expect.poll(() => getResourcePermalink(resourceId)).toBe(permalink)
 
-export const expectResourceScheduledAt = (resourceId: string) =>
-  expect.poll(() => getResourceScheduledAt(resourceId))
+export const expectResourceScheduled = (resourceId: string) =>
+  expect.poll(() => getResourceScheduledAt(resourceId)).not.toBeNull()
 
-export const expectResourceScheduledBy = (resourceId: string) =>
-  expect.poll(() => getResourceScheduledBy(resourceId))
+export const expectResourceNotScheduled = (resourceId: string) =>
+  expect.poll(() => getResourceScheduledAt(resourceId)).toBeNull()
+
+export const expectResourceScheduledBySet = (resourceId: string) =>
+  expect.poll(() => getResourceScheduledBy(resourceId)).not.toBeNull()
+
+export const expectResourceScheduledByCleared = (resourceId: string) =>
+  expect.poll(() => getResourceScheduledBy(resourceId)).toBeNull()
 
 export const expectResourceScheduledAtChangesAfter = async (
   resourceId: string,
   action: () => Promise<void>,
 ) => {
-  await expectResourceScheduledAt(resourceId).not.toBeNull()
+  await expectResourceScheduled(resourceId)
   const before = await getResourceScheduledAt(resourceId)
   await action()
-  await expectResourceScheduledAt(resourceId).not.toBeNull()
-  await expectResourceScheduledAt(resourceId).not.toEqual(before)
+  await expectResourceScheduled(resourceId)
+  await expect
+    .poll(() => getResourceScheduledAt(resourceId))
+    .not.toEqual(before)
 }
 
 export const expectResourceDraftBlobUnchangedAfter = async (

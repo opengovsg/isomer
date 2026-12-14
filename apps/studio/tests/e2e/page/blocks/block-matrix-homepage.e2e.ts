@@ -19,29 +19,41 @@ const openHomepageEditor = async (editor: PageEditorPO) => {
   return { siteId: site.siteId }
 }
 
+const previewContains = (text: string) => (editor: PageEditorPO) =>
+  editor.expectPreviewContains(text)
+
 const SIMPLE_HOMEPAGE_BLOCKS: {
   pickerLabel: string
-  previewText: string
-  assertPreview?: (editor: PageEditorPO) => Promise<void>
+  expectPreview: (editor: PageEditorPO) => Promise<void>
 }[] = [
-  { pickerLabel: "Cards", previewText: "Enter a title for your first card." },
-  { pickerLabel: "Statistics", previewText: "Show growth numbers" },
+  {
+    pickerLabel: "Cards",
+    expectPreview: previewContains("Enter a title for your first card."),
+  },
+  {
+    pickerLabel: "Statistics",
+    expectPreview: previewContains("Show growth numbers"),
+  },
   {
     pickerLabel: "Columns of text",
-    previewText: "Enter a title for your first column.",
+    expectPreview: previewContains("Enter a title for your first column."),
   },
-  { pickerLabel: "Image with text", previewText: "Elaborate on the title." },
+  {
+    pickerLabel: "Image with text",
+    expectPreview: previewContains("Elaborate on the title."),
+  },
   {
     pickerLabel: "Call-to-Action",
-    previewText: "Enter a strong message or call-to-action.",
+    expectPreview: previewContains("Enter a strong message or call-to-action."),
   },
-  { pickerLabel: "Quote", previewText: "Enter your quote here." },
+  {
+    pickerLabel: "Quote",
+    expectPreview: previewContains("Enter your quote here."),
+  },
   {
     pickerLabel: "Logo cloud",
-    previewText: "Our partners",
-    assertPreview: async (editor) => {
-      await editor.expectPreviewRegionVisible("Our partners")
-    },
+    expectPreview: (editor) =>
+      editor.expectPreviewRegionVisible("Our partners"),
   },
 ]
 
@@ -50,11 +62,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await ensureUserOnboarded(TEST_EMAILS.admin)
   })
 
-  for (const {
-    pickerLabel,
-    previewText,
-    assertPreview,
-  } of SIMPLE_HOMEPAGE_BLOCKS) {
+  for (const { pickerLabel, expectPreview } of SIMPLE_HOMEPAGE_BLOCKS) {
     test(`${pickerLabel} block renders in the preview after save and reload`, async ({
       editor,
     }) => {
@@ -69,11 +77,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
       await editor.expectLoaded()
 
       // Assert
-      if (assertPreview) {
-        await assertPreview(editor)
-      } else {
-        await editor.expectPreviewContains(previewText)
-      }
+      await expectPreview(editor)
     })
   }
 

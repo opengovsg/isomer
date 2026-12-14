@@ -5,8 +5,8 @@ import {
   uniqueVendorEmail,
 } from "~e2e/helpers/user.factory"
 import {
-  expectWhitelistedVendorEmail,
   expectWhitelistEntryAbsent,
+  expectWhitelistedVendorEmail,
 } from "~e2e/helpers/whitelist.expect"
 import { deleteWhitelistedVendorEmails } from "~e2e/helpers/whitelist.factory"
 import { test } from "~e2e/test"
@@ -30,7 +30,7 @@ test.describe("migrator", { tag: roleTag("migrator") }, () => {
       // Assert
       await godmode.expectWhitelistSuccessToast(0, vendorEmails.length)
       for (const email of vendorEmails) {
-        await expectWhitelistedVendorEmail(email).toBe(true)
+        await expectWhitelistedVendorEmail(email)
       }
     } finally {
       await deleteWhitelistedVendorEmails(...vendorEmails)
@@ -56,7 +56,7 @@ test.describe("migrator", { tag: roleTag("migrator") }, () => {
       await expect(godmode.vendorEmailsTextarea()).toHaveValue(
         pastedEmails.join("\n"),
       )
-      await expectWhitelistEntryAbsent(validEmail).toBe(true)
+      await expectWhitelistEntryAbsent(validEmail)
     } finally {
       await deleteWhitelistedVendorEmails(validEmail)
     }

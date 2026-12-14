@@ -491,7 +491,7 @@ export class SitePO {
   }
 
   bulkUploadDialogFileInput() {
-    return this.page.locator("[role='dialog'] input[type='file']")
+    return this.page.getByRole("dialog").getByTestId("redirects-csv")
   }
 
   async fillSiteName(name: string) {

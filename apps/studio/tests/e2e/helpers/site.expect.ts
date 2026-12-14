@@ -19,50 +19,79 @@ import {
   isRedirectLive,
 } from "./site.db"
 
-export const expectSiteName = (siteId: number) =>
-  expect.poll(() => getSiteName(siteId))
+type NotificationType = Awaited<ReturnType<typeof getSiteNotificationType>>
 
-export const expectSiteConfigSiteName = (siteId: number) =>
-  expect.poll(() => getSiteConfigSiteName(siteId))
+export const expectSiteName = (siteId: number, name: string) =>
+  expect.poll(() => getSiteName(siteId)).toBe(name)
 
-export const expectSiteThemeBrandColour = (siteId: number) =>
-  expect.poll(() => getSiteThemeBrandColour(siteId))
+export const expectSiteConfigSiteName = (siteId: number, name: string) =>
+  expect.poll(() => getSiteConfigSiteName(siteId)).toBe(name)
 
-export const expectSiteGtmId = (siteId: number) =>
-  expect.poll(() => getSiteGtmId(siteId))
+export const expectSiteThemeBrandColour = (siteId: number, colour: string) =>
+  expect.poll(() => getSiteThemeBrandColour(siteId)).toBe(colour)
 
-export const expectSiteLogoUrl = (siteId: number) =>
-  expect.poll(() => getSiteLogoUrl(siteId))
+/** `null` asserts the GTM id is unset. */
+export const expectSiteGtmId = (siteId: number, gtmId: string | null) =>
+  expect.poll(() => getSiteGtmId(siteId)).toBe(gtmId)
 
-export const expectSiteAskgovId = (siteId: number) =>
-  expect.poll(() => getSiteAskgovId(siteId))
+/** `null` asserts AskGov is unset. */
+export const expectSiteAskgovId = (siteId: number, agency: string | null) =>
+  expect.poll(() => getSiteAskgovId(siteId)).toBe(agency)
 
-export const expectSiteVicaId = (siteId: number) =>
-  expect.poll(() => getSiteVicaId(siteId))
+/** `null` asserts VICA is unset. */
+export const expectSiteVicaId = (siteId: number, appId: string | null) =>
+  expect.poll(() => getSiteVicaId(siteId)).toBe(appId)
 
-export const expectSiteFaviconUrl = (siteId: number) =>
-  expect.poll(() => getSiteFaviconUrl(siteId))
+/** A logo has been uploaded (any non-empty URL). */
+export const expectSiteLogoSet = (siteId: number) =>
+  expect.poll(() => getSiteLogoUrl(siteId)).toMatch(/.+/)
 
-export const expectSiteNotificationTitle = (siteId: number) =>
-  expect.poll(() => getSiteNotificationTitle(siteId))
+/** The logo was removed, which stores an empty URL. */
+export const expectSiteLogoRemoved = (siteId: number) =>
+  expect.poll(() => getSiteLogoUrl(siteId)).toBe("")
 
-export const expectSiteNotificationType = (siteId: number) =>
-  expect.poll(() => getSiteNotificationType(siteId))
+/** A favicon has been uploaded (any non-empty URL). */
+export const expectSiteFaviconSet = (siteId: number) =>
+  expect.poll(() => getSiteFaviconUrl(siteId)).toMatch(/.+/)
+
+/** `null` asserts there is no notification title. */
+export const expectSiteNotificationTitle = (
+  siteId: number,
+  title: string | null,
+) => expect.poll(() => getSiteNotificationTitle(siteId)).toBe(title)
+
+export const expectSiteNotificationType = (
+  siteId: number,
+  type: NonNullable<NotificationType>,
+) => expect.poll(() => getSiteNotificationType(siteId)).toBe(type)
 
 export const expectNavbarContains = (siteId: number, text: string) =>
-  expect.poll(async () => (await getNavbarContentJson(siteId)).includes(text))
+  expect
+    .poll(async () => (await getNavbarContentJson(siteId)).includes(text))
+    .toBe(true)
+
+export const expectNavbarLacks = (siteId: number, text: string) =>
+  expect
+    .poll(async () => (await getNavbarContentJson(siteId)).includes(text))
+    .toBe(false)
 
 export const expectFooterContains = (siteId: number, text: string) =>
-  expect.poll(async () => (await getFooterContentJson(siteId)).includes(text))
+  expect
+    .poll(async () => (await getFooterContentJson(siteId)).includes(text))
+    .toBe(true)
 
-export const expectRedirectDestination = (siteId: number, source: string) =>
-  expect.poll(() => getRedirectDestination(siteId, source))
+/** `null` asserts there is no live redirect from `source`. */
+export const expectRedirectDestination = (
+  siteId: number,
+  source: string,
+  destination: string | null,
+) => expect.poll(() => getRedirectDestination(siteId, source)).toBe(destination)
 
-export const expectLiveRedirectCount = (siteId: number) =>
-  expect.poll(() => getLiveRedirectCount(siteId))
+export const expectLiveRedirectCount = (siteId: number, count: number) =>
+  expect.poll(() => getLiveRedirectCount(siteId)).toBe(count)
 
 export const expectRedirectDeleted = (siteId: number, source: string) =>
-  expect.poll(async () => !(await isRedirectLive(siteId, source)))
+  expect.poll(() => isRedirectLive(siteId, source)).toBe(false)
 
 export const expectSitePublishAuditLog = (siteId: number) =>
-  expect.poll(() => hasSitePublishAuditLog(siteId))
+  expect.poll(() => hasSitePublishAuditLog(siteId)).toBe(true)

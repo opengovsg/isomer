@@ -41,7 +41,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await site.expectChangesPublishedToast()
 
     // Assert
-    await expectSiteName(siteId).toBe(renamedSiteName)
+    await expectSiteName(siteId, renamedSiteName)
     await site.reloadSettingsSection("agency")
     await expect(site.siteNameField()).toHaveValue(renamedSiteName)
   })
@@ -56,7 +56,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     // Assert
     await expect(site.siteNameEmptyValidationError()).toBeVisible()
     await expect(site.publishButton()).toBeDisabled()
-    await expectSiteName(siteId).toBe(siteName)
+    await expectSiteName(siteId, siteName)
   })
 
   test("agency owner field is read-only", async ({ site }) => {

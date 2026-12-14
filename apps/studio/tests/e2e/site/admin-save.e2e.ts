@@ -19,6 +19,12 @@ import { ensureUserOnboarded } from "~e2e/helpers/user.factory"
 import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
+// resetSiteNavbar/resetSiteFooter in beforeEach always seed an item to edit.
+type NonEmpty<T> = [T, ...T[]]
+interface NavbarJson {
+  items: NonEmpty<{ name: string }>
+}
+
 let siteId: number
 let siteName: string
 
@@ -32,6 +38,7 @@ test.beforeAll(async () => {
 
 test.describe("core", { tag: roleTag("core") }, () => {
   test.describe.configure({ mode: "serial" })
+
   test.beforeEach(async () => {
     await ensureUserOnboarded(TEST_EMAILS.core)
     await resetSiteAgencySettings(siteId, siteName)
@@ -56,25 +63,17 @@ test.describe("core", { tag: roleTag("core") }, () => {
       "config",
     )
     const theme = await siteAdmin.readJsonField<{
-      colors?: { brand?: { canvas?: { inverse?: string } } }
+      colors: { brand: { canvas: { inverse: string } } }
     }>("theme")
-    const navbar = await siteAdmin.readJsonField<{
-      items?: { name?: string }[]
-    }>("navbar")
+    const navbar = await siteAdmin.readJsonField<NavbarJson>("navbar")
     const footer = await siteAdmin.readJsonField<{
-      siteNavItems?: { title?: string }[]
+      siteNavItems: NonEmpty<{ title: string }>
     }>("footer")
 
     config.siteName = updatedSiteName
-    if (theme.colors?.brand?.canvas) {
-      theme.colors.brand.canvas.inverse = brandColour
-    }
-    if (navbar.items?.[0]) {
-      navbar.items[0].name = navbarLabel
-    }
-    if (footer.siteNavItems?.[0]) {
-      footer.siteNavItems[0].title = footerLabel
-    }
+    theme.colors.brand.canvas.inverse = brandColour
+    navbar.items[0].name = navbarLabel
+    footer.siteNavItems[0].title = footerLabel
 
     // Act
     await siteAdmin.fillJsonField("config", JSON.stringify(config, null, 2))
@@ -87,10 +86,10 @@ test.describe("core", { tag: roleTag("core") }, () => {
     // Assert
     await siteAdmin.expectSavedToast()
     await expect(siteAdmin.saveButton()).toBeDisabled()
-    await expectSiteConfigSiteName(siteId).toBe(updatedSiteName)
-    await expectSiteThemeBrandColour(siteId).toBe(brandColour)
-    await expectNavbarContains(siteId, navbarLabel).toBe(true)
-    await expectFooterContains(siteId, footerLabel).toBe(true)
+    await expectSiteConfigSiteName(siteId, updatedSiteName)
+    await expectSiteThemeBrandColour(siteId, brandColour)
+    await expectNavbarContains(siteId, navbarLabel)
+    await expectFooterContains(siteId, footerLabel)
 
     await siteAdmin.reload()
     await expect(siteAdmin.jsonField("config")).toHaveValue(
@@ -117,7 +116,7 @@ test.describe("core", { tag: roleTag("core") }, () => {
 
     // Assert
     await siteAdmin.expectFieldError("Site navbar must be present")
-    await expectNavbarContains(siteId, "Expandable nav item").toBe(true)
+    await expectNavbarContains(siteId, "Expandable nav item")
   })
 
   test("unsaved navigation prompts before leaving", async ({ siteAdmin }) => {
@@ -125,12 +124,8 @@ test.describe("core", { tag: roleTag("core") }, () => {
 
     // Arrange
     await siteAdmin.goto(siteId)
-    const navbar = await siteAdmin.readJsonField<{
-      items?: { name?: string }[]
-    }>("navbar")
-    if (navbar.items?.[0]) {
-      navbar.items[0].name = navbarLabel
-    }
+    const navbar = await siteAdmin.readJsonField<NavbarJson>("navbar")
+    navbar.items[0].name = navbarLabel
     await siteAdmin.fillJsonField("navbar", JSON.stringify(navbar, null, 2))
     await expect(siteAdmin.saveButton()).toBeEnabled()
 
@@ -150,12 +145,8 @@ test.describe("core", { tag: roleTag("core") }, () => {
 
     // Arrange
     await siteAdmin.goto(siteId)
-    const navbar = await siteAdmin.readJsonField<{
-      items?: { name?: string }[]
-    }>("navbar")
-    if (navbar.items?.[0]) {
-      navbar.items[0].name = navbarLabel
-    }
+    const navbar = await siteAdmin.readJsonField<NavbarJson>("navbar")
+    navbar.items[0].name = navbarLabel
     await siteAdmin.fillJsonField("navbar", JSON.stringify(navbar, null, 2))
     await mockTrpcMutationError(page, "site.setSiteConfigByAdmin", {
       message: "Failed to persist site config",
@@ -174,7 +165,7 @@ test.describe("core", { tag: roleTag("core") }, () => {
 
     // Assert
     await siteAdmin.expectSavedToast()
-    await expectNavbarContains(siteId, navbarLabel).toBe(true)
+    await expectNavbarContains(siteId, navbarLabel)
   })
 
   test("leaving with unsaved changes discards edits", async ({
@@ -185,12 +176,8 @@ test.describe("core", { tag: roleTag("core") }, () => {
 
     // Arrange
     await siteAdmin.goto(siteId)
-    const navbar = await siteAdmin.readJsonField<{
-      items?: { name?: string }[]
-    }>("navbar")
-    if (navbar.items?.[0]) {
-      navbar.items[0].name = savedLabel
-    }
+    const navbar = await siteAdmin.readJsonField<NavbarJson>("navbar")
+    navbar.items[0].name = savedLabel
     await siteAdmin.fillJsonField("navbar", JSON.stringify(navbar, null, 2))
     await siteAdmin.clickSave()
     await siteAdmin.expectSavedToast()
@@ -211,6 +198,6 @@ test.describe("core", { tag: roleTag("core") }, () => {
 
     // Assert
     await dashboard.expectHomepageRowVisible()
-    await expectNavbarContains(siteId, savedLabel).toBe(true)
+    await expectNavbarContains(siteId, savedLabel)
   })
 })

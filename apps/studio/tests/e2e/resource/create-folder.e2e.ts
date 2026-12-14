@@ -34,6 +34,6 @@ test.describe("create folder", { tag: roleTag("admin") }, () => {
 
     // Assert. A folder and its index page share this title, so look up the
     // folder the wizard returned instead of the first row with that title.
-    await expectResource(folderId).toMatchObject({ type: "Folder" })
+    await expectResource(folderId, { type: "Folder" })
   })
 })

@@ -24,6 +24,6 @@ export class FolderSettingsPO {
 
   async closeWithoutSaving() {
     await this.footerCloseButton().click()
-    await expect(this.page.getByLabel("Folder name")).not.toBeVisible()
+    await expect(this.page.getByLabel("Folder name")).toBeHidden()
   }
 }

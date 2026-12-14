@@ -46,7 +46,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     // Assert
     await collection.expectCollectionSummary(summary)
     await collection.expectLayoutSelected("2-column")
-    await expectDraftIndexPage(indexPageId).toMatchObject({
+    await expectDraftIndexPage(indexPageId, {
       subtitle: summary,
       variant: "blog",
       sortOrder: "title-asc",

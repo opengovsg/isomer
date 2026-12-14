@@ -60,7 +60,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await collection.expectFilterPresentationSelected("Plaintext")
     await collection.expectOptionNamedVisible("Technology")
     await collection.expectOptionNamedVisible("Policy")
-    await expectDraftIndexPage(indexPage.id).toMatchObject({
+    await expectDraftIndexPage(indexPage.id, {
       tagCategories: [
         {
           label: "Topic",
@@ -130,7 +130,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await collection.saveFilters()
 
     // Assert
-    await expectDraftIndexPage(seeded.indexPageId).toMatchObject({
+    await expectDraftIndexPage(seeded.indexPageId, {
       tagCategories: [{ label: "Second filter" }, { label: "First filter" }],
     })
   })
@@ -160,7 +160,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await collection.saveFilters()
 
     // Assert
-    await expectDraftIndexPage(seeded.indexPageId).toMatchObject({
+    await expectDraftIndexPage(seeded.indexPageId, {
       tagCategories: [
         {
           options: [{ label: "Second option" }, { label: "First option" }],
@@ -399,7 +399,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await collection.saveFilters()
 
     // Assert
-    await expectDraftIndexPage(seeded.indexPageId).toMatchObject({
+    await expectDraftIndexPage(seeded.indexPageId, {
       tagCategories: [],
     })
   })

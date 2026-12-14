@@ -75,7 +75,7 @@ Auth uses Playwright **projects**, not per-file `test.use({ storageState })`.
 
 Each role project depends on its `setup:<role>` project, so a run mints only the roles its selected tests need.
 
-`auth/` and `public/` specs are untagged, so they run under `unauthenticated`. The Mockpass sign-in tests (`auth/singpass.e2e.ts` and the OTP + Singpass test in `auth/sign-in.e2e.ts`) are `test.skip` until Mockpass supports FAPI 2.0 — remove `.skip` locally to run against Mockpass.
+`auth/` and `public/` specs are untagged, so they run under `unauthenticated`. The Mockpass sign-in tests (`auth/singpass.e2e.ts` and the OTP + Singpass test in `auth/sign-in.e2e.ts`) are `test.fixme` until Mockpass supports FAPI 2.0 — remove `.fixme` locally to run against Mockpass.
 
 Tag each role `describe` with `roleTag(...)` from `~e2e/helpers/auth` (typed from `ROLES`). Do not use `test.use({ storageState })` or raw `"@role:admin"` strings — see conventions doc.
 

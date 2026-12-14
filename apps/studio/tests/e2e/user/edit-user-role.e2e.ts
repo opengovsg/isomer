@@ -37,7 +37,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
       role: "Editor",
       siteId,
     })
-    await expectUserRoleOnSite(siteId, inviteeEmail).toBe("Editor")
+    await expectUserRoleOnSite(siteId, inviteeEmail, "Editor")
     await users.goto(siteId)
 
     // Act
@@ -47,7 +47,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
 
     // Assert
     await users.expectUserRole(inviteeEmail, "Publisher")
-    await expectUserRoleOnSite(siteId, inviteeEmail).toBe("Publisher")
+    await expectUserRoleOnSite(siteId, inviteeEmail, "Publisher")
   })
 
   test("admin can demote a Publisher to Editor via EditUserModal", async ({
@@ -61,7 +61,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
       role: "Publisher",
       siteId,
     })
-    await expectUserRoleOnSite(siteId, inviteeEmail).toBe("Publisher")
+    await expectUserRoleOnSite(siteId, inviteeEmail, "Publisher")
     await users.goto(siteId)
 
     // Act
@@ -71,7 +71,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
 
     // Assert
     await users.expectUserRole(inviteeEmail, "Editor")
-    await expectUserRoleOnSite(siteId, inviteeEmail).toBe("Editor")
+    await expectUserRoleOnSite(siteId, inviteeEmail, "Editor")
   })
 
   test("admin can promote a collaborator to Admin via EditUserModal", async ({
@@ -85,7 +85,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
       role: "Editor",
       siteId,
     })
-    await expectUserRoleOnSite(siteId, inviteeEmail).toBe("Editor")
+    await expectUserRoleOnSite(siteId, inviteeEmail, "Editor")
     await users.goto(siteId)
 
     // Act
@@ -96,7 +96,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
 
     // Assert
     await users.expectUserRole(inviteeEmail, "Admin")
-    await expectUserRoleOnSite(siteId, inviteeEmail).toBe("Admin")
+    await expectUserRoleOnSite(siteId, inviteeEmail, "Admin")
   })
 
   test("admin can cancel EditUserModal without changing the collaborator role", async ({
@@ -110,7 +110,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
       role: "Editor",
       siteId,
     })
-    await expectUserRoleOnSite(siteId, inviteeEmail).toBe("Editor")
+    await expectUserRoleOnSite(siteId, inviteeEmail, "Editor")
     await users.goto(siteId)
 
     // Act
@@ -120,6 +120,6 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
 
     // Assert
     await users.expectUserRole(inviteeEmail, "Editor")
-    await expectUserRoleOnSite(siteId, inviteeEmail).toBe("Editor")
+    await expectUserRoleOnSite(siteId, inviteeEmail, "Editor")
   })
 })
