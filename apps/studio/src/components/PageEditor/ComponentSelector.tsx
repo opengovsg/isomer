@@ -112,6 +112,42 @@ function BlockItem({
   return <UsageTooltip {...rest}>{button}</UsageTooltip>
 }
 
+function indexAfterRemoval(
+  insertAt: number,
+  removedIndex: number,
+  length: number,
+) {
+  const shifted = insertAt > removedIndex ? insertAt - 1 : insertAt
+  return Math.min(Math.max(shifted, 0), length)
+}
+
+function placeRestoredChildPages(
+  content: readonly IsomerComponent[],
+  restored: IsomerComponent,
+  oldIndex: number,
+  insertAt: number | undefined,
+) {
+  if (insertAt === undefined) {
+    return {
+      content: content.map((block) =>
+        block.type === "childrenpages" ? restored : block,
+      ),
+      activeIndex: oldIndex,
+    }
+  }
+
+  const withoutHidden = content.filter((_, index) => index !== oldIndex)
+  const target = indexAfterRemoval(insertAt, oldIndex, withoutHidden.length)
+  return {
+    content: [
+      ...withoutHidden.slice(0, target),
+      restored,
+      ...withoutHidden.slice(target),
+    ],
+    activeIndex: target,
+  }
+}
+
 function ComponentSelector() {
   const {
     setCurrActiveIdx,
@@ -143,28 +179,12 @@ function ComponentSelector() {
       } satisfies IsomerComponent
       const insertAt =
         drawerState.state === "addBlock" ? drawerState.insertAt : undefined
-      // Header add unhides the block where it already sits. An in-list insert
-      // moves it into that gap. Removing the old entry first keeps the index
-      // lined up with the array the splice runs on.
-      let content: IsomerComponent[] = savedPageState.content.map((block) =>
-        block.type === "childrenpages" ? restored : block,
+      const { content, activeIndex } = placeRestoredChildPages(
+        savedPageState.content,
+        restored,
+        oldIndex,
+        insertAt,
       )
-      let activeIndex = oldIndex
-      if (insertAt !== undefined) {
-        const without = savedPageState.content.filter(
-          (_, index) => index !== oldIndex,
-        )
-        const target = Math.min(
-          Math.max(insertAt > oldIndex ? insertAt - 1 : insertAt, 0),
-          without.length,
-        )
-        content = [
-          ...without.slice(0, target),
-          restored,
-          ...without.slice(target),
-        ]
-        activeIndex = target
-      }
       const nextPageState = { ...savedPageState, content }
       setDrawerState({ state: "complexEditor" })
       setSavedPageState(nextPageState)

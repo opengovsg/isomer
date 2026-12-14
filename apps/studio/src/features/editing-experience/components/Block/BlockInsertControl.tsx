@@ -13,9 +13,6 @@ export const BlockInsertControl = ({
   edge,
   onInsert,
 }: BlockInsertControlProps) => {
-  // Center a 1.5rem control on the gap. The previous 0.625rem strip left the
-  // visible plus hanging outside the button, so clicks on the circle hit the
-  // neighboring card.
   const position: BoxProps =
     edge === "top" ? { top: "-0.75rem" } : { bottom: "-0.75rem" }
 
