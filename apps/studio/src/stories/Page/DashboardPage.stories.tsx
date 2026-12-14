@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/nextjs"
+import type { Meta, StoryObj } from "@storybook/nextjs-vite"
 import { Box } from "@chakra-ui/react"
 import { sitesHandlers } from "tests/msw/handlers/sites"
 import {
@@ -86,6 +86,18 @@ export const WithExpiredSites: Story = {
       handlers: [
         ...ADMIN_HANDLERS,
         sitesHandlers.list.default(),
+        sitesHandlers.listExpired.default(),
+      ],
+    },
+  },
+}
+
+export const ExpiredSitesOnly: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        ...ADMIN_HANDLERS,
+        sitesHandlers.list.empty(),
         sitesHandlers.listExpired.default(),
       ],
     },
