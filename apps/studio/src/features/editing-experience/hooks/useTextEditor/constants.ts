@@ -59,6 +59,7 @@ import {
   joinUnnumberedParagraphBackward,
   splitItemAtUnnumberedParagraph,
 } from "./listItemParagraphs"
+import { KeepTabInEditor, ParagraphIndent } from "./paragraphIndent"
 import { PasteLists } from "./pasteLists"
 import { selectTableCellContent } from "./selectTableCellContent"
 
@@ -171,6 +172,8 @@ export const PROSE_EXTENSIONS: Extensions = [
   Strike,
   Superscript,
   Subscript,
+  ParagraphIndent,
+  KeepTabInEditor,
 ]
 
 export const IsomerTable = Table.extend({

@@ -101,6 +101,11 @@ $max-depth: 13;
     margin-top: 0.75em;
   }
 
+  // Matches the site's ps-11 for indented paragraphs.
+  > p[data-indent="1"] {
+    padding-inline-start: 2.75rem;
+  }
+
   > p.is-empty::before {
     color: #adb5bd;
     content: attr(data-placeholder);

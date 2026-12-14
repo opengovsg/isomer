@@ -224,6 +224,25 @@ export const WithDirectionRTL: Story = {
   },
 }
 
+export const Indented: Story = {
+  args: {
+    attrs: { indent: 1 },
+    content: [{ type: "text", text: "An indented paragraph" }],
+  },
+}
+
+export const IndentedRTL: Story = {
+  args: {
+    attrs: { dir: "rtl", indent: 1 },
+    content: [
+      {
+        type: "text",
+        text: "نص لوريم إيبسوم القياسي والمستخدم rtl منذ القرن الخامس عشر",
+      },
+    ],
+  },
+}
+
 export const WithDirectionAuto: Story = {
   args: {
     attrs: {
