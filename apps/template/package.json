@@ -14,7 +14,7 @@
     "start": "next start",
     "test-ci:e2e": "vitest run",
     "test:e2e": "pnpm exec turbo test-ci:e2e --filter=isomer-base-template --env-mode=loose",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsrs --noEmit --fast"
   },
   "dependencies": {
     "@isomer/validators": "workspace:*",
@@ -35,6 +35,7 @@
     "@types/node": "catalog:",
     "@types/react": "catalog:react",
     "@types/react-dom": "catalog:react",
+    "tsrs": "catalog:",
     "vitest": "catalog:vitest"
   }
 }

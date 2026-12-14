@@ -20,7 +20,7 @@
     "migrate:custom": "dotenv -e ../../apps/studio/.env -- tsx prisma/custom/install.ts",
     "migrate:dev": "dotenv -e ../../apps/studio/.env -- prisma migrate dev",
     "migrate:reset": "dotenv -e ../../apps/studio/.env -- prisma migrate reset",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsrs --noEmit --fast"
   },
   "dependencies": {
     "@prisma/client": "catalog:prisma",
@@ -38,6 +38,7 @@
     "prisma": "catalog:prisma",
     "prisma-json-types-generator": "catalog:prisma",
     "prisma-kysely": "catalog:prisma",
+    "tsrs": "catalog:",
     "tsx": "catalog:",
     "typescript": "catalog:"
   }

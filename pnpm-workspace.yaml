@@ -120,6 +120,7 @@ catalog:
   testcontainers: ^12.2.1
   tsc-alias: ^1.9.11
   type-fest: ^6.0.3
+  tsrs: ^7.1.0-rc.4
   tsx: ^4.23.15
   turbo: ^2.11.13
   typescript: ^7.0.2

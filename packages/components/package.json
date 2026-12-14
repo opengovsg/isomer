@@ -52,7 +52,7 @@
     "test-storybook": "STORYBOOK_TESTS=true vitest run",
     "test:unit": "dotenv -e .env.test vitest run",
     "test:watch": "pnpm exec vitest watch",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsrs --noEmit --fast"
   },
   "dependencies": {
     "@headlessui/react": "catalog:",
@@ -115,6 +115,7 @@
     "storybook-addon-pseudo-states": "catalog:storybook",
     "tailwindcss": "catalog:",
     "tsc-alias": "catalog:",
+    "tsrs": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:vitest",
     "vitest": "catalog:vitest"
