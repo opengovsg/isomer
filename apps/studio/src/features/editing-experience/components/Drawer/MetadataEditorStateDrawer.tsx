@@ -17,6 +17,7 @@ import { useEditorDrawerContext } from "~/contexts/useEditorDrawerContext"
 import { useQueryParse } from "~/hooks/useQueryParse"
 import { captureSiteEvent } from "~/lib/posthogCapture"
 import { ajv } from "~/utils/ajv"
+import { serializePageBlob } from "~/utils/combinatorArrayFields"
 import { trpc } from "~/utils/trpc"
 import { ResourceType } from "~prisma/generated/generatedEnums"
 
@@ -118,7 +119,7 @@ export default function MetadataEditorStateDrawer(): JSX.Element {
       {
         pageId,
         siteId,
-        content: JSON.stringify(previewPageState),
+        content: serializePageBlob(previewPageState),
       },
       {
         onSuccess: () => setDrawerState({ state: "root" }),

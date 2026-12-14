@@ -21,6 +21,7 @@ import {
 } from "@opengovsg/isomer-components"
 import { useMemo, useState } from "react"
 import { JSON_FORMS_RANKING } from "~/constants/formBuilder"
+import { keepMatchingArrayFields } from "~/utils/combinatorArrayFields"
 
 import { nextHeroCarouselVariantData } from "../../utils/nextHeroCarouselVariantData"
 import { HeroBannerStyleCombinator } from "./HeroBannerStyleControl"
@@ -191,6 +192,10 @@ function JsonFormsCombinatorControl({
             : {
                 ...data,
                 ...newData,
+                ...keepMatchingArrayFields(
+                  data as Record<string, unknown> | undefined,
+                  newSchema,
+                ),
               },
         )
       }
