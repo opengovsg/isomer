@@ -9,6 +9,10 @@ import { useShowPreviewBlockHighlight } from "~/features/editing-experience/hook
 import { getBlockElement } from "~/features/editing-experience/utils/getBlockElement"
 import { type DrawerState } from "~/types/editorDrawer"
 
+interface SelectBlockOptions {
+  scrollIntoView?: boolean
+}
+
 export const useSelectBlock = () => {
   const { setCurrActiveIdx, setDrawerState } = useEditorDrawerContext()
   const setFlashBlockIndex = useSetAtom(flashBlockIndexAtom)
@@ -16,16 +20,22 @@ export const useSelectBlock = () => {
   const showPreviewBlockHighlight = useShowPreviewBlockHighlight()
 
   return useCallback(
-    (index: number, drawerState: DrawerState) => {
+    (
+      index: number,
+      drawerState: DrawerState,
+      { scrollIntoView = true }: SelectBlockOptions = {},
+    ) => {
       setCurrActiveIdx(index)
       setDrawerState(drawerState)
       if (showPreviewBlockHighlight) {
         setFlashBlockIndex(index)
       }
-      getBlockElement(iframeDocument, index)?.scrollIntoView({
-        behavior: "smooth",
-        block: "nearest",
-      })
+      if (scrollIntoView) {
+        getBlockElement(iframeDocument, index)?.scrollIntoView({
+          behavior: "smooth",
+          block: "center",
+        })
+      }
     },
     [
       setCurrActiveIdx,
