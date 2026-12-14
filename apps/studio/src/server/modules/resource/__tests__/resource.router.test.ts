@@ -6631,4 +6631,102 @@ describe("resource.router", async () => {
       )
     })
   })
+  describe("getIdsByPermalinks", () => {
+    it("should throw 401 if not logged in", async () => {
+      // Arrange
+      const unauthedSession = applySession()
+      const unauthedCaller = createCaller(createMockRequest(unauthedSession))
+
+      // Act
+      const result = unauthedCaller.getIdsByPermalinks({
+        siteId: 1,
+        permalinks: ["/about-us"],
+      })
+
+      // Assert
+      await expect(result).rejects.toThrow(
+        new TRPCError({ code: "UNAUTHORIZED" }),
+      )
+    })
+
+    it("should throw 403 if user does not have read access to site", async () => {
+      // Arrange
+      const { site } = await setupSite()
+
+      // Act
+      const result = caller.getIdsByPermalinks({
+        siteId: site.id,
+        permalinks: ["/about-us"],
+      })
+
+      // Assert
+      await expect(result).rejects.toThrow(
+        new TRPCError({
+          code: "FORBIDDEN",
+          message:
+            "You do not have sufficient permissions to perform this action",
+        }),
+      )
+    })
+
+    it("should reject more permalinks than the batch limit", async () => {
+      // Arrange
+      const { site } = await setupSite()
+      await setupEditorPermissions({ siteId: site.id, userId: session.userId })
+
+      // Act
+      const result = caller.getIdsByPermalinks({
+        siteId: site.id,
+        permalinks: makeResourceIds(MAX_BATCH_RESOURCE_IDS + 1),
+      })
+
+      // Assert
+      await expect(result).rejects.toThrow()
+    })
+
+    it("should resolve pages and folders by full permalink, and null for unknown paths", async () => {
+      // Arrange
+      const { site, folder } = await setupFolder({ permalink: "services" })
+      const { page } = await setupPageResource({
+        resourceType: "Page",
+        siteId: site.id,
+        parentId: folder.id,
+        permalink: "apply",
+      })
+      await setupEditorPermissions({ siteId: site.id, userId: session.userId })
+
+      // Act
+      const result = await caller.getIdsByPermalinks({
+        siteId: site.id,
+        permalinks: ["/services/apply", "/services", "/missing"],
+      })
+
+      // Assert
+      expect(result).toEqual({
+        "/services/apply": Number(page.id),
+        "/services": Number(folder.id),
+        "/missing": null,
+      })
+    })
+
+    it("should not resolve another site's pages", async () => {
+      // Arrange
+      const { site: otherSite } = await setupPageResource({
+        resourceType: "Page",
+        permalink: "about-us",
+      })
+      const { site } = await setupSite()
+      await setupEditorPermissions({ siteId: site.id, userId: session.userId })
+
+      // Act
+      const result = await caller.getIdsByPermalinks({
+        siteId: site.id,
+        permalinks: ["/about-us"],
+      })
+
+      // Assert
+      expect(otherSite.id).not.toBe(site.id)
+      expect(result).toEqual({ "/about-us": null })
+    })
+  })
 })
