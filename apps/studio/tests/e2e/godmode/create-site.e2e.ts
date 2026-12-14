@@ -2,7 +2,7 @@ import { expect } from "@playwright/test"
 import crypto from "crypto"
 import { roleTag, TEST_EMAILS } from "~e2e/helpers/auth"
 import { mockTrpcMutationError } from "~e2e/helpers/network"
-import { expectResourceByTitle } from "~e2e/helpers/resource.expect"
+import { expectResourceByTitleMatches } from "~e2e/helpers/resource.expect"
 import {
   expectFooterContains,
   expectNavbarContains,
@@ -38,7 +38,7 @@ test.describe("core", { tag: roleTag("core") }, () => {
     await expectNavbarContains(siteId, "Expandable nav item")
     await expectFooterContains(siteId, "About us")
 
-    await expectResourceByTitle(
+    await expectResourceByTitleMatches(
       { siteId, title: "Home" },
       {
         type: "RootPage",
@@ -46,7 +46,7 @@ test.describe("core", { tag: roleTag("core") }, () => {
       },
     )
 
-    await expectResourceByTitle(
+    await expectResourceByTitleMatches(
       { siteId, title: "Search" },
       {
         type: "Page",

@@ -1,7 +1,7 @@
 import crypto from "crypto"
 import { TEST_EMAILS, roleTag } from "~e2e/helpers/auth"
 import {
-  expectResource,
+  expectResourceMatches,
   expectResourcesByParentCount,
 } from "~e2e/helpers/resource.expect"
 import { seedRootCollection } from "~e2e/helpers/resource.factory"
@@ -47,7 +47,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     })
 
     // Assert
-    await expectResource(itemId, {
+    await expectResourceMatches(itemId, {
       type: "CollectionPage",
       parentId: collectionId,
     })
@@ -68,7 +68,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     })
 
     // Assert
-    await expectResource(itemId, {
+    await expectResourceMatches(itemId, {
       type: "CollectionLink",
       parentId: collectionId,
     })
@@ -121,7 +121,7 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
     })
 
     // Assert
-    await expectResource(itemId, {
+    await expectResourceMatches(itemId, {
       type: "CollectionPage",
       parentId: collectionId,
     })
@@ -142,7 +142,7 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
     })
 
     // Assert
-    await expectResource(itemId, {
+    await expectResourceMatches(itemId, {
       type: "CollectionLink",
       parentId: collectionId,
     })

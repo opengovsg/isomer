@@ -26,7 +26,7 @@ type ResourceByTitle = NonNullable<
   Awaited<ReturnType<typeof getResourceByTitle>>
 >
 
-export const expectResource = (
+export const expectResourceMatches = (
   resourceId: string,
   expected: PartialDeep<Resource>,
 ) => expect.poll(() => getResource(resourceId)).toMatchObject(expected)
@@ -48,7 +48,7 @@ export const expectResourcesByParentCount = (
     .poll(async () => (await listResourcesByParent(opts)).length)
     .toBe(count)
 
-export const expectResourceByTitle = (
+export const expectResourceByTitleMatches = (
   opts: { siteId: number; title: string },
   expected: PartialDeep<ResourceByTitle>,
 ) => expect.poll(() => getResourceByTitle(opts)).toMatchObject(expected)

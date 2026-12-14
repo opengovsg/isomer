@@ -1,6 +1,6 @@
 import crypto from "crypto"
 import { TEST_EMAILS, roleTag } from "~e2e/helpers/auth"
-import { expectResourceByTitle } from "~e2e/helpers/resource.expect"
+import { expectResourceByTitleMatches } from "~e2e/helpers/resource.expect"
 import { seedFolder } from "~e2e/helpers/resource.factory"
 import { provisionE2ESite } from "~e2e/helpers/site.factory"
 import { ensureUserOnboarded } from "~e2e/helpers/user.factory"
@@ -39,7 +39,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await editor.expectLoaded()
 
     // Assert
-    await expectResourceByTitle(
+    await expectResourceByTitleMatches(
       { siteId, title },
       {
         state: "Draft",
@@ -110,7 +110,7 @@ test.describe(
       })
 
       // Assert
-      await expectResourceByTitle(
+      await expectResourceByTitleMatches(
         { siteId, title },
         {
           state: "Draft",
@@ -149,7 +149,7 @@ test.describe(
       })
 
       // Assert
-      await expectResourceByTitle(
+      await expectResourceByTitleMatches(
         { siteId, title },
         {
           state: "Draft",
@@ -188,7 +188,7 @@ test.describe(
       })
 
       // Assert
-      await expectResourceByTitle(
+      await expectResourceByTitleMatches(
         { siteId, title },
         {
           state: "Draft",

@@ -5,7 +5,7 @@ import { getCollectionItemTitles, getDraftIndexPage } from "./collection.db"
 
 type DraftIndexPage = NonNullable<Awaited<ReturnType<typeof getDraftIndexPage>>>
 
-export const expectDraftIndexPage = (
+export const expectDraftIndexPageMatches = (
   indexPageId: string,
   expected: PartialDeep<DraftIndexPage>,
 ) => expect.poll(() => getDraftIndexPage(indexPageId)).toMatchObject(expected)

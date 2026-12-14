@@ -1,7 +1,7 @@
 import crypto from "crypto"
 import { roleTag, TEST_EMAILS } from "~e2e/helpers/auth"
 import {
-  expectResourceByTitle,
+  expectResourceByTitleMatches,
   expectResourceDraftBlobContains,
   expectResourceState,
 } from "~e2e/helpers/resource.expect"
@@ -52,7 +52,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     })
 
     // Assert
-    await expectResourceByTitle(
+    await expectResourceByTitleMatches(
       { siteId, title: pageTitle },
       {
         state: ResourceState.Draft,

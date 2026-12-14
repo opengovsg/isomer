@@ -1,6 +1,6 @@
 import crypto from "crypto"
 import { TEST_EMAILS, roleTag } from "~e2e/helpers/auth"
-import { expectResource } from "~e2e/helpers/resource.expect"
+import { expectResourceMatches } from "~e2e/helpers/resource.expect"
 import { provisionE2ESite } from "~e2e/helpers/site.factory"
 import { ensureUserOnboarded } from "~e2e/helpers/user.factory"
 import { test } from "~e2e/test"
@@ -34,6 +34,6 @@ test.describe("create folder", { tag: roleTag("admin") }, () => {
 
     // Assert. A folder and its index page share this title, so look up the
     // folder the wizard returned instead of the first row with that title.
-    await expectResource(folderId, { type: "Folder" })
+    await expectResourceMatches(folderId, { type: "Folder" })
   })
 })

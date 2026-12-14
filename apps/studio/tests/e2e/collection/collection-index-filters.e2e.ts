@@ -1,7 +1,7 @@
 import crypto from "crypto"
 import { MAX_TAG_OPTION_IDS_FOR_USAGE_COUNT } from "~/schemas/collection-limits"
 import { TEST_EMAILS, roleTag } from "~e2e/helpers/auth"
-import { expectDraftIndexPage } from "~e2e/helpers/collection.expect"
+import { expectDraftIndexPageMatches } from "~e2e/helpers/collection.expect"
 import {
   createCollectionPage,
   createCollectionWithTagCategories,
@@ -60,7 +60,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await collection.expectFilterPresentationSelected("Plaintext")
     await collection.expectOptionNamedVisible("Technology")
     await collection.expectOptionNamedVisible("Policy")
-    await expectDraftIndexPage(indexPage.id, {
+    await expectDraftIndexPageMatches(indexPage.id, {
       tagCategories: [
         {
           label: "Topic",
@@ -130,7 +130,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await collection.saveFilters()
 
     // Assert
-    await expectDraftIndexPage(seeded.indexPageId, {
+    await expectDraftIndexPageMatches(seeded.indexPageId, {
       tagCategories: [{ label: "Second filter" }, { label: "First filter" }],
     })
   })
@@ -160,7 +160,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await collection.saveFilters()
 
     // Assert
-    await expectDraftIndexPage(seeded.indexPageId, {
+    await expectDraftIndexPageMatches(seeded.indexPageId, {
       tagCategories: [
         {
           options: [{ label: "Second option" }, { label: "First option" }],
@@ -399,7 +399,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await collection.saveFilters()
 
     // Assert
-    await expectDraftIndexPage(seeded.indexPageId, {
+    await expectDraftIndexPageMatches(seeded.indexPageId, {
       tagCategories: [],
     })
   })

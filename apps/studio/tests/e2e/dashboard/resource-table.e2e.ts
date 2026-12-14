@@ -1,6 +1,6 @@
 import crypto from "crypto"
 import { TEST_EMAILS, roleTag } from "~e2e/helpers/auth"
-import { expectResource } from "~e2e/helpers/resource.expect"
+import { expectResourceMatches } from "~e2e/helpers/resource.expect"
 import {
   seedFolder,
   seedPageInFolder,
@@ -36,7 +36,7 @@ const seedSortableFolder = async (folderTitle: string) => {
       pagePermalink: `${permalinkPrefix}-${crypto.randomUUID().slice(0, 8)}`,
       updatedAt,
     })
-    await expectResource(page.id, { updatedAt })
+    await expectResourceMatches(page.id, { updatedAt })
   }
 
   return { folder }

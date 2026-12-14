@@ -1,6 +1,6 @@
 import crypto from "crypto"
 import { TEST_EMAILS, roleTag } from "~e2e/helpers/auth"
-import { expectDraftIndexPage } from "~e2e/helpers/collection.expect"
+import { expectDraftIndexPageMatches } from "~e2e/helpers/collection.expect"
 import { seedCollection } from "~e2e/helpers/resource.factory"
 import { provisionE2ESite } from "~e2e/helpers/site.factory"
 import { ensureUserOnboarded } from "~e2e/helpers/user.factory"
@@ -46,7 +46,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     // Assert
     await collection.expectCollectionSummary(summary)
     await collection.expectLayoutSelected("2-column")
-    await expectDraftIndexPage(indexPageId, {
+    await expectDraftIndexPageMatches(indexPageId, {
       subtitle: summary,
       variant: "blog",
       sortOrder: "title-asc",

@@ -120,12 +120,20 @@ The linter bans positional and raw locators in POs but can't tell you the fix:
 
 **All** database assertions in `*.e2e.ts` go through helpers in `helpers/<entity>.expect.ts`. Each helper makes the whole assertion: it takes the expected value and polls (starter-kit style), so it can't be called without checking anything. Tests don't call `get*` / `list*` from `.db.ts` directly.
 
-| Do                                                                       | Don't                                                   |
-| ------------------------------------------------------------------------ | ------------------------------------------------------- |
-| `await expectResourceTitle(id, "…")`                                     | `const row = await getResource(id); expect(row?.title)` |
-| `await expectResourceByTitle({ siteId, title }, { state: "Draft" })`     | `await getResourceByTitle(...)` in the test             |
-| `await expectResourceDeleted(id)` / `expectResourceExists(id)`           | A helper that returns `expect.poll(...)` for the caller |
-| Add a new `expect*` in `<entity>.expect.ts` for a new field or condition | Inline `expect.poll(() => get…)` in `*.e2e.ts`          |
+| Do                                                                          | Don't                                                   |
+| --------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `await expectResourceTitle(id, "…")`                                        | `const row = await getResource(id); expect(row?.title)` |
+| `await expectResourceByTitleMatches({ siteId, title }, { state: "Draft" })` | `await getResourceByTitle(...)` in the test             |
+| `await expectResourceDeleted(id)` / `expectResourceExists(id)`              | A helper that returns `expect.poll(...)` for the caller |
+| Add a new `expect*` in `<entity>.expect.ts` for a new field or condition    | Inline `expect.poll(() => get…)` in `*.e2e.ts`          |
+
+Name each helper after what it checks, so the call reads as an assertion:
+
+| Kind          | Name                               | Example                                                     |
+| ------------- | ---------------------------------- | ----------------------------------------------------------- |
+| Partial match | `expect<Entity>Matches(id, {…})`   | `expectDraftIndexPageMatches(id, { tagCategories: [...] })` |
+| Exact value   | `expect<Entity><Field>(id, value)` | `expectSiteName(siteId, "x")`, `expectResourceTitle(id, t)` |
+| Condition     | `expect<Entity><Condition>(id)`    | `expectResourceDeleted(id)`, `expectNavbarLacks(id, text)`  |
 
 - `null` means "unset" for value helpers (`expectSiteGtmId(siteId, null)`); a negated condition gets a named helper (`expectNavbarLacks`)
 
