@@ -8,7 +8,6 @@ import {
   setupFolder,
   setupPageResource,
 } from "tests/integration/helpers/seed"
-import { DEFAULT_BLOCKS } from "~/components/PageEditor/constants"
 import { INDEX_PAGE_PERMALINK } from "~/constants/sitemap"
 import { db, jsonb } from "~/server/modules/database"
 import {
@@ -21,12 +20,8 @@ export const SEEDED_PROSE_BLOCK_LABEL = "Test block"
 
 export const SEEDED_CALLOUT_BLOCK_LABEL = "Test Callout content"
 
-const defaultCalloutText =
-  DEFAULT_BLOCKS.callout.content.content[0]?.content[0]?.text
-if (!defaultCalloutText) {
-  throw new Error("DEFAULT_BLOCKS.callout has no paragraph text")
-}
-export const DEFAULT_CALLOUT_BLOCK_LABEL = defaultCalloutText
+export const DEFAULT_CALLOUT_BLOCK_LABEL =
+  "We’re closing applications for this position on Thursday, July 3rd. Make sure to apply by then."
 
 export const seedArticlePage = async ({
   siteId,
