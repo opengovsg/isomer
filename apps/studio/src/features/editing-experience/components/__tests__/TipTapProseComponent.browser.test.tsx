@@ -34,6 +34,10 @@ vi.mock("../../hooks/useTextEditor", () => ({
   useTextEditor: () => ({}),
 }))
 
+vi.mock("../../hooks/useResolvePastedLinks", () => ({
+  useResolvePastedLinks: () => undefined,
+}))
+
 vi.mock("../form-builder/renderers/TipTapEditor", () => ({
   TiptapTextEditor: () => <div data-testid="tiptap-editor" />,
 }))

@@ -10,6 +10,7 @@ import { withJsonFormsControlProps } from "@jsonforms/react"
 import { FormErrorMessage, FormLabel } from "@opengovsg/design-system-react"
 import { useCallback, useEffect, useMemo } from "react"
 import { JSON_FORMS_RANKING } from "~/constants/formBuilder"
+import { useResolvePastedLinks } from "~/features/editing-experience/hooks/useResolvePastedLinks"
 import {
   useAccordionEditor,
   useCalloutEditor,
@@ -94,6 +95,7 @@ function JsonFormsProseControl({
       [handleChange, path, required],
     ),
   })
+  useResolvePastedLinks(editor)
 
   // Trigger editor.setContent when data changes from undefined to something
   // Needed to force the value to be set when user clicks on "Go back to editing" in the exit modal

@@ -11,6 +11,7 @@ import { useEditorDrawerContext } from "~/contexts/EditorDrawerContext"
 import { useQueryParse } from "~/hooks/useQueryParse"
 import { trpc } from "~/utils/trpc"
 
+import { useResolvePastedLinks } from "../hooks/useResolvePastedLinks"
 import { useTextEditor } from "../hooks/useTextEditor"
 import { pageSchema } from "../schema"
 import { isValidProse } from "../utils/isValidProse"
@@ -79,6 +80,7 @@ function TipTapProseComponent({ content }: TipTapComponentProps) {
     data: content,
     handleChange: updatePageState,
   })
+  useResolvePastedLinks(editor)
 
   const handleDeleteBlock = () => {
     const updatedBlocks = Array.from(savedPageState.content)
