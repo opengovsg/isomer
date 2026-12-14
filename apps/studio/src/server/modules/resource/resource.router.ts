@@ -200,10 +200,12 @@ export const resourceRouter = router({
           query = query.where("Resource.parentId", "=", String(resourceId))
         }
 
-        return paginateChildren(applyResourceOrderBy(query, orderBy), {
-          offset,
-          limit,
-        })
+        return paginateChildren(
+          orderBy
+            ? applyResourceOrderBy(query, orderBy)
+            : query.orderBy("type", "asc").orderBy("title", "asc"),
+          { offset, limit },
+        )
       },
     ),
 
@@ -265,10 +267,12 @@ export const resourceRouter = router({
           query = query.where("Resource.parentId", "=", String(resourceId))
         }
 
-        return paginateChildren(applyResourceOrderBy(query, orderBy), {
-          offset,
-          limit,
-        })
+        return paginateChildren(
+          orderBy
+            ? applyResourceOrderBy(query, orderBy)
+            : query.orderBy("type", "asc").orderBy("title", "asc"),
+          { offset, limit },
+        )
       },
     ),
 

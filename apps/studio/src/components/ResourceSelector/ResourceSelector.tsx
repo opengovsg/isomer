@@ -69,11 +69,13 @@ const SuspensableResourceSelector = ({
   searchQuery,
   isLoading,
   matchedResources,
+  totalResultsCount,
   clearSearchValue,
 }: ResourceSelectorProps & {
   searchQuery: string
   isLoading: boolean
   matchedResources: SearchResultResource[]
+  totalResultsCount: number
   clearSearchValue: () => void
 }) => {
   const isSearchQueryEmpty: boolean = searchQuery.trim().length === 0
@@ -100,9 +102,9 @@ const SuspensableResourceSelector = ({
   const {
     resourceItemsWithAncestryStack,
     totalCount,
-    hasAncestryError,
-    isRetryingAncestry,
-    retryAncestry,
+    hasError,
+    isRetrying,
+    retry,
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
@@ -181,9 +183,9 @@ const SuspensableResourceSelector = ({
       <Suspense fallback={<LoadingResourceItemsResults />}>
         <SuspendableContent
           resourceItemsWithAncestryStack={resourceItemsWithAncestryStack}
-          hasError={hasAncestryError}
-          isRetrying={isRetryingAncestry}
-          onRetry={retryAncestry}
+          hasError={hasError}
+          isRetrying={isRetrying}
+          onRetry={retry}
           isResourceIdHighlighted={isResourceIdHighlighted}
           isResourceItemDisabled={isResourceItemDisabled}
           hasAdditionalLeftPadding={hasAdditionalLeftPadding}
@@ -197,9 +199,9 @@ const SuspensableResourceSelector = ({
     )
   }, [
     resourceItemsWithAncestryStack,
-    hasAncestryError,
-    isRetryingAncestry,
-    retryAncestry,
+    hasError,
+    isRetrying,
+    retry,
     isResourceIdHighlighted,
     isResourceItemDisabled,
     hasAdditionalLeftPadding,
@@ -226,6 +228,7 @@ const SuspensableResourceSelector = ({
           resourceItemsWithAncestryStack && (
             <SearchResultsCount
               resultsCount={resourceItemsWithAncestryStack.length}
+              totalCount={totalResultsCount}
               searchQuery={searchQuery}
             />
           )
@@ -246,7 +249,7 @@ const SuspensableResourceSelector = ({
       >
         {renderedHeader}
         {renderedContent}
-        {hasNextPage && !hasAncestryError && (
+        {hasNextPage && !hasError && (
           <Button
             variant="link"
             py="0.5rem"
@@ -288,6 +291,7 @@ export const ResourceSelector = (props: ResourceSelectorProps) => {
     debouncedSearchTerm: searchQuery,
     isLoading,
     matchedResources,
+    totalResultsCount,
     clearSearchValue,
   } = useSearchQuery({
     siteId: String(props.siteId),
@@ -310,6 +314,7 @@ export const ResourceSelector = (props: ResourceSelectorProps) => {
           searchQuery={searchQuery}
           isLoading={isLoading}
           matchedResources={matchedResources}
+          totalResultsCount={totalResultsCount}
           clearSearchValue={clearSearchValue}
         />
       </Suspense>

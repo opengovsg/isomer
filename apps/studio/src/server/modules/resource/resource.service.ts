@@ -81,7 +81,8 @@ export const defaultResourceSelect = [
 ] satisfies SelectExpression<DB, "Resource">[]
 
 // Content saves only touch the draft Blob, and a folder's content lives on its
-// IndexPage, so Resource.updatedAt alone misses most edits. GREATEST skips NULLs.
+// IndexPage, so Resource.updatedAt alone misses most edits. Reordering a
+// folder's children saves its IndexPage, so it counts too. GREATEST skips NULLs.
 export const lastEditedAt = sql<Date>`GREATEST(
   "Resource"."updatedAt",
   (SELECT "updatedAt" FROM "Blob" WHERE "Blob"."id" = "Resource"."draftBlobId"),

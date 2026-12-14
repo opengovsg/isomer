@@ -39,6 +39,9 @@ export const useResourceQuery = ({
     hasNextPage,
     isFetchingNextPage,
     isLoading: isLoadingChildren,
+    isError: isChildrenError,
+    isFetching: isFetchingChildren,
+    refetch: refetchChildren,
   } = queryFn(
     {
       resourceId:
@@ -90,41 +93,47 @@ export const useResourceQuery = ({
   // the picker can offer a retry instead of displaying partial results.
   const hasAncestryError = ancestryQueries.some((query) => query.isError)
 
-  // Merge completed query results into the cache so subsequent renders (and
-  // subsequent Load-more clicks) don't re-query the same ids. The mutation is
-  // idempotent (same id → same stack), so repeating it is safe.
-  if (!isFetchingAncestry && !hasAncestryError && !useResourceIdsFromSearch) {
+  // Search ranking must survive the unordered ancestry rows, so search gets a
+  // fresh map read in resourceIds order. Browse merges into the cache so later
+  // Load-more clicks don't re-query the same ids (same id → same stack).
+  const stacksById = useResourceIdsFromSearch
+    ? new Map<string, ResourceItemContent[]>()
+    : ancestryCacheRef.current
+  if (!isFetchingAncestry && !hasAncestryError) {
     for (const query of ancestryQueries) {
       for (const stack of query.data ?? []) {
         // Stacks are ordered root → ... → self, so the resource the stack
         // was requested for is the last element, not the first.
         const self = lastResourceItemInAncestryStack(stack)
-        if (self) ancestryCacheRef.current.set(self.id, stack)
+        if (self) stacksById.set(self.id, stack)
       }
     }
   }
 
-  // Ancestry rows come back unordered, so key them by id to keep search ranking.
-  const searchStacksById = new Map(
-    ancestryQueries
-      .flatMap((query) => query.data ?? [])
-      .map((stack) => [lastResourceItemInAncestryStack(stack)?.id, stack]),
-  )
+  // Search doesn't use the children list, so its failure only blocks browsing
+  const hasListError = !useResourceIdsFromSearch && isChildrenError
+  const hasError = hasListError || hasAncestryError
 
   const resourceItemsWithAncestryStack =
-    isLoadingChildren || isFetchingAncestry || hasAncestryError
+    isLoadingChildren || isFetchingAncestry || hasError
       ? undefined
-      : (useResourceIdsFromSearch
-          ? (resourceIds ?? []).map((id) => searchStacksById.get(id))
-          : allBrowseIds.map((id) => ancestryCacheRef.current.get(id))
-        ).filter((stack): stack is ResourceItemContent[] => stack !== undefined)
+      : (useResourceIdsFromSearch ? (resourceIds ?? []) : allBrowseIds)
+          .map((id) => stacksById.get(id))
+          .filter(
+            (stack): stack is ResourceItemContent[] => stack !== undefined,
+          )
 
   return {
     resourceItemsWithAncestryStack,
-    totalCount: isLoadingChildren ? undefined : pages[0]?.totalCount,
-    hasAncestryError,
-    isRetryingAncestry: ancestryQueries.some((query) => query.isFetching),
-    retryAncestry: () => {
+    totalCount:
+      isLoadingChildren || hasListError ? undefined : pages[0]?.totalCount,
+    hasError,
+    isRetrying:
+      isFetchingChildren || ancestryQueries.some((query) => query.isFetching),
+    retry: () => {
+      if (hasListError) {
+        void refetchChildren()
+      }
       for (const query of ancestryQueries) {
         if (query.isError) void query.refetch()
       }

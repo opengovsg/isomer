@@ -15,7 +15,8 @@ const batchAncestryInputsSpy = vi.hoisted(() =>
 
 const childrenState = vi.hoisted<{
   pages: { items: { id: string }[]; nextOffset: number | null }[]
-}>(() => ({ pages: [] }))
+  isError: boolean
+}>(() => ({ pages: [], isError: false }))
 
 // The real ancestry query has no ORDER BY, so tests can reverse its rows.
 const ancestryOrderState = vi.hoisted(() => ({ isReversed: false }))
@@ -28,11 +29,14 @@ const ancestryErrorState = vi.hoisted<{ erroringIds: Set<string> }>(() => ({
 
 vi.mock("~/utils/trpc", () => {
   const useInfiniteQuery = () => ({
-    data: { pages: childrenState.pages },
+    data: childrenState.isError ? undefined : { pages: childrenState.pages },
     fetchNextPage: vi.fn(),
     hasNextPage: false,
     isFetchingNextPage: false,
     isLoading: false,
+    isError: childrenState.isError,
+    isFetching: false,
+    refetch: vi.fn(),
   })
 
   return {
@@ -121,8 +125,22 @@ describe("useResourceQuery", () => {
   beforeEach(() => {
     batchAncestryInputsSpy.mockClear()
     childrenState.pages = []
+    childrenState.isError = false
     ancestryErrorState.erroringIds.clear()
     ancestryOrderState.isReversed = false
+  })
+
+  it("reports a failed list request as an error instead of an empty folder", () => {
+    // Arrange - e.g. switching sort with no cached data for the new order
+    childrenState.isError = true
+
+    // Act
+    const { result } = renderHook(() => useResourceQuery(defaultProps))
+
+    // Assert
+    expect(result.current.hasError).toBe(true)
+    expect(result.current.totalCount).toBeUndefined()
+    expect(result.current.resourceItemsWithAncestryStack).toBeUndefined()
   })
 
   it("keeps search results in ranking order when ancestry rows come back unordered", () => {

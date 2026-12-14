@@ -30,7 +30,8 @@ export const getChildrenSchema = z
     resourceId: z.union([bigIntSchema, z.null()]),
     siteId: z.string().min(0),
     includeSearchPage: z.boolean().optional().default(true),
-    orderBy: z.enum(resourceOrderByOptions).optional().default("updated-desc"),
+    // Omitted by the directory sidebar, which keeps its type-then-title order
+    orderBy: z.enum(resourceOrderByOptions).optional(),
   })
   .extend(infiniteOffsetPaginationSchema.shape)
 

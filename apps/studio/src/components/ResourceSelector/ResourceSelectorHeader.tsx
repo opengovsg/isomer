@@ -80,15 +80,22 @@ const BackButtonHeader = ({
 
 export const SearchResultsCount = ({
   resultsCount,
+  totalCount,
   searchQuery,
 }: {
   resultsCount: number
+  totalCount: number
   searchQuery: string
 }) => {
+  // The picker only loads the first page of search results
+  const shown =
+    totalCount > resultsCount
+      ? `Showing ${resultsCount} of ${totalCount} results`
+      : `${resultsCount} result${resultsCount === 1 ? "" : "s"}`
+
   return (
     <Text textStyle="caption-1" color="base.content.default">
-      {resultsCount} result{resultsCount === 1 ? "" : "s"} with "{searchQuery}"
-      in title
+      {shown} with "{searchQuery}" in title
     </Text>
   )
 }

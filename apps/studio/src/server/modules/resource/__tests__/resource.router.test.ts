@@ -220,7 +220,6 @@ describe("resource.router", async () => {
 
       // Act
       const result = caller.getFolderChildrenOf({
-        orderBy: "title-asc",
         siteId: String(site.id),
         resourceId: page.id,
       })
@@ -245,7 +244,6 @@ describe("resource.router", async () => {
 
       // Act
       const result = await caller.getFolderChildrenOf({
-        orderBy: "title-asc",
         siteId: String(site.id),
         resourceId: folder.id,
         cursor: 600, // does not exist
@@ -290,7 +288,6 @@ describe("resource.router", async () => {
 
       // Act
       const result = caller.getFolderChildrenOf({
-        orderBy: "title-asc",
         siteId: String(site.id),
         resourceId: null,
       })
@@ -332,7 +329,6 @@ describe("resource.router", async () => {
 
       // Act
       const result = caller.getFolderChildrenOf({
-        orderBy: "title-asc",
         siteId: String(site.id),
         resourceId: parentFolder.id,
       })
@@ -375,7 +371,6 @@ describe("resource.router", async () => {
 
       // Act
       const result = caller.getFolderChildrenOf({
-        orderBy: "title-asc",
         siteId: String(site.id),
         resourceId: parentFolder.id,
         limit: setLimit,
@@ -420,7 +415,6 @@ describe("resource.router", async () => {
 
       // Act
       const result = await caller.getFolderChildrenOf({
-        orderBy: "title-asc",
         siteId: String(site.id),
         resourceId: parentFolder.id,
         limit: nextLimit,
@@ -466,7 +460,6 @@ describe("resource.router", async () => {
 
       // Act
       const result = await caller.getFolderChildrenOf({
-        orderBy: "title-asc",
         siteId: String(site.id),
         resourceId: parentFolder.id,
         limit: setLimit,
@@ -486,7 +479,6 @@ describe("resource.router", async () => {
 
       // Act
       const result = caller.getFolderChildrenOf({
-        orderBy: "title-asc",
         siteId: String(site.id),
         resourceId: null,
       })
@@ -583,7 +575,6 @@ describe("resource.router", async () => {
 
       // Act
       const result = caller.getChildrenOf({
-        orderBy: "title-asc",
         siteId: String(site.id),
         resourceId: page.id,
       })
@@ -620,7 +611,6 @@ describe("resource.router", async () => {
 
       // Act
       const result = await caller.getChildrenOf({
-        orderBy: "title-asc",
         siteId: String(site.id),
         resourceId: null,
       })
@@ -656,12 +646,10 @@ describe("resource.router", async () => {
 
       // Act
       const linkPickerResult = await caller.getChildrenOf({
-        orderBy: "title-asc",
         siteId: String(site.id),
         resourceId: null,
       })
       const directorySidebarResult = await caller.getChildrenOf({
-        orderBy: "title-asc",
         siteId: String(site.id),
         resourceId: null,
         includeSearchPage: false,
@@ -737,12 +725,10 @@ describe("resource.router", async () => {
 
       // Act
       const resultFolder = await caller.getChildrenOf({
-        orderBy: "title-asc",
         siteId: String(site.id),
         resourceId: folder.id,
       })
       const resultCollection = await caller.getChildrenOf({
-        orderBy: "title-asc",
         siteId: String(site.id),
         resourceId: collection.id,
       })
@@ -778,7 +764,6 @@ describe("resource.router", async () => {
 
       // Act
       const result = await caller.getChildrenOf({
-        orderBy: "title-asc",
         siteId: String(site.id),
         resourceId: folder.id,
         cursor: 600, // does not exist
@@ -827,7 +812,6 @@ describe("resource.router", async () => {
 
       // Act
       const result = await caller.getChildrenOf({
-        orderBy: "title-asc",
         siteId: String(site.id),
         resourceId: null,
       })
@@ -897,7 +881,6 @@ describe("resource.router", async () => {
 
       // Act
       const result = caller.getChildrenOf({
-        orderBy: "title-asc",
         siteId: String(site.id),
         resourceId: parentFolder.id,
       })
@@ -952,7 +935,6 @@ describe("resource.router", async () => {
 
       // Act
       const result = caller.getChildrenOf({
-        orderBy: "title-asc",
         siteId: String(site.id),
         resourceId: parentFolder.id,
         limit: setLimit,
@@ -1009,7 +991,6 @@ describe("resource.router", async () => {
 
       // Act
       const result = await caller.getChildrenOf({
-        orderBy: "title-asc",
         siteId: String(site.id),
         resourceId: parentFolder.id,
         limit: nextLimit,
@@ -1070,7 +1051,6 @@ describe("resource.router", async () => {
 
       // Act
       const result = await caller.getChildrenOf({
-        orderBy: "title-asc",
         siteId: String(site.id),
         resourceId: parentFolder.id,
         limit: setLimit,
@@ -1092,7 +1072,6 @@ describe("resource.router", async () => {
 
       // Act
       const result = caller.getChildrenOf({
-        orderBy: "title-asc",
         siteId: String(site.id),
         resourceId: null,
       })
@@ -1107,7 +1086,7 @@ describe("resource.router", async () => {
       )
     })
 
-    it("should list the most recently edited first by default, counting content edits", async () => {
+    it("should list the most recently edited first when orderBy is updated-desc, counting content edits", async () => {
       // Arrange
       const { site } = await setupSite()
       await setupEditorPermissions({ siteId: site.id, userId: session.userId })
@@ -1132,13 +1111,14 @@ describe("resource.router", async () => {
       const result = await caller.getChildrenOf({
         siteId: String(site.id),
         resourceId: null,
+        orderBy: "updated-desc",
       })
 
       // Assert
       expect(result.items.map(({ id }) => id)).toEqual([first.id, second.id])
     })
 
-    it("should rank a folder by its index page edits but not its child pages' edits", async () => {
+    it("should rank a folder by its index page edits, including child reordering, but not its child pages' edits", async () => {
       // Arrange
       const { site } = await setupSite()
       await setupEditorPermissions({ siteId: site.id, userId: session.userId })
@@ -1165,18 +1145,36 @@ describe("resource.router", async () => {
         resourceType: "Page",
         permalink: "page",
       })
-      for (const blob of [indexBlob, childBlob]) {
-        await db
-          .updateTable("Blob")
-          .set({ content: blob.content })
-          .where("id", "=", blob.id)
-          .execute()
-      }
+      // Reordering a folder's children saves childrenPagesOrdering to its index page
+      await db
+        .updateTable("Blob")
+        .set({
+          content: {
+            ...indexBlob.content,
+            content: [
+              {
+                type: "childrenpages",
+                childrenPagesOrdering: [],
+                variant: "boxes",
+                showSummary: false,
+                showThumbnail: false,
+              },
+            ],
+          },
+        })
+        .where("id", "=", indexBlob.id)
+        .execute()
+      await db
+        .updateTable("Blob")
+        .set({ content: childBlob.content })
+        .where("id", "=", childBlob.id)
+        .execute()
 
       // Act
       const result = await caller.getChildrenOf({
         siteId: String(site.id),
         resourceId: null,
+        orderBy: "updated-desc",
       })
 
       // Assert
@@ -1243,6 +1241,30 @@ describe("resource.router", async () => {
         "alpha",
         "zulu",
       ])
+    })
+
+    it("should list by type, then title, when orderBy is omitted", async () => {
+      // Arrange: the directory sidebar omits orderBy and relies on this order
+      const { site } = await setupSite()
+      await setupEditorPermissions({ siteId: site.id, userId: session.userId })
+      // Created last so neither Recently edited nor Alphabetical puts Zulu first
+      await setupPageResource({
+        siteId: site.id,
+        resourceType: "Page",
+        title: "Zulu",
+        permalink: "zulu",
+      })
+      await setupFolder({ siteId: site.id, title: "Alpha", permalink: "alpha" })
+
+      // Act
+      const result = await caller.getChildrenOf({
+        siteId: String(site.id),
+        resourceId: null,
+        includeSearchPage: false,
+      })
+
+      // Assert
+      expect(result.items.map(({ title }) => title)).toEqual(["Zulu", "Alpha"])
     })
 
     it("should return the total count of children on every page", async () => {
