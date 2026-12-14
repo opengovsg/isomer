@@ -502,10 +502,13 @@ jobs:
       # workflows run in separate contexts and can't share environment variables.
       - name: Save E2E comment metadata
         if: ${{ !cancelled() && github.event_name == 'pull_request' && steps.upload-test-results.outputs.artifact-url != '' }}
+        env:
+          ARTIFACT_URL: ${{ steps.upload-test-results.outputs.artifact-url }}
+          FEATURE: ${{ matrix.feature }}
         run: |
+          set -euo pipefail
           mkdir -p /tmp/e2e-metadata
-          echo "${{ github.event.pull_request.number }}" > /tmp/e2e-metadata/pr-number.txt
-          echo "${{ steps.upload-test-results.outputs.artifact-url }}" > "/tmp/e2e-metadata/artifact-url-${{ matrix.feature }}.txt"
+          printf '%s' "$ARTIFACT_URL" > "/tmp/e2e-metadata/artifact-url-${FEATURE}.txt"
 
       # Named per feature: with several jobs running in parallel, uploading a
       # single shared "e2e-comment-metadata" name from every matrix job would collide.
@@ -551,6 +554,8 @@ jobs:
     needs:
       - optimize_ci
       - changes
+      - workflow-lint
+      - supply-chain
       - build
       - format
       - lint

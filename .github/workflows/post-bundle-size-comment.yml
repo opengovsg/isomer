@@ -124,6 +124,14 @@ jobs:
               exit 1
             fi
             [[ "$line" == PR_NUMBER=* ]] && continue
-            export "${line%%=*}=${line#*=}"
+            case "${line%%=*}" in
+              BASE_FRAMEWORK|BASE_VENDOR|BASE_PAGE|BASE_CSS|BASE_TOTAL|PR_FRAMEWORK|PR_VENDOR|PR_PAGE|PR_CSS|PR_TOTAL)
+                export "${line%%=*}=${line#*=}"
+                ;;
+              *)
+                echo "::error::Unexpected key in values.env, refusing to load it"
+                exit 1
+                ;;
+            esac
           done < /tmp/bundle-size-metadata/values.env
           bash .github/scripts/comment-template-bundle-size.sh
