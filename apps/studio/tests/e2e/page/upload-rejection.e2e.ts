@@ -1,4 +1,5 @@
 import { expect } from "@playwright/test"
+import { MAX_FILE_SIZE_BYTES, MAX_IMG_FILE_SIZE_BYTES } from "~/lib/fileUpload"
 import { roleTag, TEST_EMAILS } from "~e2e/helpers/auth"
 import {
   mockAssetUploadRoutes,
@@ -16,7 +17,7 @@ import { RoleType } from "~prisma/generated/generatedEnums"
 const OVERSIZED_IMAGE = {
   name: "oversized.png",
   mimeType: "image/png",
-  buffer: Buffer.alloc(6_000_000),
+  buffer: Buffer.alloc(MAX_IMG_FILE_SIZE_BYTES + 1),
 }
 
 const UNSUPPORTED_IMAGE = {
@@ -28,7 +29,7 @@ const UNSUPPORTED_IMAGE = {
 const OVERSIZED_FILE = {
   name: "oversized.pdf",
   mimeType: "application/pdf",
-  buffer: Buffer.alloc(51_000_000),
+  buffer: Buffer.alloc(MAX_FILE_SIZE_BYTES + 1),
 }
 
 const UNSUPPORTED_FILE = {
