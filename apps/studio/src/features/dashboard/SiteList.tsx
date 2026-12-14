@@ -9,7 +9,6 @@ import {
   SimpleGrid,
   Skeleton,
   Text,
-  Tooltip,
 } from "@chakra-ui/react"
 import { Link, Searchbar } from "@opengovsg/design-system-react"
 import NextLink from "next/link"
@@ -24,6 +23,11 @@ import { trpc } from "~/utils/trpc"
 import { filterAndSortSites } from "./utils/filterAndSortSites"
 
 const DEFAULT_ASSET_LOGO = "/assets/isomer-logo-color.svg"
+
+// Search only appears once the list runs past two rows of three. On
+// 2026-12-14, 99.4% of agency users had 6 sites or fewer (91% had exactly 1),
+// so most people never need it; the few with 7+ have up to 92.
+const MIN_SITES_FOR_SEARCH = 7
 
 const Site = ({
   siteId,
@@ -84,20 +88,11 @@ const Site = ({
               </Button>
             </Box>
           </Box>
-          <Tooltip label={siteName} placement="bottom-start" openDelay={300}>
-            {/* `position="relative"` lifts the name above LinkOverlay's
-                full-card `::before`, so hovering it reaches the Tooltip.
-                It stays inside the link, so clicking it still opens the site. */}
-            <Text
-              position="relative"
-              textStyle="subhead-2"
-              noOfLines={3}
-              overflow="hidden"
-              textOverflow="ellipsis"
-            >
-              {siteName}
-            </Text>
-          </Tooltip>
+          {/* Show the full name: agencies tell similar sites apart by the end
+              of the name, which a line clamp cuts off */}
+          <Text textStyle="subhead-2" overflowWrap="anywhere">
+            {siteName}
+          </Text>
         </Flex>
       </LinkOverlay>
     </LinkBox>
@@ -182,20 +177,26 @@ const SuspendableSiteList = (): JSX.Element => {
     )
   }
 
-  const visibleSites = filterAndSortSites(sites, searchTerm)
+  const isSearchShown = sites.length >= MIN_SITES_FOR_SEARCH
+  const visibleSites = filterAndSortSites(
+    sites,
+    isSearchShown ? searchTerm : "",
+  )
 
   return (
     <SiteListSection>
-      <Searchbar
-        defaultIsExpanded
-        value={searchTerm}
-        onChange={({ target }) => setSearchTerm(target.value)}
-        // Clearing an empty field does nothing, so only offer it once there's text
-        showClearButton={searchTerm !== ""}
-        w="full"
-        placeholder="Search sites by name"
-        aria-label="Search sites by name"
-      />
+      {isSearchShown && (
+        <Searchbar
+          defaultIsExpanded
+          value={searchTerm}
+          onChange={({ target }) => setSearchTerm(target.value)}
+          // Clearing an empty field does nothing, so only offer it once there's text
+          showClearButton={searchTerm !== ""}
+          w="full"
+          placeholder="Search sites by name"
+          aria-label="Search sites by name"
+        />
+      )}
       {visibleSites.length === 0 ? (
         <NoSitesFound />
       ) : (

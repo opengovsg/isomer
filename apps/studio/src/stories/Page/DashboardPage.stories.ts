@@ -13,11 +13,20 @@ const meta: Meta<typeof DashboardPage> = {
 export default meta
 type Story = StoryObj<typeof DashboardPage>
 
+// Three sites: below the search threshold, so there's no search bar
 export const Dashboard: Story = {
   parameters: {
     msw: {
       handlers: [sitesHandlers.list.default()],
     },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findAllByText("MTI")
+
+    await expect(
+      canvas.queryByRole("textbox", { name: "Search sites by name" }),
+    ).not.toBeInTheDocument()
   },
 }
 
@@ -43,6 +52,7 @@ const longNamesParameters = () => ({
   },
 })
 
+// Ten sites: at or above the search threshold, so the search bar shows
 export const ManyLongNames: Story = {
   parameters: longNamesParameters(),
 }
