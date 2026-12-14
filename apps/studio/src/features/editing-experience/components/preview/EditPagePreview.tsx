@@ -60,6 +60,7 @@ const SuspendableEditPagePreview = (): JSX.Element => {
   const {
     previewPageState,
     setPreviewPageState,
+    commitPreviewBlock,
     savedPageState,
     currActiveIdx,
     drawerState,
@@ -142,14 +143,16 @@ const SuspendableEditPagePreview = (): JSX.Element => {
       return
     }
 
-    if (action.pageState !== previewPageState) {
-      // Unmount the open editor before the content array shrinks. The prose
-      // and complex editors read currActiveIdx during render.
-      setDrawerState({ state: "root" })
-      setPreviewPageState(action.pageState)
-    }
     if (action.clearAddedBlock) setAddedBlockIndex(null)
-    selectBlock(action.index, getDrawerStateForBlock(action.block), {
+    const nextDrawer = getDrawerStateForBlock(action.block)
+    if (action.pageState !== previewPageState) {
+      commitPreviewBlock({
+        pageState: action.pageState,
+        index: action.index,
+        drawerState: nextDrawer,
+      })
+    }
+    selectBlock(action.index, nextDrawer, {
       scrollIntoView: false,
     })
   }, [
@@ -161,8 +164,7 @@ const SuspendableEditPagePreview = (): JSX.Element => {
     addedBlockIndex,
     selectBlock,
     onDiscardChangesModalOpen,
-    setDrawerState,
-    setPreviewPageState,
+    commitPreviewBlock,
     setAddedBlockIndex,
   ])
 

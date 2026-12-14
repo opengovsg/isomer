@@ -4,10 +4,8 @@ import { CONTENT_BLOCK_INDEX_ATTR } from "@opengovsg/isomer-components"
 import { act, renderHook } from "@testing-library/react"
 import { createStore, Provider } from "jotai"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import {
-  EditorDrawerProvider,
-  useEditorDrawerContext,
-} from "~/contexts/EditorDrawerContext"
+import { EditorDrawerProvider } from "~/contexts/EditorDrawerContext"
+import { useEditorDrawerContext } from "~/contexts/useEditorDrawerContext"
 import {
   flashBlockIndexAtom,
   previewIframeDocumentAtom,

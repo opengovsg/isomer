@@ -3,10 +3,8 @@ import { ThemeProvider } from "@opengovsg/design-system-react"
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { useEffect, useState } from "react"
 import { describe, expect, it, vi } from "vitest"
-import {
-  EditorDrawerProvider,
-  useEditorDrawerContext,
-} from "~/contexts/EditorDrawerContext"
+import { EditorDrawerProvider } from "~/contexts/EditorDrawerContext"
+import { useEditorDrawerContext } from "~/contexts/useEditorDrawerContext"
 import { theme } from "~/theme"
 import { ResourceType } from "~prisma/generated/generatedEnums"
 
