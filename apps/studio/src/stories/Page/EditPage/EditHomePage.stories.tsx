@@ -56,7 +56,7 @@ export const Default: Story = {}
 export const AddBlock: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    const button = await canvas.findByRole("button", { name: /add block/i })
+    const button = await canvas.findByRole("button", { name: /^add block$/i })
     await userEvent.click(button)
   },
 }
@@ -173,11 +173,11 @@ export const AddAntiScamDisclaimerSaveBlockEnabled: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const addBlockButton = await canvas.findByRole("button", {
-      name: /add block/i,
+      name: /^add block$/i,
     })
     await userEvent.click(addBlockButton)
     const antiScamBlockType = await canvas.findByRole("button", {
-      name: /anti-scam disclaimer/i,
+      name: /^anti-scam disclaimer/i,
     })
     await userEvent.click(antiScamBlockType)
     const saveBlockButton = await canvas.findByRole("button", {
@@ -199,7 +199,7 @@ export const ReopenAntiScamDisclaimerSaveBlockDisabled: Story = {
     })
     await userEvent.click(saveAfterAdd)
     const antiScamBlockRow = await canvas.findByRole("button", {
-      name: /anti-scam disclaimer/i,
+      name: /^anti-scam disclaimer/i,
     })
     await userEvent.click(antiScamBlockRow)
     const saveAfterReopen = await canvas.findByRole("button", {
