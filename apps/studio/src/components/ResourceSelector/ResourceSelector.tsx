@@ -2,7 +2,7 @@ import type { ResourceItemContent } from "~/schemas/resource"
 import type { SearchResultResource } from "~/server/modules/resource/resource.types"
 import { Box, Flex, Skeleton, Text, VStack } from "@chakra-ui/react"
 import { Button } from "@opengovsg/design-system-react"
-import { Suspense, useMemo } from "react"
+import { Suspense, useCallback, useMemo, useState } from "react"
 import { useSearchQuery } from "~/hooks/useSearchQuery"
 import { ResourceType } from "~prisma/generated/generatedEnums"
 
@@ -15,6 +15,7 @@ import { SearchBar } from "./SearchBar"
 import { useResourceQuery } from "./useResourceQuery"
 import { useResourceSelector } from "./useResourceSelector"
 import { useResourceStack } from "./useResourceStack"
+import { lastResourceItemInAncestryStack } from "./utils"
 
 const FILE_EXPLORER_DEFAULT_HEIGHT_IN_REM = 17.5
 
@@ -69,7 +70,19 @@ const SuspensableResourceSelector = ({
   clearSearchValue: () => void
 }) => {
   const isSearchQueryEmpty: boolean = searchQuery.trim().length === 0
-  const hasAdditionalLeftPadding: boolean = isSearchQueryEmpty
+
+  // The folder opened from the search results, so Back can return to them.
+  const [openedFromSearch, setOpenedFromSearch] = useState<{
+    query: string
+    stack: ResourceItemContent[]
+  }>()
+  // A new search replaces the opened folder with its results.
+  if (openedFromSearch && openedFromSearch.query !== searchQuery) {
+    setOpenedFromSearch(undefined)
+  }
+
+  const isBrowsing = isSearchQueryEmpty || !!openedFromSearch
+  const hasAdditionalLeftPadding: boolean = isBrowsing
 
   const {
     rootPage,
@@ -102,7 +115,7 @@ const SuspensableResourceSelector = ({
     parentDest,
     isResourceHighlighted,
     showOnlyContainers: interactionType === "move",
-    resourceIds: isSearchQueryEmpty
+    resourceIds: isBrowsing
       ? undefined
       : matchedResources.map((resource) => resource.id),
   })
@@ -124,19 +137,44 @@ const SuspensableResourceSelector = ({
     existingResource,
     setResourceStack,
     removeFromStack,
-    onChange: (resourceId: string | null, fullPermalink: string) => {
-      onChange(resourceId, fullPermalink)
-      clearSearchValue()
+    onChange,
+    onOpenItem: (stack) => {
+      if (!isBrowsing) {
+        setOpenedFromSearch({ query: searchQuery, stack })
+      }
     },
   })
+
+  const shownFolder = isResourceHighlighted ? parentDest : moveDest
+  const isBackToResults =
+    !!openedFromSearch &&
+    shownFolder?.id ===
+      lastResourceItemInAncestryStack(openedFromSearch.stack)?.id
+
+  const handleClickBackToResults = useCallback(() => {
+    if (!openedFromSearch) {
+      return
+    }
+
+    // Reselects the opened folder, so the results highlight it again.
+    handleClickResourceItem(openedFromSearch.stack)
+    setOpenedFromSearch(undefined)
+  }, [handleClickResourceItem, openedFromSearch])
 
   const renderedHeader = useMemo(() => {
     return (
       <Suspense fallback={<LoadingHeader />}>
         <SuspendableHeader
-          isSearchQueryEmpty={isSearchQueryEmpty}
+          isBrowsing={isBrowsing}
           hasParentInStack={hasParentInStack}
-          handleClickBackButton={handleClickBackButton}
+          handleClickBackButton={
+            isBackToResults ? handleClickBackToResults : handleClickBackButton
+          }
+          backButtonLabel={
+            isBackToResults
+              ? `Back to results for "${searchQuery}"`
+              : "Back to parent folder"
+          }
           resourceItemsWithAncestryStack={resourceItemsWithAncestryStack}
           handleOnClick={() =>
             handleClickResourceItem([
@@ -156,8 +194,10 @@ const SuspensableResourceSelector = ({
       </Suspense>
     )
   }, [
-    isSearchQueryEmpty,
+    isBrowsing,
     hasParentInStack,
+    isBackToResults,
+    handleClickBackToResults,
     handleClickBackButton,
     resourceItemsWithAncestryStack,
     handleClickResourceItem,
@@ -179,7 +219,7 @@ const SuspensableResourceSelector = ({
           isResourceItemDisabled={isResourceItemDisabled}
           hasAdditionalLeftPadding={hasAdditionalLeftPadding}
           handleClickResourceItem={handleClickResourceItem}
-          isSearchQueryEmpty={isSearchQueryEmpty}
+          isBrowsing={isBrowsing}
           searchQuery={searchQuery}
           clearSearchValue={clearSearchValue}
           isLoading={isLoading}
@@ -195,7 +235,7 @@ const SuspensableResourceSelector = ({
     isResourceItemDisabled,
     hasAdditionalLeftPadding,
     handleClickResourceItem,
-    isSearchQueryEmpty,
+    isBrowsing,
     searchQuery,
     clearSearchValue,
     isLoading,
