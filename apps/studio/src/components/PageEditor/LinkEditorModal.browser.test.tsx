@@ -22,7 +22,7 @@ const EXTERNAL_PLACEHOLDER = "www.isomer.gov.sg"
 const EMAIL_PLACEHOLDER = "test@example.com"
 const INVALID_URL_ERROR = "Link destination is not a valid URL."
 
-const renderModal = () =>
+const renderModal = (linkHref = "https://foo.com") =>
   render(
     <ThemeProvider theme={theme}>
       <LinkEditorModal
@@ -30,7 +30,7 @@ const renderModal = () =>
         onClose={vi.fn()}
         onSave={vi.fn()}
         linkText="Foo"
-        linkHref="https://foo.com"
+        linkHref={linkHref}
         linkTypes={LINK_TYPES_MAPPING}
       />
     </ThemeProvider>,
@@ -130,5 +130,16 @@ describe("LinkEditorModal", () => {
       "aria-invalid",
       "true",
     )
+  })
+
+  it("shows why save is disabled when reopening a malformed link", async () => {
+    // Act
+    renderModal("https://exa mple.com")
+
+    // Assert
+    await vi.waitFor(() =>
+      expect(screen.getByText(INVALID_URL_ERROR)).toBeVisible(),
+    )
+    expect(screen.getByRole("button", { name: "Save link" })).toBeDisabled()
   })
 })

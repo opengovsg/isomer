@@ -1,4 +1,3 @@
-import type { Control } from "react-hook-form"
 import type { IconType } from "react-icons"
 import type { LinkTypes } from "~/features/editing-experience/components/LinkEditor/constants"
 import {
@@ -24,7 +23,7 @@ import { getResourceIdFromReferenceLink } from "@opengovsg/isomer-components"
 import DOMPurify from "isomorphic-dompurify"
 import { omit } from "lodash-es"
 import { useRouter } from "next/router"
-import { useWatch } from "react-hook-form"
+import { useEffect } from "react"
 import { z } from "zod"
 import { LinkHrefEditor } from "~/features/editing-experience/components/LinkEditor"
 import { LINK_TYPES } from "~/features/editing-experience/components/LinkEditor/constants"
@@ -49,6 +48,7 @@ import { getReferenceLink } from "~/utils/link"
 import { AttachmentData } from "../AttachmentData"
 import { ResourceSelector } from "../ResourceSelector"
 import { FileAttachment } from "./FileAttachment"
+import { SaveLinkButton } from "./SaveLinkButton"
 
 export const linkEditorSchema = z.object({
   linkText: z.string().min(1, "Link text cannot be empty."),
@@ -117,31 +117,6 @@ const PageLinkElement = ({ value, onChange }: PageLinkElementProps) => {
   )
 }
 
-interface SaveLinkButtonProps {
-  control: Control<z.input<typeof linkEditorSchema>>
-  onClick: () => void
-  label: string
-}
-
-// Own component so watching every keystroke re-renders only the button
-const SaveLinkButton = ({ control, onClick, label }: SaveLinkButtonProps) => {
-  const values = useWatch({ control })
-  // Checks validity without writing to `errors`, so a type switch can
-  // disable save without showing an error message
-  const isValid = linkEditorSchema.safeParse(values).success
-
-  return (
-    <Button
-      variant="solid"
-      onClick={onClick}
-      isDisabled={!isValid}
-      type="submit"
-    >
-      {label}
-    </Button>
-  )
-}
-
 type LinkEditorModalContentProps = Pick<
   LinkEditorModalProps,
   "linkText" | "linkHref" | "showLinkText" | "linkTypes" | "onSave" | "onRemove"
@@ -166,6 +141,7 @@ const LinkEditorModalContent = ({
     handleSubmit,
     setValue,
     clearErrors,
+    trigger,
     register,
     control,
     formState: { errors },
@@ -178,6 +154,13 @@ const LinkEditorModalContent = ({
     },
     reValidateMode: "onChange",
   })
+
+  // A stored link that fails validation would otherwise disable save silently
+  useEffect(() => {
+    if (linkHref) {
+      void trigger("linkHref")
+    }
+  }, [linkHref, trigger])
 
   const isEditingLink = !!linkText && !!linkHref
 
@@ -257,6 +240,7 @@ const LinkEditorModalContent = ({
             <Spacer />
             <SaveLinkButton
               control={control}
+              schema={linkEditorSchema}
               onClick={onSubmit}
               label={isEditingLink ? "Save link" : "Add link"}
             />
