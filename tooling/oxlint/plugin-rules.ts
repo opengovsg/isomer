@@ -1,8 +1,3 @@
-/**
- * Turns a plugin's rule names into `{ "<prefix><name>": "error" }`, minus
- * `skip`. Lets a preset enable every rule a plugin ships, so new rules from a
- * plugin upgrade turn on by default instead of being silently missed.
- */
 export const pluginRuleNamesAtError = (
   prefix: string,
   names: readonly string[],

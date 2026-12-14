@@ -2,10 +2,6 @@ import { defineRule } from "@oxlint/plugins"
 
 const ROLE_TAG_PREFIX = "@role:"
 
-/**
- * Forbid hand-written `@role:` tags; use `roleTag(role)`. Ported from
- * opengovsg/starter-kit's `acme/no-e2e-literal-role-tag`.
- */
 export const noE2eLiteralRoleTagRule = defineRule({
   createOnce(context) {
     return {

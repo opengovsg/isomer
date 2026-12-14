@@ -49,14 +49,12 @@ const playwrightSkip = new Set<string>([
 
 const playwrightRuleNames = Object.keys(playwright.rules)
 
-/** Every eslint-plugin-playwright rule at "error", minus the skip set above. */
 export const playwrightE2eRules = pluginRuleNamesAtError(
   "playwright/",
   playwrightRuleNames,
   playwrightSkip,
 )
 
-/** Every eslint-plugin-playwright rule "off", for files under an e2e glob that aren't Playwright tests. */
 export const playwrightRulesOff: Record<string, "off"> = Object.fromEntries(
   playwrightRuleNames.map((name) => [`playwright/${name}`, "off"]),
 )

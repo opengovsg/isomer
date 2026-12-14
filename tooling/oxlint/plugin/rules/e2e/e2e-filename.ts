@@ -35,7 +35,6 @@ const allowed = (rel: string) => {
     )
   }
 
-  // One shard level (`page/blocks/`) is allowed so CI can split a feature.
   if (rest.length > 1) {
     return false
   }
@@ -43,11 +42,6 @@ const allowed = (rel: string) => {
   return SCREEN_SUFFIX.test(rest[0] ?? name)
 }
 
-/**
- * Allow only the filenames the e2e README lays out under tests/e2e.
- * Ported from opengovsg/starter-kit's `acme/e2e-filename`, plus one shard
- * subdirectory under a feature.
- */
 export const e2eFilenameRule = defineRule({
   createOnce(context) {
     return {

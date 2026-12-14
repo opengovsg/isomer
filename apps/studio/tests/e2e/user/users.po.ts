@@ -215,7 +215,6 @@ export class UsersPO {
     return this.page.getByRole("tab", { name: new RegExp(`^${label}`) })
   }
 
-  /** The tab's count badge renders right after its label. */
   async expectTabCount(label: "Your users" | "Isomer admins", count: number) {
     await expect(this.tab(label)).toHaveText(
       new RegExp(`^${label}\\s*${count}$`),
@@ -293,8 +292,6 @@ export class UsersPO {
   }
 
   async expectAddNewUserDisabledExplanation(explanation: string | RegExp) {
-    // The disabled button does not receive pointer events, so hovering its
-    // position lands on the tooltip trigger span wrapped around it.
     await hoverPosition(this.addNewUserButton())
     await expect(this.page.getByText(explanation)).toBeVisible()
   }

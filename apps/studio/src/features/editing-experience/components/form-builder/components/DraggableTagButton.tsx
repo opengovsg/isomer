@@ -31,7 +31,6 @@ const useDraggableTagButton = () => useContext(DraggableTagButtonContext)
 
 interface RootProps {
   draggableProps: DraggableProvidedDraggableProps
-  /** Names the row (e.g. "Filter 1") for assistive tech. */
   label?: string
   isError: boolean
   isDragDisabled?: boolean
@@ -109,7 +108,6 @@ const Root = forwardRef<RootProps, "div">(
 
 interface HandleProps {
   dragHandleProps: DraggableProvidedDragHandleProps | null
-  /** Names the drag handle "Reorder <label>" for assistive tech. */
   label?: string
   py?: BoxProps["py"]
 }

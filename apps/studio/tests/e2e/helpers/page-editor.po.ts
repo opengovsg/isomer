@@ -215,7 +215,6 @@ export class PageEditorPO {
           ),
         )
       : this.page.getByText("scheduled to publish on")
-    // The header and the editing-lock overlay both show the schedule.
     await expectAnyVisible(scheduleAlert)
   }
 
@@ -223,7 +222,6 @@ export class PageEditorPO {
     await expect(this.cancelScheduleButton()).toBeVisible()
   }
 
-  /** The editing-lock overlay's copy; the header renders a second one. */
   private cancelScheduleButton() {
     return this.page
       .getByRole("group", { name: "Editing locked" })
@@ -897,7 +895,6 @@ export class PageEditorPO {
    * unsupported extension) — match on the shared substrings rather than one
    * exact string. */
   async expectFileUploadRejectionVisible() {
-    // AttachmentError announces "Invalid file: <reason>"; toasts don't.
     await expect(
       this.page.getByText(
         /^Invalid file: .*(is not allowed|exceeds the size limit)/,
@@ -1017,8 +1014,6 @@ export class PageEditorPO {
     }
   }
 
-  /** Retries the combo: presses sent before the editor attaches its window
-   * key listener are dropped. */
   async openRawJsonEditorViaCombo() {
     await expect(async () => {
       await this.pressRawJsonEditorCombo()

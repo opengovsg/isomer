@@ -19,7 +19,6 @@ import { ensureUserOnboarded } from "~e2e/helpers/user.factory"
 import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
-// resetSiteNavbar/resetSiteFooter in beforeEach always seed an item to edit.
 type NonEmpty<T> = [T, ...T[]]
 interface NavbarJson {
   items: NonEmpty<{ name: string }>

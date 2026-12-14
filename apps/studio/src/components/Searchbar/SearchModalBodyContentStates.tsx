@@ -76,7 +76,6 @@ const HeaderTextAndContent = ({
       gap="0.75rem"
       align="start"
       w="full"
-      // Names the section so its results can be found by heading text.
       role={headerText ? "group" : undefined}
       aria-label={headerText}
       {...props}

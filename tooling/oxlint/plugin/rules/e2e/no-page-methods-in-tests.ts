@@ -3,7 +3,6 @@ import { defineRule } from "@oxlint/plugins"
 
 import type { Fn } from "../../ast.ts"
 
-/** `page.clock.install` must run in the test, before navigation. */
 const ALLOWED_CALLS = new Set(["clock.install"])
 
 const getMemberChainRoot = (node: ESTree.Node) => {
@@ -39,10 +38,6 @@ const collectPageFixtureBindings = (
   }
 }
 
-/**
- * Disallow `page.<method>(...)` in E2E test files. Playwright page calls belong
- * in page objects — tests only pass `page` into documented infra helpers.
- */
 export const noPageMethodsInTestsRule = defineRule({
   createOnce(context) {
     let pageFixtureScopeStack: Set<string>[] = []

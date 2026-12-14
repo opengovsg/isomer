@@ -1,6 +1,5 @@
 import { expect, type Locator } from "@playwright/test"
 
-/** Assert at least one match is visible, for text a page renders more than once. */
 export const expectAnyVisible = (
   locator: Locator,
   options?: { timeout?: number },
@@ -29,8 +28,6 @@ export const setCheckedByKeyboard = async (
   control: Locator,
   checked = true,
 ) => {
-  // Retry: a press can land while the control re-renders (e.g. a switch that
-  // appears when a sibling toggle expands its section) and be dropped.
   await expect(async () => {
     if ((await control.isChecked()) !== checked) await control.press("Space")
     await expect(control).toBeChecked({

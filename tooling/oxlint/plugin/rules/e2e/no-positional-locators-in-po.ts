@@ -20,7 +20,6 @@ const getPositionalMethod = (member: ESTree.MemberExpression) => {
     : null
 }
 
-/** Name of a non-computed `x.<name>(...)` call, or null. */
 const getCalledMethod = (node: ESTree.Node) =>
   node.type === "CallExpression" &&
   node.callee.type === "MemberExpression" &&
@@ -28,10 +27,6 @@ const getCalledMethod = (node: ESTree.Node) =>
     ? node.callee.property.name
     : null
 
-/**
- * Walk the member/call chain upward from `start` and return the nearest call
- * whose method name satisfies `match`.
- */
 const findCallInChain = (
   start: ESTree.Node,
   match: (method: string) => boolean,
@@ -103,11 +98,6 @@ const isNthWithVariableIndex = (node: ESTree.CallExpression, method: string) =>
   node.arguments[0]?.type === "Identifier" &&
   node.arguments.length === 1
 
-/**
- * Disallow `.first()`, `.last()`, and literal `.nth(n)` on Playwright locators
- * in page objects. Prefer `getByRole(role, { name })` / `getByLabel(...)` over
- * positional disambiguation.
- */
 export const noPositionalLocatorsInPoRule = defineRule({
   createOnce(context) {
     return {

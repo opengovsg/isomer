@@ -100,15 +100,9 @@ export class SitePO {
   }
 
   mainBrandColourField() {
-    // getByLabel would also match the swatch's "Main brand colour preview".
     return this.page.getByRole("textbox", { name: "Main brand colour" })
   }
 
-  /**
-   * The round colour swatch next to the main brand colour input
-   * (JsonFormsColourPickerControl.tsx), named "<field label> preview" —
-   * updates live as the hex input changes, before Publish.
-   */
   mainBrandColourSwatch() {
     return this.page.getByRole("img", { name: "Main brand colour preview" })
   }
@@ -149,7 +143,6 @@ export class SitePO {
     return this.page.getByRole("textbox", { name: "Rich text editor" })
   }
 
-  /** AskGov widget toggle (JsonFormsWidgetIntegrationControl) on the integrations settings page. */
   askgovToggle() {
     return this.page.getByRole("checkbox", {
       name: "Enable your AskGov widget on this website",
@@ -208,21 +201,12 @@ export class SitePO {
     return group.getByRole("button", { name: "Remove file", exact: true })
   }
 
-  /**
-   * "Remove file" button for a BaseLinkControl field (e.g. "Contact us page").
-   * The aria-label is reused by every link field, so scope to the field's
-   * FormControl group, which is named by its label.
-   */
   removeLinkButtonByLabel(label: string) {
     return this.page
       .getByRole("group", { name: label, exact: true })
       .getByRole("button", { name: "Remove file" })
   }
 
-  /**
-   * File upload rejection, scoped to the given upload group. AttachmentError
-   * announces "Invalid file: <reason>"; the rejection toast does not.
-   */
   fileUploadErrorText(group: Locator) {
     return group.getByText(
       /^Invalid file: .*(is not allowed|exceeds the size limit)/,
@@ -233,7 +217,6 @@ export class SitePO {
     return this.page.getByRole("button", { name })
   }
 
-  /** "Add a link" button for a footer column, whose list is named by its heading. */
   addFooterLinkButtonForColumn(
     columnHeading: "Footer column 1" | "Footer column 2",
   ) {
@@ -250,7 +233,6 @@ export class SitePO {
     return this.page.getByRole("button", { name: "Back to footer" })
   }
 
-  /** "Add a link" button under the "Social media links" section. */
   addSocialMediaLinkButton() {
     return this.page
       .getByRole("group", { name: "Social media links", exact: true })
@@ -309,8 +291,6 @@ export class SitePO {
 
   /** Set an unset "link" field (BaseLinkControl) to an external https:// URL. */
   async setLinkDestinationExternal(urlWithoutProtocol: string) {
-    // Retry: a save that lands while the form re-renders (e.g. right after a
-    // section toggle) can be dropped, leaving the field on "Link something...".
     await expect(async () => {
       if (await this.linkSomethingButton().isVisible()) {
         await this.linkSomethingButton().click()
@@ -396,7 +376,6 @@ export class SitePO {
     return this.page.getByLabel("Pin Call-to-Action on mobile")
   }
 
-  /** Turn on a section Switch, e.g. `ctaToggle()`. */
   async switchOn(toggle: Locator) {
     await setCheckedByKeyboard(toggle)
   }

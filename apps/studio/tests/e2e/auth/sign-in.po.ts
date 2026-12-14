@@ -80,7 +80,6 @@ export class SignInPO {
   }
 
   async expectStudioTitleVisible() {
-    // The title appears in more than one place on the page.
     await expectAnyVisible(this.page.getByText("Isomer Studio"))
   }
 

@@ -188,10 +188,6 @@ const getPrecedingHooks = (scope: Fn, own: ESTree.CallExpression) => {
   return hooks
 }
 
-/**
- * Require `clock.install()` before the first navigation. Ported from
- * opengovsg/starter-kit's `acme/no-e2e-late-clock-install`.
- */
 export const noE2eLateClockInstallRule = defineRule({
   createOnce(context) {
     let navigations: Navigation[] = []

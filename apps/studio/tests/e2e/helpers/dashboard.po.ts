@@ -38,8 +38,6 @@ export class DashboardPO {
     const createButton = this.createNewButton()
     await expect(createButton).toBeVisible()
     await expect(createButton).toBeDisabled()
-    // TouchableTooltip opens on mouseenter of the wrapper span around the
-    // disabled button, which hovering its position reaches.
     await hoverPosition(createButton)
     await expect(
       this.page.getByRole("tooltip", {

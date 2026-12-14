@@ -31,7 +31,6 @@ export const expectResourceMatches = (
   expected: PartialDeep<Resource>,
 ) => expect.poll(() => getResource(resourceId)).toMatchObject(expected)
 
-/** The draft is tagged with at least these tag option ids. */
 export const expectResourceDraftTagged = (
   resourceId: string,
   optionIds: string[],
@@ -64,7 +63,6 @@ export const expectResourceExists = (resourceId: string) =>
 export const expectResourceDeleted = (resourceId: string) =>
   expect.poll(() => getResourceId(resourceId)).toBeNull()
 
-/** `null` asserts the resource sits at the site root. */
 export const expectResourceParentId = (
   resourceId: string,
   parentId: string | null,
@@ -76,7 +74,6 @@ export const expectResourceTitle = (resourceId: string, title: string) =>
 export const expectResourceState = (resourceId: string, state: ResourceState) =>
   expect.poll(() => getResourceState(resourceId)).toBe(state)
 
-/** `null` asserts there is no draft (e.g. after publishing). */
 export const expectResourceDraftBlobId = (
   resourceId: string,
   draftBlobId: string | null,

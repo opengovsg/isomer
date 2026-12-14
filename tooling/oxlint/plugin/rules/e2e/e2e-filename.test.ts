@@ -30,7 +30,6 @@ tester.run("isomer/e2e-filename", e2eFilenameRule, {
     "public/landing.po.ts",
     "billing/invoice.e2e.ts",
     "auth/Sign-in.e2e.ts",
-    // One shard level under a feature, so CI can split it.
     "page/blocks/block-crud.e2e.ts",
     "page/settings/seo.po.ts",
     "auth/otp/sign-in.e2e.ts",

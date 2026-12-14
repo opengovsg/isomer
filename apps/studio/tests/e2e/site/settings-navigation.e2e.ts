@@ -38,7 +38,6 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await ensureUserOnboarded(TEST_EMAILS.admin)
   })
 
-  // Agency is the landing section, so there is no side-nav hop to it.
   test("admin can open agency settings via the side nav", async ({ site }) => {
     // Arrange / Act
     await site.gotoSettingsSection(siteId, "agency")

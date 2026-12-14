@@ -5,8 +5,6 @@ import {
   setCheckedByKeyboard,
 } from "~e2e/helpers/locators.po"
 
-// Failed queries retry up to 3 times with backoff (`src/utils/trpc.ts`) before
-// an ErrorBoundary fallback renders, which outlasts the default expect timeout.
 const FAILED_QUERY_FALLBACK_TIMEOUT_MS = 20_000
 
 export class CollectionPO {
@@ -138,12 +136,10 @@ export class CollectionPO {
     await expect(this.page.getByPlaceholder("Summary")).toBeVisible()
   }
 
-  /** Draggable filter rows, named "Filter 1", "Filter 2", … */
   filterRows() {
     return this.page.getByRole("group", { name: /^Filter \d+$/ })
   }
 
-  /** Draggable option rows, named "Option 1", "Option 2", … */
   optionRows() {
     return this.page.getByRole("group", { name: /^Option \d+$/ })
   }
@@ -221,7 +217,6 @@ export class CollectionPO {
   }
 
   async expectFilterNameError(message: string | RegExp) {
-    // Duplicate names flag every clashing row, so the message can repeat.
     await expectAnyVisible(this.filterRows().getByText(message))
   }
 

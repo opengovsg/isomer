@@ -81,7 +81,6 @@ export function BaseLinkControl({
     <>
       <Box
         as={FormControl}
-        // FormControl is a `group`; name it so its actions are scoped to it.
         aria-label={label}
         isRequired={required}
         isInvalid={!!errors}

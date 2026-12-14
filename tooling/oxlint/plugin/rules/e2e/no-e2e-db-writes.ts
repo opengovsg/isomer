@@ -5,7 +5,6 @@ import { getName } from "../../ast.ts"
 
 const DB_MODULE = "~/server/modules/database"
 
-// Raw `sql` can also write, but can't be told apart from reads without parsing SQL.
 const WRITES = new Set([
   "$executeRaw",
   "$executeRawUnsafe",
@@ -38,13 +37,8 @@ const rootName = (node: ESTree.Node): string | null => {
   return node.type === "Identifier" ? node.name : null
 }
 
-/**
- * Keep helpers/<entity>.db.ts read-only. Ported from opengovsg/starter-kit's
- * `acme/no-e2e-db-writes`.
- */
 export const noE2eDbWritesRule = defineRule({
   createOnce(context) {
-    // Local names bound to the db module, so `import { db as kdb }` is still caught.
     let dbNames = new Set<string>()
 
     const writeMethod = (callee: ESTree.Node) => {

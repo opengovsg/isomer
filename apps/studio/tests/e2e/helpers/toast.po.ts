@@ -8,7 +8,6 @@ export const toastWithText = (page: Page, text: string | RegExp) =>
     .getByRole("status")
     .filter({ hasText: text })
 
-/** Wait until a toast containing `text` is visible (handles overlapping toasts). */
 export const waitForToastWithText = (
   page: Page,
   text: string | RegExp,

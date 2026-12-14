@@ -9,10 +9,6 @@ const STORAGE_STATE_METHODS = new Set([
   "use",
 ])
 
-/**
- * Forbid setting `storageState` in e2e tests; sign in via `roleTag`. Ported
- * from opengovsg/starter-kit's `acme/no-e2e-storage-state`.
- */
 export const noE2eStorageStateRule = defineRule({
   createOnce(context) {
     return {
