@@ -422,3 +422,57 @@ export const AccordionLongContentOnGsib: Story = {
     )
   },
 }
+
+/**
+ * The table pencil is portaled and fixed, so it has to follow the drawer's
+ * scroll now that nested editors grow instead of scrolling themselves.
+ */
+export const AccordionTablePencilFollowsDrawerScroll: Story = {
+  parameters: GSIB_SHORT_VIEWPORT,
+  play: async ({ canvasElement }) => {
+    await openAccordionBlock(canvasElement)
+    const editor = getEditorFromCanvas(canvasElement)
+    editor.commands.setContent(LONG_ACCORDION_CONTENT)
+
+    const scroller = getScrollParent(editor.view.dom)
+    // Centre the row's last cell in the drawer so the pencil, which sits on
+    // the selection's bottom-right corner, starts on screen.
+    const corner = editor.view.nodeDOM(nthCellPos(editor, 5))
+    if (!(corner instanceof HTMLElement)) throw new Error("Cell not found")
+    scroller.scrollTop +=
+      corner.getBoundingClientRect().bottom -
+      scroller.getBoundingClientRect().top -
+      scroller.clientHeight / 2
+
+    // The menu only shows while the editor has focus, as after a real click.
+    await userEvent.click(corner)
+    editor
+      .chain()
+      .focus()
+      .setCellSelection({
+        anchorCell: nthCellPos(editor, 3),
+        headCell: nthCellPos(editor, 5),
+      })
+      .run()
+
+    const pencil = await withinPortals(canvasElement).findByRole("button", {
+      name: "Table actions",
+    })
+    const before = pencil.getBoundingClientRect().top
+
+    scroller.scrollTop -= 60
+    await waitFor(() =>
+      expect(pencil.getBoundingClientRect().top - before).toBeCloseTo(60, -1),
+    )
+
+    // Scrolled back to the top, the selected row is far below the drawer.
+    scroller.scrollTop = 0
+    await waitFor(() =>
+      expect(
+        withinPortals(canvasElement).queryByRole("button", {
+          name: "Table actions",
+        }),
+      ).not.toBeInTheDocument(),
+    )
+  },
+}

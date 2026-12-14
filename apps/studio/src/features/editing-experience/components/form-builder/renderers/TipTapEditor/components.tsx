@@ -82,11 +82,13 @@ const EditorContentWrapper = ({
   showTableExtras,
   onDragStateChange,
   expandedTablePos,
+  growsWithContent,
 }: Pick<EditorContentProps, "editor"> & {
   containerRef: RefObject<HTMLDivElement>
   showTableExtras?: boolean
   onDragStateChange?: (isDragging: boolean) => void
   expandedTablePos: number | null
+  growsWithContent?: boolean
 }) => {
   return (
     <Box
@@ -97,8 +99,12 @@ const EditorContentWrapper = ({
       minH={0}
       display="flex"
       flexDirection="column"
-      overflowX="hidden"
-      overflowY="auto"
+      // A nested editor grows instead of scrolling, so it must not read as a
+      // scroll container: the table pencil finds its scroller by walking up to
+      // the first overflow-y auto box, and that has to be the drawer. `clip`
+      // (unlike `hidden`) leaves overflow-y at visible.
+      overflowX={growsWithContent ? "clip" : "hidden"}
+      overflowY={growsWithContent ? "visible" : "auto"}
       sx={{
         [`& .ProseMirror[${ISOLATE_EXPANDED_TABLE_ATTR}] > :not([${EXPANDED_TABLE_ATTR}])`]:
           {
@@ -209,6 +215,7 @@ export const Editor = ({ editor, menubar, isNested }: EditorProps) => {
           showTableExtras={isTableEditor}
           onDragStateChange={setIsDragReordering}
           expandedTablePos={expandedTablePos}
+          growsWithContent={isNested && !editorInDialog}
         />
       </EditorContainer>
     </Box>
