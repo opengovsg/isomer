@@ -18,7 +18,6 @@ import {
   setupUser,
 } from "tests/integration/helpers/seed"
 import * as searchSgService from "~/server/modules/searchsg/searchsg.service"
-import { pickExpiredSiteListConfig } from "~/server/modules/site/site.service"
 import { createCallerFactory } from "~/server/trpc"
 import { IsomerAdminRole, RoleType } from "~prisma/generated/generatedEnums"
 
@@ -344,23 +343,29 @@ describe("site.router", async () => {
     }
 
     it("should throw 401 if not logged in", async () => {
+      // Arrange
       const unauthedSession = applySession()
       const unauthedCaller = createCaller(createMockRequest(unauthedSession))
 
+      // Act
       const result = unauthedCaller.listExpired()
 
+      // Assert
       await expect(result).rejects.toThrow(
         new TRPCError({ code: "UNAUTHORIZED" }),
       )
     })
 
     it("should return an empty array when the user has no expired site access", async () => {
+      // Act
       const result = await caller.listExpired()
 
+      // Assert
       expect(result).toEqual([])
     })
 
     it("should return a site removed for inactivity with current site admin emails", async () => {
+      // Arrange
       const { site } = await setupSite()
       const removed = await setupEditorPermissions({
         userId: user.id,
@@ -396,12 +401,17 @@ describe("site.router", async () => {
         isDeleted: true,
       })
 
+      // Act
       const result = await caller.listExpired()
 
+      // Assert
       expect(result).toEqual([
         {
           id: site.id,
-          config: pickExpiredSiteListConfig(site.config),
+          config: {
+            siteName: site.config.siteName,
+            logoUrl: site.config.logoUrl ?? "",
+          },
           adminEmails: [
             "alpha.admin@agency.gov.sg",
             "zebra.admin@agency.gov.sg",
@@ -465,15 +475,19 @@ describe("site.router", async () => {
     })
 
     it("should not return a site the user still has access to", async () => {
+      // Arrange
       const { site } = await setupSite()
       await setupEditorPermissions({ userId: user.id, siteId: site.id })
 
+      // Act
       const result = await caller.listExpired()
 
+      // Assert
       expect(result).toEqual([])
     })
 
     it("should not return a site whose permission was removed without an inactivity audit", async () => {
+      // Arrange
       const { site } = await setupSite()
       const removed = await setupEditorPermissions({
         userId: user.id,
@@ -488,12 +502,15 @@ describe("site.router", async () => {
         subjectUserId: user.id,
       })
 
+      // Act
       const result = await caller.listExpired()
 
+      // Assert
       expect(result).toEqual([])
     })
 
     it("should not return a site when a later removal was not for inactivity", async () => {
+      // Arrange
       const { site } = await setupSite()
       const removedForInactivity = await setupEditorPermissions({
         userId: user.id,
@@ -521,12 +538,15 @@ describe("site.router", async () => {
         subjectUserId: user.id,
       })
 
+      // Act
       const result = await caller.listExpired()
 
+      // Assert
       expect(result).toEqual([])
     })
 
     it("should not return a site after the user is granted access again", async () => {
+      // Arrange
       const { site } = await setupSite()
       const removed = await setupEditorPermissions({
         userId: user.id,
@@ -542,12 +562,15 @@ describe("site.router", async () => {
       })
       await setupEditorPermissions({ userId: user.id, siteId: site.id })
 
+      // Act
       const result = await caller.listExpired()
 
+      // Assert
       expect(result).toEqual([])
     })
 
     it("should return an empty array for an active Isomer admin", async () => {
+      // Arrange
       const { site } = await setupSite()
       const removed = await setupEditorPermissions({
         userId: user.id,
@@ -563,12 +586,15 @@ describe("site.router", async () => {
       })
       await setupIsomerAdmin({ userId: user.id })
 
+      // Act
       const result = await caller.listExpired()
 
+      // Assert
       expect(result).toEqual([])
     })
 
     it("should return an empty admin list when the site has no remaining site admins", async () => {
+      // Arrange
       const { site } = await setupSite()
       const removed = await setupAdminPermissions({
         userId: user.id,
@@ -583,18 +609,24 @@ describe("site.router", async () => {
         subjectUserId: user.id,
       })
 
+      // Act
       const result = await caller.listExpired()
 
+      // Assert
       expect(result).toEqual([
         {
           id: site.id,
-          config: pickExpiredSiteListConfig(site.config),
+          config: {
+            siteName: site.config.siteName,
+            logoUrl: site.config.logoUrl ?? "",
+          },
           adminEmails: [],
         },
       ])
     })
 
     it("should not return another user's expired site", async () => {
+      // Arrange
       const { site } = await setupSite()
       const otherUser = await setupUser({ email: "other@agency.gov.sg" })
       const removed = await setupEditorPermissions({
@@ -610,8 +642,10 @@ describe("site.router", async () => {
         subjectUserId: otherUser.id,
       })
 
+      // Act
       const result = await caller.listExpired()
 
+      // Assert
       expect(result).toEqual([])
     })
   })

@@ -80,15 +80,10 @@ export interface ExpiredSiteListConfig {
   logoUrl: string
 }
 
-// Dashboard re-access UI only needs display fields; callers without active
-// site permission must not receive integration secrets from Site.config.
-export const pickExpiredSiteListConfig = (config: {
-  siteName: string
-  logoUrl?: string | null
-}): ExpiredSiteListConfig => ({
-  siteName: config.siteName,
-  logoUrl: config.logoUrl ?? "",
-})
+const expiredSiteListConfigSql = sql<ExpiredSiteListConfig>`jsonb_build_object(
+  'siteName', coalesce("Site".config->>'siteName', ''),
+  'logoUrl', coalesce("Site".config->>'logoUrl', '')
+)`
 
 export const listSitesWithExpiredAccess = async (userId: string) => {
   if (await isActiveIsomerAdmin(userId)) {
@@ -130,7 +125,7 @@ export const listSitesWithExpiredAccess = async (userId: string) => {
               ),
           ),
         )
-        .select(["Site.id as id", "Site.config as config"])
+        .select(["Site.id as id", expiredSiteListConfigSql.as("config")])
         .orderBy("Site.id", "asc"),
     )
     .with("ActiveIsomerAdmin", (qb) =>
@@ -201,7 +196,7 @@ export const listSitesWithExpiredAccess = async (userId: string) => {
 
   return [...sitesById.values()].map((site) => ({
     id: site.id,
-    config: pickExpiredSiteListConfig(site.config),
+    config: site.config,
     adminEmails: site.adminEmails.sort((a, b) => a.localeCompare(b)),
   }))
 }
