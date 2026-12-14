@@ -67,13 +67,6 @@ allowBuilds:
 patchedDependencies:
   next@16.5.0: patches/next@16.5.0.patch
 
-# @tiptap/pm resolves newer prosemirror-* than legacy peers; TypeScript 7 flags the
-# duplicate types and Vitest hits "multiple versions of prosemirror-model" at runtime.
-overrides:
-  prosemirror-model: 1.25.13
-  prosemirror-transform: 1.13.0
-  prosemirror-view: 1.44.3
-
 catalog:
   # v4 is pinned deliberately: the legacy egazette integration uses the v4 client API
   # (algoliasearch(appId, key).initIndex(name), index.saveObjects, index.deleteBy).
@@ -270,35 +263,36 @@ catalogs:
     "@tanstack/react-query": ^5.108.4
     "@tanstack/react-query-devtools": ^5.108.4
   tiptap:
-    "@tiptap/core": ^3.35.1
-    "@tiptap/extension-bold": ^3.35.1
-    "@tiptap/extension-bullet-list": ^3.35.1
-    "@tiptap/extension-character-count": ^3.35.1
-    "@tiptap/extension-document": ^3.35.1
-    "@tiptap/extension-dropcursor": ^3.35.1
-    "@tiptap/extension-gapcursor": ^3.35.1
-    "@tiptap/extension-hard-break": ^3.35.1
-    "@tiptap/extension-heading": ^3.35.1
-    "@tiptap/extension-history": ^3.35.1
-    "@tiptap/extension-horizontal-rule": ^3.35.1
-    "@tiptap/extension-image": ^3.35.1
-    "@tiptap/extension-italic": ^3.35.1
-    "@tiptap/extension-link": ^3.35.1
-    "@tiptap/extension-list-item": ^3.35.1
-    "@tiptap/extension-ordered-list": ^3.35.1
-    "@tiptap/extension-paragraph": ^3.35.1
-    "@tiptap/extension-strike": ^3.35.1
-    "@tiptap/extension-subscript": ^3.35.1
-    "@tiptap/extension-superscript": ^3.35.1
-    "@tiptap/extension-table": ^3.35.1
-    "@tiptap/extension-table-cell": ^3.35.1
-    "@tiptap/extension-table-header": ^3.35.1
-    "@tiptap/extension-table-row": ^3.35.1
-    "@tiptap/extension-text": ^3.35.1
-    "@tiptap/extension-underline": ^3.35.1
-    "@tiptap/html": ^3.35.1
-    "@tiptap/pm": ^3.35.1
-    "@tiptap/react": ^3.35.1
+    # Pinned: ^3.35.1 resolves to 3.35.2 and splits prosemirror across two physical copies.
+    "@tiptap/core": 3.35.1
+    "@tiptap/extension-bold": 3.35.1
+    "@tiptap/extension-bullet-list": 3.35.1
+    "@tiptap/extension-character-count": 3.35.1
+    "@tiptap/extension-document": 3.35.1
+    "@tiptap/extension-dropcursor": 3.35.1
+    "@tiptap/extension-gapcursor": 3.35.1
+    "@tiptap/extension-hard-break": 3.35.1
+    "@tiptap/extension-heading": 3.35.1
+    "@tiptap/extension-history": 3.35.1
+    "@tiptap/extension-horizontal-rule": 3.35.1
+    "@tiptap/extension-image": 3.35.1
+    "@tiptap/extension-italic": 3.35.1
+    "@tiptap/extension-link": 3.35.1
+    "@tiptap/extension-list-item": 3.35.1
+    "@tiptap/extension-ordered-list": 3.35.1
+    "@tiptap/extension-paragraph": 3.35.1
+    "@tiptap/extension-strike": 3.35.1
+    "@tiptap/extension-subscript": 3.35.1
+    "@tiptap/extension-superscript": 3.35.1
+    "@tiptap/extension-table": 3.35.1
+    "@tiptap/extension-table-cell": 3.35.1
+    "@tiptap/extension-table-header": 3.35.1
+    "@tiptap/extension-table-row": 3.35.1
+    "@tiptap/extension-text": 3.35.1
+    "@tiptap/extension-underline": 3.35.1
+    "@tiptap/html": 3.35.1
+    "@tiptap/pm": 3.35.1
+    "@tiptap/react": 3.35.1
   trpc:
     "@trpc/client": ^11.35.2
     "@trpc/next": ^11.35.2
