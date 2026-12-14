@@ -95,8 +95,13 @@ const isSitemapChild = (resource: ResourceDto) => {
 const indexSitemapResources = (resources: ResourceDto[]) => {
   const childrenByParent = new Map<string | null, ResourceDto[]>()
   const indexPageByParent = new Map<string, ResourceDto>()
+  // Ancestor stubs and the nested listing are not byte-identical ('' vs null),
+  // so UNION keeps both. A second copy of a folder re-expands its subtree.
+  const seen = new Set<string>()
 
   for (const resource of resources) {
+    if (seen.has(resource.id)) continue
+    seen.add(resource.id)
     if (
       resource.type === ResourceType.IndexPage &&
       resource.permalink === INDEX_PAGE_PERMALINK &&
