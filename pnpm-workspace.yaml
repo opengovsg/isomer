@@ -260,9 +260,9 @@ catalogs:
     eslint-plugin-storybook: 11.0.3
     storybook-addon-pseudo-states: 11.0.3
   tanstack-query:
-    "@tanstack/query-devtools": ^5.108.4
-    "@tanstack/react-query": ^5.108.4
-    "@tanstack/react-query-devtools": ^5.108.4
+    "@tanstack/query-devtools": ^5.108.6
+    "@tanstack/react-query": ^5.108.6
+    "@tanstack/react-query-devtools": ^5.108.6
   tiptap:
     "@tiptap/core": ^3.35.2
     "@tiptap/extension-bold": ^3.35.2
