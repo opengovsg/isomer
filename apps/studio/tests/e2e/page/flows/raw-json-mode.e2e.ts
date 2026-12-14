@@ -60,7 +60,7 @@ test.describe("core", { tag: roleTag("core") }, () => {
 
     // Act
     await editor.open(siteId, seededPage.id)
-    await editor.pressRawJsonEditorCombo()
+    await editor.openRawJsonEditorViaCombo()
 
     // Assert
     await editor.expectRawJsonEditorVisible()
@@ -79,7 +79,7 @@ test.describe("core", { tag: roleTag("core") }, () => {
     await expectResourceDraftBlobUnchangedAfter(seededPage.id, async () => {
       // Act
       await editor.open(siteId, seededPage.id)
-      await editor.pressRawJsonEditorCombo()
+      await editor.openRawJsonEditorViaCombo()
       await editor.expectRawJsonEditorVisible()
       await editor.fillRawJsonEditor("{ not valid json")
 
@@ -107,7 +107,7 @@ test.describe("core", { tag: roleTag("core") }, () => {
 
     // Act
     await editor.open(siteId, seededPage.id)
-    await editor.pressRawJsonEditorCombo()
+    await editor.openRawJsonEditorViaCombo()
     await editor.expectRawJsonEditorVisible()
 
     const currentJson = await editor.getRawJsonEditorValue()

@@ -22,10 +22,20 @@ export const hoverPosition = async (locator: Locator) => {
  * hidden and the wrapping <label> intercepts pointer events, so `check()`
  * never lands; toggle it with Space, as a keyboard user would.
  */
+const TOGGLE_ATTEMPT_TIMEOUT_MS = 1000
+const TOGGLE_TIMEOUT_MS = 10_000
+
 export const setCheckedByKeyboard = async (
   control: Locator,
   checked = true,
 ) => {
-  if ((await control.isChecked()) !== checked) await control.press("Space")
-  await expect(control).toBeChecked({ checked })
+  // Retry: a press can land while the control re-renders (e.g. a switch that
+  // appears when a sibling toggle expands its section) and be dropped.
+  await expect(async () => {
+    if ((await control.isChecked()) !== checked) await control.press("Space")
+    await expect(control).toBeChecked({
+      checked,
+      timeout: TOGGLE_ATTEMPT_TIMEOUT_MS,
+    })
+  }).toPass({ timeout: TOGGLE_TIMEOUT_MS })
 }

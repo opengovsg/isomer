@@ -18,6 +18,9 @@ const RAW_JSON_EDITOR_COMBO = [
   "a",
 ] as const
 
+const RAW_JSON_COMBO_ATTEMPT_TIMEOUT_MS = 2000
+const RAW_JSON_COMBO_TIMEOUT_MS = 15_000
+
 export class PageEditorPO {
   constructor(private readonly page: Page) {}
 
@@ -1012,6 +1015,17 @@ export class PageEditorPO {
     for (const key of RAW_JSON_EDITOR_COMBO) {
       await this.page.keyboard.press(key, { delay: 50 })
     }
+  }
+
+  /** Retries the combo: presses sent before the editor attaches its window
+   * key listener are dropped. */
+  async openRawJsonEditorViaCombo() {
+    await expect(async () => {
+      await this.pressRawJsonEditorCombo()
+      await expect(this.rawJsonEditorHeading()).toBeVisible({
+        timeout: RAW_JSON_COMBO_ATTEMPT_TIMEOUT_MS,
+      })
+    }).toPass({ timeout: RAW_JSON_COMBO_TIMEOUT_MS })
   }
 
   rawJsonEditorHeading() {
