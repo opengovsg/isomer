@@ -388,11 +388,23 @@ const getScrollParent = (element: HTMLElement): HTMLElement => {
   throw new Error("No scrolling ancestor found")
 }
 
+/** The nested editor's bordered box, which carries the 200px floor. */
+const getEditorBox = (editor: Editor): HTMLElement => {
+  let node = editor.view.dom.parentElement
+  while (node) {
+    if (getComputedStyle(node).minHeight === "200px") return node
+    node = node.parentElement
+  }
+  throw new Error("Nested editor box not found")
+}
+
 /** An empty nested editor keeps a 200px floor, toolbar included. */
 export const AccordionEmpty: Story = {
   parameters: SHORT_VIEWPORT,
   play: async ({ canvasElement }) => {
     await openAccordionBlock(canvasElement)
+    const box = getEditorBox(getEditorFromCanvas(canvasElement))
+    await expect(box.getBoundingClientRect().height).toBeGreaterThanOrEqual(200)
   },
 }
 
@@ -407,19 +419,36 @@ export const AccordionLongContent: Story = {
     const editor = getEditorFromCanvas(canvasElement)
     editor.commands.setContent(LONG_ACCORDION_CONTENT)
 
-    const scroller = getScrollParent(editor.view.dom)
-    scroller.scrollTop = 400
-
     const toolbar = await within(canvasElement).findByRole("button", {
       name: /^bold$/i,
     })
+    const toolbarBar = toolbar.parentElement
+    if (!toolbarBar) throw new Error("Toolbar not found")
+
+    // The scroller must be the drawer form, which holds the toolbar too, not
+    // a box inside the editor.
+    const scroller = getScrollParent(editor.view.dom)
+    await expect(scroller.contains(toolbarBar)).toBe(true)
+
+    // The editor shows all of its content: nothing inside it scrolls.
+    const box = getEditorBox(editor)
+    await expect(box.getBoundingClientRect().height).toBeGreaterThan(360)
+    for (let node = editor.view.dom.parentElement; node && node !== box;) {
+      await expect(node.scrollHeight).toBeLessThanOrEqual(node.clientHeight + 1)
+      node = node.parentElement
+    }
+
+    scroller.scrollTop = 400
+    await expect(scroller.scrollTop).toBe(400)
+
+    // Pinned flush with the top of the drawer's visible area.
     await waitFor(() =>
       expect(
         Math.abs(
-          toolbar.getBoundingClientRect().top -
+          toolbarBar.getBoundingClientRect().top -
             scroller.getBoundingClientRect().top,
         ),
-      ).toBeLessThan(48),
+      ).toBeLessThan(2),
     )
   },
 }
@@ -474,6 +503,48 @@ export const AccordionTablePencilFollowsDrawerScroll: Story = {
           name: "Table actions",
         }),
       ).not.toBeInTheDocument(),
+    )
+  },
+}
+
+/**
+ * Typing or arrowing up scrolls the caret into view, and the pinned toolbar
+ * covers the top of the drawer, so the caret has to land below it.
+ */
+export const AccordionCaretClearsStickyToolbar: Story = {
+  parameters: SHORT_VIEWPORT,
+  play: async ({ canvasElement }) => {
+    await openAccordionBlock(canvasElement)
+    const editor = getEditorFromCanvas(canvasElement)
+    editor.commands.setContent(LONG_ACCORDION_CONTENT)
+
+    let pos = -1
+    editor.state.doc.descendants((node, nodePos) => {
+      if (pos === -1 && node.isText && node.text?.startsWith("Applicants")) {
+        pos = nodePos + 3
+      }
+    })
+    await userEvent.click(editor.view.dom)
+    editor.commands.setTextSelection(pos)
+
+    // Park that line just inside the top of the drawer, under the toolbar.
+    const scroller = getScrollParent(editor.view.dom)
+    scroller.scrollTop +=
+      editor.view.coordsAtPos(pos).top -
+      scroller.getBoundingClientRect().top -
+      10
+
+    await userEvent.keyboard("x")
+
+    const toolbar = await within(canvasElement).findByRole("button", {
+      name: /^bold$/i,
+    })
+    const toolbarBottom =
+      toolbar.parentElement?.getBoundingClientRect().bottom ?? 0
+    await waitFor(() =>
+      expect(
+        editor.view.coordsAtPos(editor.state.selection.from).top,
+      ).toBeGreaterThanOrEqual(toolbarBottom),
     )
   },
 }

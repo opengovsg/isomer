@@ -24,6 +24,9 @@ import {
   subscribeTableEditorExpanded,
 } from "~/features/editing-experience/utils/expandTableEditor"
 
+/** Pinned toolbar height (46px) plus breathing room for the caret. */
+const STICKY_TOOLBAR_CLEARANCE = 64
+
 /** Toolbar included, so an empty nested editor still reads as a text area. */
 const NESTED_EDITOR_MIN_HEIGHT = "12.5rem"
 
@@ -35,15 +38,16 @@ const EditorContainer = ({
     if (isNested) {
       // Grows with its content: the drawer's form area scrolls instead, so a
       // long accordion is never read through a fixed 360px window (ISOM-2170).
-      // `clip` keeps the rounded corners without making this a scroll
-      // container, which would stop the toolbar from sticking.
+      // Nothing here clips: toolbar dropdowns (lists, table size, overflow)
+      // render inline and must be able to hang past a short empty editor, and
+      // a scroll container would stop the toolbar from sticking. The toolbar
+      // and content round their own corners instead.
       return {
         h: "auto",
         minH: NESTED_EDITOR_MIN_HEIGHT,
         display: "flex",
         flexDirection: "column",
         borderRadius: "4px",
-        overflow: "clip",
         border: "1px solid",
         borderColor: "base.divider.strong",
         _groupFocusWithin: {
@@ -105,6 +109,10 @@ const EditorContentWrapper = ({
       // (unlike `hidden`) leaves overflow-y at visible.
       overflowX={growsWithContent ? "clip" : "hidden"}
       overflowY={growsWithContent ? "visible" : "auto"}
+      // Its own stacking layer, so table handles and buttons (z-index 2 to 4)
+      // stay under the sticky toolbar instead of painting over it.
+      zIndex={growsWithContent ? 0 : undefined}
+      borderBottomRadius={growsWithContent ? "3px" : undefined}
       sx={{
         [`& .ProseMirror[${ISOLATE_EXPANDED_TABLE_ATTR}] > :not([${EXPANDED_TABLE_ATTR}])`]:
           {
@@ -169,6 +177,34 @@ export const Editor = ({ editor, menubar, isNested }: EditorProps) => {
     }
   }, [editor])
 
+  const hasStickyToolbar = !!isNested && !editorInDialog
+  useEffect(() => {
+    if (!hasStickyToolbar) return
+    const previous = editor.options.editorProps
+    // The pinned toolbar covers the top of the drawer, so keep the caret
+    // clear of it when typing or arrowing up scrolls the drawer.
+    editor.setOptions({
+      editorProps: {
+        ...previous,
+        scrollThreshold: {
+          top: STICKY_TOOLBAR_CLEARANCE,
+          right: 0,
+          bottom: 0,
+          left: 0,
+        },
+        scrollMargin: {
+          top: STICKY_TOOLBAR_CLEARANCE,
+          right: 5,
+          bottom: 5,
+          left: 5,
+        },
+      },
+    })
+    return () => {
+      if (!editor.isDestroyed) editor.setOptions({ editorProps: previous })
+    }
+  }, [editor, hasStickyToolbar])
+
   useEffect(() => {
     if (!editorInDialog) return
     editor.commands.focus()
@@ -191,7 +227,7 @@ export const Editor = ({ editor, menubar, isNested }: EditorProps) => {
       flexDirection="column"
     >
       <EditorContainer isNested={isNested && !editorInDialog}>
-        {isNested && !editorInDialog ? (
+        {hasStickyToolbar ? (
           // Sticks to the top of the drawer's scrolling form while any part
           // of this editor is on screen, so formatting stays in reach. Sticky
           // offsets start inside the scroller's padding: -1rem cancels the
