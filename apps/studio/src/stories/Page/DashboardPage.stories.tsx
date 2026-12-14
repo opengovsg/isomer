@@ -13,26 +13,18 @@ import { createBannerGbParameters } from "../utils/growthbook"
 const SITE_WITH_ADMINS: ExpiredSite = {
   id: 101,
   config: {
-    theme: "isomer-next",
     siteName: "ACME Gov",
-    url: "https://www.mti.gov.sg",
     logoUrl: "",
-    search: undefined,
-    isGovernment: true,
-  } as PrismaJson.SiteJsonConfig,
+  },
   adminEmails: ["alpha.admin@mti.gov.sg", "zebra.admin@mti.gov.sg"],
 }
 
 const SITE_WITHOUT_ADMINS: ExpiredSite = {
   id: 102,
   config: {
-    theme: "isomer-next",
     siteName: "ACME NoAdminGov",
-    url: "https://www.example.gov.sg",
     logoUrl: "",
-    search: undefined,
-    isGovernment: true,
-  } as PrismaJson.SiteJsonConfig,
+  },
   adminEmails: [],
 }
 

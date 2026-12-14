@@ -75,11 +75,21 @@ export const getAdminSiteIds = async (userId: string): Promise<number[]> => {
   return sites.map((site) => site.id)
 }
 
-// Sites whose latest site-wide permission for this user was removed for
-// inactivity. A later re-grant (active row) or a later manual removal
-// (different permission id, no inactivity audit on that row) hides the site.
-// Active Isomer admins still have implicit access to every site, so this
-// list is empty for them.
+export type ExpiredSiteListConfig = {
+  siteName: string
+  logoUrl: string
+}
+
+// Dashboard re-access UI only needs display fields; callers without active
+// site permission must not receive integration secrets from Site.config.
+export const pickExpiredSiteListConfig = (config: {
+  siteName: string
+  logoUrl?: string | null
+}): ExpiredSiteListConfig => ({
+  siteName: config.siteName,
+  logoUrl: config.logoUrl ?? "",
+})
+
 export const listSitesWithExpiredAccess = async (userId: string) => {
   if (await isActiveIsomerAdmin(userId)) {
     return []
@@ -123,8 +133,6 @@ export const listSitesWithExpiredAccess = async (userId: string) => {
         .select(["Site.id as id", "Site.config as config"])
         .orderBy("Site.id", "asc"),
     )
-    // Active Isomer admins are excluded from "ask this person to add you back"
-    // — same rule as the inactivity deactivation email.
     .with("ActiveIsomerAdmin", (qb) =>
       qb
         .selectFrom("IsomerAdmin")
@@ -193,7 +201,7 @@ export const listSitesWithExpiredAccess = async (userId: string) => {
 
   return [...sitesById.values()].map((site) => ({
     id: site.id,
-    config: site.config,
+    config: pickExpiredSiteListConfig(site.config),
     adminEmails: site.adminEmails.sort((a, b) => a.localeCompare(b)),
   }))
 }

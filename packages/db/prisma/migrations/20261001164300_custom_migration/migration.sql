@@ -1,8 +1,6 @@
 ---------------------------------
--- Partial index for site.listExpired. The EXISTS matches inactivity
--- PermissionDelete rows by siteId and the deleted permission id
--- (delta.before.id). AuditLog is append-only, so this is created
--- CONCURRENTLY. Prisma's schema DSL cannot express a partial expression index.
+-- Prisma's schema DSL cannot express this partial expression index.
+-- Created CONCURRENTLY instead of via a normal Prisma migration.
 
 CREATE INDEX CONCURRENTLY IF NOT EXISTS "AuditLog_inactivity_permission_delete_idx"
 ON "AuditLog" (

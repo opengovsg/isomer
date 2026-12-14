@@ -86,25 +86,17 @@ const expiredSiteListQuery = ({
       {
         id: 101,
         config: {
-          theme: "isomer-next",
           siteName: "ACME Gov",
-          url: "https://www.mti.gov.sg",
           logoUrl: "",
-          search: undefined,
-          isGovernment: true,
-        } as PrismaJson.SiteJsonConfig,
+        },
         adminEmails: ["alpha.admin@mti.gov.sg", "zebra.admin@mti.gov.sg"],
       },
       {
         id: 102,
         config: {
-          theme: "isomer-next",
           siteName: "ACME NoAdminGov",
-          url: "https://www.example.gov.sg",
           logoUrl: "",
-          search: undefined,
-          isGovernment: true,
-        } as PrismaJson.SiteJsonConfig,
+        },
         adminEmails: [],
       },
     ]
