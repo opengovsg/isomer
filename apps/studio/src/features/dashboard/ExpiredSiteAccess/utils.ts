@@ -39,6 +39,8 @@ export const buildExpiredSiteSupportMailto = ({
     `Site: ${siteName}`,
     `Login email: ${loginEmail}`,
     "",
+    "Please CC my line manager for approval.",
+    "",
     "Thank you.",
   ].join("\n")
 

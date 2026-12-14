@@ -15,6 +15,7 @@ import { Button } from "@opengovsg/design-system-react"
 import { useState } from "react"
 import { BiCopy, BiEnvelopeOpen } from "react-icons/bi"
 import { useTimeout } from "usehooks-ts"
+import { MAX_DAYS_FROM_LAST_LOGIN } from "~/server/modules/user/constants"
 import { type RouterOutput } from "~/utils/trpc"
 
 import {
@@ -106,7 +107,8 @@ export const ExpiredSiteAccessModal = ({
             <Flex flexDirection="column" gap="1.25rem">
               <Text textStyle="body-1">
                 Your access to {siteName} expired because you haven&apos;t
-                logged in for 90 days. Contact a site admin to be added back.
+                logged in for {MAX_DAYS_FROM_LAST_LOGIN} days. Contact a site
+                admin to be added back.
               </Text>
               <Text textStyle="subhead-1">
                 Site admins for {siteName} ({site.adminEmails.length})
@@ -157,10 +159,12 @@ export const ExpiredSiteAccessModal = ({
             <Flex flexDirection="column" gap="1rem">
               <Text textStyle="body-1">
                 Your access to {siteName} expired because you haven&apos;t
-                logged in for 90 days. This site has no active site admins who
-                can add you back, so the Isomer team will help you instead.
+                logged in for {MAX_DAYS_FROM_LAST_LOGIN} days. This site has no
+                active site admins who can add you back, so the Isomer team will
+                help you instead.
               </Text>
               <Text textStyle="body-1">
+                Email Isomer support with your line manager in CC for approval.
                 Include the site name and the email you log in with (
                 {loginEmail}) in your message.
               </Text>
