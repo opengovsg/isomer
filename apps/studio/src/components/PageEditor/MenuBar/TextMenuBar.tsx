@@ -14,6 +14,7 @@ import { MdHorizontalRule, MdSubscript, MdSuperscript } from "react-icons/md"
 import { TableSizePicker } from "~/features/editing-experience/components/TableSizePicker/TableSizePicker"
 
 import type { PossibleMenubarItemProps } from "./MenubarItem/types"
+import { getContinueNumberingItem } from "./continueNumberingItem"
 import { MenuBar } from "./MenuBar"
 import { TiptapLinkBubbleMenu } from "./TiptapLinkBubbleMenu"
 import { TiptapLinkEditorModal } from "./TiptapLinkEditorModal"
@@ -130,6 +131,7 @@ export const TextMenuBar = ({ editor }: { editor: Editor }) => {
             action: () => editor.chain().focus().toggleBulletList().run(),
             isActive: () => editor.isActive("unorderedList"),
           },
+          getContinueNumberingItem(editor),
         ],
       },
       {

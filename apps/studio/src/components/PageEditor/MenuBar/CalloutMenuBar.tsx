@@ -13,6 +13,7 @@ import {
 import { MdHorizontalRule, MdSubscript, MdSuperscript } from "react-icons/md"
 
 import type { PossibleMenubarItemProps } from "./MenubarItem/types"
+import { getContinueNumberingItem } from "./continueNumberingItem"
 import { MenuBar } from "./MenuBar"
 import { TiptapLinkEditorModal } from "./TiptapLinkEditorModal"
 
@@ -76,6 +77,7 @@ export const CalloutMenuBar = ({ editor }: { editor: Editor }) => {
             action: () => editor.chain().focus().toggleBulletList().run(),
             isActive: () => editor.isActive("unorderedList"),
           },
+          getContinueNumberingItem(editor),
         ],
       },
       {

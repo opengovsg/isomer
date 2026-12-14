@@ -15,6 +15,10 @@ export const orderedListSchemaBuilder = <T extends TSchema>(
               description: "The number to start the ordered list at",
             }),
           ),
+          // Studio keeps `start` in sync while this is on; TipTap saves unset as null.
+          continuePrevious: Type.Optional(
+            Type.Union([Type.Boolean(), Type.Null()]),
+          ),
         }),
       ),
       content: Type.Array(listItemSchema, {
