@@ -12,6 +12,9 @@ export type SettingsSection =
   | "notification"
   | "redirects"
 
+const LINK_SAVE_ATTEMPT_TIMEOUT_MS = 2000
+const LINK_SAVE_TIMEOUT_MS = 20_000
+
 export class SitePO {
   constructor(private readonly page: Page) {}
 
@@ -306,10 +309,23 @@ export class SitePO {
 
   /** Set an unset "link" field (BaseLinkControl) to an external https:// URL. */
   async setLinkDestinationExternal(urlWithoutProtocol: string) {
-    await this.linkSomethingButton().click()
-    await this.linkTypeOption("External").click()
-    await this.externalLinkUrlInput().fill(urlWithoutProtocol)
-    await this.saveLinkButton().click()
+    // Retry: a save that lands while the form re-renders (e.g. right after a
+    // section toggle) can be dropped, leaving the field on "Link something...".
+    await expect(async () => {
+      if (await this.linkSomethingButton().isVisible()) {
+        await this.linkSomethingButton().click()
+        await this.linkTypeOption("External").click()
+        await this.externalLinkUrlInput().fill(urlWithoutProtocol)
+        await expect(this.externalLinkUrlInput()).toHaveValue(
+          urlWithoutProtocol,
+        )
+        await this.saveLinkButton().click()
+        await expect(this.saveLinkButton()).toBeHidden()
+      }
+      await expect(this.page.getByText(urlWithoutProtocol)).toBeVisible({
+        timeout: LINK_SAVE_ATTEMPT_TIMEOUT_MS,
+      })
+    }).toPass({ timeout: LINK_SAVE_TIMEOUT_MS })
   }
 
   /** Set an unset "link" field (BaseLinkControl) to an internal page, picked from the resource tree by its title. */
