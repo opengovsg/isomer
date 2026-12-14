@@ -399,23 +399,16 @@ export class SitePO {
     return this.page.getByRole("tab", { name: "Customise" })
   }
 
-  /**
-   * Primary Call-to-Action section's on/off Switch (JsonFormsBoxedGroupControl),
-   * matched by its aria-label rather than position. Scoped to the wrapping
-   * <label> (see askgovToggle() for why — clicking the checkbox input directly
-   * gets blocked by the label intercepting the pointer event).
-   */
-  ctaToggle() {
-    return this.page
-      .getByRole("checkbox", { name: "Primary Call-to-Action" })
-      .locator("xpath=..")
+  private switchWrapperLabel(name: string) {
+    return this.page.getByRole("checkbox", { name }).locator("xpath=..")
   }
 
-  /** Utility links section's on/off Switch, matched by its aria-label. */
+  ctaToggle() {
+    return this.switchWrapperLabel("Primary Call-to-Action")
+  }
+
   utilityLinksToggle() {
-    return this.page
-      .getByRole("checkbox", { name: "Utility links" })
-      .locator("xpath=..")
+    return this.switchWrapperLabel("Utility links")
   }
 
   ctaButtonTextField() {
