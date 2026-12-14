@@ -369,7 +369,9 @@ export class DashboardPO {
       .locator("[data-group]")
       .filter({ has: this.page.getByRole("link", { name: title }) })
     await result.hover()
-    await result.getByRole("link", { name: "Show in folder" }).click()
+    await result
+      .getByRole("link", { name: "Show in folder", exact: true })
+      .click()
   }
 
   async expectRowHighlighted(title: string) {
