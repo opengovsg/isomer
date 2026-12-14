@@ -84,7 +84,7 @@ export const EditKeyStatistics: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const button = await canvas.findByRole("button", {
-      name: /Statistics/i,
+      name: /^Irrationality in numbers/i,
     })
     await userEvent.click(button)
   },
@@ -109,7 +109,7 @@ export const NestedState: Story = {
     const canvas = within(canvasElement)
 
     const keyStatisticsButton = await canvas.findByRole("button", {
-      name: /statistics/i,
+      name: /^Irrationality in numbers/i,
     })
     await userEvent.click(keyStatisticsButton)
 

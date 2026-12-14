@@ -30,7 +30,10 @@ import {
   BiSlider,
 } from "react-icons/bi"
 import { Disable } from "~/components/Disable"
-import { DEFAULT_BLOCKS } from "~/components/PageEditor/constants"
+import {
+  BLOCK_TO_META,
+  DEFAULT_BLOCKS,
+} from "~/components/PageEditor/constants"
 import { BlockEditingPlaceholder } from "~/components/Svg"
 import { BRIEF_TOAST_SETTINGS } from "~/constants/toast"
 import { useEditorDrawerContext } from "~/contexts/EditorDrawerContext"
@@ -44,7 +47,6 @@ import { IsomerAdminRole, ResourceType } from "~prisma/generated/generatedEnums"
 
 import { TYPE_TO_ICON } from "../../constants"
 import { pageSchema } from "../../schema"
-import { getBlockListLabel } from "../../utils/getBlockListLabel"
 import { getIsHeroFirstBlock } from "../../utils/getIsHeroFirstBlock"
 import { ActivateRawJsonEditorMode } from "../ActivateRawJsonEditorMode"
 import { BaseBlock } from "../Block/BaseBlock"
@@ -378,21 +380,33 @@ export default function RootStateDrawer() {
     pageLayout !== ISOMER_USABLE_PAGE_LAYOUTS.Collection &&
     pageLayout !== ISOMER_PAGE_LAYOUTS.Search
 
-  const visibleCustomBlocks = useMemo(
-    () =>
-      previewPageState.content.flatMap((block, index) => {
-        if (isHeroFixedBlock && index === 0) return []
-        if (
-          block.type === "childrenpages" &&
-          "isHidden" in block &&
-          block.isHidden
-        ) {
-          return []
-        }
-        return [{ block, index }]
-      }),
-    [isHeroFixedBlock, previewPageState.content],
-  )
+  const { firstVisibleIndex, nextVisibleIndexByIndex } = useMemo(() => {
+    const visibleIndices: number[] = []
+    previewPageState.content.forEach((block, index) => {
+      if (isHeroFixedBlock && index === 0) return
+      if (
+        block.type === "childrenpages" &&
+        "isHidden" in block &&
+        block.isHidden
+      ) {
+        return
+      }
+      visibleIndices.push(index)
+    })
+
+    const nextMap = new Map<number, number>()
+    for (let i = 0; i < visibleIndices.length; i++) {
+      const curr = visibleIndices[i]
+      if (curr !== undefined) {
+        nextMap.set(curr, visibleIndices[i + 1] ?? curr + 1)
+      }
+    }
+
+    return {
+      firstVisibleIndex: visibleIndices[0],
+      nextVisibleIndexByIndex: nextMap,
+    }
+  }, [isHeroFixedBlock, previewPageState.content])
 
   return (
     <Flex direction="column" h="full">
@@ -554,148 +568,147 @@ export default function RootStateDrawer() {
                     </Flex>
                     <DragDropContext onDragEnd={onDragEnd}>
                       <Droppable droppableId="blocks">
-                        {(provided) => (
-                          <VStack
-                            {...provided.droppableProps}
-                            w="100%"
-                            ref={provided.innerRef}
-                          >
-                            <Box w="100%">
-                              {!isPreviewingIndexPage &&
-                                ((isHeroFixedBlock &&
-                                  savedPageState.content.length === 1) ||
-                                  (savedPageState.content.length === 0 &&
-                                    canAddBlocks)) && (
-                                  <>
-                                    <VStack
-                                      justifyContent="center"
-                                      spacing={0}
-                                      mt="2.75rem"
-                                      mb="1.5rem"
-                                    >
-                                      <BlockEditingPlaceholder />
-                                      <Text
-                                        mt="0.75rem"
-                                        textStyle="subhead-1"
-                                        color="base.content.default"
+                        {(provided, snapshot) => {
+                          const showInsertControls =
+                            canAddBlocks && !snapshot.isDraggingOver
+
+                          return (
+                            <VStack
+                              {...provided.droppableProps}
+                              w="100%"
+                              ref={provided.innerRef}
+                            >
+                              <Box w="100%">
+                                {!isPreviewingIndexPage &&
+                                  ((isHeroFixedBlock &&
+                                    savedPageState.content.length === 1) ||
+                                    (savedPageState.content.length === 0 &&
+                                      canAddBlocks)) && (
+                                    <>
+                                      <VStack
+                                        justifyContent="center"
+                                        spacing={0}
+                                        mt="2.75rem"
+                                        mb="1.5rem"
                                       >
-                                        Blocks you add will appear here
-                                      </Text>
-                                      <Text
-                                        mt="0.25rem"
-                                        textStyle="caption-2"
-                                        color="base.content.medium"
-                                      >
-                                        Click the ‘Add block’ button above to
-                                        add blocks to this page
-                                      </Text>
-                                    </VStack>
+                                        <BlockEditingPlaceholder />
+                                        <Text
+                                          mt="0.75rem"
+                                          textStyle="subhead-1"
+                                          color="base.content.default"
+                                        >
+                                          Blocks you add will appear here
+                                        </Text>
+                                        <Text
+                                          mt="0.25rem"
+                                          textStyle="caption-2"
+                                          color="base.content.medium"
+                                        >
+                                          Click the ‘Add block’ button above to
+                                          add blocks to this page
+                                        </Text>
+                                      </VStack>
 
-                                    <Button
-                                      variant="outline"
-                                      w="100%"
-                                      onClick={() =>
-                                        setDrawerState({ state: "addBlock" })
-                                      }
-                                      leftIcon={
-                                        <Icon as={BiPlus} fontSize="1.25rem" />
-                                      }
-                                    >
-                                      Add a new block
-                                    </Button>
-                                  </>
-                                )}
-
-                              <Flex flexDirection="column" mt="-0.25rem">
-                                {previewPageState.content.map(
-                                  (block, index) => {
-                                    if (isHeroFixedBlock && index === 0) {
-                                      return null
-                                    }
-
-                                    // Check if block is a hidden childrenpages block
-                                    const isHiddenChildrenPages =
-                                      block.type === "childrenpages" &&
-                                      "isHidden" in block &&
-                                      block.isHidden
-                                    const visibleIndex =
-                                      visibleCustomBlocks.findIndex(
-                                        (item) => item.index === index,
-                                      )
-                                    const nextVisible =
-                                      visibleIndex >= 0
-                                        ? visibleCustomBlocks[visibleIndex + 1]
-                                        : undefined
-
-                                    return (
-                                      <Box
-                                        key={`${block.type}-${index}`}
-                                        position="relative"
+                                      <Button
+                                        variant="outline"
                                         w="100%"
+                                        onClick={() =>
+                                          setDrawerState({ state: "addBlock" })
+                                        }
+                                        leftIcon={
+                                          <Icon
+                                            as={BiPlus}
+                                            fontSize="1.25rem"
+                                          />
+                                        }
                                       >
-                                        {canAddBlocks && visibleIndex === 0 && (
-                                          <BlockInsertControl
-                                            edge="top"
-                                            label={`Add block before ${getBlockListLabel(block)}`}
-                                            onInsert={() =>
-                                              setDrawerState({
-                                                state: "addBlock",
-                                                insertAt: index,
-                                              })
-                                            }
-                                          />
-                                        )}
-                                        <DraggableBlock
-                                          block={block}
-                                          // TODO: Use block ID when instead of index for uniquely identifying blocks
-                                          draggableId={`${block.type}-${index}`}
-                                          index={index}
-                                          onClick={() => {
-                                            setCurrActiveIdx(index)
-                                            // TODO: we should automatically do this probably?
-                                            const nextState =
-                                              savedPageState.content[index]
-                                                ?.type === "prose"
-                                                ? "nativeEditor"
-                                                : "complexEditor"
-                                            // NOTE: SNAPSHOT
-                                            setDrawerState({
-                                              state: nextState,
-                                            })
-                                          }}
-                                          invalidProps={
-                                            invalidBlockIndexes.has(index)
-                                              ? {
-                                                  description:
-                                                    invalidBlockDescription,
+                                        Add a new block
+                                      </Button>
+                                    </>
+                                  )}
+
+                                <Flex flexDirection="column" mt="-0.25rem">
+                                  {previewPageState.content.map(
+                                    (block, index) => {
+                                      if (isHeroFixedBlock && index === 0) {
+                                        return null
+                                      }
+
+                                      const insertAfterIndex =
+                                        nextVisibleIndexByIndex.get(index)
+                                      const isHiddenChildrenPages =
+                                        insertAfterIndex === undefined
+
+                                      return (
+                                        <Box
+                                          key={`${block.type}-${index}`}
+                                          position="relative"
+                                          w="100%"
+                                        >
+                                          {showInsertControls &&
+                                            index === firstVisibleIndex && (
+                                              <BlockInsertControl
+                                                edge="top"
+                                                label={`Add block before ${BLOCK_TO_META[block.type].label}`}
+                                                onInsert={() =>
+                                                  setDrawerState({
+                                                    state: "addBlock",
+                                                    insertAt: index,
+                                                  })
                                                 }
-                                              : undefined
-                                          }
-                                          isHidden={isHiddenChildrenPages}
-                                        />
-                                        {canAddBlocks && visibleIndex >= 0 && (
-                                          <BlockInsertControl
-                                            edge="bottom"
-                                            label={`Add block after ${getBlockListLabel(block)}`}
-                                            onInsert={() =>
+                                              />
+                                            )}
+                                          <DraggableBlock
+                                            block={block}
+                                            // TODO: Use block ID when instead of index for uniquely identifying blocks
+                                            draggableId={`${block.type}-${index}`}
+                                            index={index}
+                                            onClick={() => {
+                                              setCurrActiveIdx(index)
+                                              // TODO: we should automatically do this probably?
+                                              const nextState =
+                                                savedPageState.content[index]
+                                                  ?.type === "prose"
+                                                  ? "nativeEditor"
+                                                  : "complexEditor"
+                                              // NOTE: SNAPSHOT
                                               setDrawerState({
-                                                state: "addBlock",
-                                                insertAt: nextVisible
-                                                  ? nextVisible.index
-                                                  : index + 1,
+                                                state: nextState,
                                               })
+                                            }}
+                                            invalidProps={
+                                              invalidBlockIndexes.has(index)
+                                                ? {
+                                                    description:
+                                                      invalidBlockDescription,
+                                                  }
+                                                : undefined
                                             }
+                                            isHidden={isHiddenChildrenPages}
                                           />
-                                        )}
-                                      </Box>
-                                    )
-                                  },
-                                )}
-                              </Flex>
-                            </Box>
-                            {provided.placeholder}
-                          </VStack>
-                        )}
+                                          {showInsertControls &&
+                                            insertAfterIndex !== undefined && (
+                                              <BlockInsertControl
+                                                edge="bottom"
+                                                label={`Add block after ${BLOCK_TO_META[block.type].label}`}
+                                                onInsert={() =>
+                                                  setDrawerState({
+                                                    state: "addBlock",
+                                                    insertAt: insertAfterIndex,
+                                                  })
+                                                }
+                                              />
+                                            )}
+                                        </Box>
+                                      )
+                                    },
+                                  )}
+                                </Flex>
+                              </Box>
+                              {provided.placeholder}
+                            </VStack>
+                          )
+                        }}
                       </Droppable>
                     </DragDropContext>
                   </VStack>

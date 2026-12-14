@@ -1,13 +1,11 @@
 import type { IsomerSchema } from "@opengovsg/isomer-components"
 import { VStack } from "@chakra-ui/react"
 import { Draggable } from "@hello-pangea/dnd"
-import { getComponentSchema } from "@opengovsg/isomer-components"
-import { useMemo } from "react"
-import { PROSE_COMPONENT_NAME } from "~/constants/formBuilder"
+import { renderComponentPreviewText } from "@opengovsg/isomer-components"
+import { BLOCK_TO_META } from "~/components/PageEditor/constants"
 
 import type { BaseBlockProps } from "./BaseBlock"
 import { TYPE_TO_ICON } from "../../constants"
-import { getBlockListLabel } from "../../utils/getBlockListLabel"
 import { BaseBlock, BaseBlockDragHandle } from "./BaseBlock"
 
 interface DraggableBlockProps extends Pick<
@@ -29,14 +27,8 @@ export const DraggableBlock = ({
   isHidden,
 }: DraggableBlockProps): JSX.Element => {
   const icon = TYPE_TO_ICON[block.type]
-
-  const blockComponentName = useMemo(() => {
-    // NOTE: Because we use `Type.Ref` for prose,
-    // this gets a `$Ref` only and not the concrete values
-    return block.type === "prose"
-      ? PROSE_COMPONENT_NAME
-      : (getComponentSchema({ component: block.type }).title ?? "Unknown")
-  }, [block.type])
+  const blockComponentName = BLOCK_TO_META[block.type].label
+  const previewText = renderComponentPreviewText({ component: block })
 
   return (
     <Draggable
@@ -64,7 +56,11 @@ export const DraggableBlock = ({
                   {...provided.dragHandleProps}
                 />
               }
-              label={getBlockListLabel(block)}
+              label={
+                previewText === ""
+                  ? `Empty ${blockComponentName.toLowerCase()}`
+                  : previewText
+              }
               description={blockComponentName}
               icon={icon}
               invalidProps={invalidProps}
