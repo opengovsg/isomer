@@ -1,3 +1,24 @@
+// Matches absolute http(s) URLs and site-relative paths, e.g. "https://x.gov.sg/a" or "/a/b".
+// Plain words containing a slash, like "24/7", are left alone.
+const URL_LIKE_REGEX = /^(https?:\/\/|\/)/
+
+// Only a resource's own slug is searchable, so a pasted URL searches by its last segment:
+// "https://www.agency.gov.sg/media/dc24-01/?ref=1#top" -> "dc24-01"
+const toSearchTerm = (token: string): string => {
+  if (!URL_LIKE_REGEX.test(token)) {
+    return token
+  }
+
+  const { pathname } = new URL(token, "https://placeholder.invalid")
+  return pathname.split("/").filter(Boolean).at(-1) ?? ""
+}
+
 export const tokenizeSearchQuery = (query: string): string[] => [
-  ...new Set(query.trim().toLowerCase().split(/\s+/).filter(Boolean)),
+  ...new Set(
+    query.trim().toLowerCase().split(/\s+/).map(toSearchTerm).filter(Boolean),
+  ),
 ]
+
+// Escapes ILIKE wildcards (and the escape character itself) so terms match literally
+export const escapeLikePattern = (term: string): string =>
+  term.replace(/[\\%_]/g, "\\$&")

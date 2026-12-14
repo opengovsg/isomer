@@ -1,6 +1,7 @@
 import type { ResourceItemContent } from "~/schemas/resource"
 import { Text, VStack } from "@chakra-ui/react"
 import { Button } from "@opengovsg/design-system-react"
+import { tokenizeSearchQuery } from "~/server/modules/resource/resource.utils"
 
 import { ResourceItem, ResourceItemSkeleton } from "./ResourceItem"
 import { lastResourceItemInAncestryStack } from "./utils"
@@ -23,6 +24,7 @@ const NoItemsInFolderResult = () => {
 
 const ResourceItemsResults = ({
   resourceItemsWithAncestryStack,
+  searchQuery,
   isResourceIdHighlighted,
   isResourceItemDisabled,
   hasAdditionalLeftPadding,
@@ -30,11 +32,14 @@ const ResourceItemsResults = ({
 }: Pick<
   SuspendableContentProps,
   | "resourceItemsWithAncestryStack"
+  | "searchQuery"
   | "isResourceIdHighlighted"
   | "isResourceItemDisabled"
   | "hasAdditionalLeftPadding"
   | "handleClickResourceItem"
 >) => {
+  const searchTerms = tokenizeSearchQuery(searchQuery)
+
   return (resourceItemsWithAncestryStack ?? []).map(
     (resourceItemWithAncestryStack) => {
       const lastChild = lastResourceItemInAncestryStack(
@@ -51,6 +56,7 @@ const ResourceItemsResults = ({
         <ResourceItem
           key={lastChild.id}
           item={lastChild}
+          searchTerms={searchTerms}
           isDisabled={isResourceItemDisabled(lastChild)}
           isHighlighted={isResourceIdHighlighted(lastChild.id)}
           handleOnClick={() =>
@@ -85,7 +91,7 @@ const ZeroResult = ({
       >
         <Text textStyle="subhead-2" textAlign="center">
           We can't find anything with
-          <br />"{searchQuery}" in title
+          <br />"{searchQuery}" in title or URL
         </Text>
         <Text textStyle="caption-2">Try searching for something else.</Text>
       </VStack>
@@ -167,6 +173,7 @@ export const SuspendableContent = ({
   return (
     <ResourceItemsResults
       resourceItemsWithAncestryStack={resourceItemsWithAncestryStack}
+      searchQuery={searchQuery}
       isResourceIdHighlighted={isResourceIdHighlighted}
       isResourceItemDisabled={isResourceItemDisabled}
       hasAdditionalLeftPadding={hasAdditionalLeftPadding}

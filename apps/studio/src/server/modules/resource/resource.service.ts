@@ -60,7 +60,7 @@ import {
   ScheduledActionConflictError,
 } from "./resource.error"
 import { type Page } from "./resource.types"
-import { tokenizeSearchQuery } from "./resource.utils"
+import { escapeLikePattern, tokenizeSearchQuery } from "./resource.utils"
 
 // Specify the default columns to return from the Resource table
 export const defaultResourceSelect = [
@@ -2681,12 +2681,15 @@ export const getSearchResults = async ({
   totalCount: number | null
   resources: SearchResultResource[]
 }> => {
+  const searchTerms = tokenizeSearchQuery(query)
+
   // An empty `in` list is invalid SQL, so guard like getWithFullPermalink.
-  if (resourceTypes.length === 0) {
+  // No terms (e.g. a bare "/") would otherwise match every resource.
+  if (resourceTypes.length === 0 || searchTerms.length === 0) {
     return { resources: [], totalCount: 0 }
   }
 
-  const searchTerms = tokenizeSearchQuery(query)
+  const likeTerms = searchTerms.map(escapeLikePattern)
 
   const queriedResources = getResourcesWithLastUpdatedAt({
     siteId: Number(siteId),
@@ -2694,24 +2697,30 @@ export const getSearchResults = async ({
     .where("Resource.type", "in", resourceTypes)
     .where((eb) =>
       eb.and(
-        searchTerms.map((searchTerm) =>
-          // Match if the search term is at the start of the title
-          eb("Resource.title", "ilike", `${searchTerm}%`).or(
-            // Match if the search term is in the middle of the title (after a space)
-            eb("Resource.title", "ilike", `% ${searchTerm}%`),
-          ),
+        likeTerms.map((likeTerm) =>
+          eb.or([
+            // Match if the search term starts a word in the title
+            eb("Resource.title", "ilike", `${likeTerm}%`),
+            eb("Resource.title", "ilike", `% ${likeTerm}%`),
+            // Match if the search term starts a dash-separated segment of the slug
+            eb("Resource.permalink", "ilike", `${likeTerm}%`),
+            eb("Resource.permalink", "ilike", `%-${likeTerm}%`),
+          ]),
         ),
       ),
     )
 
-  // Currently ordered by number of words matched
+  // Exact slug matches first (e.g. a pasted URL), then by number of words matched
   // followed by `lastUpdatedAt` if there's a tie-break
-  let orderedResources = queriedResources
+  let orderedResources = queriedResources.orderBy(
+    (eb) => eb("Resource.permalink", "in", searchTerms),
+    "desc",
+  )
   if (searchTerms.length > 1) {
     orderedResources = orderedResources.orderBy(
       sql`(
         ${sql.join(
-          searchTerms.map(
+          likeTerms.map(
             (searchTerm) =>
               // 1. Match if the search term is at the start of the title
               // 2. Match if the search term is in the middle of the title (after a space)
