@@ -40,10 +40,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await editor.selectHeroVariant("Block")
     await editor.fillFormFieldByLabel("Hero text", title)
     await editor.fillFormFieldByLabel("Description", subtitle)
-    await editor.fillFormFieldByLabel(
-      "Primary Call-to-Action text",
-      buttonLabel,
-    )
+    await editor.fillFormFieldByLabel("Primary button text", buttonLabel)
     await editor.fillButtonDestination(buttonUrl, {
       sectionHeading: "Primary Call-to-Action",
     })
@@ -60,10 +57,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await editor.openHeroEditor()
     await editor.expectFormFieldValue("Hero text", title)
     await editor.expectFormFieldValue("Description", subtitle)
-    await editor.expectFormFieldValue(
-      "Primary Call-to-Action text",
-      buttonLabel,
-    )
+    await editor.expectFormFieldValue("Primary button text", buttonLabel)
     await editor.expectButtonDestinationHref(`https://${buttonUrl}`)
   })
 })

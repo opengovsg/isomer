@@ -328,10 +328,7 @@ export class PageEditorPO {
   }
 
   /** `exact` disambiguates default placeholder text that is a literal
-   * substring of other text already on the page (e.g. `callout`'s default
-   * "Callout content" vs. the integration seed's default callout block,
-   * whose text is "Test Callout content" — a non-exact match would resolve
-   * to both blocks' paragraphs and violate Playwright's strict mode). */
+   * substring of other text already on the page. */
   async expectPreviewContains(
     text: string,
     options?: { exact?: boolean; timeout?: number },
@@ -434,7 +431,8 @@ export class PageEditorPO {
 
   // --- Complex (JSON-schema/FormBuilder) block editing ---
   // Distinct from prose blocks: these blocks render via `ComplexEditorStateDrawer`,
-  // whose Save button reads "Save block" (prose's own drawer says "Save changes").
+  // whose Save button reads "Save changes" — same text as prose's own drawer,
+  // but only one block drawer (and so one such button) is open at a time.
 
   async openBlockEditor(previewLabel: string | RegExp) {
     const name =
@@ -469,19 +467,19 @@ export class PageEditorPO {
   }
 
   async saveComplexBlock() {
-    await this.page.getByRole("button", { name: "Save block" }).click()
+    await this.page.getByRole("button", { name: "Save changes" }).click()
     await expect(this.page.getByText(/Changes saved/)).toBeVisible()
   }
 
   async expectSaveBlockButtonDisabled() {
     await expect(
-      this.page.getByRole("button", { name: "Save block" }),
+      this.page.getByRole("button", { name: "Save changes" }),
     ).toBeDisabled()
   }
 
   async expectSaveBlockButtonEnabled() {
     await expect(
-      this.page.getByRole("button", { name: "Save block" }),
+      this.page.getByRole("button", { name: "Save changes" }),
     ).toBeEnabled()
   }
 
@@ -726,10 +724,18 @@ export class PageEditorPO {
     await expect(this.page.getByText("Edit Hero banner")).toBeVisible()
   }
 
+  /** Hero banner style is picked in `HeroBannerStyleControl`'s own
+   * "Choose a hero banner style" sub-drawer (opened from the style trigger),
+   * not inline radios. */
   async selectHeroVariant(name: string) {
-    // Chakra radio's visual control intercepts pointer events on the
-    // native input — same as `CollectionPO.chooseLayout`.
-    await this.page.getByRole("radio", { name }).click({ force: true })
+    await this.page.getByText("Click to explore different styles").click()
+    const styleDrawer = this.page.getByRole("dialog", {
+      name: "Choose a hero banner style",
+    })
+    // The radio input is visually hidden (`srOnly`) inside its label row.
+    await styleDrawer.getByRole("radio", { name }).click({ force: true })
+    await styleDrawer.getByRole("button", { name: "Save", exact: true }).click()
+    await expect(styleDrawer).toBeHidden()
   }
 
   async openDatabaseEditor() {
@@ -808,7 +814,8 @@ export class PageEditorPO {
    * `removeUploadedFileButton`. Clearing it restores the empty dropzone.
    */
   removeUploadedImageButton() {
-    return this.page.getByRole("button", { name: "Remove file" })
+    // exact, because the "Replace image" row's name also contains "Remove file"
+    return this.page.getByRole("button", { name: "Remove file", exact: true })
   }
 
   imageFilenameText(filename: string) {

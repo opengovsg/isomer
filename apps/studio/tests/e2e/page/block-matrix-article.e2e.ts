@@ -71,7 +71,8 @@ const DEFAULT_BLOCK_CASES: DefaultBlockCase[] = [
       await editor.expectSaveBlockButtonEnabled()
       await editor.saveComplexBlock()
     },
-    expectRendered: (editor) => editor.expectPreviewContains("Callout content"),
+    expectRendered: (editor) =>
+      editor.expectPreviewContains("closing applications for this position"),
   },
   {
     label: "Quote",

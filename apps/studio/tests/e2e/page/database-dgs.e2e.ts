@@ -8,6 +8,7 @@ import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 const DGS_DATASET_URL = `https://data.gov.sg/datasets/${E2E_DGS_DATASET_ID}/view`
+const SEEDED_DGS_DATASET_ID = "d_e2eseededplaceholder000000000001"
 
 let siteId: number
 
@@ -30,6 +31,8 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     const { page: seededPage } = await seedDatabasePage({
       siteId,
       pageTitle: `E2E Database DGS ${crypto.randomUUID().slice(0, 8)}`,
+      // Studio-created database pages start on a placeholder DGS dataset.
+      dgsResourceId: SEEDED_DGS_DATASET_ID,
     })
     await editor.open(siteId, seededPage.id)
 

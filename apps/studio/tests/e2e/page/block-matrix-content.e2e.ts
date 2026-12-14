@@ -74,12 +74,10 @@ const CONTENT_BLOCK_MATRIX_CASES: BlockMatrixCase[] = [
     pickerLabel: "Callout",
     fillBeforeSave: NOOP,
     assertRendered: async (editor) => {
-      // `exact: true` — the seeded page's own pre-existing callout block
-      // (`setupBlob`'s default content) reads "Test Callout content", which
-      // contains this block's default "Callout content" as a literal
-      // substring. A non-exact match would resolve to both blocks' paragraphs
-      // and violate Playwright's strict mode.
-      await editor.expectPreviewContains("Callout content", { exact: true })
+      // Substring of `DEFAULT_BLOCKS.callout`'s default text.
+      await editor.expectPreviewContains(
+        "closing applications for this position",
+      )
     },
   },
   {

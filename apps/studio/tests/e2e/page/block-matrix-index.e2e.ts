@@ -59,7 +59,9 @@ const BLOCK_MATRIX_CASES: BlockMatrixCase[] = [
       await editor.saveComplexBlock()
     },
     expectRendered: async (editor) => {
-      await editor.expectPreviewContains("Callout content")
+      await editor.expectPreviewContains(
+        "closing applications for this position",
+      )
     },
   },
 ]

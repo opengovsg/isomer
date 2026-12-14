@@ -74,19 +74,21 @@ export const seedArticlePage = async ({
  * Minimal `layout: "database"` blob content. `database.dataSource: { type:
  * "native" }` with empty `headers`/`items` satisfies `SearchableTableSchema`'s
  * Native variant (`packages/components/src/interfaces/internal/SearchableTable.ts`)
- * without needing a real data.gov.sg dataset.
+ * without needing a real data.gov.sg dataset. Pass `dgsResourceId` for the
+ * shape Studio itself creates (`page.service.ts`: a DGS data source) — the
+ * DGS radio can't switch a Native table over, since Native is a hidden
+ * variant whose `dataSource.type` the combinator doesn't overwrite.
  */
 const databasePageBlobContent = (
   summary: string,
+  dgsResourceId?: string,
 ): UnwrapTagged<PrismaJson.BlobJsonContent> => ({
   layout: "database",
   page: {
     contentPageHeader: { summary },
-    database: {
-      dataSource: { type: "native" },
-      headers: [],
-      items: [],
-    },
+    database: dgsResourceId
+      ? { dataSource: { type: "dgs", resourceId: dgsResourceId } }
+      : { dataSource: { type: "native" }, headers: [], items: [] },
   },
   content: [],
   version: "0.1.0",
@@ -101,16 +103,21 @@ const databasePageBlobContent = (
 export const seedDatabasePage = async ({
   siteId,
   pageTitle = "E2E Database Page",
+  dgsResourceId,
 }: {
   siteId: number
   pageTitle?: string
+  dgsResourceId?: string
 }) => {
   const suffix = crypto.randomUUID().slice(0, 8)
   const blob = await db
     .insertInto("Blob")
     .values({
       content: jsonb(
-        databasePageBlobContent("This is the database page summary"),
+        databasePageBlobContent(
+          "This is the database page summary",
+          dgsResourceId,
+        ),
       ),
     })
     .returningAll()
