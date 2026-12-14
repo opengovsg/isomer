@@ -1,13 +1,12 @@
-import { test } from "@playwright/test"
 import crypto from "crypto"
 import { TEST_EMAILS, roleTag } from "~e2e/fixtures/auth"
 import {
   createCollectionWithTagCategories,
   deleteCollection,
 } from "~e2e/fixtures/collection"
-import { openCollectionIndexEditor } from "~e2e/fixtures/helpers"
 import { provisionE2ESite } from "~e2e/fixtures/site"
 import { ensureUserOnboarded } from "~e2e/fixtures/user"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 let siteId: number
@@ -47,14 +46,10 @@ for (const role of ["editor", "publisher"] as const) {
     })
 
     test("can open Collection display on the collection index", async ({
-      page,
+      collection,
     }) => {
       // Arrange
-      const collection = await openCollectionIndexEditor(
-        page,
-        siteId,
-        indexPageId,
-      )
+      await collection.gotoIndex(siteId, indexPageId)
       await collection.expectManageCollectionVisible()
       await collection.expectCollectionDisplayVisible()
 

@@ -1,7 +1,6 @@
 import type { UUID } from "crypto"
 import { expect, type Locator, type Page } from "@playwright/test"
 import { env } from "~/env.mjs"
-import { overwriteToken } from "~e2e/utils"
 
 export class LoginPage {
   readonly page: Page
@@ -31,11 +30,7 @@ export class LoginPage {
     await this.otpButton.click()
   }
 
-  async fillToken(email: string) {
-    const token = await overwriteToken({
-      factory: () => "123456",
-      identifier: email,
-    })
+  async fillToken(token: string) {
     await this.tokenInput.fill(token)
   }
 

@@ -1,6 +1,4 @@
-import { test } from "@playwright/test"
 import { roleTag, TEST_EMAILS } from "~e2e/fixtures/auth"
-import { openSeededPageEditor } from "~e2e/fixtures/helpers"
 import {
   expectResource,
   seedFolder,
@@ -8,6 +6,7 @@ import {
 } from "~e2e/fixtures/resource"
 import { provisionE2ESite } from "~e2e/fixtures/site"
 import { ensureUserOnboarded, getE2EUserId } from "~e2e/fixtures/user"
+import { test } from "~e2e/test"
 import {
   ResourceType,
   RoleType,
@@ -32,12 +31,12 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await ensureUserOnboarded(TEST_EMAILS.admin)
   })
 
-  test("admin can unpublish a live page immediately", async ({ page }) => {
+  test("admin can unpublish a live page immediately", async ({ editor }) => {
     // Arrange
     const { page: live } = await seedPublishedPage({ siteId, userId: adminId })
 
     // Act
-    const editor = await openSeededPageEditor(page, siteId, live.id)
+    await editor.open(siteId, live.id)
     await editor.openUnpublishModal()
     await editor.unpublishNow()
 
@@ -47,13 +46,13 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("admin can schedule a live page to unpublish later", async ({
-    page,
+    editor,
   }) => {
     // Arrange
     const { page: live } = await seedPublishedPage({ siteId, userId: adminId })
 
     // Act
-    const editor = await openSeededPageEditor(page, siteId, live.id)
+    await editor.open(siteId, live.id)
     await editor.openUnpublishModal()
     await editor.scheduleUnpublishFor(WEEK_FROM_NOW())
 
@@ -64,7 +63,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     })
   })
 
-  test("admin can cancel a scheduled unpublish", async ({ page }) => {
+  test("admin can cancel a scheduled unpublish", async ({ editor }) => {
     // Arrange: a live page already scheduled to unpublish.
     const { page: live } = await seedPublishedPage({
       siteId,
@@ -75,7 +74,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
 
     // Act: a scheduled page is locked for editing; the lock overlay exposes the
     // cancel action directly.
-    const editor = await openSeededPageEditor(page, siteId, live.id)
+    await editor.open(siteId, live.id)
     await editor.cancelSchedule()
 
     // Assert
@@ -83,7 +82,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("a landing page with a live child cannot be unpublished", async ({
-    page,
+    editor,
   }) => {
     // Arrange: a folder whose index page is live, plus a live sibling child —
     // the child is what blocks unpublishing the landing page.
@@ -97,7 +96,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await seedPublishedPage({ siteId, userId: adminId, parentId: folder.id })
 
     // Act + Assert
-    const editor = await openSeededPageEditor(page, siteId, indexPage.id)
+    await editor.open(siteId, indexPage.id)
     await editor.expectUnpublishBlockedByLiveChildren()
   })
 })

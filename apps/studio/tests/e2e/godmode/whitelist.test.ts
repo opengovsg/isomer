@@ -1,20 +1,19 @@
-import { expect, test } from "@playwright/test"
+import { expect } from "@playwright/test"
 import { TEST_EMAILS, roleTag } from "~e2e/fixtures/auth"
-import { GodmodePO } from "~e2e/fixtures/po"
 import { deleteWhitelistedVendorEmails } from "~e2e/fixtures/reset"
 import { ensureUserOnboarded, uniqueVendorEmail } from "~e2e/fixtures/user"
 import {
   expectWhitelistedVendorEmail,
   expectWhitelistEntryAbsent,
 } from "~e2e/fixtures/whitelist"
+import { test } from "~e2e/test"
 
 test.describe("migrator", { tag: roleTag("migrator") }, () => {
   test.beforeEach(async () => {
     await ensureUserOnboarded(TEST_EMAILS.migrator)
   })
 
-  test("migrator can bulk-whitelist vendor emails", async ({ page }) => {
-    const godmode = new GodmodePO(page)
+  test("migrator can bulk-whitelist vendor emails", async ({ godmode }) => {
     const vendorEmails = [uniqueVendorEmail(), uniqueVendorEmail()]
 
     try {
@@ -36,9 +35,8 @@ test.describe("migrator", { tag: roleTag("migrator") }, () => {
   })
 
   test("invalid whitelist input is rejected without losing valid entries", async ({
-    page,
+    godmode,
   }) => {
-    const godmode = new GodmodePO(page)
     const validEmail = uniqueVendorEmail()
     const pastedEmails = [validEmail, "not-an-email"]
 

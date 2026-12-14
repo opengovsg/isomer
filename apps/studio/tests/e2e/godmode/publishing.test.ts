@@ -1,7 +1,5 @@
-import { test } from "@playwright/test"
 import { roleTag, TEST_EMAILS } from "~e2e/fixtures/auth"
 import { mockGodmodeSitePublish } from "~e2e/fixtures/network"
-import { GodmodePO } from "~e2e/fixtures/po"
 import {
   clearSiteCodeBuildId,
   e2eCodeBuildIdForSite,
@@ -10,6 +8,7 @@ import {
   setSiteCodeBuildId,
 } from "~e2e/fixtures/site"
 import { ensureUserOnboarded } from "~e2e/fixtures/user"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 let siteId: number
@@ -39,9 +38,7 @@ test.describe("core", { tag: roleTag("core") }, () => {
     await ensureUserOnboarded(TEST_EMAILS.core)
   })
 
-  test("core admin can publish a site from godmode", async ({ page }) => {
-    const godmode = new GodmodePO(page)
-
+  test("core admin can publish a site from godmode", async ({ godmode }) => {
     // Arrange — gotoPublishing waits for listAllSites to include this site.
     await godmode.gotoPublishing(siteId)
 
@@ -55,10 +52,8 @@ test.describe("core", { tag: roleTag("core") }, () => {
   })
 
   test("core admin cannot publish a site without a CodeBuild ID", async ({
-    page,
+    godmode,
   }) => {
-    const godmode = new GodmodePO(page)
-
     // Arrange
     await godmode.gotoPublishing()
 
@@ -73,8 +68,8 @@ test.describe("core", { tag: roleTag("core") }, () => {
 
   test("core admin can retry after a failed godmode publish", async ({
     page,
+    godmode,
   }) => {
-    const godmode = new GodmodePO(page)
     const errorMessage = "CodeBuild unavailable"
 
     // Arrange

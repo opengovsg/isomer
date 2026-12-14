@@ -1,17 +1,16 @@
-import { test } from "@playwright/test"
 import { roleTag, TEST_EMAILS } from "~e2e/fixtures/auth"
 import {
   createCollectionLink,
   createCollectionWithTagCategories,
   deleteCollection,
 } from "~e2e/fixtures/collection"
-import { CollectionLinkPO, PageEditorPO } from "~e2e/fixtures/po"
 import {
   expectResourceDraftBlobId,
   expectResourceState,
 } from "~e2e/fixtures/resource"
 import { provisionE2ESite } from "~e2e/fixtures/site"
 import { ensureUserOnboarded } from "~e2e/fixtures/user"
+import { test } from "~e2e/test"
 import { ResourceState, RoleType } from "~prisma/generated/generatedEnums"
 
 let siteId: number
@@ -26,7 +25,10 @@ test.describe("publisher", { tag: roleTag("publisher") }, () => {
     await ensureUserOnboarded(TEST_EMAILS.publisher)
   })
 
-  test("publisher can publish a collection link", async ({ page }) => {
+  test("publisher can publish a collection link", async ({
+    linkEditor,
+    editor,
+  }) => {
     // Arrange: a collection link with no required tag categories, so the
     // only gate on publishing is the same draft/publish flow a page uses.
     const { collectionId } = await createCollectionWithTagCategories([], siteId)
@@ -39,8 +41,6 @@ test.describe("publisher", { tag: roleTag("publisher") }, () => {
     try {
       // Act: the collection link editor reuses the same PublishButton and
       // page.publishPage flow as a Page, just under the /links/ route.
-      const linkEditor = new CollectionLinkPO(page)
-      const editor = new PageEditorPO(page)
       await linkEditor.gotoLink(siteId, link.id)
       await editor.expectPublishButtonEnabled()
       await editor.clickPublish()

@@ -1,10 +1,9 @@
-import { test } from "@playwright/test"
 import { TEST_EMAILS, roleTag } from "~e2e/fixtures/auth"
 import { seedCollectionPages } from "~e2e/fixtures/collection"
-import { DashboardPO } from "~e2e/fixtures/po"
 import { seedCollection } from "~e2e/fixtures/resource"
 import { provisionE2ESite } from "~e2e/fixtures/site"
 import { ensureUserOnboarded } from "~e2e/fixtures/user"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 let siteId: number
@@ -27,9 +26,9 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await ensureUserOnboarded(TEST_EMAILS.admin)
   })
 
-  test("collection items can be sorted alphabetically", async ({ page }) => {
-    const dashboard = new DashboardPO(page)
-
+  test("collection items can be sorted alphabetically", async ({
+    dashboard,
+  }) => {
     // Arrange
     await dashboard.gotoCollection(siteId, collectionId)
     await dashboard.expectCollectionItemCount(26)
@@ -42,9 +41,9 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await dashboard.expectCollectionRowHidden("E2E Sort Item 26")
   })
 
-  test("collection items paginate past the first 25 rows", async ({ page }) => {
-    const dashboard = new DashboardPO(page)
-
+  test("collection items paginate past the first 25 rows", async ({
+    dashboard,
+  }) => {
     // Arrange
     await dashboard.gotoCollection(siteId, collectionId)
     await dashboard.sortCollectionBy("Alphabetical")

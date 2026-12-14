@@ -9,6 +9,12 @@ export class PageEditorPO {
     await this.page.waitForURL(new RegExp(`/sites/${siteId}/pages/${pageId}`))
   }
 
+  /** Open a page in the editor and wait for it to load. */
+  async open(siteId: number, pageId: string) {
+    await this.gotoPage(siteId, pageId)
+    await this.expectLoaded()
+  }
+
   async expectLoaded() {
     await expect(
       this.page.getByRole("link", { name: "Meta Settings" }),

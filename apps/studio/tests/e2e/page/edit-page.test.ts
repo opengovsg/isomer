@@ -1,7 +1,5 @@
-import { test } from "@playwright/test"
 import crypto from "crypto"
 import { roleTag, TEST_EMAILS } from "~e2e/fixtures/auth"
-import { openSeededPageEditor } from "~e2e/fixtures/helpers"
 import {
   expectResourceDraftBlobContains,
   SEEDED_PROSE_BLOCK_LABEL,
@@ -9,6 +7,7 @@ import {
 } from "~e2e/fixtures/resource"
 import { provisionE2ESite } from "~e2e/fixtures/site"
 import { ensureUserOnboarded } from "~e2e/fixtures/user"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 let siteId: number
@@ -26,14 +25,14 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("admin can edit a page inside a folder and persist changes after reload", async ({
-    page,
+    editor,
   }) => {
     // Arrange
     const editedText = `Edited ${crypto.randomUUID().slice(0, 8)}`
     const { page: seededPage } = await seedFolderWithPage({ siteId })
 
     // Act
-    const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+    await editor.open(siteId, seededPage.id)
     await editor.editProseBlock(SEEDED_PROSE_BLOCK_LABEL, editedText)
     await expectResourceDraftBlobContains(seededPage.id, editedText)
     await editor.reload()
@@ -50,14 +49,14 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
   })
 
   test("editor can edit a page inside a folder and persist changes after reload", async ({
-    page,
+    editor,
   }) => {
     // Arrange
     const editedText = `Editor edit ${crypto.randomUUID().slice(0, 8)}`
     const { page: seededPage } = await seedFolderWithPage({ siteId })
 
     // Act
-    const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+    await editor.open(siteId, seededPage.id)
     await editor.editProseBlock(SEEDED_PROSE_BLOCK_LABEL, editedText)
     await expectResourceDraftBlobContains(seededPage.id, editedText)
     await editor.reload()

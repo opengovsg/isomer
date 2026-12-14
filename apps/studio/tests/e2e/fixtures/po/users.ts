@@ -44,6 +44,11 @@ export class UsersPO {
     await this.addNewUserButton().click()
   }
 
+  async openInviteModal(siteId: number) {
+    await this.goto(siteId)
+    await this.openAddUser()
+  }
+
   async selectInviteRole(role: string) {
     await this.page
       .getByRole("button", { name: new RegExp(`^${role}`) })

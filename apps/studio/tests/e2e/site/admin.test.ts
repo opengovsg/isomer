@@ -1,8 +1,8 @@
-import { expect, test } from "@playwright/test"
+import { expect } from "@playwright/test"
 import { type Role, ROLES, roleTag, TEST_EMAILS } from "~e2e/fixtures/auth"
-import { SiteAdminPO } from "~e2e/fixtures/po"
 import { provisionE2ESite } from "~e2e/fixtures/site"
 import { ensureUserOnboarded } from "~e2e/fixtures/user"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 /** Exhaustive over `Role` — adding a ROLES entry fails typecheck until classified. */
@@ -31,9 +31,7 @@ for (const role of ROLES) {
         await ensureUserOnboarded(TEST_EMAILS[role])
       })
 
-      test("can view the site admin config page", async ({ page }) => {
-        const siteAdmin = new SiteAdminPO(page)
-
+      test("can view the site admin config page", async ({ siteAdmin }) => {
         // Arrange
         // (site provisioned in beforeAll)
 
@@ -51,10 +49,8 @@ for (const role of ROLES) {
       })
 
       test("is redirected away from the site admin config page", async ({
-        page,
+        siteAdmin,
       }) => {
-        const siteAdmin = new SiteAdminPO(page)
-
         // Arrange
         // (user lacks site admin access)
 

@@ -1,8 +1,9 @@
-import { expect, test } from "@playwright/test"
+import { expect } from "@playwright/test"
 import { TEST_EMAILS, roleTag } from "~e2e/fixtures/auth"
-import { PUBLISH_GATED_SETTINGS_SECTIONS, SitePO } from "~e2e/fixtures/po"
+import { PUBLISH_GATED_SETTINGS_SECTIONS } from "~e2e/fixtures/po"
 import { provisionE2ESite } from "~e2e/fixtures/site"
 import { ensureUserOnboarded } from "~e2e/fixtures/user"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 let siteId: number
@@ -21,10 +22,8 @@ test.describe("publisher", { tag: roleTag("publisher") }, () => {
 
   for (const section of PUBLISH_GATED_SETTINGS_SECTIONS) {
     test(`publisher does not see Publish on ${section} settings`, async ({
-      page,
+      site,
     }) => {
-      const site = new SitePO(page)
-
       // Arrange / Act
       await site.gotoSettingsSection(siteId, section)
 
@@ -40,9 +39,7 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
     await ensureUserOnboarded(TEST_EMAILS.editor)
   })
 
-  test("editor can view agency settings but not publish", async ({ page }) => {
-    const site = new SitePO(page)
-
+  test("editor can view agency settings but not publish", async ({ site }) => {
     // Arrange / Act
     await site.gotoSettingsSection(siteId, "agency")
 
@@ -53,10 +50,8 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
 
   for (const section of PUBLISH_GATED_SETTINGS_SECTIONS) {
     test(`editor does not see Publish on ${section} settings`, async ({
-      page,
+      site,
     }) => {
-      const site = new SitePO(page)
-
       // Arrange / Act
       await site.gotoSettingsSection(siteId, section)
 

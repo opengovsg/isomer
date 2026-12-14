@@ -1,10 +1,10 @@
-import { expect, test } from "@playwright/test"
+import { expect } from "@playwright/test"
 import { TEST_EMAILS, roleTag } from "~e2e/fixtures/auth"
 import {
   mockSiteUpdateConfigFailure,
   unmockSiteUpdateConfigFailure,
 } from "~e2e/fixtures/network"
-import { PUBLISH_GATED_SETTINGS_SECTIONS, SitePO } from "~e2e/fixtures/po"
+import { PUBLISH_GATED_SETTINGS_SECTIONS } from "~e2e/fixtures/po"
 import {
   resetSiteAgencySettings,
   resetSiteFooter,
@@ -16,6 +16,7 @@ import {
 } from "~e2e/fixtures/reset"
 import { provisionE2ESite, expectSiteName } from "~e2e/fixtures/site"
 import { ensureUserOnboarded } from "~e2e/fixtures/user"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 const RESET_BY_SECTION: Record<
@@ -47,10 +48,8 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
 
   for (const section of PUBLISH_GATED_SETTINGS_SECTIONS) {
     test(`clean ${section} settings form keeps Publish disabled`, async ({
-      page,
+      site,
     }) => {
-      const site = new SitePO(page)
-
       // Arrange
       await RESET_BY_SECTION[section](siteId)
       await site.gotoSettingsSection(siteId, section)
@@ -61,8 +60,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     })
   }
 
-  test("unsaved navigation can stay on the current page", async ({ page }) => {
-    const site = new SitePO(page)
+  test("unsaved navigation can stay on the current page", async ({ site }) => {
     await resetSiteAgencySettings(siteId, siteName)
 
     // Arrange
@@ -79,8 +77,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await expect(site.siteNameField()).toHaveValue(`${siteName} unsaved edit`)
   })
 
-  test("unsaved navigation can discard changes", async ({ page }) => {
-    const site = new SitePO(page)
+  test("unsaved navigation can discard changes", async ({ site }) => {
     await resetSiteAgencySettings(siteId, siteName)
 
     // Arrange
@@ -97,8 +94,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await expectSiteName(siteId).toBe(siteName)
   })
 
-  test("failed save keeps form values", async ({ page }) => {
-    const site = new SitePO(page)
+  test("failed save keeps form values", async ({ page, site }) => {
     await resetSiteAgencySettings(siteId, siteName)
     const renamedSiteName = `${siteName} retry`
 
@@ -116,8 +112,10 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await expectSiteName(siteId).toBe(siteName)
   })
 
-  test("admin can publish after a transient save failure", async ({ page }) => {
-    const site = new SitePO(page)
+  test("admin can publish after a transient save failure", async ({
+    page,
+    site,
+  }) => {
     await resetSiteAgencySettings(siteId, siteName)
     const renamedSiteName = `${siteName} retry`
 
@@ -138,9 +136,8 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("preview reflects unsaved edits immediately, persisted state only changes after Publish", async ({
-    page,
+    site,
   }) => {
-    const site = new SitePO(page)
     await resetSiteAgencySettings(siteId, siteName)
     const editedSiteName = `${siteName} preview`
 

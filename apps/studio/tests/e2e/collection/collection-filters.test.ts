@@ -1,10 +1,9 @@
-import { test } from "@playwright/test"
 import crypto from "crypto"
 import { TEST_EMAILS, roleTag } from "~e2e/fixtures/auth"
 import { createCollectionWithTagCategories } from "~e2e/fixtures/collection"
-import { CollectionPO } from "~e2e/fixtures/po"
 import { provisionE2ESite } from "~e2e/fixtures/site"
 import { ensureUserOnboarded } from "~e2e/fixtures/user"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 let siteId: number
@@ -37,9 +36,10 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     ;({ indexPageId } = await seedCollection())
   })
 
-  test("can see and open Filters on the collection index", async ({ page }) => {
+  test("can see and open Filters on the collection index", async ({
+    collection,
+  }) => {
     // Act
-    const collection = new CollectionPO(page)
     await collection.gotoIndex(siteId, indexPageId)
     await collection.expectManageCollectionVisible()
     await collection.expectFiltersVisible()
@@ -66,10 +66,9 @@ for (const role of ["core", "migrator"] as const) {
       })
 
       test("can see and open Filters on the collection index", async ({
-        page,
+        collection,
       }) => {
         // Act
-        const collection = new CollectionPO(page)
         await collection.gotoIndex(siteId, indexPageId)
         await collection.expectManageCollectionVisible()
         await collection.expectFiltersVisible()
@@ -91,9 +90,10 @@ for (const role of ["editor", "publisher"] as const) {
       ;({ indexPageId } = await seedCollection())
     })
 
-    test("cannot see Filters on the collection index", async ({ page }) => {
+    test("cannot see Filters on the collection index", async ({
+      collection,
+    }) => {
       // Act
-      const collection = new CollectionPO(page)
       await collection.gotoIndex(siteId, indexPageId)
       await collection.expectManageCollectionVisible()
       await collection.expectCollectionDisplayVisible()

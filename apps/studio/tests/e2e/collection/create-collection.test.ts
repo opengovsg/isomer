@@ -1,8 +1,6 @@
-import { test } from "@playwright/test"
 import crypto from "crypto"
 import { TEST_EMAILS, roleTag } from "~e2e/fixtures/auth"
 import { createCollectionViaWizard } from "~e2e/fixtures/helpers"
-import { DashboardPO } from "~e2e/fixtures/po"
 import {
   expectResource,
   expectResourceByTitle,
@@ -10,6 +8,7 @@ import {
 } from "~e2e/fixtures/resource"
 import { provisionE2ESite } from "~e2e/fixtures/site"
 import { ensureUserOnboarded } from "~e2e/fixtures/user"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 const UNIQUE_TITLE = () =>
@@ -48,10 +47,9 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("admin can close the create collection modal without creating a collection", async ({
-    page,
+    dashboard,
   }) => {
     const title = UNIQUE_TITLE()
-    const dashboard = new DashboardPO(page)
 
     // Arrange
     await dashboard.gotoSite(siteId)
@@ -72,10 +70,9 @@ test.describe("publisher", { tag: roleTag("publisher") }, () => {
   })
 
   test("publisher sees a disabled Create new button on the site root", async ({
-    page,
+    dashboard,
   }) => {
     // Arrange / Act
-    const dashboard = new DashboardPO(page)
     await dashboard.gotoSite(siteId)
 
     // Assert
@@ -89,10 +86,9 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
   })
 
   test("editor sees a disabled Create new button on the site root", async ({
-    page,
+    dashboard,
   }) => {
     // Arrange / Act
-    const dashboard = new DashboardPO(page)
     await dashboard.gotoSite(siteId)
 
     // Assert

@@ -1,4 +1,4 @@
-import { test } from "@playwright/test"
+import { test } from "~e2e/test"
 
 /**
  * TODO(user-modals): Un-skip once user mutation modals keep the dialog open on

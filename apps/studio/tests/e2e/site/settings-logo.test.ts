@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test"
+import { expect } from "@playwright/test"
 import path from "path"
 import { fileURLToPath } from "url"
 import { roleTag, TEST_EMAILS } from "~e2e/fixtures/auth"
@@ -7,7 +7,6 @@ import {
   mockFailedAssetUpload,
   mockPresignedPutUrl,
 } from "~e2e/fixtures/network"
-import { SitePO } from "~e2e/fixtures/po"
 import { resetSiteLogoSettings } from "~e2e/fixtures/reset"
 import {
   expectSiteFaviconUrl,
@@ -15,6 +14,7 @@ import {
   provisionE2ESite,
 } from "~e2e/fixtures/site"
 import { ensureUserOnboarded } from "~e2e/fixtures/user"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 const LOGO_FIXTURE = fileURLToPath(
@@ -37,9 +37,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await resetSiteLogoSettings(siteId)
   })
 
-  test("admin can upload a logo and publish", async ({ page }) => {
-    const site = new SitePO(page)
-
+  test("admin can upload a logo and publish", async ({ site }) => {
     // Arrange
     await site.gotoSettingsSection(siteId, "logo")
 
@@ -55,9 +53,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await expect(site.logoFilenameText(LOGO_FILENAME)).toBeVisible()
   })
 
-  test("admin can upload a favicon and publish", async ({ page }) => {
-    const site = new SitePO(page)
-
+  test("admin can upload a favicon and publish", async ({ site }) => {
     // Arrange
     await site.gotoSettingsSection(siteId, "logo")
     await expect(site.faviconUploadGroup()).toBeVisible()
@@ -74,8 +70,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await expect(site.logoFilenameText(LOGO_FILENAME)).toBeVisible()
   })
 
-  test("admin can replace a favicon before publishing", async ({ page }) => {
-    const site = new SitePO(page)
+  test("admin can replace a favicon before publishing", async ({ site }) => {
     const secondFavicon = {
       name: "second-favicon.png",
       mimeType: "image/png",
@@ -100,9 +95,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await expect(site.logoFilenameText(secondFavicon.name)).toBeVisible()
   })
 
-  test("uploading an unsupported file type is rejected", async ({ page }) => {
-    const site = new SitePO(page)
-
+  test("uploading an unsupported file type is rejected", async ({ site }) => {
     // Arrange
     await site.gotoSettingsSection(siteId, "logo")
 
@@ -125,9 +118,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     ).not.toBeVisible()
   })
 
-  test("uploading an oversized favicon is rejected", async ({ page }) => {
-    const site = new SitePO(page)
-
+  test("uploading an oversized favicon is rejected", async ({ site }) => {
     // Arrange
     await site.gotoSettingsSection(siteId, "logo")
 
@@ -148,9 +139,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     ).not.toBeVisible()
   })
 
-  test("a failed upload does not commit a logo", async ({ page }) => {
-    const site = new SitePO(page)
-
+  test("a failed upload does not commit a logo", async ({ page, site }) => {
     // Arrange
     await mockFailedAssetUpload(page)
     await site.gotoSettingsSection(siteId, "logo")

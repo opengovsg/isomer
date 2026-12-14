@@ -17,7 +17,7 @@ smell), not when adding test cases or POs.
 
 - `tests/e2e/<module>/<surface>.test.ts` — one file per UI surface
 - `fixtures/` — shared infrastructure; import via `~e2e/fixtures/<subpath>` (no root barrel)
-- Import `test` / `expect` from `@playwright/test` directly
+- Import `test` from `~e2e/test` (page-object fixtures) and `expect` from `@playwright/test`
 
 ## Fixture layers
 
@@ -26,7 +26,7 @@ Put code in the right layer — wrong layer is a smell.
 | Layer             | Import from                                     | Use for                                                   |
 | ----------------- | ----------------------------------------------- | --------------------------------------------------------- |
 | **Helpers**       | `~e2e/fixtures/helpers`                         | Multi-step flows crossing pages or modals                 |
-| **Page objects**  | `~e2e/fixtures/po`                              | Locators + actions on one UI surface                      |
+| **Page objects**  | fixtures on `test` from `~e2e/test`             | Locators + actions on one UI surface                      |
 | **DB fixtures**   | `~e2e/fixtures/<entity>`, `~e2e/fixtures/reset` | Arrange, read queries, poll assertions, site-scoped reset |
 | **Network mocks** | `~e2e/fixtures/network`                         | Route stubs (S3 upload, GrowthBook)                       |
 
@@ -86,9 +86,9 @@ When iterating the same Act/Assert over multiple sections (as `settings-permissi
 
 ## Role projects and tags
 
-`unauthenticated` matches `smoke.test.ts` and skipped `singpass.test.ts`. `login-flow` matches `login-flow.test.ts` (the only UI sign-in spec; skipped until Mockpass supports FAPI 2.0). One project per role sets `storageState` and filters with `grep: /@role:<role>\b/` (for example `/@role:admin\b/`). `roleTag("admin")` emits `@role:admin`.
+Untagged tests run signed out under `unauthenticated` (`grepInvert: /@role:/`). One project per role sets `storageState` and filters with `grep: /@role:<role>\b/` (for example `/@role:admin\b/`). `roleTag("admin")` emits `@role:admin`.
 
-Global setup mints `storage-state/<role>.json` via `~e2e/fixtures/session-mint` — no browser and no OTP. Mint only the roles a CI shard's `PLAYWRIGHT_TEST_PATHS` need.
+Each role project depends on a `setup:<role>` project that runs `auth.setup.ts` to mint `storage-state/<role>.json` via `~e2e/fixtures/session-mint` — no browser and no OTP. Playwright runs a setup project only when its role's tests are selected, so do not mint roles in `global-setup.ts`.
 
 | Do                                                                       | Don't                                                                                       |
 | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
@@ -97,8 +97,10 @@ Global setup mints `storage-state/<role>.json` via `~e2e/fixtures/session-mint` 
 
 ## Page objects
 
-- POs live in `fixtures/po/` (`import from "~e2e/fixtures/po"`). **One PO per UI surface**; multi-surface flows stay in `helpers.ts`.
-- Constructor takes `Page`. **No DB setup in POs.**
+- POs live in `fixtures/po/`. **One PO per UI surface**; multi-surface flows stay in `helpers.ts`.
+- Tests take POs as fixtures from `~e2e/test` (`async ({ site }) => …`). Register a new PO in `test.ts`. Only the sign-in specs import `LoginPage`, via a local `test.extend`.
+- Constructor takes `Page`. **No DB reads or writes in POs** — e.g. the test calls `setKnownOtp(email)` and passes the OTP to `LoginPage.fillToken`.
+- A PO wraps `page.goto` when it is the canonical entry onto its screen (`editor.open(siteId, pageId)`, `users.openInviteModal(siteId)`).
 - Class name vs file name can differ — e.g. `SitePO` is defined in `site-settings.ts` (not `site.ts`). New POs: add `fixtures/po/<name>.ts` and export from `fixtures/po/index.ts` (see README).
 
 ### `page.*` in test files
@@ -110,7 +112,6 @@ Global setup mints `storage-state/<role>.json` via `~e2e/fixtures/session-mint` 
 | Call                                     | Why                                                                                                                                    |
 | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `async ({ page })` fixture destructuring | Playwright test signature                                                                                                              |
-| `new SomePO(page)`                       | PO construction                                                                                                                        |
 | `page.clock.install` before navigation   | See [Reducing flakiness](#reducing-flakiness). Must run while the page is still `about:blank`, so it stays in the test ahead of `goto` |
 | Documented infra exceptions in this file | e.g. `resetGrowthBookPage(page)` before GrowthBook-gated navigation                                                                    |
 
@@ -122,11 +123,11 @@ rg 'page\.\w+\(' apps/studio/tests/e2e --glob '*.test.ts'
 
 ## Reducing flakiness
 
-Install `page.clock` before any navigation. `clock.install` injects `__pwClock` into frames that are idle, then calls `controller.install` on every frame. A frame that is mid-navigation is skipped for the inject and then throws `Cannot read properties of undefined (reading 'controller')` once that document commits. Call it while the page is still `about:blank`, before `goto` or `openSeededPageEditor`. The init script replays the installed time on the next document, so the loaded page still sees it.
+Install `page.clock` before any navigation. `clock.install` injects `__pwClock` into frames that are idle, then calls `controller.install` on every frame. A frame that is mid-navigation is skipped for the inject and then throws `Cannot read properties of undefined (reading 'controller')` once that document commits. Call it while the page is still `about:blank`, before `goto` or `editor.open`. The init script replays the installed time on the next document, so the loaded page still sees it.
 
 ```ts
 await page.clock.install({ time: SCHEDULE_TEST_FROZEN_TIME })
-const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+await editor.open(siteId, seededPage.id)
 ```
 
 `page/schedule-publish.test.ts` is the reference. Do not move the call into a page object that runs after `goto`.
@@ -161,4 +162,5 @@ Examples: `expectResource`, `expectResourceByTitle`, `expectResourceTitle`, `exp
 | `page.waitForURL` for dashboard nav             | `DashboardPO.expectOnFolder` / `expectOnPageEditor` |
 | Any other `page.*` in `*.test.ts`               | PO or helper for that surface                       |
 | `ensureUserOnboarded` from `reset`              | `~e2e/fixtures/user`                                |
-| `page.clock.install` after navigation           | Move it before `goto` / `openSeededPageEditor`      |
+| `page.clock.install` after navigation           | Move it before `goto` / `editor.open`               |
+| `new SomePO(page)` in a test                    | PO fixture from `~e2e/test`                         |

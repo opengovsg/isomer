@@ -1,4 +1,3 @@
-import { test } from "@playwright/test"
 import crypto from "crypto"
 import { TEST_EMAILS, roleTag } from "~e2e/fixtures/auth"
 import {
@@ -6,10 +5,10 @@ import {
   createCollectionPage,
   createCollectionWithTagCategories,
 } from "~e2e/fixtures/collection"
-import { CollectionLinkPO, CollectionPO, PageEditorPO } from "~e2e/fixtures/po"
 import { expectResourceDraftTagged } from "~e2e/fixtures/resource"
 import { provisionE2ESite } from "~e2e/fixtures/site"
 import { ensureUserOnboarded } from "~e2e/fixtures/user"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 let siteId: number
@@ -59,11 +58,9 @@ test.describe(
     })
 
     test("admin can save after filling the required tag category", async ({
-      page,
+      collection,
+      linkEditor,
     }) => {
-      const collection = new CollectionPO(page)
-      const linkEditor = new CollectionLinkPO(page)
-
       // Arrange
       await linkEditor.gotoLink(siteId, linkId)
       await collection.expectItemSaveDisabled()
@@ -78,11 +75,9 @@ test.describe(
     })
 
     test("save stays disabled while the required tag category is unfilled", async ({
-      page,
+      collection,
+      linkEditor,
     }) => {
-      const collection = new CollectionPO(page)
-      const linkEditor = new CollectionLinkPO(page)
-
       // Arrange
       await linkEditor.gotoLink(siteId, linkId)
 
@@ -123,11 +118,9 @@ test.describe(
     })
 
     test("admin can save after filling the required tag category", async ({
-      page,
+      collection,
+      editor,
     }) => {
-      const collection = new CollectionPO(page)
-      const editor = new PageEditorPO(page)
-
       // Arrange
       await editor.gotoPage(siteId, pageId)
       await collection.openArticleHeader()
@@ -143,11 +136,9 @@ test.describe(
     })
 
     test("save stays disabled while the required tag category is unfilled", async ({
-      page,
+      collection,
+      editor,
     }) => {
-      const collection = new CollectionPO(page)
-      const editor = new PageEditorPO(page)
-
       // Arrange
       await editor.gotoPage(siteId, pageId)
       await collection.openArticleHeader()

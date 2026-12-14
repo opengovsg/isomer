@@ -1,14 +1,10 @@
 import { scryptSync } from "crypto"
 import { db } from "~/server/modules/database"
 
-export async function overwriteToken({
-  factory,
-  identifier,
-}: {
-  factory: () => string
-  identifier: string
-}) {
-  const token = factory()
+/** Overwrite the OTP the login mutation issued for `email`, and return it. */
+export async function setKnownOtp(email: string) {
+  const identifier = email
+  const token = "123456"
   const hash = scryptSync(token, identifier, 64).toString("base64")
   const expires = new Date(Date.now() + 1e9)
 
@@ -22,7 +18,7 @@ export async function overwriteToken({
 
   if (Number(result.numUpdatedRows) === 0) {
     throw new Error(
-      `overwriteToken: no VerificationToken row matched "${identifier}|%". ` +
+      `setKnownOtp: no VerificationToken row matched "${identifier}|%". ` +
         `Did the login mutation run and upsert a token before this call?`,
     )
   }

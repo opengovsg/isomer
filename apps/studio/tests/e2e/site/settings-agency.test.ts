@@ -1,9 +1,9 @@
-import { expect, test } from "@playwright/test"
+import { expect } from "@playwright/test"
 import { TEST_EMAILS, roleTag } from "~e2e/fixtures/auth"
-import { SitePO } from "~e2e/fixtures/po"
 import { resetSiteAgencySettings } from "~e2e/fixtures/reset"
 import { provisionE2ESite, expectSiteName } from "~e2e/fixtures/site"
 import { ensureUserOnboarded } from "~e2e/fixtures/user"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 let siteId: number
@@ -24,10 +24,9 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("admin can update site name on the agency settings page", async ({
-    page,
+    site,
   }) => {
     const renamedSiteName = `E2E Site ${siteId} Renamed`
-    const site = new SitePO(page)
 
     // Arrange
     await site.gotoSettingsSection(siteId, "agency")
@@ -44,9 +43,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await expect(site.siteNameField()).toHaveValue(renamedSiteName)
   })
 
-  test("whitespace-only site name is rejected", async ({ page }) => {
-    const site = new SitePO(page)
-
+  test("whitespace-only site name is rejected", async ({ site }) => {
     // Arrange
     await site.gotoSettingsSection(siteId, "agency")
 
@@ -59,9 +56,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await expectSiteName(siteId).toBe(siteName)
   })
 
-  test("agency owner field is read-only", async ({ page }) => {
-    const site = new SitePO(page)
-
+  test("agency owner field is read-only", async ({ site }) => {
     // Arrange / Act
     await site.gotoSettingsSection(siteId, "agency")
 

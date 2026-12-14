@@ -1,7 +1,5 @@
-import { test } from "@playwright/test"
 import { roleTag, TEST_EMAILS } from "~e2e/fixtures/auth"
-import { inviteCollaborator, openInviteModal } from "~e2e/fixtures/helpers"
-import { UsersPO } from "~e2e/fixtures/po"
+import { inviteCollaborator } from "~e2e/fixtures/helpers"
 import { deleteWhitelistedVendorEmails } from "~e2e/fixtures/reset"
 import { provisionE2ESite } from "~e2e/fixtures/site"
 import {
@@ -12,6 +10,7 @@ import {
   uniqueVendorEmail,
 } from "~e2e/fixtures/user"
 import { whitelistVendorEmail } from "~e2e/fixtures/whitelist"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 let siteId: number
@@ -99,12 +98,10 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("admin sees AddAdminWarning when selecting Admin role in invite modal", async ({
-    page,
+    users,
   }) => {
-    const users = new UsersPO(page)
-
     // Arrange / Act
-    await openInviteModal(page, siteId)
+    await users.openInviteModal(siteId)
     await users.selectInviteRole("Admin")
 
     // Assert
@@ -112,13 +109,12 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("admin cannot invite a non-whitelisted vendor collaborator", async ({
-    page,
+    users,
   }) => {
     vendorEmail = uniqueVendorEmail()
-    const users = new UsersPO(page)
 
     // Arrange / Act
-    await openInviteModal(page, siteId)
+    await users.openInviteModal(siteId)
     await users.fillInviteForm(vendorEmail, "Editor")
 
     // Assert
@@ -127,13 +123,12 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("admin cannot invite a non-whitelisted vendor collaborator, even as Admin", async ({
-    page,
+    users,
   }) => {
     vendorEmail = uniqueVendorEmail()
-    const users = new UsersPO(page)
 
     // Arrange / Act
-    await openInviteModal(page, siteId)
+    await users.openInviteModal(siteId)
     await users.selectInviteRole("Admin")
     await users.fillInviteEmail(vendorEmail)
 

@@ -1,7 +1,5 @@
-import { test } from "@playwright/test"
 import { roleTag, TEST_EMAILS } from "~e2e/fixtures/auth"
 import { inviteCollaborator } from "~e2e/fixtures/helpers"
-import { UsersPO } from "~e2e/fixtures/po"
 import { provisionE2ESite } from "~e2e/fixtures/site"
 import {
   deleteUsersByEmail,
@@ -10,6 +8,7 @@ import {
   expectUserRoleOnSite,
   uniqueInviteeEmail,
 } from "~e2e/fixtures/user"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 let siteId: number
@@ -31,6 +30,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
 
   test("admin can remove a collaborator via RemoveUserModal", async ({
     page,
+    users,
   }) => {
     inviteeEmail = uniqueInviteeEmail()
 
@@ -41,7 +41,6 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
       siteId,
     })
     await expectUserRoleOnSite(siteId, inviteeEmail).toBe("Editor")
-    const users = new UsersPO(page)
     await users.goto(siteId)
     await users.expectUserInTable(inviteeEmail)
 
@@ -57,6 +56,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
 
   test("admin can cancel RemoveUserModal without removing the collaborator", async ({
     page,
+    users,
   }) => {
     inviteeEmail = uniqueInviteeEmail()
 
@@ -67,7 +67,6 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
       siteId,
     })
     await expectUserRoleOnSite(siteId, inviteeEmail).toBe("Editor")
-    const users = new UsersPO(page)
     await users.goto(siteId)
 
     // Act

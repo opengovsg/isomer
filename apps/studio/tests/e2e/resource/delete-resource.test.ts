@@ -1,7 +1,5 @@
-import { test } from "@playwright/test"
 import crypto from "crypto"
 import { TEST_EMAILS, roleTag } from "~e2e/fixtures/auth"
-import { DashboardPO } from "~e2e/fixtures/po"
 import {
   expectResourceId,
   seedCollectionWithLink,
@@ -12,6 +10,7 @@ import {
 } from "~e2e/fixtures/resource"
 import { provisionE2ESite } from "~e2e/fixtures/site"
 import { ensureUserOnboarded } from "~e2e/fixtures/user"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 let siteId: number
@@ -28,7 +27,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await ensureUserOnboarded(TEST_EMAILS.admin)
   })
 
-  test("admin can delete a page inside a folder", async ({ page }) => {
+  test("admin can delete a page inside a folder", async ({ dashboard }) => {
     // Arrange
     const pageTitle = `Delete Page ${crypto.randomUUID().slice(0, 8)}`
     const { folder, page: seededPage } = await seedFolderWithPage({
@@ -37,7 +36,6 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     })
 
     // Act
-    const dashboard = new DashboardPO(page)
     await dashboard.gotoFolder(siteId, folder.id)
     await dashboard.openResourceMenu(pageTitle)
     await dashboard.clickDelete()
@@ -48,7 +46,9 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await dashboard.expectResourceLinkHidden(pageTitle)
   })
 
-  test("admin can delete a folder and its child pages", async ({ page }) => {
+  test("admin can delete a folder and its child pages", async ({
+    dashboard,
+  }) => {
     // Arrange
     const folderTitle = `Delete Folder ${crypto.randomUUID().slice(0, 8)}`
     const { folder, page: childPage } = await seedFolderWithPage({
@@ -57,7 +57,6 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     })
 
     // Act
-    const dashboard = new DashboardPO(page)
     await dashboard.gotoSite(siteId)
     await dashboard.openResourceMenu(folderTitle)
     await dashboard.clickDelete()
@@ -69,7 +68,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await dashboard.expectResourceLinkHidden(folderTitle)
   })
 
-  test("admin can delete a collection and its pages", async ({ page }) => {
+  test("admin can delete a collection and its pages", async ({ dashboard }) => {
     // Arrange
     const collectionTitle = `Delete Collection ${crypto.randomUUID().slice(0, 8)}`
     const { collection, collectionPage } = await seedCollectionWithPage({
@@ -78,7 +77,6 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     })
 
     // Act
-    const dashboard = new DashboardPO(page)
     await dashboard.gotoSite(siteId)
     await dashboard.openResourceMenu(collectionTitle)
     await dashboard.clickDelete()
@@ -92,7 +90,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await dashboard.expectResourceLinkHidden(collectionTitle)
   })
 
-  test("admin can delete a collection page item", async ({ page }) => {
+  test("admin can delete a collection page item", async ({ dashboard }) => {
     // Arrange
     const pageTitle = `Delete Col Page ${crypto.randomUUID().slice(0, 8)}`
     const { collection, collectionPage } = await seedCollectionWithPage({
@@ -101,7 +99,6 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     })
 
     // Act
-    const dashboard = new DashboardPO(page)
     await dashboard.gotoCollection(siteId, collection.id)
     await dashboard.openResourceMenu(pageTitle)
     await dashboard.clickDelete()
@@ -113,7 +110,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await dashboard.expectResourceLinkHidden(pageTitle)
   })
 
-  test("admin can delete a collection link item", async ({ page }) => {
+  test("admin can delete a collection link item", async ({ dashboard }) => {
     // Arrange
     const linkTitle = `Delete Col Link ${crypto.randomUUID().slice(0, 8)}`
     const { collection, collectionLink } = await seedCollectionWithLink({
@@ -122,7 +119,6 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     })
 
     // Act
-    const dashboard = new DashboardPO(page)
     await dashboard.gotoCollection(siteId, collection.id)
     await dashboard.openResourceMenu(linkTitle)
     await dashboard.clickDelete()
@@ -135,14 +131,13 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("admin can cancel delete and keep the resource in the DB", async ({
-    page,
+    dashboard,
   }) => {
     // Arrange
     const pageTitle = `Cancel Delete ${crypto.randomUUID().slice(0, 8)}`
     const { page: seededPage } = await seedRootPage({ siteId, pageTitle })
 
     // Act
-    const dashboard = new DashboardPO(page)
     await dashboard.gotoSite(siteId)
     await dashboard.openResourceMenu(pageTitle)
     await dashboard.clickDelete()
@@ -160,14 +155,13 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
   })
 
   test("editor cannot delete a root-level page when the menu disables delete", async ({
-    page,
+    dashboard,
   }) => {
     // Arrange
     const pageTitle = `Root Delete Gate ${crypto.randomUUID().slice(0, 8)}`
     await seedRootPage({ siteId, pageTitle })
 
     // Act
-    const dashboard = new DashboardPO(page)
     await dashboard.gotoSite(siteId)
     await dashboard.openResourceMenu(pageTitle)
 
@@ -176,7 +170,7 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
   })
 
   test("editor cannot delete a root-level folder when the menu disables delete", async ({
-    page,
+    dashboard,
   }) => {
     // Arrange
     const folderTitle = `Root Folder Delete Gate ${crypto.randomUUID().slice(0, 8)}`
@@ -187,7 +181,6 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
     })
 
     // Act
-    const dashboard = new DashboardPO(page)
     await dashboard.gotoSite(siteId)
     await dashboard.openResourceMenu(folderTitle)
 
@@ -197,7 +190,7 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
   })
 
   test("editor cannot delete a root-level collection when the menu disables delete", async ({
-    page,
+    dashboard,
   }) => {
     // Arrange
     const collectionTitle = `Root Collection Delete Gate ${crypto.randomUUID().slice(0, 8)}`
@@ -207,7 +200,6 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
     })
 
     // Act
-    const dashboard = new DashboardPO(page)
     await dashboard.gotoSite(siteId)
     await dashboard.openResourceMenu(collectionTitle)
 

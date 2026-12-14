@@ -1,10 +1,9 @@
-import { test } from "@playwright/test"
 import { TEST_EMAILS, roleTag } from "~e2e/fixtures/auth"
 import { seedCollectionPages } from "~e2e/fixtures/collection"
-import { DashboardPO, CollectionPO } from "~e2e/fixtures/po"
 import { seedCollection } from "~e2e/fixtures/resource"
 import { provisionE2ESite } from "~e2e/fixtures/site"
 import { ensureUserOnboarded } from "~e2e/fixtures/user"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 let siteId: number
@@ -32,10 +31,8 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
   })
 
   test("editor can sort items on the collection dashboard", async ({
-    page,
+    dashboard,
   }) => {
-    const dashboard = new DashboardPO(page)
-
     // Arrange
     await dashboard.gotoCollection(siteId, collectionId)
 
@@ -54,10 +51,8 @@ test.describe("publisher", { tag: roleTag("publisher") }, () => {
   })
 
   test("publisher can paginate items on the collection dashboard", async ({
-    page,
+    dashboard,
   }) => {
-    const dashboard = new DashboardPO(page)
-
     // Arrange
     await dashboard.gotoCollection(siteId, collectionId)
     await dashboard.sortCollectionBy("Alphabetical")
@@ -78,10 +73,8 @@ test.describe("nomember", { tag: roleTag("nomember") }, () => {
   })
 
   test("cannot access the collection dashboard without site permission", async ({
-    page,
+    dashboard,
   }) => {
-    const dashboard = new DashboardPO(page)
-
     // Arrange / Act
     await dashboard.gotoCollection(siteId, collectionId)
 
@@ -90,10 +83,8 @@ test.describe("nomember", { tag: roleTag("nomember") }, () => {
   })
 
   test("cannot access the collection index without site permission", async ({
-    page,
+    collection,
   }) => {
-    const collection = new CollectionPO(page)
-
     // Arrange / Act
     await collection.gotoIndex(siteId, indexPageId)
 

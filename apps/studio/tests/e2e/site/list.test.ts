@@ -1,8 +1,7 @@
-import { test } from "@playwright/test"
 import { roleTag, TEST_EMAILS } from "~e2e/fixtures/auth"
-import { SitesListPO } from "~e2e/fixtures/po"
 import { provisionE2ESite } from "~e2e/fixtures/site"
 import { ensureUserOnboarded } from "~e2e/fixtures/user"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 let siteName: string
@@ -18,10 +17,8 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
   })
 
   test("editor sees their provisioned site on the dashboard", async ({
-    page,
+    sitesList,
   }) => {
-    const sitesList = new SitesListPO(page)
-
     // Arrange
     // (site provisioned in beforeAll)
 
@@ -39,9 +36,7 @@ test.describe("nomember", { tag: roleTag("nomember") }, () => {
     await ensureUserOnboarded(TEST_EMAILS.nomember)
   })
 
-  test("user with no permissions sees empty state", async ({ page }) => {
-    const sitesList = new SitesListPO(page)
-
+  test("user with no permissions sees empty state", async ({ sitesList }) => {
     // Arrange
     // (user has no site access)
 

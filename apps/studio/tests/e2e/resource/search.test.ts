@@ -1,7 +1,5 @@
-import { test } from "@playwright/test"
 import crypto from "crypto"
 import { roleTag, TEST_EMAILS } from "~e2e/fixtures/auth"
-import { DashboardPO, PageEditorPO } from "~e2e/fixtures/po"
 import {
   seedCollectionWithPage,
   seedFolder,
@@ -9,6 +7,7 @@ import {
 } from "~e2e/fixtures/resource"
 import { provisionE2ESite } from "~e2e/fixtures/site"
 import { ensureUserOnboarded } from "~e2e/fixtures/user"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 const SEARCH_PAGE_TITLE = "Search"
@@ -26,34 +25,32 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("admin can search for a page and open it in the editor", async ({
-    page,
+    dashboard,
+    editor,
   }) => {
     // Arrange
     const pageTitle = `Search Target ${crypto.randomUUID().slice(0, 8)}`
     const { page: seededPage } = await seedRootPage({ siteId, pageTitle })
 
     // Act
-    const dashboard = new DashboardPO(page)
     await dashboard.gotoSite(siteId)
     await dashboard.searchFor(pageTitle)
     await dashboard.expectSearchResultVisible(pageTitle)
     await dashboard.clickSearchResult(pageTitle)
 
     // Assert
-    const editor = new PageEditorPO(page)
     await editor.expectLoaded()
     await dashboard.expectOnPageEditor(siteId, seededPage.id)
   })
 
   test("admin can search for a folder and open it on the dashboard", async ({
-    page,
+    dashboard,
   }) => {
     // Arrange
     const folderTitle = `Search Folder ${crypto.randomUUID().slice(0, 8)}`
     const { folder } = await seedFolder({ siteId, folderTitle })
 
     // Act
-    const dashboard = new DashboardPO(page)
     await dashboard.gotoSite(siteId)
     await dashboard.searchFor(folderTitle)
     await dashboard.expectSearchResultVisible(folderTitle)
@@ -65,7 +62,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("admin can search for a collection and open it on the dashboard", async ({
-    page,
+    dashboard,
   }) => {
     // Arrange
     const collectionTitle = `Search Collection ${crypto.randomUUID().slice(0, 8)}`
@@ -76,7 +73,6 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     })
 
     // Act
-    const dashboard = new DashboardPO(page)
     await dashboard.gotoSite(siteId)
     await dashboard.searchFor(collectionTitle)
     await dashboard.expectSearchResultVisible(collectionTitle)
@@ -88,14 +84,13 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("admin does not list the Search system page on the site dashboard", async ({
-    page,
+    dashboard,
   }) => {
     // Arrange
     const pageTitle = `Dashboard List ${crypto.randomUUID().slice(0, 8)}`
     await seedRootPage({ siteId, pageTitle })
 
     // Act
-    const dashboard = new DashboardPO(page)
     await dashboard.gotoSite(siteId)
 
     // Assert — a seeded page proves the list loaded; Search must stay hidden

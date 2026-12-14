@@ -30,23 +30,27 @@ export default defineConfig({
   workers: process.env.CI ? 2 : undefined, // 2 workers on CI, auto locally
   globalSetup: "./tests/e2e/global-setup.ts",
   projects: [
-    {
-      name: "unauthenticated",
-      testMatch: /(smoke|singpass)\.test\.ts/,
-      use: { ...baseUse },
-    },
-    {
-      name: "login-flow",
-      testMatch: /login-flow\.test\.ts/,
-      use: { ...baseUse },
-    },
-    ...ROLES.map((role) => ({
-      name: role,
+    // Untagged tests run signed out.
+    { name: "unauthenticated", grepInvert: /@role:/, use: { ...baseUse } },
+    ...ROLES.flatMap((role) => {
       // `@role:admin`, not a bare `@admin`, so a role filter cannot collide
       // with some other `@…` tag. `\b` stops `@role:admin` matching a longer
       // tag such as `@role:administrator`.
-      grep: new RegExp(`@role:${role}\\b`),
-      use: { ...baseUse, storageState: storageStateFor(role) },
-    })),
+      const grep = new RegExp(`@role:${role}\\b`)
+      return [
+        {
+          name: `setup:${role}`,
+          testMatch: /auth\.setup\.ts$/,
+          grep,
+          use: { ...baseUse },
+        },
+        {
+          name: role,
+          grep,
+          dependencies: [`setup:${role}`],
+          use: { ...baseUse, storageState: storageStateFor(role) },
+        },
+      ]
+    }),
   ],
 })

@@ -1,6 +1,5 @@
-import { expect, test } from "@playwright/test"
+import { expect } from "@playwright/test"
 import { roleTag, TEST_EMAILS } from "~e2e/fixtures/auth"
-import { SitePO } from "~e2e/fixtures/po"
 import { resetSiteRedirects } from "~e2e/fixtures/reset"
 import {
   expectLiveRedirectCount,
@@ -8,6 +7,7 @@ import {
   provisionE2ESite,
 } from "~e2e/fixtures/site"
 import { ensureUserOnboarded } from "~e2e/fixtures/user"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 const VALID_BULK_REDIRECTS_CSV = [
@@ -31,9 +31,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await resetSiteRedirects(siteId)
   })
 
-  test("admin can bulk-upload redirects via CSV", async ({ page }) => {
-    const site = new SitePO(page)
-
+  test("admin can bulk-upload redirects via CSV", async ({ site }) => {
     // Arrange
     await site.gotoSettingsSection(siteId, "redirects")
 

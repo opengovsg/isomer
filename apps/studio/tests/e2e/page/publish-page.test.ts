@@ -1,10 +1,6 @@
-import { test } from "@playwright/test"
 import crypto from "crypto"
 import { TEST_EMAILS, roleTag } from "~e2e/fixtures/auth"
-import {
-  openSeededPageEditor,
-  withSeededPageEditorAsRole,
-} from "~e2e/fixtures/helpers"
+import { withSeededPageEditorAsRole } from "~e2e/fixtures/helpers"
 import {
   expectResourceDraftBlobId,
   expectResourceState,
@@ -13,6 +9,7 @@ import {
 } from "~e2e/fixtures/resource"
 import { provisionE2ESite } from "~e2e/fixtures/site"
 import { ensureUserOnboarded, getE2EUserId } from "~e2e/fixtures/user"
+import { test } from "~e2e/test"
 import { ResourceState, RoleType } from "~prisma/generated/generatedEnums"
 
 let siteId: number
@@ -29,12 +26,12 @@ test.describe("publisher", { tag: roleTag("publisher") }, () => {
     await ensureUserOnboarded(TEST_EMAILS.publisher)
   })
 
-  test("publisher can publish a draft page", async ({ page }) => {
+  test("publisher can publish a draft page", async ({ editor }) => {
     // Arrange
     const { page: seededPage } = await seedFolderWithPage({ siteId })
 
     // Act
-    const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+    await editor.open(siteId, seededPage.id)
     await editor.clickPublish()
     await editor.expectPublishedToast()
 
@@ -44,14 +41,14 @@ test.describe("publisher", { tag: roleTag("publisher") }, () => {
   })
 
   test("cancelling the publish confirmation leaves the draft untouched", async ({
-    page,
+    editor,
   }) => {
     // Arrange
     const { page: seededPage } = await seedFolderWithPage({ siteId })
     const draftBlobIdBefore = seededPage.draftBlobId
 
     // Act
-    const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+    await editor.open(siteId, seededPage.id)
     await editor.cancelPublishConfirmation()
 
     // Assert
@@ -61,7 +58,7 @@ test.describe("publisher", { tag: roleTag("publisher") }, () => {
   })
 
   test("publisher cannot publish a published page with no pending edits", async ({
-    page,
+    editor,
   }) => {
     // Arrange
     const publisherId = await getE2EUserId(TEST_EMAILS.publisher)
@@ -72,7 +69,7 @@ test.describe("publisher", { tag: roleTag("publisher") }, () => {
     })
 
     // Act
-    const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+    await editor.open(siteId, seededPage.id)
 
     // Assert
     await editor.expectPublishButtonDisabled()
@@ -80,7 +77,7 @@ test.describe("publisher", { tag: roleTag("publisher") }, () => {
   })
 
   test("publisher can edit a published page and republish changes", async ({
-    page,
+    editor,
   }) => {
     // Arrange
     const editedText = `Edited ${crypto.randomUUID().slice(0, 8)}`
@@ -92,7 +89,7 @@ test.describe("publisher", { tag: roleTag("publisher") }, () => {
     })
 
     // Act
-    const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+    await editor.open(siteId, seededPage.id)
     await editor.editProseBlock(SEEDED_PROSE_BLOCK_LABEL, editedText)
     await expectResourceDraftBlobId(seededPage.id).not.toBeNull()
     await editor.expectPublishButtonEnabled()
@@ -112,13 +109,13 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
   })
 
   test("editor sees a disabled Publish button on the page editor", async ({
-    page,
+    editor,
   }) => {
     // Arrange
     const { page: seededPage } = await seedFolderWithPage({ siteId })
 
     // Act
-    const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+    await editor.open(siteId, seededPage.id)
 
     // Assert
     await editor.expectPublishButtonDisabled()
@@ -130,12 +127,14 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await ensureUserOnboarded(TEST_EMAILS.admin)
   })
 
-  test("admin sees the Publish button on the page editor", async ({ page }) => {
+  test("admin sees the Publish button on the page editor", async ({
+    editor,
+  }) => {
     // Arrange
     const { page: seededPage } = await seedFolderWithPage({ siteId })
 
     // Act
-    const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+    await editor.open(siteId, seededPage.id)
 
     // Assert
     await editor.expectPublishButtonVisible()
@@ -150,16 +149,16 @@ test.describe("separation of duties", { tag: roleTag("editor") }, () => {
   })
 
   test("editor saves a draft and a publisher signs in separately to publish it", async ({
-    page,
     browser,
+    editor,
   }) => {
     // Arrange
     const editedText = `Edited ${crypto.randomUUID().slice(0, 8)}`
     const { page: seededPage } = await seedFolderWithPage({ siteId })
 
-    const editorPO = await openSeededPageEditor(page, siteId, seededPage.id)
-    await editorPO.editProseBlock(SEEDED_PROSE_BLOCK_LABEL, editedText)
-    await editorPO.expectPublishButtonDisabled()
+    await editor.open(siteId, seededPage.id)
+    await editor.editProseBlock(SEEDED_PROSE_BLOCK_LABEL, editedText)
+    await editor.expectPublishButtonDisabled()
     await expectResourceDraftBlobId(seededPage.id).not.toBeNull()
 
     // Act — publisher publishes the editor's draft in a separate session
@@ -177,7 +176,7 @@ test.describe("separation of duties", { tag: roleTag("editor") }, () => {
     // Assert
     await expectResourceState(seededPage.id).toBe(ResourceState.Published)
     await expectResourceDraftBlobId(seededPage.id).toBeNull()
-    await editorPO.reload()
-    await editorPO.expectBlockPreview(editedText)
+    await editor.reload()
+    await editor.expectBlockPreview(editedText)
   })
 })

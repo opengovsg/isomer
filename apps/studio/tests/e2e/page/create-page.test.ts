@@ -1,11 +1,10 @@
-import { test } from "@playwright/test"
 import crypto from "crypto"
 import { TEST_EMAILS, roleTag } from "~e2e/fixtures/auth"
 import { createPageViaWizard } from "~e2e/fixtures/helpers"
-import { DashboardPO, PageEditorPO } from "~e2e/fixtures/po"
 import { expectResourceByTitle, seedFolder } from "~e2e/fixtures/resource"
 import { provisionE2ESite } from "~e2e/fixtures/site"
 import { ensureUserOnboarded } from "~e2e/fixtures/user"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 const UNIQUE_TITLE = () => `E2E Test Page ${crypto.randomUUID().slice(0, 8)}`
@@ -24,7 +23,10 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await ensureUserOnboarded(TEST_EMAILS.admin)
   })
 
-  test("admin can create a new page via the wizard", async ({ page }) => {
+  test("admin can create a new page via the wizard", async ({
+    page,
+    editor,
+  }) => {
     // Arrange
     const title = UNIQUE_TITLE()
 
@@ -34,7 +36,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
       title,
       siteId,
     })
-    await new PageEditorPO(page).expectLoaded()
+    await editor.expectLoaded()
 
     // Assert
     await expectResourceByTitle({ siteId, title }).toMatchObject({
@@ -51,10 +53,9 @@ test.describe("publisher", { tag: roleTag("publisher") }, () => {
   })
 
   test("publisher sees a disabled Create new button on the site root", async ({
-    page,
+    dashboard,
   }) => {
     // Arrange / Act
-    const dashboard = new DashboardPO(page)
     await dashboard.gotoSite(siteId)
 
     // Assert
@@ -68,10 +69,9 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
   })
 
   test("editor sees a disabled Create new button on the site root", async ({
-    page,
+    dashboard,
   }) => {
     // Arrange / Act
-    const dashboard = new DashboardPO(page)
     await dashboard.gotoSite(siteId)
 
     // Assert

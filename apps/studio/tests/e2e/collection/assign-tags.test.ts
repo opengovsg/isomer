@@ -1,14 +1,14 @@
-import { expect, test } from "@playwright/test"
+import { expect } from "@playwright/test"
 import { TEST_EMAILS, roleTag } from "~e2e/fixtures/auth"
 import {
   createCollectionLink,
   createCollectionPage,
   createCollectionWithTagCategories,
 } from "~e2e/fixtures/collection"
-import { CollectionLinkPO, PageEditorPO, CollectionPO } from "~e2e/fixtures/po"
 import { expectResourceDraftTagged } from "~e2e/fixtures/resource"
 import { provisionE2ESite } from "~e2e/fixtures/site"
 import { ensureUserOnboarded } from "~e2e/fixtures/user"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 const REQUIRED_CATEGORY_ID = "11111111-1111-4111-8111-111111111111"
@@ -48,14 +48,13 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("admin can assign required and optional tags on a collection page", async ({
-    page,
+    collection,
+    editor,
   }) => {
     const collectionPage = await createCollectionPage({
       collectionId,
       siteId,
     })
-    const collection = new CollectionPO(page)
-    const editor = new PageEditorPO(page)
 
     // Arrange
     await editor.gotoPage(siteId, collectionPage.id)
@@ -73,14 +72,13 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("admin can assign required and optional tags on a collection link", async ({
-    page,
+    collection,
+    linkEditor,
   }) => {
     const link = await createCollectionLink({
       collectionId,
       siteId,
     })
-    const collection = new CollectionPO(page)
-    const linkEditor = new CollectionLinkPO(page)
 
     // Arrange
     await linkEditor.gotoLink(siteId, link.id)

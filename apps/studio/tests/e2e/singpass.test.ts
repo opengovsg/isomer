@@ -1,4 +1,4 @@
-import { expect, test as base } from "@playwright/test"
+import { expect } from "@playwright/test"
 import crypto from "crypto"
 import { LoginPage } from "~e2e/fixtures/login"
 import {
@@ -7,6 +7,8 @@ import {
   resetUserSingpassState,
   setUserSingpassUuid,
 } from "~e2e/fixtures/user"
+import { test as base } from "~e2e/test"
+import { setKnownOtp } from "~e2e/utils"
 interface LoginPageFixture {
   loginPage: LoginPage
 }
@@ -26,7 +28,7 @@ test.skip("first login with singpass should succeed", async ({ loginPage }) => {
   // Act
   await loginPage.fillEmail(editorEmail)
   await loginPage.expectOtpVisible()
-  await loginPage.fillToken(editorEmail)
+  await loginPage.fillToken(await setKnownOtp(editorEmail))
   await loginPage.signInButton().click()
   await loginPage.defaultMockpassLogin()
   await loginPage.clickContinueToStudio()
@@ -46,7 +48,7 @@ test.skip("logins should not succeed when the uuid is different", async ({
   // Act
   await loginPage.fillEmail(editorEmail)
   await loginPage.expectOtpVisible()
-  await loginPage.fillToken(editorEmail)
+  await loginPage.fillToken(await setKnownOtp(editorEmail))
   await loginPage.signInButton().click()
   await loginPage.mockpassLoginWith()
 
@@ -68,7 +70,7 @@ test.skip("subsequent login should succeed when the uuid matches", async ({
   // Act
   await loginPage.fillEmail(editorEmail)
   await loginPage.expectOtpVisible()
-  await loginPage.fillToken(editorEmail)
+  await loginPage.fillToken(await setKnownOtp(editorEmail))
   await loginPage.signInButton().click()
   await loginPage.mockpassLoginWith(uuid)
   await loginPage.waitForAppHomeUrl()
@@ -88,7 +90,7 @@ test.skip("user should still be allowed to login even when there are no sites ti
   // Act
   await loginPage.fillEmail(email)
   await loginPage.expectOtpVisible()
-  await loginPage.fillToken(email)
+  await loginPage.fillToken(await setKnownOtp(email))
   await loginPage.signInButton().click()
   await loginPage.defaultMockpassLogin()
   await loginPage.clickContinueToStudio()

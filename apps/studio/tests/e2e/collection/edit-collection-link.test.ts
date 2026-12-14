@@ -1,7 +1,5 @@
-import { test } from "@playwright/test"
 import crypto from "crypto"
 import { roleTag, TEST_EMAILS } from "~e2e/fixtures/auth"
-import { CollectionLinkPO } from "~e2e/fixtures/po"
 import {
   expectResourceDraftBlobContains,
   seedCollection,
@@ -9,6 +7,7 @@ import {
 } from "~e2e/fixtures/resource"
 import { provisionE2ESite } from "~e2e/fixtures/site"
 import { ensureUserOnboarded } from "~e2e/fixtures/user"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 let siteId: number
@@ -27,11 +26,10 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
   })
 
   test("editor can edit collection link metadata and persist after reload", async ({
-    page,
+    linkEditor,
   }) => {
     const summary = `E2E link summary ${crypto.randomUUID().slice(0, 8)}`
     const linkHref = "https://example.com"
-    const linkEditor = new CollectionLinkPO(page)
 
     // Arrange
     const { collectionLink } = await seedCollectionLink({

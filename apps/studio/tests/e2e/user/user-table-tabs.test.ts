@@ -1,8 +1,7 @@
-import { test } from "@playwright/test"
 import { TEST_EMAILS, roleTag } from "~e2e/fixtures/auth"
-import { UsersPO } from "~e2e/fixtures/po"
 import { provisionE2ESite } from "~e2e/fixtures/site"
 import { ensureUserOnboarded, seedManyEditorsOnSite } from "~e2e/fixtures/user"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 // Plus the site's seeded admin, this puts the table one row past the
@@ -34,10 +33,8 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("Your users and Isomer admins tabs show accurate counts", async ({
-    page,
+    users,
   }) => {
-    const users = new UsersPO(page)
-
     // Arrange / Act
     await users.goto(siteId)
 
@@ -49,10 +46,8 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("Isomer admins tab lists seeded godmode admins without an add-user prompt", async ({
-    page,
+    users,
   }) => {
-    const users = new UsersPO(page)
-
     // Arrange / Act
     await users.goto(siteId)
     await users.clickIsomerAdminsTab()
@@ -67,10 +62,8 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("Your users table starts on page 1 with previous page disabled", async ({
-    page,
+    users,
   }) => {
-    const users = new UsersPO(page)
-
     // Arrange / Act
     await users.goto(siteId)
 
@@ -80,9 +73,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await users.expectUsersOnCurrentPage(agencyUsersPage1)
   })
 
-  test("Your users table advances to the last page", async ({ page }) => {
-    const users = new UsersPO(page)
-
+  test("Your users table advances to the last page", async ({ users }) => {
     // Arrange
     await users.goto(siteId)
 
@@ -96,10 +87,8 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("Your users table returns to page 1 from the last page", async ({
-    page,
+    users,
   }) => {
-    const users = new UsersPO(page)
-
     // Arrange
     await users.goto(siteId)
     await users.goToNextPage()

@@ -1,7 +1,4 @@
-import { test } from "@playwright/test"
 import { TEST_EMAILS, roleTag } from "~e2e/fixtures/auth"
-import { openSeededPageEditor } from "~e2e/fixtures/helpers"
-import { DashboardPO } from "~e2e/fixtures/po"
 import {
   expectResourceScheduledAt,
   expectResourceScheduledAtChangesAfter,
@@ -10,6 +7,7 @@ import {
 } from "~e2e/fixtures/resource"
 import { provisionE2ESite } from "~e2e/fixtures/site"
 import { ensureUserOnboarded } from "~e2e/fixtures/user"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 const DEFAULT_PAGE_TITLE = "E2E Seed Page"
@@ -36,6 +34,8 @@ test.describe("publisher", { tag: roleTag("publisher") }, () => {
 
   test("publisher can schedule publish, see dashboard badge, cancel, and clear DB schedule", async ({
     page,
+    editor,
+    dashboard,
   }) => {
     // Arrange. Install the clock before navigation: installing into an
     // already-open page races in-flight frames and throws reading 'controller'.
@@ -43,7 +43,7 @@ test.describe("publisher", { tag: roleTag("publisher") }, () => {
     await page.clock.install({ time: SCHEDULE_TEST_FROZEN_TIME })
 
     // Act
-    const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+    await editor.open(siteId, seededPage.id)
 
     await editor.openScheduleModal()
     await editor.schedulePublishForToday()
@@ -52,11 +52,10 @@ test.describe("publisher", { tag: roleTag("publisher") }, () => {
     await expectResourceScheduledAt(seededPage.id).not.toBeNull()
     await expectResourceScheduledBy(seededPage.id).not.toBeNull()
 
-    const dashboard = new DashboardPO(page)
     await dashboard.gotoFolder(siteId, folder.id)
     await dashboard.expectScheduledBadge(DEFAULT_PAGE_TITLE)
 
-    await openSeededPageEditor(page, siteId, seededPage.id)
+    await editor.open(siteId, seededPage.id)
     await editor.cancelSchedule()
     await editor.expectPublishButtonVisible()
 
@@ -67,6 +66,7 @@ test.describe("publisher", { tag: roleTag("publisher") }, () => {
 
   test("publisher can reschedule a scheduled publish to a different time", async ({
     page,
+    editor,
   }) => {
     // Arrange. With the file-level SGT timezone pinned above, the frozen
     // instant is early morning so both TimeSelect slots below stay visible.
@@ -74,7 +74,7 @@ test.describe("publisher", { tag: roleTag("publisher") }, () => {
     await page.clock.install({ time: SCHEDULE_TEST_FROZEN_TIME })
 
     // Act: schedule for the 5:00 PM slot
-    const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+    await editor.open(siteId, seededPage.id)
     await editor.openScheduleModal()
     await editor.schedulePublishForToday("5:00 PM")
     await editor.expectScheduledSuccessfully("5:00 PM")
@@ -96,13 +96,14 @@ test.describe("publisher", { tag: roleTag("publisher") }, () => {
 
   test("scheduled status survives reload and blocks further editing", async ({
     page,
+    editor,
   }) => {
     // Arrange
     const { page: seededPage } = await seedFolderWithPage({ siteId })
     await page.clock.install({ time: SCHEDULE_TEST_FROZEN_TIME })
 
     // Act
-    const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+    await editor.open(siteId, seededPage.id)
     await editor.openScheduleModal()
     await editor.schedulePublishForToday()
     await editor.expectScheduledSuccessfully()
@@ -121,13 +122,13 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
   })
 
   test("editor sees disabled publish and schedule controls on the page editor", async ({
-    page,
+    editor,
   }) => {
     // Arrange
     const { page: seededPage } = await seedFolderWithPage({ siteId })
 
     // Act
-    const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+    await editor.open(siteId, seededPage.id)
 
     // Assert
     await editor.expectPublishButtonDisabled()

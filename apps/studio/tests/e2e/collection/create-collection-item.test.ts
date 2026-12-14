@@ -1,8 +1,6 @@
-import { test } from "@playwright/test"
 import crypto from "crypto"
 import { TEST_EMAILS, roleTag } from "~e2e/fixtures/auth"
 import { createCollectionItemViaWizard } from "~e2e/fixtures/helpers"
-import { DashboardPO } from "~e2e/fixtures/po"
 import {
   expectResource,
   expectResourcesByParentCount,
@@ -10,6 +8,7 @@ import {
 } from "~e2e/fixtures/resource"
 import { provisionE2ESite } from "~e2e/fixtures/site"
 import { ensureUserOnboarded } from "~e2e/fixtures/user"
+import { test } from "~e2e/test"
 import { ResourceType, RoleType } from "~prisma/generated/generatedEnums"
 
 const UNIQUE_TITLE = (label: string) =>
@@ -77,10 +76,8 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("admin can cancel the add collection item wizard without creating a page", async ({
-    page,
+    dashboard,
   }) => {
-    const dashboard = new DashboardPO(page)
-
     // Arrange
     await dashboard.gotoCollection(siteId, collectionId)
 

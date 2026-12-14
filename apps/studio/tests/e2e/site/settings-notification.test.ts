@@ -1,6 +1,5 @@
-import { expect, test } from "@playwright/test"
+import { expect } from "@playwright/test"
 import { roleTag, TEST_EMAILS } from "~e2e/fixtures/auth"
-import { SitePO } from "~e2e/fixtures/po"
 import { resetSiteNotification } from "~e2e/fixtures/reset"
 import {
   expectSiteNotificationTitle,
@@ -8,6 +7,7 @@ import {
   provisionE2ESite,
 } from "~e2e/fixtures/site"
 import { ensureUserOnboarded } from "~e2e/fixtures/user"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 let siteId: number
@@ -23,8 +23,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await resetSiteNotification(siteId)
   })
 
-  test("admin can save a notification title", async ({ page }) => {
-    const site = new SitePO(page)
+  test("admin can save a notification title", async ({ site }) => {
     const notificationTitle = "e2e test notification"
 
     // Arrange
@@ -46,9 +45,8 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("admin can disable and remove a published notification", async ({
-    page,
+    site,
   }) => {
-    const site = new SitePO(page)
     const notificationTitle = "e2e removable notification"
 
     // Arrange: publish a notification first
@@ -72,10 +70,8 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("notification title enforces a 150 character limit", async ({
-    page,
+    site,
   }) => {
-    const site = new SitePO(page)
-
     // Arrange
     await site.gotoSettingsSection(siteId, "notification")
     await site.enableNotificationBanner()
@@ -93,9 +89,8 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("notification content supports rich text formatting", async ({
-    page,
+    site,
   }) => {
-    const site = new SitePO(page)
     const notificationTitle = "e2e rich text notification"
 
     // Arrange
@@ -123,10 +118,8 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("admin can publish an anti-scam banner and see it again after reload", async ({
-    page,
+    site,
   }) => {
-    const site = new SitePO(page)
-
     // Arrange
     await site.gotoSettingsSection(siteId, "notification")
     await site.enableNotificationBanner()
@@ -150,10 +143,8 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("turning off the banner hides anti-scam type options", async ({
-    page,
+    site,
   }) => {
-    const site = new SitePO(page)
-
     // Arrange
     await site.gotoSettingsSection(siteId, "notification")
     await site.enableNotificationBanner()

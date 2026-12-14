@@ -1,8 +1,7 @@
-import { expect, test } from "@playwright/test"
+import { expect } from "@playwright/test"
 import crypto from "crypto"
 import { TEST_EMAILS, roleTag } from "~e2e/fixtures/auth"
 import { mockTrpcMutationError } from "~e2e/fixtures/network"
-import { DashboardPO, SiteAdminPO } from "~e2e/fixtures/po"
 import {
   resetSiteAgencySettings,
   resetSiteFooter,
@@ -17,6 +16,7 @@ import {
   expectSiteThemeBrandColour,
 } from "~e2e/fixtures/site"
 import { ensureUserOnboarded } from "~e2e/fixtures/user"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 let siteId: number
@@ -41,26 +41,27 @@ test.describe("core", { tag: roleTag("core") }, () => {
   })
 
   test("core admin can save valid config, theme, navbar, and footer JSON", async ({
-    page,
+    siteAdmin,
   }) => {
-    const admin = new SiteAdminPO(page)
     const updatedSiteName = `Admin JSON ${crypto.randomUUID().slice(0, 8)}`
     const brandColour = "#123456"
     const navbarLabel = `Admin nav ${crypto.randomUUID().slice(0, 8)}`
     const footerLabel = `Admin footer ${crypto.randomUUID().slice(0, 8)}`
 
     // Arrange
-    await admin.goto(siteId)
-    await expect(admin.saveButton()).toBeDisabled()
+    await siteAdmin.goto(siteId)
+    await expect(siteAdmin.saveButton()).toBeDisabled()
 
-    const config = await admin.readJsonField<{ siteName?: string }>("config")
-    const theme = await admin.readJsonField<{
+    const config = await siteAdmin.readJsonField<{ siteName?: string }>(
+      "config",
+    )
+    const theme = await siteAdmin.readJsonField<{
       colors?: { brand?: { canvas?: { inverse?: string } } }
     }>("theme")
-    const navbar = await admin.readJsonField<{
+    const navbar = await siteAdmin.readJsonField<{
       items?: { name?: string }[]
     }>("navbar")
-    const footer = await admin.readJsonField<{
+    const footer = await siteAdmin.readJsonField<{
       siteNavItems?: { title?: string }[]
     }>("footer")
 
@@ -76,121 +77,126 @@ test.describe("core", { tag: roleTag("core") }, () => {
     }
 
     // Act
-    await admin.fillJsonField("config", JSON.stringify(config, null, 2))
-    await admin.fillJsonField("theme", JSON.stringify(theme, null, 2))
-    await admin.fillJsonField("navbar", JSON.stringify(navbar, null, 2))
-    await admin.fillJsonField("footer", JSON.stringify(footer, null, 2))
-    await expect(admin.saveButton()).toBeEnabled()
-    await admin.clickSave()
+    await siteAdmin.fillJsonField("config", JSON.stringify(config, null, 2))
+    await siteAdmin.fillJsonField("theme", JSON.stringify(theme, null, 2))
+    await siteAdmin.fillJsonField("navbar", JSON.stringify(navbar, null, 2))
+    await siteAdmin.fillJsonField("footer", JSON.stringify(footer, null, 2))
+    await expect(siteAdmin.saveButton()).toBeEnabled()
+    await siteAdmin.clickSave()
 
     // Assert
-    await admin.expectSavedToast()
-    await expect(admin.saveButton()).toBeDisabled()
+    await siteAdmin.expectSavedToast()
+    await expect(siteAdmin.saveButton()).toBeDisabled()
     await expectSiteConfigSiteName(siteId).toBe(updatedSiteName)
     await expectSiteThemeBrandColour(siteId).toBe(brandColour)
     await expectNavbarContains(siteId, navbarLabel).toBe(true)
     await expectFooterContains(siteId, footerLabel).toBe(true)
 
-    await admin.reload()
-    await expect(admin.jsonField("config")).toHaveValue(
+    await siteAdmin.reload()
+    await expect(siteAdmin.jsonField("config")).toHaveValue(
       new RegExp(updatedSiteName),
     )
-    await expect(admin.jsonField("theme")).toHaveValue(new RegExp(brandColour))
-    await expect(admin.jsonField("navbar")).toHaveValue(new RegExp(navbarLabel))
-    await expect(admin.jsonField("footer")).toHaveValue(new RegExp(footerLabel))
+    await expect(siteAdmin.jsonField("theme")).toHaveValue(
+      new RegExp(brandColour),
+    )
+    await expect(siteAdmin.jsonField("navbar")).toHaveValue(
+      new RegExp(navbarLabel),
+    )
+    await expect(siteAdmin.jsonField("footer")).toHaveValue(
+      new RegExp(footerLabel),
+    )
   })
 
-  test("missing JSON prevents saving", async ({ page }) => {
-    const admin = new SiteAdminPO(page)
-
+  test("missing JSON prevents saving", async ({ siteAdmin }) => {
     // Arrange
-    await admin.goto(siteId)
+    await siteAdmin.goto(siteId)
 
     // Act
-    await admin.fillJsonField("navbar", "")
-    await admin.clickSave()
+    await siteAdmin.fillJsonField("navbar", "")
+    await siteAdmin.clickSave()
 
     // Assert
-    await admin.expectFieldError("Site navbar must be present")
+    await siteAdmin.expectFieldError("Site navbar must be present")
     await expectNavbarContains(siteId, "Expandable nav item").toBe(true)
   })
 
-  test("unsaved navigation prompts before leaving", async ({ page }) => {
-    const admin = new SiteAdminPO(page)
+  test("unsaved navigation prompts before leaving", async ({ siteAdmin }) => {
     const navbarLabel = `Unsaved nav ${crypto.randomUUID().slice(0, 8)}`
 
     // Arrange
-    await admin.goto(siteId)
-    const navbar = await admin.readJsonField<{
+    await siteAdmin.goto(siteId)
+    const navbar = await siteAdmin.readJsonField<{
       items?: { name?: string }[]
     }>("navbar")
     if (navbar.items?.[0]) {
       navbar.items[0].name = navbarLabel
     }
-    await admin.fillJsonField("navbar", JSON.stringify(navbar, null, 2))
-    await expect(admin.saveButton()).toBeEnabled()
+    await siteAdmin.fillJsonField("navbar", JSON.stringify(navbar, null, 2))
+    await expect(siteAdmin.saveButton()).toBeEnabled()
 
     // Act
-    await admin.clickSiteContentNav()
+    await siteAdmin.clickSiteContentNav()
 
     // Assert
-    await admin.expectUnsavedChangesModal()
-    await admin.clickGoBackToEditing()
-    await expect(admin.jsonField("navbar")).toHaveValue(new RegExp(navbarLabel))
+    await siteAdmin.expectUnsavedChangesModal()
+    await siteAdmin.clickGoBackToEditing()
+    await expect(siteAdmin.jsonField("navbar")).toHaveValue(
+      new RegExp(navbarLabel),
+    )
   })
 
-  test("retry after save failure works", async ({ page }) => {
-    const admin = new SiteAdminPO(page)
+  test("retry after save failure works", async ({ page, siteAdmin }) => {
     const navbarLabel = `Retry nav ${crypto.randomUUID().slice(0, 8)}`
 
     // Arrange
-    await admin.goto(siteId)
-    const navbar = await admin.readJsonField<{
+    await siteAdmin.goto(siteId)
+    const navbar = await siteAdmin.readJsonField<{
       items?: { name?: string }[]
     }>("navbar")
     if (navbar.items?.[0]) {
       navbar.items[0].name = navbarLabel
     }
-    await admin.fillJsonField("navbar", JSON.stringify(navbar, null, 2))
+    await siteAdmin.fillJsonField("navbar", JSON.stringify(navbar, null, 2))
     await mockTrpcMutationError(page, "site.setSiteConfigByAdmin", {
       message: "Failed to persist site config",
       times: 1,
     })
 
     // Act
-    await admin.clickSave()
+    await siteAdmin.clickSave()
 
     // Assert
-    await admin.expectSaveErrorToast()
-    await expect(admin.saveButton()).toBeEnabled()
+    await siteAdmin.expectSaveErrorToast()
+    await expect(siteAdmin.saveButton()).toBeEnabled()
 
     // Act — retry hits the real mutation
-    await admin.clickSave()
+    await siteAdmin.clickSave()
 
     // Assert
-    await admin.expectSavedToast()
+    await siteAdmin.expectSavedToast()
     await expectNavbarContains(siteId, navbarLabel).toBe(true)
   })
 
-  test("leaving with unsaved changes discards edits", async ({ page }) => {
-    const admin = new SiteAdminPO(page)
-    const dashboard = new DashboardPO(page)
+  test("leaving with unsaved changes discards edits", async ({
+    siteAdmin,
+    dashboard,
+  }) => {
     const savedLabel = `Saved nav ${crypto.randomUUID().slice(0, 8)}`
 
     // Arrange
-    await admin.goto(siteId)
-    const navbar = await admin.readJsonField<{
+    await siteAdmin.goto(siteId)
+    const navbar = await siteAdmin.readJsonField<{
       items?: { name?: string }[]
     }>("navbar")
     if (navbar.items?.[0]) {
       navbar.items[0].name = savedLabel
     }
-    await admin.fillJsonField("navbar", JSON.stringify(navbar, null, 2))
-    await admin.clickSave()
-    await admin.expectSavedToast()
+    await siteAdmin.fillJsonField("navbar", JSON.stringify(navbar, null, 2))
+    await siteAdmin.clickSave()
+    await siteAdmin.expectSavedToast()
 
     // Act
-    await admin.fillJsonField(
+    await siteAdmin.fillJsonField(
       "navbar",
       JSON.stringify(
         { items: [{ name: "discarded", url: "/discarded" }] },
@@ -198,10 +204,10 @@ test.describe("core", { tag: roleTag("core") }, () => {
         2,
       ),
     )
-    await expect(admin.saveButton()).toBeEnabled()
-    await admin.clickSiteContentNav()
-    await admin.expectUnsavedChangesModal()
-    await admin.clickLeavePage()
+    await expect(siteAdmin.saveButton()).toBeEnabled()
+    await siteAdmin.clickSiteContentNav()
+    await siteAdmin.expectUnsavedChangesModal()
+    await siteAdmin.clickLeavePage()
 
     // Assert
     await dashboard.expectHomepageRowVisible()

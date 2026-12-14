@@ -1,12 +1,12 @@
-import { expect, test } from "@playwright/test"
+import { expect } from "@playwright/test"
 import { TEST_EMAILS, roleTag } from "~e2e/fixtures/auth"
-import { SitePO } from "~e2e/fixtures/po"
 import { resetSiteTheme } from "~e2e/fixtures/reset"
 import {
   provisionE2ESite,
   expectSiteThemeBrandColour,
 } from "~e2e/fixtures/site"
 import { ensureUserOnboarded } from "~e2e/fixtures/user"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 const DEFAULT_BRAND_COLOUR = "#00405f"
@@ -24,9 +24,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await resetSiteTheme(siteId)
   })
 
-  test("admin can change the primary colour and publish", async ({ page }) => {
-    const site = new SitePO(page)
-
+  test("admin can change the primary colour and publish", async ({ site }) => {
     // Arrange
     await site.gotoSettingsSection(siteId, "colours")
 
@@ -46,10 +44,8 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("admin sees the colour swatch preview update immediately, before publishing", async ({
-    page,
+    site,
   }) => {
-    const site = new SitePO(page)
-
     // Arrange
     await site.gotoSettingsSection(siteId, "colours")
     await expect(site.mainBrandColourSwatch()).toHaveCSS(
@@ -70,10 +66,8 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("admin unpublished colour change is discarded on reload", async ({
-    page,
+    site,
   }) => {
-    const site = new SitePO(page)
-
     // Arrange
     await site.gotoSettingsSection(siteId, "colours")
     await site.setMainBrandColour("ff0000")

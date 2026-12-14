@@ -1,7 +1,4 @@
-import { test } from "@playwright/test"
 import { TEST_EMAILS, roleTag } from "~e2e/fixtures/auth"
-import { openCollectionIndexEditor } from "~e2e/fixtures/helpers"
-import { CollectionLinkPO, PageEditorPO } from "~e2e/fixtures/po"
 import {
   seedCollection,
   seedCollectionLink,
@@ -9,6 +6,7 @@ import {
 } from "~e2e/fixtures/resource"
 import { provisionE2ESite } from "~e2e/fixtures/site"
 import { ensureUserOnboarded } from "~e2e/fixtures/user"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 let siteId: number
@@ -31,11 +29,10 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
   })
 
   test("editor sees a disabled Publish button on a collection page", async ({
-    page,
+    editor,
   }) => {
     // Arrange
     const { collectionPage } = await seedCollectionWithPage({ siteId })
-    const editor = new PageEditorPO(page)
 
     // Act
     await editor.gotoPage(siteId, collectionPage.id)
@@ -45,15 +42,14 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
   })
 
   test("editor sees a disabled Publish button on a collection link", async ({
-    page,
+    linkEditor,
+    editor,
   }) => {
     // Arrange
     const { collectionLink } = await seedCollectionLink({
       siteId,
       collectionId,
     })
-    const linkEditor = new CollectionLinkPO(page)
-    const editor = new PageEditorPO(page)
 
     // Act
     await linkEditor.gotoLink(siteId, collectionLink.id)
@@ -63,11 +59,11 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
   })
 
   test("editor sees a disabled Publish button on the collection index", async ({
-    page,
+    collection,
+    editor,
   }) => {
     // Arrange / Act
-    await openCollectionIndexEditor(page, siteId, indexPageId)
-    const editor = new PageEditorPO(page)
+    await collection.gotoIndex(siteId, indexPageId)
 
     // Assert
     await editor.expectPublishButtonDisabled()

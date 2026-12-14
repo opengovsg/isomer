@@ -1,4 +1,3 @@
-import { test } from "@playwright/test"
 import crypto from "crypto"
 import { MAX_TAG_OPTION_IDS_FOR_USAGE_COUNT } from "~/schemas/collection-limits"
 import { TEST_EMAILS, roleTag } from "~e2e/fixtures/auth"
@@ -7,12 +6,11 @@ import {
   createCollectionWithTagCategories,
   expectDraftIndexPage,
 } from "~e2e/fixtures/collection"
-import { openCollectionIndexEditor } from "~e2e/fixtures/helpers"
 import { failTagOptionsUsageCount } from "~e2e/fixtures/network"
-import { PageEditorPO } from "~e2e/fixtures/po"
 import { seedCollection } from "~e2e/fixtures/resource"
 import { provisionE2ESite } from "~e2e/fixtures/site"
 import { ensureUserOnboarded } from "~e2e/fixtures/user"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 const option = (label: string) => ({
@@ -33,15 +31,11 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("admin can add a required filter with options, save, and reload", async ({
-    page,
+    collection,
   }) => {
     // Arrange
     const { indexPage } = await seedCollection({ siteId })
-    const collection = await openCollectionIndexEditor(
-      page,
-      siteId,
-      indexPage.id,
-    )
+    await collection.gotoIndex(siteId, indexPage.id)
     await collection.expectManageCollectionVisible()
     await collection.openFilters()
     await collection.expectManageFiltersDrawerOpen()
@@ -78,7 +72,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     })
   })
 
-  test("admin can edit filter and option names", async ({ page }) => {
+  test("admin can edit filter and option names", async ({ collection }) => {
     const seeded = await createCollectionWithTagCategories(
       [
         {
@@ -90,11 +84,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
       ],
       siteId,
     )
-    const collection = await openCollectionIndexEditor(
-      page,
-      siteId,
-      seeded.indexPageId,
-    )
+    await collection.gotoIndex(siteId, seeded.indexPageId)
 
     // Arrange
     await collection.openFilters()
@@ -111,7 +101,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await collection.expectOptionNamedVisible("Renamed option")
   })
 
-  test("admin can reorder filters", async ({ page }) => {
+  test("admin can reorder filters", async ({ collection }) => {
     const seeded = await createCollectionWithTagCategories(
       [
         {
@@ -129,11 +119,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
       ],
       siteId,
     )
-    const collection = await openCollectionIndexEditor(
-      page,
-      siteId,
-      seeded.indexPageId,
-    )
+    await collection.gotoIndex(siteId, seeded.indexPageId)
 
     // Arrange
     await collection.openFilters()
@@ -149,7 +135,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     })
   })
 
-  test("admin can reorder options", async ({ page }) => {
+  test("admin can reorder options", async ({ collection }) => {
     const seeded = await createCollectionWithTagCategories(
       [
         {
@@ -161,11 +147,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
       ],
       siteId,
     )
-    const collection = await openCollectionIndexEditor(
-      page,
-      siteId,
-      seeded.indexPageId,
-    )
+    await collection.gotoIndex(siteId, seeded.indexPageId)
 
     // Arrange
     await collection.openFilters()
@@ -187,13 +169,11 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     })
   })
 
-  test("duplicate filter names show a validation error", async ({ page }) => {
+  test("duplicate filter names show a validation error", async ({
+    collection,
+  }) => {
     const { indexPage } = await seedCollection({ siteId })
-    const collection = await openCollectionIndexEditor(
-      page,
-      siteId,
-      indexPage.id,
-    )
+    await collection.gotoIndex(siteId, indexPage.id)
 
     // Arrange
     await collection.openFilters()
@@ -209,13 +189,9 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     )
   })
 
-  test("blank filter names disable drawer save", async ({ page }) => {
+  test("blank filter names disable drawer save", async ({ collection }) => {
     const { indexPage } = await seedCollection({ siteId })
-    const collection = await openCollectionIndexEditor(
-      page,
-      siteId,
-      indexPage.id,
-    )
+    await collection.gotoIndex(siteId, indexPage.id)
 
     // Arrange
     await collection.openFilters()
@@ -228,13 +204,11 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await collection.expectDrawerSaveDisabled()
   })
 
-  test("duplicate option names show a validation error", async ({ page }) => {
+  test("duplicate option names show a validation error", async ({
+    collection,
+  }) => {
     const { indexPage } = await seedCollection({ siteId })
-    const collection = await openCollectionIndexEditor(
-      page,
-      siteId,
-      indexPage.id,
-    )
+    await collection.gotoIndex(siteId, indexPage.id)
 
     // Arrange
     await collection.openFilters()
@@ -255,13 +229,9 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await collection.expectInlineOptionSaveDisabled()
   })
 
-  test("blank option names show a validation error", async ({ page }) => {
+  test("blank option names show a validation error", async ({ collection }) => {
     const { indexPage } = await seedCollection({ siteId })
-    const collection = await openCollectionIndexEditor(
-      page,
-      siteId,
-      indexPage.id,
-    )
+    await collection.gotoIndex(siteId, indexPage.id)
 
     // Arrange
     await collection.openFilters()
@@ -278,7 +248,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await collection.expectInlineOptionSaveDisabled()
   })
 
-  test("deleting an unused option can be cancelled", async ({ page }) => {
+  test("deleting an unused option can be cancelled", async ({ collection }) => {
     const unused = option("Unused option")
     const kept = option("Kept option")
     const seeded = await createCollectionWithTagCategories(
@@ -292,11 +262,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
       ],
       siteId,
     )
-    const collection = await openCollectionIndexEditor(
-      page,
-      siteId,
-      seeded.indexPageId,
-    )
+    await collection.gotoIndex(siteId, seeded.indexPageId)
 
     // Arrange
     await collection.openFilters()
@@ -311,7 +277,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await collection.expectOptionNamedVisible("Unused option")
   })
 
-  test("deleting an unused option can be confirmed", async ({ page }) => {
+  test("deleting an unused option can be confirmed", async ({ collection }) => {
     const unused = option("Unused option")
     const kept = option("Kept option")
     const seeded = await createCollectionWithTagCategories(
@@ -325,11 +291,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
       ],
       siteId,
     )
-    const collection = await openCollectionIndexEditor(
-      page,
-      siteId,
-      seeded.indexPageId,
-    )
+    await collection.gotoIndex(siteId, seeded.indexPageId)
 
     // Arrange
     await collection.openFilters()
@@ -346,7 +308,8 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("deleting a used option shows its usage count and removes it from items", async ({
-    page,
+    collection,
+    editor,
   }) => {
     const used = option("Used option")
     const kept = option("Other option")
@@ -367,12 +330,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
       siteId,
       tagged: [used.id],
     })
-    const collection = await openCollectionIndexEditor(
-      page,
-      siteId,
-      seeded.indexPageId,
-    )
-    const editor = new PageEditorPO(page)
+    await collection.gotoIndex(siteId, seeded.indexPageId)
 
     // Arrange
     await collection.openFilters()
@@ -409,7 +367,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("deleting a used filter requires confirmation and shows a usage warning", async ({
-    page,
+    collection,
   }) => {
     const used = option("Used option")
     const seeded = await createCollectionWithTagCategories(
@@ -428,11 +386,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
       siteId,
       tagged: [used.id],
     })
-    const collection = await openCollectionIndexEditor(
-      page,
-      siteId,
-      seeded.indexPageId,
-    )
+    await collection.gotoIndex(siteId, seeded.indexPageId)
 
     // Arrange
     await collection.openFilters()
@@ -451,7 +405,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("deleting a filter with many options shows the large-usage warning", async ({
-    page,
+    collection,
   }) => {
     const options = Array.from(
       { length: MAX_TAG_OPTION_IDS_FOR_USAGE_COUNT + 1 },
@@ -468,11 +422,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
       ],
       siteId,
     )
-    const collection = await openCollectionIndexEditor(
-      page,
-      siteId,
-      seeded.indexPageId,
-    )
+    await collection.gotoIndex(siteId, seeded.indexPageId)
 
     // Arrange / Act
     await collection.openFilters()
@@ -485,6 +435,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
 
   test("failed usage-count lookups fall back to the undo warning", async ({
     page,
+    collection,
   }) => {
     const seeded = await createCollectionWithTagCategories(
       [
@@ -498,11 +449,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
       siteId,
     )
     await failTagOptionsUsageCount(page)
-    const collection = await openCollectionIndexEditor(
-      page,
-      siteId,
-      seeded.indexPageId,
-    )
+    await collection.gotoIndex(siteId, seeded.indexPageId)
 
     // Arrange / Act
     await collection.openFilters()

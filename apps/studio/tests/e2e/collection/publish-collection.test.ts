@@ -1,4 +1,3 @@
-import { test } from "@playwright/test"
 import crypto from "crypto"
 import { TEST_EMAILS, roleTag } from "~e2e/fixtures/auth"
 import { expectCollectionItemTitlesSorted } from "~e2e/fixtures/collection"
@@ -7,10 +6,10 @@ import {
   createCollectionPageViaWizard,
   createCollectionViaWizard,
 } from "~e2e/fixtures/helpers"
-import { CollectionLinkPO, DashboardPO, PageEditorPO } from "~e2e/fixtures/po"
 import { expectResourceState } from "~e2e/fixtures/resource"
 import { provisionE2ESite } from "~e2e/fixtures/site"
 import { ensureUserOnboarded } from "~e2e/fixtures/user"
+import { test } from "~e2e/test"
 import { ResourceState, RoleType } from "~prisma/generated/generatedEnums"
 
 const UNIQUE = (label: string) =>
@@ -30,13 +29,15 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
 
   test("admin can create and publish a collection with a page and a link", async ({
     page,
+    editor,
+    linkEditor,
+    dashboard,
   }) => {
     const collectionTitle = UNIQUE("Published Collection")
     const pageTitle = UNIQUE("Published Collection Page")
     const linkTitle = UNIQUE("Published Collection Link")
 
     // Arrange
-    const editor = new PageEditorPO(page)
 
     // Act
     const { collectionId, indexPageId } = await createCollectionViaWizard(
@@ -59,7 +60,6 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
       collectionId,
       title: linkTitle,
     })
-    const linkEditor = new CollectionLinkPO(page)
     await linkEditor.expectLoaded()
     await linkEditor.addExternalLink("example.com")
     await linkEditor.save()
@@ -80,7 +80,6 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
       [linkTitle, pageTitle].sort(),
     )
 
-    const dashboard = new DashboardPO(page)
     await dashboard.gotoCollection(siteId, collectionId)
     await dashboard.expectCollectionRowVisible(pageTitle)
     await dashboard.expectCollectionRowVisible(linkTitle)

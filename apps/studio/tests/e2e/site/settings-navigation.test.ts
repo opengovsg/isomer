@@ -1,13 +1,14 @@
 import type { Locator } from "@playwright/test"
-import { expect, test } from "@playwright/test"
+import { expect } from "@playwright/test"
 import { TEST_EMAILS, roleTag } from "~e2e/fixtures/auth"
 import {
   ALL_SETTINGS_SECTIONS,
-  SitePO,
+  type SitePO,
   type SettingsSection,
 } from "~e2e/fixtures/po"
 import { provisionE2ESite } from "~e2e/fixtures/site"
 import { ensureUserOnboarded } from "~e2e/fixtures/user"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 const SECTION_VISIBLE_ELEMENT: Record<
@@ -38,10 +39,8 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
 
   for (const section of ALL_SETTINGS_SECTIONS) {
     test(`admin can open ${section} settings via the side nav`, async ({
-      page,
+      site,
     }) => {
-      const site = new SitePO(page)
-
       if (section === "agency") {
         // Arrange / Act
         await site.gotoSettingsSection(siteId, section)

@@ -1,7 +1,5 @@
-import { test } from "@playwright/test"
 import { roleTag, TEST_EMAILS } from "~e2e/fixtures/auth"
 import { inviteCollaborator } from "~e2e/fixtures/helpers"
-import { UsersPO } from "~e2e/fixtures/po"
 import { provisionE2ESite } from "~e2e/fixtures/site"
 import {
   deleteUsersByEmail,
@@ -10,6 +8,7 @@ import {
   seedLoggedInEditorOnSite,
   uniqueInviteeEmail,
 } from "~e2e/fixtures/user"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 let siteId: number
@@ -30,7 +29,10 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await deleteUsersByEmail(inviteeEmail, loggedInEmail)
   })
 
-  test("admin can resend an invite to a pending user", async ({ page }) => {
+  test("admin can resend an invite to a pending user", async ({
+    page,
+    users,
+  }) => {
     inviteeEmail = uniqueInviteeEmail()
 
     // Arrange
@@ -40,7 +42,6 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
       siteId,
     })
     await expectUserRoleOnSite(siteId, inviteeEmail).toBe("Editor")
-    const users = new UsersPO(page)
     await users.goto(siteId)
 
     // Act
@@ -51,13 +52,12 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("admin does not see Resend invite for a user who has logged in", async ({
-    page,
+    users,
   }) => {
     // Arrange
     const { email } = await seedLoggedInEditorOnSite({ siteId })
     loggedInEmail = email
     await expectUserRoleOnSite(siteId, email).toBe("Editor")
-    const users = new UsersPO(page)
     await users.goto(siteId)
 
     // Assert

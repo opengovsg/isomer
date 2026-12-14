@@ -1,10 +1,8 @@
-import { test } from "@playwright/test"
 import crypto from "crypto"
 import { roleTag, TEST_EMAILS } from "~e2e/fixtures/auth"
 import {
   createFolderViaWizard,
   createPageViaWizard,
-  openSeededPageEditor,
 } from "~e2e/fixtures/helpers"
 import {
   expectResourceByTitle,
@@ -15,6 +13,7 @@ import {
 } from "~e2e/fixtures/resource"
 import { provisionE2ESite } from "~e2e/fixtures/site"
 import { ensureUserOnboarded } from "~e2e/fixtures/user"
+import { test } from "~e2e/test"
 import { ResourceState, RoleType } from "~prisma/generated/generatedEnums"
 
 const UNIQUE_TITLE = () =>
@@ -62,14 +61,14 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("admin can add a new block to a page and publish it", async ({
-    page,
+    editor,
   }) => {
     // Arrange
     const newBlockText = `Lifecycle ${crypto.randomUUID().slice(0, 8)}`
     const { page: seededPage } = await seedFolderWithPage({ siteId })
 
     // Act
-    const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+    await editor.open(siteId, seededPage.id)
     await editor.addAndFillTextBlock(newBlockText)
     await editor.clickPublish()
     await editor.expectPublishedToast()
@@ -79,13 +78,15 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await editor.expectBlockPreview(newBlockText)
   })
 
-  test("admin can edit and publish seeded page in folder", async ({ page }) => {
+  test("admin can edit and publish seeded page in folder", async ({
+    editor,
+  }) => {
     // Arrange
     const editedText = `Lifecycle ${crypto.randomUUID().slice(0, 8)}`
     const { page: seededPage } = await seedFolderWithPage({ siteId })
 
     // Act
-    const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+    await editor.open(siteId, seededPage.id)
     await editor.editProseBlock(SEEDED_PROSE_BLOCK_LABEL, editedText)
     await expectResourceDraftBlobContains(seededPage.id, editedText)
     await editor.clickPublish()

@@ -3,22 +3,10 @@ import { type RoleType } from "~prisma/generated/generatedEnums"
 
 import { storageStateFor, type Role } from "./auth"
 import { getIndexPageId } from "./collection/db"
-import { CollectionPO } from "./po/collection"
 import { DashboardPO } from "./po/dashboard"
 import { PageEditorPO } from "./po/page-editor"
 import { UsersPO } from "./po/users"
 import { getCollectionByTitle, getFolderByTitle } from "./resource/db"
-
-export const openSeededPageEditor = async (
-  page: Page,
-  siteId: number,
-  pageId: string,
-) => {
-  const editor = new PageEditorPO(page)
-  await editor.gotoPage(siteId, pageId)
-  await editor.expectLoaded()
-  return editor
-}
 
 /** Cross-role flows: open the page editor under a different role's session. */
 export const openSeededPageEditorAsRole = async (
@@ -31,7 +19,8 @@ export const openSeededPageEditorAsRole = async (
     storageState: storageStateFor(role),
   })
   const page = await context.newPage()
-  const editor = await openSeededPageEditor(page, siteId, pageId)
+  const editor = new PageEditorPO(page)
+  await editor.open(siteId, pageId)
   return { context, page, editor }
 }
 
@@ -63,16 +52,6 @@ export interface RoleBrowserSession {
   context: BrowserContext
   page: Page
   editor: PageEditorPO
-}
-
-export const openCollectionIndexEditor = async (
-  page: Page,
-  siteId: number,
-  indexPageId: string,
-) => {
-  const collection = new CollectionPO(page)
-  await collection.gotoIndex(siteId, indexPageId)
-  return collection
 }
 
 export const createPageViaWizard = async (
@@ -192,19 +171,12 @@ export const createCollectionLinkViaWizard = async (
   return { linkId: itemId }
 }
 
-export const openInviteModal = async (page: Page, siteId: number) => {
-  const users = new UsersPO(page)
-  await users.goto(siteId)
-  await users.openAddUser()
-  return users
-}
-
 export const inviteCollaborator = async (
   page: Page,
   { email, role, siteId }: { email: string; role: RoleType; siteId: number },
 ) => {
-  await openInviteModal(page, siteId)
   const users = new UsersPO(page)
+  await users.openInviteModal(siteId)
   await users.fillInviteForm(email, role)
   await users.sendInvite()
 }

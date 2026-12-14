@@ -1,11 +1,10 @@
-import { test } from "@playwright/test"
 import crypto from "crypto"
 import { TEST_EMAILS, roleTag } from "~e2e/fixtures/auth"
 import { expectDraftIndexPage } from "~e2e/fixtures/collection"
-import { openCollectionIndexEditor } from "~e2e/fixtures/helpers"
 import { seedCollection } from "~e2e/fixtures/resource"
 import { provisionE2ESite } from "~e2e/fixtures/site"
 import { ensureUserOnboarded } from "~e2e/fixtures/user"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 let siteId: number
@@ -24,14 +23,10 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("collection display options persist after save and reload", async ({
-    page,
+    collection,
   }) => {
     const summary = `E2E display summary ${crypto.randomUUID().slice(0, 8)}`
-    const collection = await openCollectionIndexEditor(
-      page,
-      siteId,
-      indexPageId,
-    )
+    await collection.gotoIndex(siteId, indexPageId)
 
     // Arrange
     await collection.expectManageCollectionVisible()

@@ -1,4 +1,3 @@
-import { test } from "@playwright/test"
 import crypto from "crypto"
 import { TEST_EMAILS, roleTag } from "~e2e/fixtures/auth"
 import {
@@ -6,10 +5,10 @@ import {
   createCollectionWithTagCategories,
   deleteCollection,
 } from "~e2e/fixtures/collection"
-import { PageEditorPO, CollectionPO } from "~e2e/fixtures/po"
 import { expectResourceDraftTagged } from "~e2e/fixtures/resource"
 import { provisionE2ESite } from "~e2e/fixtures/site"
 import { ensureUserOnboarded } from "~e2e/fixtures/user"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 const TAG_OPTION_ID = crypto.randomUUID()
@@ -46,13 +45,14 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
     await deleteCollection(collectionId)
   })
 
-  test("editor can assign tags on a collection page", async ({ page }) => {
+  test("editor can assign tags on a collection page", async ({
+    collection,
+    editor,
+  }) => {
     const collectionPage = await createCollectionPage({
       collectionId,
       siteId,
     })
-    const collection = new CollectionPO(page)
-    const editor = new PageEditorPO(page)
 
     // Arrange
     await editor.gotoPage(siteId, collectionPage.id)

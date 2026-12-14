@@ -1,12 +1,12 @@
-import { expect, test } from "@playwright/test"
+import { expect } from "@playwright/test"
 import { roleTag, TEST_EMAILS } from "~e2e/fixtures/auth"
-import { SitePO } from "~e2e/fixtures/po"
 import {
   resetSiteFooter,
   resetSiteFooterColumn1AtMaxItems,
 } from "~e2e/fixtures/reset"
 import { expectFooterContains, provisionE2ESite } from "~e2e/fixtures/site"
 import { ensureUserOnboarded } from "~e2e/fixtures/user"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 let siteId: number
@@ -22,8 +22,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await resetSiteFooter(siteId)
   })
 
-  test("admin can edit a footer link label", async ({ page }) => {
-    const site = new SitePO(page)
+  test("admin can edit a footer link label", async ({ site }) => {
     const updatedLabel = "About E2E"
 
     // Arrange
@@ -41,9 +40,8 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("admin can add a footer link to column 2 and publish", async ({
-    page,
+    site,
   }) => {
-    const site = new SitePO(page)
     const column2NewLabel = "Column 2 E2E Link"
 
     // Arrange
@@ -64,9 +62,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await expect(site.footerLinkButton(column2NewLabel)).toBeVisible()
   })
 
-  test("invalid social media URL is rejected", async ({ page }) => {
-    const site = new SitePO(page)
-
+  test("invalid social media URL is rejected", async ({ site }) => {
     // Arrange
     await site.gotoSettingsSection(siteId, "footer")
 
@@ -80,10 +76,8 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("admin can add a valid social media link and publish", async ({
-    page,
+    site,
   }) => {
-    const site = new SitePO(page)
-
     // Arrange
     await site.gotoSettingsSection(siteId, "footer")
     await site.addSocialMediaLinkButton().click()
@@ -100,9 +94,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     )
   })
 
-  test("admin can reconfigure the contact us link", async ({ page }) => {
-    const site = new SitePO(page)
-
+  test("admin can reconfigure the contact us link", async ({ site }) => {
     // Arrange: the default fixture already sets a contact us link, so it
     // must be cleared before a new one can be set (BaseLinkControl only
     // exposes "Link something..." when the field is empty).
@@ -120,10 +112,8 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("privacy statement and terms of use links are required", async ({
-    page,
+    site,
   }) => {
-    const site = new SitePO(page)
-
     // Arrange: both fields are pre-populated by the default fixture data
     await site.gotoSettingsSection(siteId, "footer")
     await expect(site.legalPagesHeading()).toBeVisible()
@@ -136,8 +126,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await expect(site.publishButton()).toBeDisabled()
   })
 
-  test("cannot add more than 8 links in a footer column", async ({ page }) => {
-    const site = new SitePO(page)
+  test("cannot add more than 8 links in a footer column", async ({ site }) => {
     await resetSiteFooterColumn1AtMaxItems(siteId)
 
     // Arrange

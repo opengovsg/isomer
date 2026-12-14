@@ -1,9 +1,7 @@
-import { test } from "@playwright/test"
 import crypto from "crypto"
 import { normalizeRedirectSource } from "~/schemas/redirect/utils"
 import { getReferenceLink } from "~/utils/link"
 import { TEST_EMAILS, roleTag } from "~e2e/fixtures/auth"
-import { DashboardPO } from "~e2e/fixtures/po"
 import {
   expectResourceParentId,
   seedFolder,
@@ -14,6 +12,7 @@ import {
 } from "~e2e/fixtures/resource"
 import { expectRedirectDestination, provisionE2ESite } from "~e2e/fixtures/site"
 import { ensureUserOnboarded, getE2EUserId } from "~e2e/fixtures/user"
+import { test } from "~e2e/test"
 import { ResourceState, RoleType } from "~prisma/generated/generatedEnums"
 
 let siteId: number
@@ -30,7 +29,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await ensureUserOnboarded(TEST_EMAILS.admin)
   })
 
-  test("admin can move a page into a folder", async ({ page }) => {
+  test("admin can move a page into a folder", async ({ dashboard }) => {
     // Arrange
     const suffix = crypto.randomUUID().slice(0, 8)
     const pageTitle = `Move Page ${suffix}`
@@ -39,7 +38,6 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     const { folder } = await seedFolder({ siteId, folderTitle })
 
     // Act
-    const dashboard = new DashboardPO(page)
     await dashboard.gotoSite(siteId)
     await dashboard.openResourceMenu(pageTitle)
     await dashboard.clickMove()
@@ -54,7 +52,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await dashboard.expectResourceLinkHidden(pageTitle)
   })
 
-  test("admin can move a folder into another folder", async ({ page }) => {
+  test("admin can move a folder into another folder", async ({ dashboard }) => {
     // Arrange
     const suffix = crypto.randomUUID().slice(0, 8)
     const sourceTitle = `Move Source Folder ${suffix}`
@@ -69,7 +67,6 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     })
 
     // Act
-    const dashboard = new DashboardPO(page)
     await dashboard.gotoSite(siteId)
     await dashboard.openResourceMenu(sourceTitle)
     await dashboard.clickMove()
@@ -82,7 +79,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await dashboard.expectResourceLinkVisible(sourceTitle)
   })
 
-  test("admin can move a collection into a folder", async ({ page }) => {
+  test("admin can move a collection into a folder", async ({ dashboard }) => {
     // Arrange
     const suffix = crypto.randomUUID().slice(0, 8)
     const collectionTitle = `Move Collection ${suffix}`
@@ -94,7 +91,6 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     const { folder } = await seedFolder({ siteId, folderTitle })
 
     // Act
-    const dashboard = new DashboardPO(page)
     await dashboard.gotoSite(siteId)
     await dashboard.openResourceMenu(collectionTitle)
     await dashboard.clickMove()
@@ -110,7 +106,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("admin can move a collection page into another collection", async ({
-    page,
+    dashboard,
   }) => {
     // Arrange
     const { sourceCollection, destCollection, collectionPage } =
@@ -122,7 +118,6 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
       })
 
     // Act
-    const dashboard = new DashboardPO(page)
     await dashboard.gotoCollection(siteId, sourceCollection.id)
     await dashboard.openResourceMenu(collectionPage.title)
     await dashboard.clickMove()
@@ -136,7 +131,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("admin can cancel move and keep the resource parent unchanged", async ({
-    page,
+    dashboard,
   }) => {
     // Arrange
     const suffix = crypto.randomUUID().slice(0, 8)
@@ -146,7 +141,6 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await seedFolder({ siteId, folderTitle })
 
     // Act
-    const dashboard = new DashboardPO(page)
     await dashboard.gotoSite(siteId)
     await dashboard.openResourceMenu(pageTitle)
     await dashboard.clickMove()
@@ -159,7 +153,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("admin can move a published page and create a redirect from the old URL", async ({
-    page,
+    dashboard,
   }) => {
     // Arrange
     const suffix = crypto.randomUUID().slice(0, 8)
@@ -180,7 +174,6 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     )
 
     // Act
-    const dashboard = new DashboardPO(page)
     await dashboard.gotoFolder(siteId, sourceFolder.id)
     await dashboard.openResourceMenu(pageTitle)
     await dashboard.clickMove()
@@ -195,7 +188,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("admin can move a published page without creating a redirect", async ({
-    page,
+    dashboard,
   }) => {
     // Arrange
     const suffix = crypto.randomUUID().slice(0, 8)
@@ -216,7 +209,6 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     )
 
     // Act
-    const dashboard = new DashboardPO(page)
     await dashboard.gotoFolder(siteId, sourceFolder.id)
     await dashboard.openResourceMenu(pageTitle)
     await dashboard.clickMove()
@@ -236,14 +228,13 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
   })
 
   test("editor cannot move a root-level page when the menu disables move", async ({
-    page,
+    dashboard,
   }) => {
     // Arrange
     const pageTitle = `Root Move Gate ${crypto.randomUUID().slice(0, 8)}`
     await seedRootPage({ siteId, pageTitle })
 
     // Act
-    const dashboard = new DashboardPO(page)
     await dashboard.gotoSite(siteId)
     await dashboard.openResourceMenu(pageTitle)
 
@@ -252,14 +243,13 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
   })
 
   test("editor cannot move a root-level folder when the menu disables move", async ({
-    page,
+    dashboard,
   }) => {
     // Arrange
     const folderTitle = `Root Folder Move Gate ${crypto.randomUUID().slice(0, 8)}`
     const { folder } = await seedFolder({ siteId, folderTitle })
 
     // Act
-    const dashboard = new DashboardPO(page)
     await dashboard.gotoSite(siteId)
     await dashboard.openResourceMenu(folderTitle)
 
@@ -269,7 +259,7 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
   })
 
   test("editor cannot move a root-level collection when the menu disables move", async ({
-    page,
+    dashboard,
   }) => {
     // Arrange
     const collectionTitle = `Root Collection Move Gate ${crypto.randomUUID().slice(0, 8)}`
@@ -279,7 +269,6 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
     })
 
     // Act
-    const dashboard = new DashboardPO(page)
     await dashboard.gotoSite(siteId)
     await dashboard.openResourceMenu(collectionTitle)
 

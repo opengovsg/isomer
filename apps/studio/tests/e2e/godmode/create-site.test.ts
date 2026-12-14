@@ -1,8 +1,7 @@
-import { expect, test } from "@playwright/test"
+import { expect } from "@playwright/test"
 import crypto from "crypto"
 import { roleTag, TEST_EMAILS } from "~e2e/fixtures/auth"
 import { mockTrpcMutationError } from "~e2e/fixtures/network"
-import { DashboardPO, GodmodePO } from "~e2e/fixtures/po"
 import { expectResourceByTitle } from "~e2e/fixtures/resource"
 import {
   expectFooterContains,
@@ -11,6 +10,7 @@ import {
   expectSiteThemeBrandColour,
 } from "~e2e/fixtures/site"
 import { ensureUserOnboarded } from "~e2e/fixtures/user"
+import { test } from "~e2e/test"
 
 const DEFAULT_THEME_BRAND = "#00405f"
 
@@ -19,10 +19,8 @@ test.describe("core", { tag: roleTag("core") }, () => {
     await ensureUserOnboarded(TEST_EMAILS.core)
   })
 
-  test("core admin can create a site", async ({ page }) => {
+  test("core admin can create a site", async ({ godmode, dashboard }) => {
     const siteName = `E2E Godmode Site ${crypto.randomUUID().slice(0, 8)}`
-    const godmode = new GodmodePO(page)
-    const dashboard = new DashboardPO(page)
 
     // Arrange
     await godmode.gotoCreateSite()
@@ -56,9 +54,9 @@ test.describe("core", { tag: roleTag("core") }, () => {
 
   test("core admin can retry after a failed site creation", async ({
     page,
+    godmode,
   }) => {
     const siteName = `E2E Godmode Retry ${crypto.randomUUID().slice(0, 8)}`
-    const godmode = new GodmodePO(page)
 
     // Arrange
     await mockTrpcMutationError(page, "site.create", {

@@ -1,7 +1,6 @@
-import { test } from "@playwright/test"
 import { ROLES, roleTag, TEST_EMAILS, type Role } from "~e2e/fixtures/auth"
-import { GodmodePO } from "~e2e/fixtures/po"
 import { ensureUserOnboarded } from "~e2e/fixtures/user"
+import { test } from "~e2e/test"
 
 const RESTRICTED_GODMODE_PATHS = [
   "/godmode",
@@ -43,9 +42,7 @@ for (const role of ROLES) {
         await ensureUserOnboarded(TEST_EMAILS[role])
       })
 
-      test("can access the godmode hub", async ({ page }) => {
-        const godmode = new GodmodePO(page)
-
+      test("can access the godmode hub", async ({ godmode }) => {
         // Act
         await godmode.gotoHub()
 
@@ -57,9 +54,7 @@ for (const role of ROLES) {
       })
 
       for (const path of FULL_ACCESS_GODMODE_PATHS) {
-        test(`can access ${path}`, async ({ page }) => {
-          const godmode = new GodmodePO(page)
-
+        test(`can access ${path}`, async ({ godmode }) => {
           // Act
           await godmode.gotoRoute(path)
 
@@ -74,10 +69,8 @@ for (const role of ROLES) {
       })
 
       test("can access the godmode hub with whitelist only", async ({
-        page,
+        godmode,
       }) => {
-        const godmode = new GodmodePO(page)
-
         // Act
         await godmode.gotoHub()
 
@@ -88,9 +81,7 @@ for (const role of ROLES) {
         await godmode.expectHubLinkHidden("Delete assets")
       })
 
-      test("can access the whitelist route", async ({ page }) => {
-        const godmode = new GodmodePO(page)
-
+      test("can access the whitelist route", async ({ godmode }) => {
         // Act
         await godmode.gotoWhitelist()
 
@@ -98,9 +89,7 @@ for (const role of ROLES) {
       })
 
       for (const path of CORE_ONLY_GODMODE_PATHS) {
-        test(`is redirected away from ${path}`, async ({ page }) => {
-          const godmode = new GodmodePO(page)
-
+        test(`is redirected away from ${path}`, async ({ godmode }) => {
           // Act / Assert
           await godmode.expectRedirectToDashboard(path)
         })
@@ -113,9 +102,7 @@ for (const role of ROLES) {
       })
 
       for (const path of RESTRICTED_GODMODE_PATHS) {
-        test(`is redirected away from ${path}`, async ({ page }) => {
-          const godmode = new GodmodePO(page)
-
+        test(`is redirected away from ${path}`, async ({ godmode }) => {
           // Act / Assert
           await godmode.expectRedirectToDashboard(path)
         })

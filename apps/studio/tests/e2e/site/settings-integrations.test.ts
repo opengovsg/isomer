@@ -1,6 +1,5 @@
-import { expect, test } from "@playwright/test"
+import { expect } from "@playwright/test"
 import { roleTag, TEST_EMAILS } from "~e2e/fixtures/auth"
-import { SitePO } from "~e2e/fixtures/po"
 import { resetSiteIntegrations } from "~e2e/fixtures/reset"
 import {
   expectSiteAskgovId,
@@ -9,6 +8,7 @@ import {
   provisionE2ESite,
 } from "~e2e/fixtures/site"
 import { ensureUserOnboarded } from "~e2e/fixtures/user"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 let siteId: number
@@ -24,9 +24,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await resetSiteIntegrations(siteId)
   })
 
-  test("admin can save a GTM ID on integrations settings", async ({ page }) => {
-    const site = new SitePO(page)
-
+  test("admin can save a GTM ID on integrations settings", async ({ site }) => {
     // Arrange
     await site.gotoSettingsSection(siteId, "integrations")
 
@@ -42,10 +40,8 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("admin unpublished GTM ID change is discarded on reload", async ({
-    page,
+    site,
   }) => {
-    const site = new SitePO(page)
-
     // Arrange
     await site.gotoSettingsSection(siteId, "integrations")
     await site.fillGtmId("GTM-TESTE2E01")
@@ -58,9 +54,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await expectSiteGtmId(siteId).toBeNull()
   })
 
-  test("invalid GTM ID prevents publishing", async ({ page }) => {
-    const site = new SitePO(page)
-
+  test("invalid GTM ID prevents publishing", async ({ site }) => {
     // Arrange
     await site.gotoSettingsSection(siteId, "integrations")
 
@@ -73,9 +67,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await expectSiteGtmId(siteId).toBeNull()
   })
 
-  test("admin can configure AskGov", async ({ page }) => {
-    const site = new SitePO(page)
-
+  test("admin can configure AskGov", async ({ site }) => {
     // Arrange
     await site.gotoSettingsSection(siteId, "integrations")
 
@@ -86,9 +78,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await expectSiteAskgovId(siteId).toBe("e2e-agency")
   })
 
-  test("admin can remove AskGov", async ({ page }) => {
-    const site = new SitePO(page)
-
+  test("admin can remove AskGov", async ({ site }) => {
     // Arrange
     await site.gotoSettingsSection(siteId, "integrations")
     await site.configureAskgov("e2e-agency")
@@ -101,9 +91,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await expectSiteAskgovId(siteId).toBeNull()
   })
 
-  test("admin can configure VICA", async ({ page }) => {
-    const site = new SitePO(page)
-
+  test("admin can configure VICA", async ({ site }) => {
     // Arrange
     await site.gotoSettingsSection(siteId, "integrations")
 
@@ -114,9 +102,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await expectSiteVicaId(siteId).toBe("e2e-vica-app")
   })
 
-  test("admin can remove VICA", async ({ page }) => {
-    const site = new SitePO(page)
-
+  test("admin can remove VICA", async ({ site }) => {
     // Arrange
     await site.gotoSettingsSection(siteId, "integrations")
     await site.configureVica("e2e-vica-app")

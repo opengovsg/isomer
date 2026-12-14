@@ -1,13 +1,12 @@
-import { test } from "@playwright/test"
 import crypto from "crypto"
 import { roleTag, TEST_EMAILS } from "~e2e/fixtures/auth"
-import { openSeededPageEditor } from "~e2e/fixtures/helpers"
 import {
   expectResourceDraftBlobContains,
   seedCollectionWithPage,
 } from "~e2e/fixtures/resource"
 import { provisionE2ESite } from "~e2e/fixtures/site"
 import { ensureUserOnboarded } from "~e2e/fixtures/user"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 let siteId: number
@@ -23,13 +22,13 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
   })
 
   test("editor can edit a collection page article summary and persist after reload", async ({
-    page,
+    editor,
   }) => {
     const editedSummary = `Edited summary ${crypto.randomUUID().slice(0, 8)}`
 
     // Arrange
     const { collectionPage } = await seedCollectionWithPage({ siteId })
-    const editor = await openSeededPageEditor(page, siteId, collectionPage.id)
+    await editor.open(siteId, collectionPage.id)
 
     // Act
     await editor.editArticleHeaderSummary(editedSummary)

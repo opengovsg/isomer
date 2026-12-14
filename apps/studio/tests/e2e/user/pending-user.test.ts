@@ -1,7 +1,5 @@
-import { test } from "@playwright/test"
 import { roleTag, TEST_EMAILS } from "~e2e/fixtures/auth"
 import { inviteCollaborator } from "~e2e/fixtures/helpers"
-import { UsersPO } from "~e2e/fixtures/po"
 import { provisionE2ESite } from "~e2e/fixtures/site"
 import {
   deleteUsersByEmail,
@@ -9,6 +7,7 @@ import {
   expectUserRoleOnSite,
   uniqueInviteeEmail,
 } from "~e2e/fixtures/user"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 let siteId: number
@@ -30,6 +29,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
 
   test("pending invitee shows Waiting to accept invite in the table", async ({
     page,
+    users,
   }) => {
     inviteeEmail = uniqueInviteeEmail()
 
@@ -40,7 +40,6 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
       siteId,
     })
     await expectUserRoleOnSite(siteId, inviteeEmail).toBe("Editor")
-    const users = new UsersPO(page)
 
     // Act
     await users.goto(siteId)

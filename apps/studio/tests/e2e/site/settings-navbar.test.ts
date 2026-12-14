@@ -1,9 +1,9 @@
-import { expect, test } from "@playwright/test"
+import { expect } from "@playwright/test"
 import { roleTag, TEST_EMAILS } from "~e2e/fixtures/auth"
-import { SitePO } from "~e2e/fixtures/po"
 import { resetSiteNavbar, resetSiteNavbarAtMaxItems } from "~e2e/fixtures/reset"
 import { expectNavbarContains, provisionE2ESite } from "~e2e/fixtures/site"
 import { ensureUserOnboarded } from "~e2e/fixtures/user"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 let siteId: number
@@ -19,8 +19,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await resetSiteNavbar(siteId)
   })
 
-  test("admin can edit a navbar item label", async ({ page }) => {
-    const site = new SitePO(page)
+  test("admin can edit a navbar item label", async ({ site }) => {
     const updatedLabel = "E2E Nav Item"
 
     // Arrange
@@ -43,8 +42,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   // with custom pointer-based hitbox math, which isn't reliably driveable
   // via Playwright's synthetic events. The pure reducer logic is exhaustively
   // unit-tested in JsonFormsNavbarControl/__tests__/utils.test.ts instead.
-  test("admin can add a navbar link and publish", async ({ page }) => {
-    const site = new SitePO(page)
+  test("admin can add a navbar link and publish", async ({ site }) => {
     const newLinkLabel = "New E2E Link"
 
     // Arrange
@@ -60,8 +58,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await expectNavbarContains(siteId, newLinkLabel).toBe(true)
   })
 
-  test("admin can delete a published navbar link", async ({ page }) => {
-    const site = new SitePO(page)
+  test("admin can delete a published navbar link", async ({ site }) => {
     const newLinkLabel = "New E2E Link"
 
     // Arrange
@@ -80,8 +77,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await expectNavbarContains(siteId, newLinkLabel).toBe(false)
   })
 
-  test("admin can edit an existing sub-item", async ({ page }) => {
-    const site = new SitePO(page)
+  test("admin can edit an existing sub-item", async ({ site }) => {
     const updatedSubItemLabel = "E2E Sub Item"
 
     // Arrange
@@ -98,8 +94,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await expectNavbarContains(siteId, updatedSubItemLabel).toBe(true)
   })
 
-  test("admin can delete an existing sub-item", async ({ page }) => {
-    const site = new SitePO(page)
+  test("admin can delete an existing sub-item", async ({ site }) => {
     const updatedSubItemLabel = "E2E Sub Item"
 
     // Arrange
@@ -119,9 +114,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await expectNavbarContains(siteId, updatedSubItemLabel).toBe(false)
   })
 
-  test("empty menu item label is rejected", async ({ page }) => {
-    const site = new SitePO(page)
-
+  test("empty menu item label is rejected", async ({ site }) => {
     // Arrange
     await site.gotoSettingsSection(siteId, "navbar")
     await site.navbarItemText("Expandable nav item").click()
@@ -136,9 +129,8 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("can add links at the first-level cap but cannot publish over the limit", async ({
-    page,
+    site,
   }) => {
-    const site = new SitePO(page)
     await resetSiteNavbarAtMaxItems(siteId)
 
     // Arrange
@@ -165,10 +157,8 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("admin can configure Call-to-Action with mobile pinning and publish", async ({
-    page,
+    site,
   }) => {
-    const site = new SitePO(page)
-
     // Arrange
     await site.gotoSettingsSection(siteId, "navbar")
     await site.navbarCustomiseTab().click()
@@ -186,9 +176,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await expectNavbarContains(siteId, "isPinnedOnMobile").toBe(true)
   })
 
-  test("admin can configure utility links and publish", async ({ page }) => {
-    const site = new SitePO(page)
-
+  test("admin can configure utility links and publish", async ({ site }) => {
     // Arrange
     await site.gotoSettingsSection(siteId, "navbar")
     await site.navbarCustomiseTab().click()

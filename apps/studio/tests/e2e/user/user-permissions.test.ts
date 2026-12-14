@@ -1,8 +1,7 @@
-import { test } from "@playwright/test"
 import { ROLES, TEST_EMAILS, roleTag, type Role } from "~e2e/fixtures/auth"
-import { UsersPO } from "~e2e/fixtures/po"
 import { provisionE2ESite } from "~e2e/fixtures/site"
 import { ensureUserOnboarded } from "~e2e/fixtures/user"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 /**
@@ -43,10 +42,8 @@ for (const role of ROLES) {
       })
 
       test("cannot manage users on the collaborators page", async ({
-        page,
+        users,
       }) => {
-        const users = new UsersPO(page)
-
         // Arrange / Act
         await users.goto(siteId)
 
@@ -63,10 +60,8 @@ for (const role of ROLES) {
       })
 
       test("cannot access the collaborators page without site permission", async ({
-        page,
+        users,
       }) => {
-        const users = new UsersPO(page)
-
         // Arrange / Act
         await users.goto(siteId)
 

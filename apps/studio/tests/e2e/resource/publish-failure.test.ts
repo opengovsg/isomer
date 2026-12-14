@@ -1,6 +1,4 @@
-import { test } from "@playwright/test"
 import { roleTag, TEST_EMAILS } from "~e2e/fixtures/auth"
-import { openSeededPageEditor } from "~e2e/fixtures/helpers"
 import { deleteRedirectBySource, seedRedirect } from "~e2e/fixtures/reset"
 import {
   expectResourceDraftBlobId,
@@ -9,6 +7,7 @@ import {
 } from "~e2e/fixtures/resource"
 import { provisionE2ESite } from "~e2e/fixtures/site"
 import { ensureUserOnboarded } from "~e2e/fixtures/user"
+import { test } from "~e2e/test"
 import { ResourceState, RoleType } from "~prisma/generated/generatedEnums"
 
 let siteId: number
@@ -24,7 +23,7 @@ test.describe("publisher", { tag: roleTag("publisher") }, () => {
   })
 
   test("publish failure shows an error and preserves the draft", async ({
-    page,
+    editor,
   }) => {
     // Arrange: a page whose first-publish URL is already occupied by a live
     // redirect — publishPageResource rejects this with a CONFLICT, the one
@@ -40,7 +39,7 @@ test.describe("publisher", { tag: roleTag("publisher") }, () => {
     // Act: publishing fails on the conflicting redirect. The modal closes
     // when the request settles, including this conflict, and the error
     // toast is the only remaining signal.
-    const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+    await editor.open(siteId, seededPage.id)
     await editor.clickPublish()
     await editor.expectPublishConflictAtPermalink(fullPermalink)
 
@@ -51,7 +50,7 @@ test.describe("publisher", { tag: roleTag("publisher") }, () => {
   })
 
   test("publish succeeds after removing the blocking redirect", async ({
-    page,
+    editor,
   }) => {
     // Arrange: same redirect conflict, failed publish, blocker removed
     const { folder, page: seededPage } = await seedFolderWithPage({ siteId })
@@ -61,7 +60,7 @@ test.describe("publisher", { tag: roleTag("publisher") }, () => {
       source: fullPermalink,
       destination: "https://example.com",
     })
-    const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+    await editor.open(siteId, seededPage.id)
     await editor.clickPublish()
     await editor.expectPublishConflictAtPermalink(fullPermalink)
     await deleteRedirectBySource({ siteId, source: fullPermalink })
