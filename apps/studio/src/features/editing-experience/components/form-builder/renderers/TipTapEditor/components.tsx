@@ -15,6 +15,7 @@ import {
 } from "react"
 import { ExpandedTableMenuBar } from "~/components/PageEditor/MenuBar/ExpandedTableMenuBar"
 import { TableBubbleMenu } from "~/features/editing-experience/components/TableBubbleMenu/TableBubbleMenu"
+import { EDITOR_CONTENT_AREA_ATTR } from "~/features/editing-experience/components/TableBubbleMenu/useTableBubbleMenuPosition"
 import { TableDragHandles } from "~/features/editing-experience/components/TableDragHandles"
 import {
   EXPANDED_TABLE_ATTR,
@@ -97,6 +98,7 @@ const EditorContentWrapper = ({
   return (
     <Box
       ref={containerRef}
+      {...{ [EDITOR_CONTENT_AREA_ATTR]: "" }}
       position="relative"
       w="100%"
       flex="1 1 auto"
@@ -181,6 +183,37 @@ export const Editor = ({ editor, menubar, isNested }: EditorProps) => {
   const stickyToolbarRef = useRef<HTMLDivElement>(null)
   // The toolbar wraps onto more rows in a narrow drawer, so measure it.
   const [stickyToolbarHeight, setStickyToolbarHeight] = useState(0)
+  // Sticky offsets start inside the scroller's padding, which differs between
+  // drawers (16px) and settings pages (24px), so cancel the real padding.
+  const [stickyToolbarTop, setStickyToolbarTop] = useState("-1rem")
+  // Expanding a table takes the editor out of the form, which shrinks it and
+  // resets its scroll, so remember where the officer was and go back there.
+  const formScrollTopRef = useRef<number | null>(null)
+  useLayoutEffect(() => {
+    const toolbar = stickyToolbarRef.current
+    if (!hasStickyToolbar || !toolbar) return
+    let scroller: HTMLElement | null = null
+    for (let node = toolbar.parentElement; node; node = node.parentElement) {
+      const { overflowY, paddingTop } = getComputedStyle(node)
+      if (overflowY === "auto" || overflowY === "scroll") {
+        setStickyToolbarTop(`-${paddingTop}`)
+        scroller = node
+        break
+      }
+    }
+    if (!scroller) return
+    const form = scroller
+    if (formScrollTopRef.current !== null) {
+      form.scrollTop = formScrollTopRef.current
+    }
+    const remember = () => {
+      formScrollTopRef.current = form.scrollTop
+    }
+    // Layout-effect cleanup runs before the browser clamps the scroll, so the
+    // reset to the top is never recorded.
+    form.addEventListener("scroll", remember, { passive: true })
+    return () => form.removeEventListener("scroll", remember)
+  }, [hasStickyToolbar])
   useLayoutEffect(() => {
     const toolbar = stickyToolbarRef.current
     if (!hasStickyToolbar || !toolbar) return
@@ -240,14 +273,12 @@ export const Editor = ({ editor, menubar, isNested }: EditorProps) => {
     >
       <EditorContainer isNested={isNested && !editorInDialog}>
         {hasStickyToolbar ? (
-          // Sticks to the top of the drawer's scrolling form while any part
-          // of this editor is on screen, so formatting stays in reach. Sticky
-          // offsets start inside the scroller's padding: -1rem cancels the
-          // drawers' py="1rem" so no text shows above the toolbar.
+          // Sticks to the top of the scrolling form while any part of this
+          // editor is on screen, so formatting stays in reach.
           <Box
             ref={stickyToolbarRef}
             position="sticky"
-            top="-1rem"
+            top={stickyToolbarTop}
             zIndex={1}
             w="100%"
             flexShrink={0}

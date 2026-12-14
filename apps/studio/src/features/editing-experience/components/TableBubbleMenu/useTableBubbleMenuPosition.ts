@@ -104,6 +104,27 @@ const isCornerOutsideEditor = (
   return false
 }
 
+/** Marks the editor's content area, table handles included. */
+export const EDITOR_CONTENT_AREA_ATTR = "data-editor-content-area"
+
+// A sticky toolbar can cover the corner while it is still inside the
+// scrollport, so hide the pencil when something outside the editor's content
+// area is drawn on top of it. The table's own handles (column resize, drag)
+// live in that area, and the menu's portaled elements are skipped.
+const isCornerCovered = (
+  view: EditorView,
+  cellEl: HTMLElement,
+  menuEl: HTMLElement,
+): boolean => {
+  const contentArea =
+    view.dom.closest(`[${EDITOR_CONTENT_AREA_ATTR}]`) ?? view.dom
+  const { right, bottom } = cellEl.getBoundingClientRect()
+  const topmost = cellEl.ownerDocument
+    .elementsFromPoint(right - 1, bottom - 1)
+    .find((element) => !menuEl.contains(element))
+  return topmost !== undefined && !contentArea.contains(topmost)
+}
+
 interface TriggerPlacement extends TableBubbleMenuPosition {
   width: number
   height: number
@@ -116,10 +137,12 @@ const measureTrigger = (
   view: EditorView,
   state: EditorState,
   triggerEl: HTMLElement,
+  menuEl: HTMLElement,
 ): TriggerPlacement | null | false => {
   const cellEl = getBottomRightCell(view, state)
   if (!cellEl) return null
   if (isCornerOutsideEditor(view, cellEl)) return false
+  if (isCornerCovered(view, cellEl, menuEl)) return false
 
   const cell = cellEl.getBoundingClientRect()
   const width = triggerEl.offsetWidth
@@ -250,7 +273,7 @@ export const useTableBubbleMenuPosition = ({
     const pencilReference = createPencilReference(() => placement, triggerEl)
 
     const update = () => {
-      const measured = measureTrigger(getView(), getState(), triggerEl)
+      const measured = measureTrigger(getView(), getState(), triggerEl, menuEl)
       if (measured === false) {
         requestId += 1
         placement = null
