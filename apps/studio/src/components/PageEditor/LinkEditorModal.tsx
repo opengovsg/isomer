@@ -1,3 +1,4 @@
+import type { Control } from "react-hook-form"
 import type { IconType } from "react-icons"
 import type { LinkTypes } from "~/features/editing-experience/components/LinkEditor/constants"
 import {
@@ -21,8 +22,9 @@ import {
 } from "@opengovsg/design-system-react"
 import { getResourceIdFromReferenceLink } from "@opengovsg/isomer-components"
 import DOMPurify from "isomorphic-dompurify"
-import { isEmpty, omit } from "lodash-es"
+import { omit } from "lodash-es"
 import { useRouter } from "next/router"
+import { useWatch } from "react-hook-form"
 import { z } from "zod"
 import { LinkHrefEditor } from "~/features/editing-experience/components/LinkEditor"
 import { LINK_TYPES } from "~/features/editing-experience/components/LinkEditor/constants"
@@ -76,10 +78,17 @@ export const linkEditorSchema = z.object({
     // not URL structure.
     .refine((href) => {
       const type = getLinkHrefType(href)
-      if (type === LINK_TYPES.External || type === LINK_TYPES.Email) {
-        return z.url().safeParse(href).success
+      if (type !== LINK_TYPES.External && type !== LINK_TYPES.Email) {
+        return true
       }
-      return true
+
+      if (!z.url().safeParse(href).success) {
+        return false
+      }
+
+      // Chromium percent-encodes a space in the host ("foo%20bar") where
+      // Node's URL parser rejects it, so check the parsed host ourselves
+      return !new URL(href).hostname.includes("%")
     }, "Link destination is not a valid URL."),
 })
 
@@ -108,6 +117,31 @@ const PageLinkElement = ({ value, onChange }: PageLinkElementProps) => {
   )
 }
 
+interface SaveLinkButtonProps {
+  control: Control<z.input<typeof linkEditorSchema>>
+  onClick: () => void
+  label: string
+}
+
+// Own component so watching every keystroke re-renders only the button
+const SaveLinkButton = ({ control, onClick, label }: SaveLinkButtonProps) => {
+  const values = useWatch({ control })
+  // Checks validity without writing to `errors`, so a type switch can
+  // disable save without showing an error message
+  const isValid = linkEditorSchema.safeParse(values).success
+
+  return (
+    <Button
+      variant="solid"
+      onClick={onClick}
+      isDisabled={!isValid}
+      type="submit"
+    >
+      {label}
+    </Button>
+  )
+}
+
 type LinkEditorModalContentProps = Pick<
   LinkEditorModalProps,
   "linkText" | "linkHref" | "showLinkText" | "linkTypes" | "onSave" | "onRemove"
@@ -131,7 +165,9 @@ const LinkEditorModalContent = ({
   const {
     handleSubmit,
     setValue,
+    clearErrors,
     register,
+    control,
     formState: { errors },
   } = useZodForm({
     mode: "onChange",
@@ -191,18 +227,18 @@ const LinkEditorModalContent = ({
             <LinkEditorContextProvider
               linkTypes={availableLinkTypes}
               linkHref={linkHref ?? ""}
-              onChange={(href) =>
+              onChange={(href, { shouldValidate }) => {
                 setValue("linkHref", href, {
                   shouldDirty: true,
-                  shouldValidate: true,
+                  shouldValidate,
                 })
-              }
+                if (!shouldValidate) {
+                  clearErrors("linkHref")
+                }
+              }}
               error={errors.linkHref?.message}
             >
               <ModalLinkEditor site={site} onUploadedFile={onUploadedFile} />
-              {errors.linkHref?.message && (
-                <FormErrorMessage>{errors.linkHref.message}</FormErrorMessage>
-              )}
             </LinkEditorContextProvider>
           </Box>
         </ModalBody>
@@ -219,16 +255,11 @@ const LinkEditorModalContent = ({
               </Button>
             )}
             <Spacer />
-            <Button
-              variant="solid"
+            <SaveLinkButton
+              control={control}
               onClick={onSubmit}
-              // NOTE: Using `isEmpty` here because we trigger `setError`
-              // using `isValid` doesn't trigger the error
-              isDisabled={!isEmpty(errors)}
-              type="submit"
-            >
-              {isEditingLink ? "Save link" : "Add link"}
-            </Button>
+              label={isEditingLink ? "Save link" : "Add link"}
+            />
           </HStack>
         </ModalFooter>
       </form>
