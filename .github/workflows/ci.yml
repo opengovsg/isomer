@@ -179,12 +179,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Setup
         uses: ./.github/actions/setup
-      - name: Configure Datadog Test Visibility
-        uses: datadog/test-visibility-github-action@a54a0fcaa68eb12e11e47b5d379f3e9bd785e4a2 # v3.5.0
-        with:
-          languages: js
-          service: isomer-template
-          api_key: ${{ secrets.DD_API_KEY_GITHUB_ACTIONS }}
+      - parallel:
+          - name: Build components
+            # Pre-build without Datadog's NODE_OPTIONS preload; TS 7's ESM tsc conflicts with dd-trace on Node 24.
+            # --env-mode=loose matches the test step's Turbo cache key so the test step gets a cache hit.
+            run: pnpm exec turbo run build:module --filter=@opengovsg/isomer-components --env-mode=loose
+          - name: Configure Datadog Test Visibility
+            uses: datadog/test-visibility-github-action@a54a0fcaa68eb12e11e47b5d379f3e9bd785e4a2 # v3.5.0
+            with:
+              languages: js
+              service: isomer-template
+              api_key: ${{ secrets.DD_API_KEY_GITHUB_ACTIONS }}
       - name: Test template bundle pruning
         run: pnpm exec turbo test-ci:e2e --filter=isomer-base-template --env-mode=loose
         env:
@@ -246,12 +251,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Setup
         uses: ./.github/actions/setup
-      - name: Configure Datadog Test Visibility
-        uses: datadog/test-visibility-github-action@a54a0fcaa68eb12e11e47b5d379f3e9bd785e4a2 # v3.5.0
-        with:
-          languages: js
-          service: isomer-publishing
-          api_key: ${{ secrets.DD_API_KEY_GITHUB_ACTIONS }}
+      - parallel:
+          - name: Build components
+            # Pre-build without Datadog's NODE_OPTIONS preload; TS 7's ESM tsc conflicts with dd-trace on Node 24.
+            # --env-mode=loose matches the test steps' Turbo cache key so they get a cache hit.
+            run: pnpm exec turbo run build --filter=@opengovsg/isomer-components --env-mode=loose
+          - name: Configure Datadog Test Visibility
+            uses: datadog/test-visibility-github-action@a54a0fcaa68eb12e11e47b5d379f3e9bd785e4a2 # v3.5.0
+            with:
+              languages: js
+              service: isomer-publishing
+              api_key: ${{ secrets.DD_API_KEY_GITHUB_ACTIONS }}
       - name: Test publishing script
         # Loose env mode required for env vars to be passed to the run
         run: pnpm exec turbo test-ci:unit --filter=publishing --env-mode=loose
