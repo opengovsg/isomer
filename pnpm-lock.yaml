@@ -317,6 +317,9 @@ catalogs:
     dotenv-cli:
       specifier: ^11.1.0
       version: 11.1.0
+    eslint-plugin-playwright:
+      specifier: ^2.12.2
+      version: 2.12.2
     exponential-backoff:
       specifier: ^3.1.3
       version: 3.1.3
@@ -1247,6 +1250,9 @@ importers:
       eslint-plugin-isomer-e2e:
         specifier: workspace:*
         version: link:../../tooling/eslint-plugin-isomer-e2e
+      eslint-plugin-playwright:
+        specifier: 'catalog:'
+        version: 2.12.2(eslint@9.39.4(jiti@1.21.7)(supports-color@8.1.1))
       eslint-plugin-storybook:
         specifier: catalog:storybook
         version: 11.0.3(eslint@9.39.4(jiti@1.21.7)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@6.0.3)
@@ -1835,7 +1841,7 @@ importers:
         version: link:../oxlint
       oxfmt:
         specifier: 'catalog:'
-        version: 0.62.0
+        version: 0.75.0
       vitest:
         specifier: catalog:vitest
         version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-istanbul@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jsdom@31.0.1(@noble/hashes@2.2.0))(msw@3.0.10(@types/node@26.6.12)(graphql@16.13.2)(supports-color@8.1.1)(typescript@6.0.3)(vite@8.4.1(@types/node@26.6.12)(esbuild@0.28.1)(jiti@2.7.0)(sass@1.106.1)(terser@5.51.4)(tsx@4.23.15)(yaml@2.8.3)))(vite@8.4.1(@types/node@26.6.12)(esbuild@0.28.1)(jiti@2.7.0)(sass@1.106.1)(terser@5.51.4)(tsx@4.23.15)(yaml@2.8.3))
@@ -8560,6 +8566,12 @@ packages:
     resolution: {integrity: sha512-TtpcNJ3XAzx3Gq8sWRzJaVajRs0uVxA2YAkdb1jm2YkPz4G6egUFAyA3n5vtEIZefPk5Wa4UXbKuS5fKkJWdgA==}
     engines: {node: '>=10'}
 
+  eslint-plugin-playwright@2.12.2:
+    resolution: {integrity: sha512-sYRCyAEACD3URVoFTfldZcvZNdlJ1r5414gilOTsDCu26PY7l4dUl/3o9ohIEltZgaDS1VXD1mG5xU1KlIGJSw==}
+    engines: {node: '>=16.9.0'}
+    peerDependencies:
+      eslint: '>=8.40.0'
+
   eslint-plugin-storybook@11.0.3:
     resolution: {integrity: sha512-Lc4U1YdEQdbTaKf2LKsvtkZPFWrHBZeZ4XQ3TPprSdfyGY5aZneWLjhVkn2dhjoZKz9lnqHG247DK1uPOMZa8Q==}
     peerDependencies:
@@ -8947,6 +8959,10 @@ packages:
 
   globals@14.0.0:
     resolution: {integrity: sha512-oahGvuMGQlPw/ivIYBjVSrWAfWLBeku5tpPE2fOPLi+WHffIWbuh2tCjhyQhTBPMf5E9jDEH4FOmTYgYwbKwtQ==}
+    engines: {node: '>=18'}
+
+  globals@17.15.0:
+    resolution: {integrity: sha512-OyBOdPnzu9B2lFpums9/4wcyNHx4haAxY2X5PgO9LqCvXJgKYMMr/1y4TU7om/vTy4eYqRsVes1ZTJEJYKap8Q==}
     engines: {node: '>=18'}
 
   globby@11.1.0:
@@ -19286,6 +19302,11 @@ snapshots:
 
   escape-string-regexp@4.0.0: {}
 
+  eslint-plugin-playwright@2.12.2(eslint@9.39.4(jiti@1.21.7)(supports-color@8.1.1)):
+    dependencies:
+      eslint: 9.39.4(jiti@1.21.7)(supports-color@8.1.1)
+      globals: 17.15.0
+
   eslint-plugin-storybook@11.0.3(eslint@9.39.4(jiti@1.21.7)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@6.0.3):
     dependencies:
       '@typescript-eslint/types': 8.71.2
@@ -19685,6 +19706,8 @@ snapshots:
       ini: 2.0.0
 
   globals@14.0.0: {}
+
+  globals@17.15.0: {}
 
   globby@11.1.0:
     dependencies:

@@ -211,6 +211,7 @@
     "dotenv": "catalog:",
     "dotenv-cli": "catalog:",
     "eslint-plugin-isomer-e2e": "workspace:*",
+    "eslint-plugin-playwright": "catalog:",
     "eslint-plugin-storybook": "catalog:storybook",
     "mockdate": "catalog:",
     "msw": "catalog:",

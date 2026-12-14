@@ -157,7 +157,231 @@
       "jsPlugins": ["eslint-plugin-storybook"]
     },
     {
-      "files": ["tests/e2e/**/*.test.ts"],
+      "files": ["tests/e2e/**/*.ts"],
+      "jsPlugins": [
+        {
+          "name": "isomer-e2e",
+          "specifier": "eslint-plugin-isomer-e2e"
+        },
+        {
+          "name": "playwright",
+          "specifier": "eslint-plugin-playwright"
+        }
+      ],
+      "rules": {
+        "playwright/consistent-spacing-between-blocks": "error",
+        "playwright/expect-expect": [
+          "error",
+          {
+            "assertFunctionPatterns": ["^expect"]
+          }
+        ],
+        "playwright/max-nested-describe": "error",
+        "playwright/missing-playwright-await": "error",
+        "playwright/no-action-timeout": "error",
+        "playwright/no-commented-out-tests": "error",
+        "playwright/no-conditional-expect": "error",
+        "playwright/no-conditional-in-test": "error",
+        "playwright/no-duplicate-hooks": "error",
+        "playwright/no-duplicate-slow": "error",
+        "playwright/no-element-handle": "error",
+        "playwright/no-eval": "error",
+        "playwright/no-export": "error",
+        "playwright/no-focused-test": "error",
+        "playwright/no-force-option": "error",
+        "playwright/no-get-by-title": "error",
+        "playwright/no-identical-title": "error",
+        "playwright/no-magic-timeouts": "error",
+        "playwright/no-nested-step": "error",
+        "playwright/no-networkidle": "error",
+        "playwright/no-nth-methods": "error",
+        "playwright/no-page-pause": "error",
+        "playwright/no-raw-locators": "error",
+        "playwright/no-skipped-test": "error",
+        "playwright/no-slowed-test": "error",
+        "playwright/no-standalone-expect": "error",
+        "playwright/no-test-return-statement": "error",
+        "playwright/no-unnecessary-assertions": "error",
+        "playwright/no-unsafe-references": "error",
+        "playwright/no-unused-locators": "error",
+        "playwright/no-useless-await": "error",
+        "playwright/no-useless-not": "error",
+        "playwright/no-wait-for-navigation": "error",
+        "playwright/no-wait-for-selector": "error",
+        "playwright/no-wait-for-timeout": "error",
+        "playwright/prefer-hooks-in-order": "error",
+        "playwright/prefer-hooks-on-top": "error",
+        "playwright/prefer-locator": "error",
+        "playwright/prefer-native-locators": "error",
+        "playwright/prefer-to-have-count": "error",
+        "playwright/prefer-to-have-length": "error",
+        "playwright/prefer-web-first-assertions": "error",
+        "playwright/require-to-pass-timeout": "error",
+        "playwright/valid-describe-callback": "error",
+        "playwright/valid-expect": "error",
+        "playwright/valid-expect-in-promise": "error",
+        "playwright/valid-test-tags": "off",
+        "playwright/valid-title": "error",
+        "isomer-e2e/e2e-filename": "error",
+        "isomer-e2e/no-e2e-storage-state": "error",
+        "isomer-e2e/no-e2e-late-clock-install": "error",
+        "isomer-e2e/no-e2e-literal-role-tag": "error",
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "process",
+                "importNames": ["env"],
+                "message": "Use `import { env } from '~/env'` instead to ensure validated types."
+              }
+            ],
+            "patterns": [
+              {
+                "group": ["../**"],
+                "message": "Use the `~e2e/...` alias; only same-folder `./` is relative."
+              },
+              {
+                "group": ["~/server/modules/database", "kysely", "kysely/*"],
+                "allowTypeImports": true,
+                "message": "Import the database only from helpers/<entity>.db.ts, helpers/<entity>.factory.ts, or setup/. Add a getter on the .db.ts and assert in <entity>.expect.ts."
+              }
+            ]
+          }
+        ],
+        "no-restricted-properties": [
+          "error",
+          {
+            "object": "page",
+            "property": "route",
+            "message": "Call `page.route` from helpers/network.ts. Import that stub instead of routing inline."
+          },
+          {
+            "object": "context",
+            "property": "route",
+            "message": "Call `page.route` from helpers/network.ts. Import that stub instead of routing inline."
+          },
+          {
+            "object": "page",
+            "property": "routeFromHAR",
+            "message": "Call `page.routeFromHAR` from helpers/network.ts. Import that stub instead of routing inline."
+          },
+          {
+            "object": "context",
+            "property": "routeFromHAR",
+            "message": "Call `page.routeFromHAR` from helpers/network.ts. Import that stub instead of routing inline."
+          },
+          {
+            "object": "page",
+            "property": "routeWebSocket",
+            "message": "Call `page.routeWebSocket` from helpers/network.ts. Import that stub instead of routing inline."
+          },
+          {
+            "object": "context",
+            "property": "routeWebSocket",
+            "message": "Call `page.routeWebSocket` from helpers/network.ts. Import that stub instead of routing inline."
+          }
+        ]
+      }
+    },
+    {
+      "files": ["tests/e2e/**/*.po.ts"],
+      "jsPlugins": [
+        {
+          "name": "isomer-e2e",
+          "specifier": "eslint-plugin-isomer-e2e"
+        }
+      ],
+      "rules": {
+        "isomer-e2e/no-positional-locators-in-po": "error",
+        "no-restricted-properties": [
+          "error",
+          {
+            "property": "route",
+            "message": "Call `page.route` from helpers/network.ts. Import that stub instead of routing inline."
+          },
+          {
+            "property": "routeFromHAR",
+            "message": "Call `page.routeFromHAR` from helpers/network.ts. Import that stub instead of routing inline."
+          },
+          {
+            "property": "routeWebSocket",
+            "message": "Call `page.routeWebSocket` from helpers/network.ts. Import that stub instead of routing inline."
+          }
+        ],
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "process",
+                "importNames": ["env"],
+                "message": "Use `import { env } from '~/env'` instead to ensure validated types."
+              }
+            ],
+            "patterns": [
+              {
+                "group": ["../**"],
+                "message": "Use the `~e2e/...` alias; only same-folder `./` is relative."
+              },
+              {
+                "group": ["~/server/modules/database", "kysely", "kysely/*"],
+                "allowTypeImports": true,
+                "message": "Import the database only from helpers/<entity>.db.ts, helpers/<entity>.factory.ts, or setup/. Add a getter on the .db.ts and assert in <entity>.expect.ts."
+              },
+              {
+                "group": [
+                  "**/sign-in.po",
+                  "**/sign-in.po.ts",
+                  "./sign-in.po",
+                  "./sign-in.po.ts"
+                ],
+                "message": "Only the auth/ specs cover the login UI."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["tests/e2e/test.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "process",
+                "importNames": ["env"],
+                "message": "Use `import { env } from '~/env'` instead to ensure validated types."
+              }
+            ],
+            "patterns": [
+              {
+                "group": ["../**"],
+                "message": "Use the `~e2e/...` alias; only same-folder `./` is relative."
+              },
+              {
+                "group": ["~/server/modules/database", "kysely", "kysely/*"],
+                "allowTypeImports": true,
+                "message": "Import the database only from helpers/<entity>.db.ts, helpers/<entity>.factory.ts, or setup/. Add a getter on the .db.ts and assert in <entity>.expect.ts."
+              },
+              {
+                "group": [
+                  "**/sign-in.po",
+                  "**/sign-in.po.ts",
+                  "./sign-in.po",
+                  "./sign-in.po.ts"
+                ],
+                "message": "Only the auth/ specs cover the login UI."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["tests/e2e/**/*.e2e.ts"],
       "jsPlugins": [
         {
           "name": "isomer-e2e",
@@ -166,34 +390,92 @@
       ],
       "rules": {
         "isomer-e2e/no-page-methods-in-tests": "error",
-        "isomer-e2e/no-raw-role-tag": "error",
-        "isomer-e2e/no-test-use-storage-state": "error",
         "no-restricted-imports": [
           "error",
           {
             "paths": [
               {
-                "name": "~e2e/fixtures",
-                "message": "Import from subpath barrels (e.g. `~e2e/fixtures/po`), not the root `~e2e/fixtures` barrel."
+                "name": "process",
+                "importNames": ["env"],
+                "message": "Use `import { env } from '~/env'` instead to ensure validated types."
               },
               {
-                "name": "@isomer/db",
-                "message": "Do not query the DB directly in E2E tests. Use helpers from `~e2e/fixtures/<entity>/db.ts` or `expect.ts`."
+                "name": "@playwright/test",
+                "importNames": ["test"],
+                "message": "Import `test` from '~e2e/test', which adds the page-object fixtures."
               }
             ],
             "patterns": [
               {
-                "group": ["kysely", "kysely/*"],
-                "message": "Do not use Kysely directly in E2E tests. Use helpers from `~e2e/fixtures/<entity>/db.ts` or `expect.ts`."
+                "group": ["../**"],
+                "message": "Use the `~e2e/...` alias; only same-folder `./` is relative."
+              },
+              {
+                "group": ["~/server/modules/database", "kysely", "kysely/*"],
+                "allowTypeImports": true,
+                "message": "Import the database only from helpers/<entity>.db.ts, helpers/<entity>.factory.ts, or setup/. Add a getter on the .db.ts and assert in <entity>.expect.ts."
+              },
+              {
+                "group": ["**/*.po", "**/*.po.ts", "./*.po", "./*.po.ts"],
+                "allowTypeImports": true,
+                "message": "Drive the screen through its fixture on `test` from ~e2e/test. Register the page object in test.ts. Only the auth/ specs import one (SignInPO).",
+                "allowImportNames": [
+                  "ALL_SETTINGS_SECTIONS",
+                  "PUBLISH_GATED_SETTINGS_SECTIONS"
+                ]
               }
             ]
           }
         ]
-      },
-      "plugins": ["import"]
+      }
     },
     {
-      "files": ["tests/e2e/fixtures/po/**/*.ts"],
+      "files": ["tests/e2e/auth/*.e2e.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "process",
+                "importNames": ["env"],
+                "message": "Use `import { env } from '~/env'` instead to ensure validated types."
+              },
+              {
+                "name": "@playwright/test",
+                "importNames": ["test"],
+                "message": "Import `test` from '~e2e/test', which adds the page-object fixtures."
+              }
+            ],
+            "patterns": [
+              {
+                "group": ["../**"],
+                "message": "Use the `~e2e/...` alias; only same-folder `./` is relative."
+              },
+              {
+                "group": ["~/server/modules/database", "kysely", "kysely/*"],
+                "allowTypeImports": true,
+                "message": "Import the database only from helpers/<entity>.db.ts, helpers/<entity>.factory.ts, or setup/. Add a getter on the .db.ts and assert in <entity>.expect.ts."
+              },
+              {
+                "group": [
+                  "**/*.po",
+                  "**/*.po.ts",
+                  "./*.po",
+                  "./*.po.ts",
+                  "!./sign-in.po",
+                  "!./sign-in.po.ts"
+                ],
+                "allowTypeImports": true,
+                "message": "Drive the screen through its fixture on `test` from ~e2e/test. Register the page object in test.ts. Only the auth/ specs import one (SignInPO)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["tests/e2e/helpers/auth.ts"],
       "jsPlugins": [
         {
           "name": "isomer-e2e",
@@ -201,7 +483,129 @@
         }
       ],
       "rules": {
-        "isomer-e2e/no-positional-locators-in-po": "error"
+        "isomer-e2e/no-e2e-literal-role-tag": "off",
+        "isomer-e2e/no-e2e-storage-state": "off"
+      }
+    },
+    {
+      "files": ["tests/e2e/helpers/network.ts"],
+      "rules": {
+        "no-restricted-properties": "off"
+      }
+    },
+    {
+      "files": ["tests/e2e/helpers/*.db.ts", "tests/e2e/helpers/*.factory.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "process",
+                "importNames": ["env"],
+                "message": "Use `import { env } from '~/env'` instead to ensure validated types."
+              },
+              {
+                "name": "@playwright/test",
+                "message": ".db.ts and .factory.ts have no `expect`; assert in <entity>.expect.ts."
+              }
+            ],
+            "patterns": [
+              {
+                "group": ["../**"],
+                "message": "Use the `~e2e/...` alias; only same-folder `./` is relative."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["tests/e2e/helpers/*.db.ts"],
+      "jsPlugins": [
+        {
+          "name": "isomer-e2e",
+          "specifier": "eslint-plugin-isomer-e2e"
+        }
+      ],
+      "rules": {
+        "isomer-e2e/no-e2e-db-writes": "error"
+      }
+    },
+    {
+      "files": ["tests/e2e/setup/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "process",
+                "importNames": ["env"],
+                "message": "Use `import { env } from '~/env'` instead to ensure validated types."
+              }
+            ],
+            "patterns": [
+              {
+                "group": ["../**"],
+                "message": "Use the `~e2e/...` alias; only same-folder `./` is relative."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["tests/e2e/setup/**/*.test.ts"],
+      "rules": {
+        "playwright/consistent-spacing-between-blocks": "off",
+        "playwright/expect-expect": "off",
+        "playwright/max-nested-describe": "off",
+        "playwright/missing-playwright-await": "off",
+        "playwright/no-action-timeout": "off",
+        "playwright/no-commented-out-tests": "off",
+        "playwright/no-conditional-expect": "off",
+        "playwright/no-conditional-in-test": "off",
+        "playwright/no-duplicate-hooks": "off",
+        "playwright/no-duplicate-slow": "off",
+        "playwright/no-element-handle": "off",
+        "playwright/no-eval": "off",
+        "playwright/no-export": "off",
+        "playwright/no-focused-test": "off",
+        "playwright/no-force-option": "off",
+        "playwright/no-get-by-title": "off",
+        "playwright/no-identical-title": "off",
+        "playwright/no-magic-timeouts": "off",
+        "playwright/no-nested-step": "off",
+        "playwright/no-networkidle": "off",
+        "playwright/no-nth-methods": "off",
+        "playwright/no-page-pause": "off",
+        "playwright/no-raw-locators": "off",
+        "playwright/no-skipped-test": "off",
+        "playwright/no-slowed-test": "off",
+        "playwright/no-standalone-expect": "off",
+        "playwright/no-test-return-statement": "off",
+        "playwright/no-unnecessary-assertions": "off",
+        "playwright/no-unsafe-references": "off",
+        "playwright/no-unused-locators": "off",
+        "playwright/no-useless-await": "off",
+        "playwright/no-useless-not": "off",
+        "playwright/no-wait-for-navigation": "off",
+        "playwright/no-wait-for-selector": "off",
+        "playwright/no-wait-for-timeout": "off",
+        "playwright/prefer-hooks-in-order": "off",
+        "playwright/prefer-hooks-on-top": "off",
+        "playwright/prefer-locator": "off",
+        "playwright/prefer-native-locators": "off",
+        "playwright/prefer-to-have-count": "off",
+        "playwright/prefer-to-have-length": "off",
+        "playwright/prefer-web-first-assertions": "off",
+        "playwright/require-to-pass-timeout": "off",
+        "playwright/valid-describe-callback": "off",
+        "playwright/valid-expect": "off",
+        "playwright/valid-expect-in-promise": "off",
+        "playwright/valid-test-tags": "off",
+        "playwright/valid-title": "off"
       }
     }
   ]

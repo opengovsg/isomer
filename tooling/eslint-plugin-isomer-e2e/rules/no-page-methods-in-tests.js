@@ -30,10 +30,12 @@ const collectPageFixtureBindings = (param, names) => {
   }
 }
 
+/** `page.clock.install` must run in the test, before navigation. */
+const ALLOWED_CALLS = new Set(["clock.install"])
+
 /**
  * Disallow `page.<method>(...)` in E2E test files. Playwright page calls belong
- * in fixtures/po/ or fixtures/helpers.ts — tests only pass `page` into POs and
- * documented infra helpers.
+ * in page objects — tests only pass `page` into documented infra helpers.
  *
  * @type {import('eslint').Rule.RuleModule}
  */
@@ -46,7 +48,7 @@ export const noPageMethodsInTests = {
     },
     messages: {
       noPageMethods:
-        "Do not call `{{method}}()` in E2E test files. Move this to `fixtures/po/` or `fixtures/helpers.ts`, then call the PO/helper from the test. See `.claude/skills/isomer-conventions/conventions/e2e-tests.md`.",
+        "Do not call `{{method}}()` in E2E test files. Move this to the page object for that screen, then call it from the test. See `.claude/skills/isomer-conventions/conventions/e2e-tests.md`.",
     },
     schema: [],
   },
@@ -97,6 +99,13 @@ export const noPageMethodsInTests = {
           node.callee.type === "MemberExpression"
             ? context.sourceCode.getText(node.callee)
             : root.name
+
+        if (method.startsWith(`${root.name}.`)) {
+          const call = method.slice(root.name.length + 1)
+          if (ALLOWED_CALLS.has(call)) {
+            return
+          }
+        }
 
         context.report({
           node,
