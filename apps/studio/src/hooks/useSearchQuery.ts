@@ -17,16 +17,17 @@ export const useSearchQuery = ({
   const [searchValue, setSearchValue] = useState("")
   const debouncedSearchTerm = useDebounce(searchValue, 300)
 
-  const { data, isLoading } = trpc.resource.search.useInfiniteQuery(
-    {
-      siteId,
-      query: debouncedSearchTerm,
-      resourceTypes,
-    },
-    {
-      getNextPageParam: (lastPage) => lastPage.nextOffset,
-    },
-  )
+  const { data, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage } =
+    trpc.resource.search.useInfiniteQuery(
+      {
+        siteId,
+        query: debouncedSearchTerm,
+        resourceTypes,
+      },
+      {
+        getNextPageParam: (lastPage) => lastPage.nextOffset,
+      },
+    )
 
   useEffect(() => {
     if (data) {
@@ -39,9 +40,8 @@ export const useSearchQuery = ({
   }, [data])
 
   const totalResultsCount = useMemo(() => {
-    return (
-      data?.pages.reduce((acc, page) => acc + (page.totalCount ?? 0), 0) ?? 0
-    )
+    // Every page carries the same total, so summing them overcounts
+    return data?.pages[0]?.totalCount ?? 0
   }, [data])
 
   const recentlyEditedResources = useMemo((): SearchResultResource[] => {
@@ -61,5 +61,8 @@ export const useSearchQuery = ({
     totalResultsCount,
     recentlyEditedResources,
     clearSearchValue,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
   }
 }

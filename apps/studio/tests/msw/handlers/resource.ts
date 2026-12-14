@@ -1,8 +1,23 @@
 import type { RouterOutput } from "~/utils/trpc"
+import { infiniteOffsetPaginationSchema } from "~/schemas/pagination"
 
 import { trpcMsw } from "../mockTrpc"
 import { DEFAULT_COLLECTION_ITEMS } from "./collection"
 import { DEFAULT_PAGE_ITEMS } from "./page"
+
+// More folders than one search page holds, so the picker offers Load more
+const PAGINATED_SEARCH_FOLDERS = Array.from({ length: 15 }, (_, i) => {
+  const permalink = `search-folder-${i + 1}`
+  return {
+    id: permalink,
+    title: `Search folder ${i + 1}`,
+    permalink,
+    type: "Folder" as const,
+    parentId: null,
+    lastUpdatedAt: new Date("2024-01-01"),
+    fullPermalink: permalink,
+  }
+})
 
 export const resourceHandlers = {
   getChildrenOf: {
@@ -220,6 +235,16 @@ export const resourceHandlers = {
         return []
       })
     },
+    paginatedSearch: () => {
+      return trpcMsw.resource.getBatchAncestryWithSelf.query(
+        ({ input: { resourceIds } }) =>
+          PAGINATED_SEARCH_FOLDERS.filter(({ id }) =>
+            resourceIds.includes(id),
+          ).map(({ id, title, permalink, type, parentId }) => [
+            { id, title, permalink, type, parentId },
+          ]),
+      )
+    },
   },
   getWithFullPermalink: {
     default: () => {
@@ -415,6 +440,20 @@ export const resourceHandlers = {
         return new Promise(() => {
           // Never resolve to simulate infinite loading
         })
+      })
+    },
+    paginated: () => {
+      return trpcMsw.resource.search.query(({ input }) => {
+        // Apply the schema's paging defaults, as the real procedure would
+        const { cursor: offset, limit } =
+          infiniteOffsetPaginationSchema.parse(input)
+        const totalCount = PAGINATED_SEARCH_FOLDERS.length
+        return {
+          totalCount,
+          resources: PAGINATED_SEARCH_FOLDERS.slice(offset, offset + limit),
+          recentlyEdited: [],
+          nextOffset: totalCount > offset + limit ? offset + limit : null,
+        }
       })
     },
   },

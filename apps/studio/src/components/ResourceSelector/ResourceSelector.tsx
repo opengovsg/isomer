@@ -62,11 +62,16 @@ const SuspensableResourceSelector = ({
   isLoading,
   matchedResources,
   clearSearchValue,
+  searchPagination,
 }: ResourceSelectorProps & {
   searchQuery: string
   isLoading: boolean
   matchedResources: SearchResultResource[]
   clearSearchValue: () => void
+  searchPagination: Pick<
+    ReturnType<typeof useSearchQuery>,
+    "fetchNextPage" | "hasNextPage" | "isFetchingNextPage"
+  >
 }) => {
   const isSearchQueryEmpty: boolean = searchQuery.trim().length === 0
   const hasAdditionalLeftPadding: boolean = isSearchQueryEmpty
@@ -93,9 +98,7 @@ const SuspensableResourceSelector = ({
     hasAncestryError,
     isRetryingAncestry,
     retryAncestry,
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
+    ...browsePagination
   } = useResourceQuery({
     siteId,
     moveDest,
@@ -106,6 +109,10 @@ const SuspensableResourceSelector = ({
       ? undefined
       : matchedResources.map((resource) => resource.id),
   })
+
+  const { fetchNextPage, hasNextPage, isFetchingNextPage } = isSearchQueryEmpty
+    ? browsePagination
+    : searchPagination
 
   const {
     isResourceIdHighlighted,
@@ -261,6 +268,9 @@ export const ResourceSelector = (props: ResourceSelectorProps) => {
     isLoading,
     matchedResources,
     clearSearchValue,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
   } = useSearchQuery({
     siteId: String(props.siteId),
     resourceTypes,
@@ -283,6 +293,11 @@ export const ResourceSelector = (props: ResourceSelectorProps) => {
           isLoading={isLoading}
           matchedResources={matchedResources}
           clearSearchValue={clearSearchValue}
+          searchPagination={{
+            fetchNextPage,
+            hasNextPage,
+            isFetchingNextPage,
+          }}
         />
       </Suspense>
     </VStack>
