@@ -90,18 +90,33 @@ const isSitemapChild = (resource: ResourceDto) => {
   return resource.permalink !== INDEX_PAGE_PERMALINK
 }
 
-// One pass, so building the tree stays linear in the number of rows. The SQL
-// result is already ordered by title, and pushing in that order keeps it.
+// Title order comes from the SQL. Ancestor stubs carry '' and null; the nested
+// row carries the real firstImage. Keep that one.
+const sitemapRowRichness = (resource: ResourceDto) =>
+  (resource.firstImage?.src ? 2 : 0) + (resource.summary ? 1 : 0)
+
 const indexSitemapResources = (resources: ResourceDto[]) => {
   const childrenByParent = new Map<string | null, ResourceDto[]>()
   const indexPageByParent = new Map<string, ResourceDto>()
   // Ancestor stubs and the nested listing are not byte-identical ('' vs null),
   // so UNION keeps both. A second copy of a folder re-expands its subtree.
-  const seen = new Set<string>()
-
+  const chosen = new Map<string, ResourceDto>()
+  const order: string[] = []
   for (const resource of resources) {
-    if (seen.has(resource.id)) continue
-    seen.add(resource.id)
+    const previous = chosen.get(resource.id)
+    if (!previous) {
+      chosen.set(resource.id, resource)
+      order.push(resource.id)
+      continue
+    }
+    if (sitemapRowRichness(resource) > sitemapRowRichness(previous)) {
+      chosen.set(resource.id, resource)
+    }
+  }
+
+  for (const id of order) {
+    const resource = chosen.get(id)
+    if (!resource) continue
     if (
       resource.type === ResourceType.IndexPage &&
       resource.permalink === INDEX_PAGE_PERMALINK &&
