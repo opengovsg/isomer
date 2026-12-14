@@ -83,6 +83,8 @@ export const BASE_EXTENSIONS: Extensions = [
         // https://studio.isomer.gov.sg/sites/1/pages/[resource:siteId:resourceId]
         // This plugin will transform the absolute links back into the relative
         // links, so that the original link is preserved in the editor.
+        // Pasted links to this site's pages as plain Studio or live-site URLs
+        // are turned into page links after the paste by useResolvePastedLinks.
         new Plugin({
           key: new PluginKey("transformReferenceLinks"),
           props: {

@@ -1,6 +1,9 @@
 export const ISOMER_SUPPORT_EMAIL = "support@isomer.gov.sg"
 export const ISOMER_SUPPORT_LINK = `mailto:${ISOMER_SUPPORT_EMAIL}`
 
+// New sites are created with this placeholder as their live URL.
+export const PLACEHOLDER_SITE_URL = "https://www.isomer.gov.sg"
+
 // How long an audit-log export stays downloadable — the Download Window shown
 // to users. Single source of truth for that window: the email copy that tells
 // the requester when the link dies (~/features/mail) and the download-token TTL

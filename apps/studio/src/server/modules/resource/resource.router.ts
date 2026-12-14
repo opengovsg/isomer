@@ -13,6 +13,7 @@ import {
   getChildrenOutputSchema,
   getChildrenSchema,
   getFullPermalinkSchema,
+  getIdsByPermalinksOutputSchema,
   getIdsByPermalinksSchema,
   getIndexPageOutputSchema,
   getIndexPageSchema,
@@ -1132,6 +1133,7 @@ export const resourceRouter = router({
 
   getIdsByPermalinks: protectedProcedure
     .input(getIdsByPermalinksSchema)
+    .output(getIdsByPermalinksOutputSchema)
     .query(async ({ ctx, input: { siteId, permalinks } }) => {
       await validateUserPermissionsForSite({
         siteId,

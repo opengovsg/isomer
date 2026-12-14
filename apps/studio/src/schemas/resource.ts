@@ -184,13 +184,19 @@ export const getIdsByPermalinksSchema = z.object({
   permalinks: z
     .array(
       z.string().max(MAX_PERMALINK_LENGTH, {
-        error: "Link paths must be shorter than 2000 characters",
+        error: `Link paths must be shorter than ${MAX_PERMALINK_LENGTH} characters`,
       }),
     )
     .max(MAX_BATCH_RESOURCE_IDS, {
       error: `Paste at most ${MAX_BATCH_RESOURCE_IDS} links at a time`,
     }),
 })
+
+// Permalink to resource id, or null when no page has that permalink.
+export const getIdsByPermalinksOutputSchema = z.record(
+  z.string(),
+  z.number().nullable(),
+)
 
 export const getIndexPageSchema = z.object({
   siteId: z.number(),

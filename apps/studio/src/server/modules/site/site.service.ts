@@ -2,6 +2,7 @@ import type { IsomerSiteConfigProps } from "@opengovsg/isomer-components"
 import type { Notification } from "~/schemas/site"
 import { getAskgovIdFromString } from "@opengovsg/isomer-components"
 import { TRPCError } from "@trpc/server"
+import { PLACEHOLDER_SITE_URL } from "~/constants/misc"
 import { SEARCH_PAGE_PERMALINK } from "~/constants/sitemap"
 import { ResourceState, ResourceType } from "~/server/modules/database"
 
@@ -363,7 +364,7 @@ export const createSite = async ({ siteName, userId }: CreateSiteProps) => {
         config: jsonb({
           theme: "isomer-next",
           siteName,
-          url: "https://www.isomer.gov.sg",
+          url: PLACEHOLDER_SITE_URL,
           logoUrl: "https://www.isomer.gov.sg/images/isomer-logo.svg",
           search: undefined,
           isGovernment: true,
