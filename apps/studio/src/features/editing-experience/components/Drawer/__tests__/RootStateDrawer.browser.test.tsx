@@ -262,11 +262,10 @@ describe("RootStateDrawer", () => {
     renderInsertFlow(TWO_BUTTONS_PAGE)
 
     // Act
-    fireEvent.click(
-      screen.getByRole("button", {
-        name: "Add block after First action",
-      }),
-    )
+    const [firstInsertAfterButton] = screen.getAllByRole("button", {
+      name: "Add block after Button",
+    })
+    fireEvent.click(firstInsertAfterButton!)
     expect(screen.getByText("Add a new block")).toBeTruthy()
     pickButtonBlock()
 
@@ -303,11 +302,10 @@ describe("RootStateDrawer", () => {
     })
 
     // Act
-    fireEvent.click(
-      screen.getByRole("button", {
-        name: "Add block after First action",
-      }),
-    )
+    const [firstInsertAfterButton] = screen.getAllByRole("button", {
+      name: "Add block after Button",
+    })
+    fireEvent.click(firstInsertAfterButton!)
     pickButtonBlock()
 
     // Assert — new block is before the lower visible row, after the hidden entry
@@ -339,7 +337,7 @@ describe("RootStateDrawer", () => {
     // Act
     fireEvent.click(
       screen.getByRole("button", {
-        name: "Add block before First action",
+        name: "Add block before Button",
       }),
     )
     fireEvent.click(
