@@ -582,6 +582,9 @@ export const updateBlobById = async (
     // NOTE: We update the draft first
     // Main should only be updated at build
     .select("draftBlobId")
+    // Serialises draft writers, so one cannot land between updatePageDraft's
+    // revision check and its save.
+    .forUpdate()
     .executeTakeFirst()
 
   if (!page) {

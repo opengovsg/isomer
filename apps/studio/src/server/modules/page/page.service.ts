@@ -7,6 +7,7 @@ import {
 import { TRPCError } from "@trpc/server"
 import { format, isBefore } from "date-fns"
 import { get } from "lodash-es"
+import { createHash } from "node:crypto"
 import {
   AuditLogEvent,
   ResourceType,
@@ -457,11 +458,22 @@ export const cancelScheduleUnpublish = async ({
 // updatePageDraft and createPage are shared by the browser and the MCP tools.
 // Callers check permissions first, as with every service.
 
+// Content hash rather than blob ID or updatedAt: the draft blob ID is stable
+// across saves, and updatedAt loses microseconds when read into a JS Date.
+export const getPageRevision = (
+  content: UnwrapTagged<PrismaJson.BlobJsonContent>,
+) => createHash("sha256").update(JSON.stringify(content)).digest("hex")
+
 interface UpdatePageDraftParams {
   actor: AuditActor
   siteId: number
   pageId: number
   content: UnwrapTagged<PrismaJson.BlobJsonContent>
+  // Rejects the save if the page changed since this revision was read.
+  expectedRevision?: string
+  // ponytail: misses a page the publishing cron has claimed, as it clears
+  // scheduledAt before publishing; the gap lasts one cron run.
+  rejectScheduled?: boolean
 }
 
 export const updatePageDraft = ({
@@ -469,17 +481,45 @@ export const updatePageDraft = ({
   siteId,
   pageId,
   content,
+  expectedRevision,
+  rejectScheduled = false,
 }: UpdatePageDraftParams) =>
   db.transaction().execute(async (tx) => {
+    // Serialises concurrent writers so the revision check and save are atomic.
+    const locked = await tx
+      .selectFrom("Resource")
+      .where("id", "=", String(pageId))
+      .where("siteId", "=", siteId)
+      .select("scheduledAt")
+      .forUpdate()
+      .executeTakeFirst()
     const resource = await getPageById(tx, { resourceId: pageId, siteId })
-    if (!resource) {
+    if (!locked || !resource) {
       throw new TRPCError({ code: "NOT_FOUND", message: "Resource not found" })
+    }
+
+    if (rejectScheduled && locked.scheduledAt) {
+      throw new TRPCError({
+        code: "CONFLICT",
+        message: "This page is scheduled. Cancel the schedule in Studio first.",
+      })
     }
 
     const oldBlob = await getBlobOfResource({
       db: tx,
       resourceId: String(pageId),
     })
+
+    if (
+      expectedRevision !== undefined &&
+      getPageRevision(oldBlob.content) !== expectedRevision
+    ) {
+      throw new TRPCError({
+        code: "CONFLICT",
+        message: "This page has changed since it was read. Read it again.",
+      })
+    }
+
     const updatedBlob = await updateBlobById(tx, { pageId, content, siteId })
     // Re-read: a page's first draft sets its draftBlobId.
     const updatedResource =
@@ -495,7 +535,7 @@ export const updatePageDraft = ({
       eventType: AuditLogEvent.ResourceUpdate,
     })
 
-    return updatedBlob
+    return { ...updatedBlob, revision: getPageRevision(updatedBlob.content) }
   })
 
 interface CreatePageParams {
