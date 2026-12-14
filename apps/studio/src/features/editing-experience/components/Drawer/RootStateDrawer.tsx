@@ -31,7 +31,7 @@ import {
 } from "react-icons/bi"
 import { Disable } from "~/components/Disable"
 import {
-  BLOCK_TO_META,
+  blockTypeLabel,
   DEFAULT_BLOCKS,
 } from "~/components/PageEditor/constants"
 import { BlockEditingPlaceholder } from "~/components/Svg"
@@ -63,8 +63,8 @@ const validateFn = ajv.compile<IsomerSchema>(schema)
 
 const invalidBlockDescription = "Fix errors in this block to publish"
 
-const blockInsertName = (block: { type: keyof typeof BLOCK_TO_META }) =>
-  `${BLOCK_TO_META[block.type].label} block`
+const blockInsertName = (block: { type: string }) =>
+  `${blockTypeLabel(block.type)} block`
 
 interface FixedBlockContent {
   label: string
@@ -211,33 +211,34 @@ export default function RootStateDrawer() {
     roles: [IsomerAdminRole.Core, IsomerAdminRole.Migrator],
   })
   const toast = useToast()
-  const { mutate } = trpc.page.reorderBlock.useMutation({
-    onSuccess: async () => {
-      await utils.page.readPage.invalidate({ pageId, siteId })
-    },
-    onError: (error, variables) => {
-      // NOTE: rollback to last known good state
-      // @ts-expect-error Our zod validator runs between frontend and backend
-      // and the error type is automatically inferred from the zod validator.
-      // However, the type that we use on `pageState` is the full type
-      // because `Preview` (amongst other things) requires the other properties on the actual schema type
-      setPreviewPageState((prevPreview) => ({
-        ...prevPreview,
-        content: variables.blocks,
-      }))
-      // @ts-expect-error See above
-      setSavedPageState((prevSavedPageState) => ({
-        ...prevSavedPageState,
-        content: variables.blocks,
-      }))
-      toast({
-        title: "Failed to update blocks",
-        description: error.message,
-        status: "error",
-        ...BRIEF_TOAST_SETTINGS,
-      })
-    },
-  })
+  const { mutate, isPending: isReordering } =
+    trpc.page.reorderBlock.useMutation({
+      onSuccess: async () => {
+        await utils.page.readPage.invalidate({ pageId, siteId })
+      },
+      onError: (error, variables) => {
+        // NOTE: rollback to last known good state
+        // @ts-expect-error Our zod validator runs between frontend and backend
+        // and the error type is automatically inferred from the zod validator.
+        // However, the type that we use on `pageState` is the full type
+        // because `Preview` (amongst other things) requires the other properties on the actual schema type
+        setPreviewPageState((prevPreview) => ({
+          ...prevPreview,
+          content: variables.blocks,
+        }))
+        // @ts-expect-error See above
+        setSavedPageState((prevSavedPageState) => ({
+          ...prevSavedPageState,
+          content: variables.blocks,
+        }))
+        toast({
+          title: "Failed to update blocks",
+          description: error.message,
+          status: "error",
+          ...BRIEF_TOAST_SETTINGS,
+        })
+      },
+    })
 
   const { mutate: savePage, isPending: isSavingPage } =
     trpc.page.updatePageBlob.useMutation({
@@ -573,7 +574,10 @@ export default function RootStateDrawer() {
                       <Droppable droppableId="blocks">
                         {(provided, snapshot) => {
                           const showInsertControls =
-                            canAddBlocks && !snapshot.isDraggingOver
+                            canAddBlocks &&
+                            !disableBlocks &&
+                            !isReordering &&
+                            !snapshot.isDraggingOver
 
                           return (
                             <VStack

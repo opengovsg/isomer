@@ -18,6 +18,8 @@ const noop = vi.hoisted(() => vi.fn())
 const toastMock = vi.hoisted(() => vi.fn())
 // When set, the mocked updatePageBlob mutation fails with this error.
 const saveError = vi.hoisted(() => ({ current: null as Error | null }))
+const scheduledAt = vi.hoisted(() => ({ current: null as string | null }))
+const reorderPending = vi.hoisted(() => ({ current: false }))
 
 vi.mock("@opengovsg/design-system-react", async (importOriginal) => {
   const actual = await importOriginal<typeof DesignSystemReact>()
@@ -42,10 +44,13 @@ vi.mock("~/utils/trpc", () => ({
   trpc: {
     page: {
       readPage: {
-        useSuspenseQuery: () => [{ scheduledAt: null }],
+        useSuspenseQuery: () => [{ scheduledAt: scheduledAt.current }],
       },
       reorderBlock: {
-        useMutation: () => ({ mutate: noop }),
+        useMutation: () => ({
+          mutate: noop,
+          isPending: reorderPending.current,
+        }),
       },
       updatePageBlob: {
         useMutation: (options: { onError?: (e: Error) => void }) => ({
@@ -186,6 +191,8 @@ describe("RootStateDrawer", () => {
   beforeEach(() => {
     toastMock.mockClear()
     saveError.current = null
+    scheduledAt.current = null
+    reorderPending.current = false
   })
 
   it("does not allow adding blocks on the system Search page", () => {
@@ -354,5 +361,94 @@ describe("RootStateDrawer", () => {
     expect(screen.getByTestId("page-content").textContent).toBe(
       "hero|blockquote|First action",
     )
+  })
+
+  it("moves a hidden child-pages block into the chosen gap", () => {
+    // Arrange — hidden child pages sits before the two buttons
+    renderInsertFlow(
+      {
+        ...CONTENT_PAGE,
+        content: [
+          { ...DEFAULT_CHILDREN_PAGES_BLOCK, isHidden: true },
+          buttonBlock("First action"),
+          buttonBlock("Second action"),
+        ],
+      },
+      ResourceType.IndexPage,
+    )
+
+    // Act
+    const [insertAfterFirst] = screen.getAllByRole("button", {
+      name: "Add block after Button block",
+    })
+    fireEvent.click(insertAfterFirst!)
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /Automatically display all child pages/,
+      }),
+    )
+
+    // Assert
+    expect(screen.getByText("editor open")).toBeTruthy()
+    expect(screen.getByTestId("page-content").textContent).toBe(
+      "First action|childrenpages|Second action",
+    )
+  })
+
+  it("restores a hidden child-pages block in place from the header Add block", () => {
+    // Arrange
+    renderInsertFlow(
+      {
+        ...CONTENT_PAGE,
+        content: [
+          { ...DEFAULT_CHILDREN_PAGES_BLOCK, isHidden: true },
+          buttonBlock("First action"),
+        ],
+      },
+      ResourceType.IndexPage,
+    )
+
+    // Act
+    fireEvent.click(screen.getByRole("button", { name: "Add block" }))
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /Automatically display all child pages/,
+      }),
+    )
+
+    // Assert
+    expect(screen.getByTestId("page-content").textContent).toBe(
+      "childrenpages|First action",
+    )
+  })
+
+  it("hides in-list insert controls while the page is scheduled", () => {
+    // Arrange
+    scheduledAt.current = "2026-12-20T00:00:00.000Z"
+
+    // Act
+    renderInsertFlow(TWO_BUTTONS_PAGE)
+
+    // Assert
+    expect(
+      screen.queryByRole("button", {
+        name: /Add block (before|after)/,
+      }),
+    ).toBeNull()
+  })
+
+  it("hides in-list insert controls while a reorder is still saving", () => {
+    // Arrange
+    reorderPending.current = true
+
+    // Act
+    renderInsertFlow(TWO_BUTTONS_PAGE)
+
+    // Assert
+    expect(
+      screen.queryByRole("button", {
+        name: /Add block (before|after)/,
+      }),
+    ).toBeNull()
   })
 })

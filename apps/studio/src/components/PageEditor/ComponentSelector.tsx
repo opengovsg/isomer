@@ -131,23 +131,45 @@ function ComponentSelector() {
         (block) => block.type === "childrenpages" && block.isHidden,
       )
     ) {
-      const nextPageState = {
-        ...savedPageState,
-        content: savedPageState.content.map((block) => {
-          if (block.type === "childrenpages") {
-            return { ...block, isHidden: false } satisfies IsomerComponent
-          }
-
-          return block satisfies IsomerComponent
-        }),
-      }
-      const childrenpagesIdx = savedPageState.content.findIndex(
+      const oldIndex = savedPageState.content.findIndex(
         (block) => block.type === "childrenpages",
       )
+      const existing = savedPageState.content[oldIndex]
+      if (!existing || existing.type !== "childrenpages") return
+
+      const restored = {
+        ...existing,
+        isHidden: false,
+      } satisfies IsomerComponent
+      const insertAt =
+        drawerState.state === "addBlock" ? drawerState.insertAt : undefined
+      // Header add unhides the block where it already sits. An in-list insert
+      // moves it into that gap. Removing the old entry first keeps the index
+      // lined up with the array the splice runs on.
+      let content: IsomerComponent[] = savedPageState.content.map((block) =>
+        block.type === "childrenpages" ? restored : block,
+      )
+      let activeIndex = oldIndex
+      if (insertAt !== undefined) {
+        const without = savedPageState.content.filter(
+          (_, index) => index !== oldIndex,
+        )
+        const target = Math.min(
+          Math.max(insertAt > oldIndex ? insertAt - 1 : insertAt, 0),
+          without.length,
+        )
+        content = [
+          ...without.slice(0, target),
+          restored,
+          ...without.slice(target),
+        ]
+        activeIndex = target
+      }
+      const nextPageState = { ...savedPageState, content }
       setDrawerState({ state: "complexEditor" })
       setSavedPageState(nextPageState)
-      setCurrActiveIdx(childrenpagesIdx)
-      setAddedBlockIndex(childrenpagesIdx)
+      setCurrActiveIdx(activeIndex)
+      setAddedBlockIndex(activeIndex)
       setPreviewPageState(nextPageState)
       return
     }
