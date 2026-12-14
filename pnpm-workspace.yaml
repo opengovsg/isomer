@@ -67,6 +67,11 @@ allowBuilds:
 patchedDependencies:
   next@16.5.0: patches/next@16.5.0.patch
 
+# @tiptap/pm pulls prosemirror-view@1.44.x while older prosemirror-* peers
+# still resolve 1.42.x; TypeScript 7 typechecks fail on the duplicate EditorView.
+overrides:
+  prosemirror-view: 1.44.3
+
 catalog:
   # v4 is pinned deliberately: the legacy egazette integration uses the v4 client API
   # (algoliasearch(appId, key).initIndex(name), index.saveObjects, index.deleteBy).
