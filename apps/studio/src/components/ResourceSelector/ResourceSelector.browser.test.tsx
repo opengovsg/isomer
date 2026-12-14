@@ -233,6 +233,9 @@ describe("ResourceSelector search", () => {
   ) => {
     // Per-render copy, so a test can move or delete resources mid-flow.
     const site = resources.map((resource) => ({ ...resource }))
+    // While `wait` is set, ancestry responses are held until it resolves.
+    const ancestryGate: { wait?: Promise<void> } = {}
+    const ancestryRequests: string[][] = []
     const onChange = vi.fn()
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false, staleTime } },
@@ -276,11 +279,15 @@ describe("ResourceSelector search", () => {
                   const { resourceIds } = getBatchAncestryWithSelfSchema.parse(
                     op.input,
                   )
-                  return respond(
-                    resourceIds
-                      .map((id) => ancestryOf(site, id))
-                      .filter((stack) => stack.length > 0),
+                  ancestryRequests.push(resourceIds)
+                  void (ancestryGate.wait ?? Promise.resolve()).then(() =>
+                    respond(
+                      resourceIds
+                        .map((id) => ancestryOf(site, id))
+                        .filter((stack) => stack.length > 0),
+                    ),
                   )
+                  return
                 }
                 default:
                   observer.error(
@@ -309,7 +316,15 @@ describe("ResourceSelector search", () => {
     const search = (query: string) =>
       fireEvent.change(searchInput, { target: { value: query } })
 
-    return { onChange, searchInput, search, site }
+    return {
+      onChange,
+      searchInput,
+      search,
+      site,
+      ancestryGate,
+      ancestryRequests,
+      queryClient,
+    }
   }
 
   it("shows the full path of same-titled results and selects in place", async () => {
@@ -474,5 +489,57 @@ describe("ResourceSelector search", () => {
       name: "Overview /about-us/overview",
     })
     expect(pickedOverview.hasAttribute("data-selected")).toBe(true)
+  })
+
+  it("drops a pending Back when the search changes before results load", async () => {
+    const { onChange, search, ancestryGate, ancestryRequests, queryClient } =
+      renderSelector(
+        { schemes: ["11"], overview: ["13", "21"] },
+        { staleTime: 0 },
+      )
+    await openSchemesFromSearch(search)
+
+    const gate = Promise.withResolvers<void>()
+    ancestryGate.wait = gate.promise
+    fireEvent.click(
+      screen.getByRole("button", { name: 'Back to results for "schemes"' }),
+    )
+    search("overview")
+    await waitFor(() =>
+      expect(ancestryRequests.some((ids) => ids.includes("13"))).toBe(true),
+    )
+    gate.resolve()
+
+    await screen.findByRole("button", { name: "Overview /about-us/overview" })
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0))
+    expect(onChange).toHaveBeenLastCalledWith("11", "grants/schemes")
+  })
+
+  it("keeps a result picked while a Back is still loading", async () => {
+    const { onChange, search, ancestryGate, queryClient } = renderSelector(
+      { schemes: ["11", "20"] },
+      { staleTime: 0 },
+    )
+    await openSchemesFromSearch(search)
+
+    const gate = Promise.withResolvers<void>()
+    ancestryGate.wait = gate.promise
+    fireEvent.click(
+      screen.getByRole("button", { name: 'Back to results for "schemes"' }),
+    )
+    fireEvent.click(
+      await screen.findByRole("button", { name: "About us /about-us" }),
+    )
+    gate.resolve()
+
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0))
+    await waitFor(() =>
+      expect(
+        screen
+          .getByRole("button", { name: "About us /about-us" })
+          .hasAttribute("data-selected"),
+      ).toBe(true),
+    )
+    expect(onChange).toHaveBeenLastCalledWith("20", "about-us")
   })
 })

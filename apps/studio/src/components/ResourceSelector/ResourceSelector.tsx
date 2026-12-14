@@ -77,11 +77,17 @@ const SuspensableResourceSelector = ({
     folderId: string
   }>()
   // Set by Back to results; the folder is reselected once results refresh.
-  const [folderIdToReselect, setFolderIdToReselect] = useState<string>()
+  const [pendingReselect, setPendingReselect] = useState<{
+    query: string
+    folderId: string
+  }>()
   // Reset during render, not in an effect, so the old folder never renders
   // for a frame under a new search.
   if (openedFromSearch && openedFromSearch.query !== searchQuery) {
     setOpenedFromSearch(undefined)
+  }
+  if (pendingReselect && pendingReselect.query !== searchQuery) {
+    setPendingReselect(undefined)
   }
 
   const isBrowsing = isSearchQueryEmpty || !!openedFromSearch
@@ -154,25 +160,34 @@ const SuspensableResourceSelector = ({
     !!openedFromSearch && shownFolder?.id === openedFromSearch.folderId
 
   const handleClickBackToResults = useCallback(() => {
-    setFolderIdToReselect(openedFromSearch?.folderId)
+    setPendingReselect(openedFromSearch)
     setOpenedFromSearch(undefined)
   }, [openedFromSearch])
+
+  // The editor's own pick wins over a reselect still waiting on results.
+  const handleClickResultItem = useCallback(
+    (resourceItemWithAncestryStack: ResourceItemContent[]) => {
+      setPendingReselect(undefined)
+      handleClickResourceItem(resourceItemWithAncestryStack)
+    },
+    [handleClickResourceItem],
+  )
 
   // The folder may have moved or been deleted since it was opened, so take
   // its path from the refreshed results, not from when it was opened.
   useEffect(() => {
     if (
-      !folderIdToReselect ||
+      !pendingReselect ||
       !resourceItemsWithAncestryStack ||
       isRetryingAncestry
     ) {
       return
     }
 
-    setFolderIdToReselect(undefined)
+    setPendingReselect(undefined)
     const folderStack = resourceItemsWithAncestryStack.find(
       (stack) =>
-        lastResourceItemInAncestryStack(stack)?.id === folderIdToReselect,
+        lastResourceItemInAncestryStack(stack)?.id === pendingReselect.folderId,
     )
     if (folderStack) {
       handleClickResourceItem(folderStack)
@@ -183,7 +198,7 @@ const SuspensableResourceSelector = ({
     setIsResourceHighlighted(false)
     onChange(null, "")
   }, [
-    folderIdToReselect,
+    pendingReselect,
     resourceItemsWithAncestryStack,
     isRetryingAncestry,
     handleClickResourceItem,
@@ -249,7 +264,7 @@ const SuspensableResourceSelector = ({
           isResourceIdHighlighted={isResourceIdHighlighted}
           isResourceItemDisabled={isResourceItemDisabled}
           hasAdditionalLeftPadding={hasAdditionalLeftPadding}
-          handleClickResourceItem={handleClickResourceItem}
+          handleClickResourceItem={handleClickResultItem}
           isBrowsing={isBrowsing}
           searchQuery={searchQuery}
           clearSearchValue={clearSearchValue}
@@ -265,7 +280,7 @@ const SuspensableResourceSelector = ({
     isResourceIdHighlighted,
     isResourceItemDisabled,
     hasAdditionalLeftPadding,
-    handleClickResourceItem,
+    handleClickResultItem,
     isBrowsing,
     searchQuery,
     clearSearchValue,
