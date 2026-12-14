@@ -5,63 +5,57 @@ Run from `apps/studio`:
 ```bash
 pnpm test:e2e                              # all projects
 pnpm exec playwright test --project=admin  # one role
+pnpm exec playwright test tests/e2e/auth/sign-in.e2e.ts  # one file
 ```
+
+Layout follows [opengovsg/starter-kit](https://github.com/opengovsg/starter-kit/tree/main/apps/web/tests/e2e).
 
 ## What goes where
 
 | Doc                                                                                       | Purpose                                                                                       |
 | ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| **This README**                                                                           | Run commands, import paths, directory layout, Playwright projects, where POs live             |
+| **This README**                                                                           | Run commands, directory layout, Playwright projects, where POs live                           |
 | [E2E conventions](../../../../.claude/skills/isomer-conventions/conventions/e2e-tests.md) | Rules and violation smells for reviews and agents (layers, `page.*` ban, DB polls, role tags) |
 
-When you add a PO, export it from `fixtures/po/index.ts` and register it as a fixture in `test.ts`. When you add a fixture file, update the entity barrel. You do **not** need to extend the conventions doc unless you introduce a new **rule** the suite should enforce.
+You do **not** need to extend the conventions doc unless you introduce a new **rule** the suite should enforce.
 
-## Fixtures
+## Layout
 
-Import via the `~e2e/*` path alias (`apps/studio/tsconfig.json`). Use **subpath barrels** — there is no root `fixtures/index.ts`.
+Import via the `~e2e/*` path alias (`apps/studio/tsconfig.json`); only same-folder imports are relative (`./sign-in.po`). There are no barrel files.
 
-| Import path                  | Purpose                                       |
-| ---------------------------- | --------------------------------------------- |
-| `~e2e/fixtures/auth`         | `TEST_EMAILS`, `roleTag`, storage state paths |
-| `~e2e/fixtures/helpers`      | Multi-step UI flows (wizards, invite)         |
-| `~e2e/test`                  | `test` with one fixture per page object       |
-| `~e2e/fixtures/login`        | `LoginPage` (smoke / singpass / login-flow)   |
-| `~e2e/fixtures/session-mint` | Mint role `storageState` in `auth.setup.ts`   |
-| `~e2e/fixtures/network`      | Route stubs (S3 upload, GrowthBook)           |
-| `~e2e/fixtures/reset`        | Site-scoped DB reset / cleanup helpers        |
-| `~e2e/fixtures/po`           | Page objects (see below)                      |
-| `~e2e/fixtures/collection`   | Collection seed / db helpers                  |
-| `~e2e/fixtures/resource`     | Resource seed / db / expect                   |
-| `~e2e/fixtures/site`         | Site provision, db queries, expect polls      |
-| `~e2e/fixtures/user`         | User seed / db / expect / mutations           |
-| `~e2e/fixtures/whitelist`    | Whitelist seed / db / expect                  |
-| `~e2e/fixtures/role`         | Global role seeding (`seedRolesForE2E`)       |
+| Path                          | Holds                                                                                                                                  |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `test.ts`                     | Playwright `test` plus one fixture per page object (`async ({ dashboard }) => …`). Register a new page object here.                    |
+| `<feature>/`                  | One folder per feature and CI shard (`site/`, `page/`, `collection/`, `auth/`, …): its tests and the page objects only it uses.        |
+| `<feature>/<screen>.e2e.ts`   | Tests, named after the screen they drive (`settings-agency.e2e.ts`). Several scenarios per file.                                       |
+| `<feature>/<screen>.po.ts`    | Page object for **one** screen: locators, actions and `expect*` assertions (`SitePO` in `site/site-settings.po.ts`).                   |
+| `helpers/`                    | Helpers shared across features. Move a page object here once a second feature needs it (`dashboard.po.ts`, `page-editor.po.ts`).       |
+| `helpers/auth.ts`             | `ROLES`, `TEST_EMAILS`, `roleTag`, `storageStateFor`, cross-role page-editor sessions.                                                 |
+| `helpers/<entity>.db.ts`      | Read-only queries for persisted state.                                                                                                 |
+| `helpers/<entity>.factory.ts` | Writes a test needs: seed rows, provision a site (`provisionE2ESite`), reset site settings, or set state the UI can't (`setKnownOtp`). |
+| `helpers/<entity>.expect.ts`  | `expect.poll` assertions over `.db.ts` getters.                                                                                        |
+| `helpers/network.ts`          | `page.route` stubs (S3 upload, GrowthBook, tRPC failures).                                                                             |
+| `global-setup.ts` + `setup/`  | Runs once per run: wipe the e2e DB (`setup/db.ts`), seed roles (`setup/seed.ts`). `setup/session.ts` mints session cookies.            |
+| `auth.setup.ts`               | Mints one role's session cookie per `setup:<role>` project; runs only when selected tests need that role.                              |
+| `storage-state/`              | Gitignored; the minted session cookie jars.                                                                                            |
 
 ```ts
 import { expect } from "@playwright/test"
-import { roleTag, TEST_EMAILS } from "~e2e/fixtures/auth"
-import { provisionE2ESite } from "~e2e/fixtures/site"
-import { ensureUserOnboarded } from "~e2e/fixtures/user"
+import { roleTag, TEST_EMAILS } from "~e2e/helpers/auth"
+import { provisionE2ESite } from "~e2e/helpers/site.factory"
+import { ensureUserOnboarded } from "~e2e/helpers/user.factory"
 import { test } from "~e2e/test"
 
-test("…", async ({ dashboard }) => {
-  await dashboard.gotoSite(siteId)
+test.describe("admin", { tag: roleTag("admin") }, () => {
+  test("…", async ({ dashboard }) => {
+    await dashboard.gotoSite(siteId)
+  })
 })
 ```
 
-## Structure
-
-- `fixtures/` — entity folders (`resource/`, `site/`, `user/`, …), `po/`, and cross-cutting files (`auth.ts`, `helpers.ts`, …).
-- `test.ts` — Playwright `test` plus one fixture per page object. Register a new PO here.
-- `global-setup.ts` — runs once per run: wipe the e2e DB, seed roles.
-- `auth.setup.ts` — mints one role's session cookie per `setup:<role>` project.
-- `storage-state/` — gitignored; the minted session cookie jars.
-- `<module>/` — one directory per product area / CI shard (`site/`, `page/`, `resource/`, `collection/`, …). Each file covers a single UI surface (e.g. `site/settings-agency.test.ts`).
-
 ## Page objects
 
-- Source: one class per file under `fixtures/po/`, exported from `fixtures/po/index.ts`.
-- Tests get POs as fixtures on `test` from `~e2e/test` (`async ({ site, dashboard }) => …`) — they do not construct them. `LoginPage` is the exception: only the sign-in specs (`smoke`, `singpass`, `login-flow`) drive the login UI, so they extend `test` locally with a `loginPage` fixture.
+- Tests get POs as fixtures on `test` from `~e2e/test` — they do not construct them. `SignInPO` is the exception: only the `auth/` specs drive the login UI, so they extend `test` locally with a `signIn` fixture.
 - Tests do not call Playwright `page.*` except as allowed in the [conventions doc](../../../../.claude/skills/isomer-conventions/conventions/e2e-tests.md).
 
 ## Role projects
@@ -78,9 +72,9 @@ Auth uses Playwright **projects**, not per-file `test.use({ storageState })`.
 
 Each role project depends on its `setup:<role>` project, so a run mints only the roles its selected tests need.
 
-`smoke.test.ts`, `singpass.test.ts` and `login-flow.test.ts` are untagged, so they run under `unauthenticated`. Every test in `singpass.test.ts`, and the one in `login-flow.test.ts`, is `test.skip` until Mockpass supports FAPI 2.0 — remove `.skip` locally to run against Mockpass.
+`auth/` and `public/` specs are untagged, so they run under `unauthenticated`. The Mockpass sign-in tests (`auth/singpass.e2e.ts` and the OTP + Singpass test in `auth/sign-in.e2e.ts`) are `test.skip` until Mockpass supports FAPI 2.0 — remove `.skip` locally to run against Mockpass.
 
-Tag each role `describe` with `roleTag(...)` from `~e2e/fixtures/auth` (typed from `ROLES`). Do not use `test.use({ storageState })` or raw `"@role:admin"` strings — see conventions doc.
+Tag each role `describe` with `roleTag(...)` from `~e2e/helpers/auth` (typed from `ROLES`). Do not use `test.use({ storageState })` or raw `"@role:admin"` strings — see conventions doc.
 
 ## Adding tests for a new module
 
@@ -93,7 +87,7 @@ Tag each role `describe` with `roleTag(...)` from `~e2e/fixtures/auth` (typed fr
 
 ## Why storage-state, not per-test login
 
-OTP + Mockpass adds several seconds per full UI login. `auth.setup.ts` mints one `storage-state/<role>.json` per role the run needs (iron-session cookie, no browser). Role projects reuse those jars via project `storageState`. UI login coverage lives in `login-flow.test.ts` (skipped until Mockpass supports FAPI 2.0).
+OTP + Mockpass adds several seconds per full UI login. `auth.setup.ts` mints one `storage-state/<role>.json` per role the run needs (iron-session cookie, no browser). Role projects reuse those jars via project `storageState`. UI login coverage lives in `auth/sign-in.e2e.ts` (the Mockpass flow is skipped until Mockpass supports FAPI 2.0).
 
 ## Why we still keep integration tests
 
@@ -102,7 +96,3 @@ E2E covers user-visible behavior. Integration tests cover server-side correctnes
 ## Known footguns
 
 - **`storage-state/` is gitignored but persists across local runs**. If you switch your local DB target away from the test DB, delete the cookie jars: `rm apps/studio/tests/e2e/storage-state/*.json`.
-
-## Open follow-ups
-
-- **`.chakra-switch` in `settings-notification.test.ts`.** Couples the test to Chakra class naming. Upstream fix: add an `aria-label` on the Switch in FormBuilder, then use `getByRole("switch", { name: ... })`.

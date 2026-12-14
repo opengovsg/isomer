@@ -1,17 +1,16 @@
 import { test as base } from "@playwright/test"
-import {
-  CollectionLinkPO,
-  CollectionPO,
-  DashboardPO,
-  FolderSettingsPO,
-  GodmodePO,
-  PageEditorPO,
-  PageSettingsPO,
-  SiteAdminPO,
-  SitePO,
-  SitesListPO,
-  UsersPO,
-} from "~e2e/fixtures/po"
+import { CollectionLinkPO } from "~e2e/collection/collection-link.po"
+import { CollectionPO } from "~e2e/collection/collection.po"
+import { FolderSettingsPO } from "~e2e/folder/folder-settings.po"
+import { GodmodePO } from "~e2e/godmode/godmode.po"
+import { DashboardPO } from "~e2e/helpers/dashboard.po"
+import { PageEditorPO } from "~e2e/helpers/page-editor.po"
+import { PageSettingsPO } from "~e2e/page/page-settings.po"
+import { NotFoundPO } from "~e2e/public/not-found.po"
+import { SiteAdminPO } from "~e2e/site/site-admin.po"
+import { SitePO } from "~e2e/site/site-settings.po"
+import { SitesListPO } from "~e2e/site/sites-list.po"
+import { UsersPO } from "~e2e/user/users.po"
 
 interface PageObjects {
   collection: CollectionPO
@@ -20,6 +19,7 @@ interface PageObjects {
   folderSettings: FolderSettingsPO
   godmode: GodmodePO
   linkEditor: CollectionLinkPO
+  notFound: NotFoundPO
   pageSettings: PageSettingsPO
   site: SitePO
   siteAdmin: SiteAdminPO
@@ -30,7 +30,7 @@ interface PageObjects {
 /**
  * The `test` every e2e file imports: Playwright's, plus one fixture per page
  * object (`async ({ dashboard }) => …`). Register a new page object here.
- * `LoginPage` is deliberately absent; only the sign-in specs drive the login
+ * `SignInPO` is deliberately absent; only the `auth/` specs drive the login
  * UI, so they extend this locally.
  *
  * @see https://playwright.dev/docs/test-fixtures
@@ -53,6 +53,9 @@ export const test = base.extend<PageObjects>({
   },
   linkEditor: async ({ page }, provide) => {
     await provide(new CollectionLinkPO(page))
+  },
+  notFound: async ({ page }, provide) => {
+    await provide(new NotFoundPO(page))
   },
   pageSettings: async ({ page }, provide) => {
     await provide(new PageSettingsPO(page))

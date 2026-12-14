@@ -1,5 +1,5 @@
 import { defineConfig, devices } from "@playwright/test"
-import { ROLES, storageStateFor } from "~e2e/fixtures/auth"
+import { ROLES, storageStateFor } from "~e2e/helpers/auth"
 
 const baseUrl = process.env.PLAYWRIGHT_TEST_BASE_URL || "http://localhost:3000"
 
@@ -21,8 +21,7 @@ export default defineConfig({
   // logs also show each test's pass/fail line with its duration.
   reporter: process.env.CI ? [["github"], ["list"]] : "list",
   testDir: "./tests/e2e",
-  // Vitest-only specs colocated under fixtures/ (e.g. session-mint.test.ts).
-  testIgnore: [/fixtures\/.*\.test\.ts$/],
+  testMatch: "**/*.e2e.ts",
   outputDir: "./tests/e2e/test-results", // CI uploads this path as the e2e-test-results artifact (.github/workflows/ci.yml)
   timeout: 35e3,
   fullyParallel: true, // run tests fully in parallel
