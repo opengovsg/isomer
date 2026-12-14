@@ -36,7 +36,7 @@ publicHoistPattern:
   - pg
   - oxfmt
   - oxlint
-  - oxlint-tsgolint
+  - tsrs
   - rimraf
   - tsc-alias
 
@@ -112,11 +112,11 @@ catalog:
   tailwindcss: ^3.4.19
   testcontainers: ^12.2.1
   tsc-alias: ^1.9.11
-  "@typescript/native-preview": 7.0.0-dev.20260707.2
   type-fest: ^6.0.3
+  tsrs: ^7.1.0-rc.4
   tsx: ^4.23.15
   turbo: ^2.11.13
-  typescript: ^6.0.3
+  typescript: ^7.0.2
   usehooks-ts: ^3.1.1
   webpack-cli: ^7.3.1
   webpack-glob-entries: ^1.0.1
@@ -160,7 +160,6 @@ catalog:
   openid-client: ^5.7.1
   oxfmt: ^0.75.0
   oxlint: ^1.96.0
-  oxlint-tsgolint: ^7.0.2009
   papaparse: ^5.7.1
   pg-boss: ^12.40.0
   postcss-load-config: ^6.0.1
@@ -264,35 +263,36 @@ catalogs:
     "@tanstack/react-query": ^5.108.4
     "@tanstack/react-query-devtools": ^5.108.4
   tiptap:
-    "@tiptap/core": ^3.35.1
-    "@tiptap/extension-bold": ^3.35.1
-    "@tiptap/extension-bullet-list": ^3.35.1
-    "@tiptap/extension-character-count": ^3.35.1
-    "@tiptap/extension-document": ^3.35.1
-    "@tiptap/extension-dropcursor": ^3.35.1
-    "@tiptap/extension-gapcursor": ^3.35.1
-    "@tiptap/extension-hard-break": ^3.35.1
-    "@tiptap/extension-heading": ^3.35.1
-    "@tiptap/extension-history": ^3.35.1
-    "@tiptap/extension-horizontal-rule": ^3.35.1
-    "@tiptap/extension-image": ^3.35.1
-    "@tiptap/extension-italic": ^3.35.1
-    "@tiptap/extension-link": ^3.35.1
-    "@tiptap/extension-list-item": ^3.35.1
-    "@tiptap/extension-ordered-list": ^3.35.1
-    "@tiptap/extension-paragraph": ^3.35.1
-    "@tiptap/extension-strike": ^3.35.1
-    "@tiptap/extension-subscript": ^3.35.1
-    "@tiptap/extension-superscript": ^3.35.1
-    "@tiptap/extension-table": ^3.35.1
-    "@tiptap/extension-table-cell": ^3.35.1
-    "@tiptap/extension-table-header": ^3.35.1
-    "@tiptap/extension-table-row": ^3.35.1
-    "@tiptap/extension-text": ^3.35.1
-    "@tiptap/extension-underline": ^3.35.1
-    "@tiptap/html": ^3.35.1
-    "@tiptap/pm": ^3.35.1
-    "@tiptap/react": ^3.35.1
+    # Pinned: ^3.35.1 resolves to 3.35.2 and splits prosemirror across two physical copies.
+    "@tiptap/core": 3.35.1
+    "@tiptap/extension-bold": 3.35.1
+    "@tiptap/extension-bullet-list": 3.35.1
+    "@tiptap/extension-character-count": 3.35.1
+    "@tiptap/extension-document": 3.35.1
+    "@tiptap/extension-dropcursor": 3.35.1
+    "@tiptap/extension-gapcursor": 3.35.1
+    "@tiptap/extension-hard-break": 3.35.1
+    "@tiptap/extension-heading": 3.35.1
+    "@tiptap/extension-history": 3.35.1
+    "@tiptap/extension-horizontal-rule": 3.35.1
+    "@tiptap/extension-image": 3.35.1
+    "@tiptap/extension-italic": 3.35.1
+    "@tiptap/extension-link": 3.35.1
+    "@tiptap/extension-list-item": 3.35.1
+    "@tiptap/extension-ordered-list": 3.35.1
+    "@tiptap/extension-paragraph": 3.35.1
+    "@tiptap/extension-strike": 3.35.1
+    "@tiptap/extension-subscript": 3.35.1
+    "@tiptap/extension-superscript": 3.35.1
+    "@tiptap/extension-table": 3.35.1
+    "@tiptap/extension-table-cell": 3.35.1
+    "@tiptap/extension-table-header": 3.35.1
+    "@tiptap/extension-table-row": 3.35.1
+    "@tiptap/extension-text": 3.35.1
+    "@tiptap/extension-underline": 3.35.1
+    "@tiptap/html": 3.35.1
+    "@tiptap/pm": 3.35.1
+    "@tiptap/react": 3.35.1
   trpc:
     "@trpc/client": ^11.35.2
     "@trpc/next": ^11.35.2

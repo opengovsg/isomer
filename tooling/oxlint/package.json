@@ -2,7 +2,7 @@
   "name": "@isomer/oxlint-config",
   "private": true,
   "version": "0.1.0",
-  "description": "Shared Oxlint presets and pinned oxlint / oxlint-tsgolint for the monorepo and consumers",
+  "description": "Shared Oxlint presets; oxlint + tsrs for type-aware lint via tsrs-lint",
   "type": "module",
   "exports": {
     ".": "./package.json",
@@ -11,6 +11,6 @@
   },
   "dependencies": {
     "oxlint": "catalog:",
-    "oxlint-tsgolint": "catalog:"
+    "tsrs": "catalog:"
   }
 }

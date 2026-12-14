@@ -28,7 +28,7 @@ src/
 
 ```bash
 pnpm build        # dual CJS + ESM output to dist/
-pnpm dev          # tsc watch mode
+pnpm dev          # tsrs watch mode
 pnpm test:unit
 pnpm test:watch
 pnpm lint         # oxlint --type-aware

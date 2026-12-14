@@ -17,15 +17,15 @@
     "test-ci:unit": "vitest run -- --coverage",
     "test:unit": "vitest run",
     "test:watch": "vitest watch",
-    "typecheck": "tsgo"
+    "typecheck": "tsrs --noEmit --fast"
   },
   "devDependencies": {
     "@isomer/oxlint-config": "workspace:*",
     "@isomer/tsconfig": "workspace:*",
     "@types/node": "catalog:",
-    "@typescript/native-preview": "catalog:",
     "@vitest/coverage-istanbul": "catalog:vitest",
     "npm-run-all2": "catalog:",
+    "tsrs": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:vitest"
   }
