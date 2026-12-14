@@ -17,6 +17,9 @@ const childrenState = vi.hoisted<{
   pages: { items: { id: string }[]; nextOffset: number | null }[]
 }>(() => ({ pages: [] }))
 
+// The real ancestry query has no ORDER BY, so tests can reverse its rows.
+const ancestryOrderState = vi.hoisted(() => ({ isReversed: false }))
+
 // Ids in this set make their containing chunk's ancestry query report as
 // errored (data: undefined, isError: true) instead of echoing success.
 const ancestryErrorState = vi.hoisted<{ erroringIds: Set<string> }>(() => ({
@@ -72,7 +75,10 @@ vi.mock("~/utils/trpc", () => {
           return {
             isLoading: false,
             isError: false,
-            data: query.input.resourceIds.map((id) => [
+            data: (ancestryOrderState.isReversed
+              ? query.input.resourceIds.toReversed()
+              : query.input.resourceIds
+            ).map((id) => [
               {
                 id: `root-of-${id}`,
                 title: `root-of-${id}`,
@@ -108,13 +114,32 @@ const defaultProps = {
   parentDest: undefined,
   isResourceHighlighted: false,
   showOnlyContainers: false,
-}
+  orderBy: "updated-desc",
+} as const
 
 describe("useResourceQuery", () => {
   beforeEach(() => {
     batchAncestryInputsSpy.mockClear()
     childrenState.pages = []
     ancestryErrorState.erroringIds.clear()
+    ancestryOrderState.isReversed = false
+  })
+
+  it("keeps search results in ranking order when ancestry rows come back unordered", () => {
+    // Arrange
+    ancestryOrderState.isReversed = true
+    const rankedIds = ["best-match", "second-match", "third-match"]
+
+    // Act
+    const { result } = renderHook(() =>
+      useResourceQuery({ ...defaultProps, resourceIds: rankedIds }),
+    )
+
+    // Assert
+    const ids = result.current.resourceItemsWithAncestryStack?.map(
+      (stack) => stack[stack.length - 1]?.id,
+    )
+    expect(ids).toEqual(rankedIds)
   })
 
   it("splits ancestry requests into chunks within MAX_BATCH_RESOURCE_IDS when more children are loaded", () => {

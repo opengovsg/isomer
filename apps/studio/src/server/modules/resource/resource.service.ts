@@ -80,6 +80,21 @@ export const defaultResourceSelect = [
   "Resource.scheduledAction",
 ] satisfies SelectExpression<DB, "Resource">[]
 
+// Content saves only touch the draft Blob, and a folder's content lives on its
+// IndexPage, so Resource.updatedAt alone misses most edits. GREATEST skips NULLs.
+export const lastEditedAt = sql<Date>`GREATEST(
+  "Resource"."updatedAt",
+  (SELECT "updatedAt" FROM "Blob" WHERE "Blob"."id" = "Resource"."draftBlobId"),
+  (
+    SELECT GREATEST("indexPage"."updatedAt", "indexBlob"."updatedAt")
+    FROM "Resource" AS "indexPage"
+    LEFT JOIN "Blob" AS "indexBlob" ON "indexBlob"."id" = "indexPage"."draftBlobId"
+    WHERE "indexPage"."siteId" = "Resource"."siteId"
+      AND "indexPage"."parentId" = "Resource"."id"
+      AND "indexPage"."type" = ${ResourceType.IndexPage}
+  )
+)`
+
 // Shared by any query listing rows from the `Resource` table (e.g. folder/root
 // listings, collection item listings) so they sort identically and paginate
 // deterministically. `id` is used as the final tie-breaker
@@ -103,9 +118,41 @@ export const applyResourceOrderBy = <O>(
         .orderBy("Resource.id", "asc")
     case "updated-desc":
     default:
-      return query
-        .orderBy("Resource.updatedAt", "desc")
-        .orderBy("Resource.id", "asc")
+      return query.orderBy(lastEditedAt, "desc").orderBy("Resource.id", "asc")
+  }
+}
+
+// Fetches one extra row to tell whether another page exists. The window count
+// is 0 on an out-of-range page, so callers read it off the first page.
+export const paginateChildren = async <O>(
+  query: SelectQueryBuilder<DB, "Resource", O>,
+  { offset, limit }: { offset: number; limit: number },
+) => {
+  const rows = await query
+    .select((eb) => [
+      "Resource.title",
+      "Resource.permalink",
+      "Resource.type",
+      "Resource.id",
+      "Resource.parentId",
+      eb.fn.countAll<string>().over().as("totalCount"),
+    ])
+    .offset(offset)
+    .limit(limit + 1)
+    .execute()
+
+  return {
+    items: rows
+      .slice(0, limit)
+      .map(({ title, permalink, type, id, parentId }) => ({
+        title,
+        permalink,
+        type,
+        id,
+        parentId,
+      })),
+    nextOffset: rows.length > limit ? offset + limit : null,
+    totalCount: Number(rows[0]?.totalCount ?? 0),
   }
 }
 
@@ -2637,12 +2684,8 @@ const getResourcesWithLastUpdatedAt = ({ siteId }: { siteId: number }) => {
       "Resource.title",
       "Resource.type",
       "Resource.parentId",
-      // To handle cases where either the resource or the blob is updated
-      sql<Date | null>`GREATEST("Resource"."updatedAt", "Blob"."updatedAt")`.as(
-        "lastUpdatedAt",
-      ),
+      lastEditedAt.as("lastUpdatedAt"),
     ])
-    .leftJoin("Blob", "Resource.draftBlobId", "Blob.id")
     .where("Resource.siteId", "=", siteId)
 }
 

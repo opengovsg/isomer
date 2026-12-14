@@ -187,6 +187,21 @@ export const LinkModal: Story = {
   },
 }
 
+export const LinkModalSortMenu: Story = {
+  play: async (context) => {
+    const { canvasElement } = context
+    const screen = within(canvasElement.ownerDocument.body)
+    await LinkModal.play?.(context)
+
+    await screen.findByText(/^\d+ items?$/)
+    await userEvent.click(
+      await screen.findByRole("button", { name: /recently edited/i }),
+    )
+    await screen.findByRole("menuitem", { name: /alphabetical/i })
+    await screen.findByRole("menuitem", { name: /^url$/i })
+  },
+}
+
 export const AddTable: Story = {
   play: async (context) => {
     const { canvasElement } = context

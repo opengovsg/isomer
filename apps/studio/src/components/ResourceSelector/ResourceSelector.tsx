@@ -1,8 +1,12 @@
-import type { ResourceItemContent } from "~/schemas/resource"
+import type {
+  ResourceItemContent,
+  ResourceOrderByOption,
+} from "~/schemas/resource"
 import type { SearchResultResource } from "~/server/modules/resource/resource.types"
-import { Box, Flex, Skeleton, Text, VStack } from "@chakra-ui/react"
+import { Box, Flex, HStack, Skeleton, Text, VStack } from "@chakra-ui/react"
 import { Button } from "@opengovsg/design-system-react"
-import { Suspense, useMemo } from "react"
+import { Suspense, useMemo, useState } from "react"
+import { ResourceSortMenu } from "~/components/ResourceSortMenu"
 import { useSearchQuery } from "~/hooks/useSearchQuery"
 import { ResourceType } from "~prisma/generated/generatedEnums"
 
@@ -10,7 +14,11 @@ import {
   LoadingResourceItemsResults,
   SuspendableContent,
 } from "./ResourceSelectorContent"
-import { LoadingHeader, SuspendableHeader } from "./ResourceSelectorHeader"
+import {
+  LoadingHeader,
+  SearchResultsCount,
+  SuspendableHeader,
+} from "./ResourceSelectorHeader"
 import { SearchBar } from "./SearchBar"
 import { useResourceQuery } from "./useResourceQuery"
 import { useResourceSelector } from "./useResourceSelector"
@@ -69,6 +77,7 @@ const SuspensableResourceSelector = ({
   clearSearchValue: () => void
 }) => {
   const isSearchQueryEmpty: boolean = searchQuery.trim().length === 0
+  const [orderBy, setOrderBy] = useState<ResourceOrderByOption>("updated-desc")
   const hasAdditionalLeftPadding: boolean = isSearchQueryEmpty
 
   const {
@@ -90,6 +99,7 @@ const SuspensableResourceSelector = ({
 
   const {
     resourceItemsWithAncestryStack,
+    totalCount,
     hasAncestryError,
     isRetryingAncestry,
     retryAncestry,
@@ -102,6 +112,7 @@ const SuspensableResourceSelector = ({
     parentDest,
     isResourceHighlighted,
     showOnlyContainers: interactionType === "move",
+    orderBy,
     resourceIds: isSearchQueryEmpty
       ? undefined
       : matchedResources.map((resource) => resource.id),
@@ -149,7 +160,6 @@ const SuspensableResourceSelector = ({
               },
             ])
           }
-          searchQuery={searchQuery}
           isLoading={isLoading}
           isHomeHighlighted={isHomeHighlighted}
         />
@@ -161,7 +171,6 @@ const SuspensableResourceSelector = ({
     handleClickBackButton,
     resourceItemsWithAncestryStack,
     handleClickResourceItem,
-    searchQuery,
     isLoading,
     isHomeHighlighted,
     rootPage.id,
@@ -203,6 +212,25 @@ const SuspensableResourceSelector = ({
 
   return (
     <>
+      <HStack w="full" minH="2rem" justifyContent="space-between">
+        {isSearchQueryEmpty ? (
+          <>
+            <Text textStyle="caption-1" color="base.content.default">
+              {totalCount !== undefined &&
+                `${totalCount} ${totalCount === 1 ? "item" : "items"}`}
+            </Text>
+            <ResourceSortMenu value={orderBy} onChange={setOrderBy} />
+          </>
+        ) : (
+          !isLoading &&
+          resourceItemsWithAncestryStack && (
+            <SearchResultsCount
+              resultsCount={resourceItemsWithAncestryStack.length}
+              searchQuery={searchQuery}
+            />
+          )
+        )}
+      </HStack>
       <Box
         borderRadius="md"
         border="1px solid"

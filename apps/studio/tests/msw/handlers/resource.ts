@@ -24,6 +24,7 @@ export const resourceHandlers = {
           return {
             items,
             nextOffset: null,
+            totalCount: items.length,
           }
         },
       )
@@ -42,6 +43,7 @@ export const resourceHandlers = {
           return {
             items,
             nextOffset: null,
+            totalCount: items.length,
           }
         },
       )
@@ -70,6 +72,7 @@ export const resourceHandlers = {
             },
           ],
           nextOffset: null,
+          totalCount: 2,
         }
       })
     },

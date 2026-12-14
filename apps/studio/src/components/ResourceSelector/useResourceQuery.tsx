@@ -1,4 +1,7 @@
-import type { ResourceItemContent } from "~/schemas/resource"
+import type {
+  ResourceItemContent,
+  ResourceOrderByOption,
+} from "~/schemas/resource"
 import { chunk } from "lodash-es"
 import { useRef } from "react"
 import { MAX_BATCH_RESOURCE_IDS } from "~/schemas/resource"
@@ -12,6 +15,7 @@ interface UseResourceQueryProps {
   parentDest: ResourceItemContent | undefined
   isResourceHighlighted: boolean
   showOnlyContainers: boolean
+  orderBy: ResourceOrderByOption
   resourceIds?: ResourceItemContent["id"][]
 }
 
@@ -21,13 +25,16 @@ export const useResourceQuery = ({
   parentDest,
   isResourceHighlighted,
   showOnlyContainers,
+  orderBy,
   resourceIds,
 }: UseResourceQueryProps) => {
   const queryFn = showOnlyContainers
     ? trpc.resource.getFolderChildrenOf.useInfiniteQuery
     : trpc.resource.getChildrenOf.useInfiniteQuery
   const {
-    data: { pages } = { pages: [{ items: [], nextOffset: null }] },
+    data: { pages } = {
+      pages: [{ items: [], nextOffset: null, totalCount: 0 }],
+    },
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
@@ -38,6 +45,7 @@ export const useResourceQuery = ({
         (isResourceHighlighted ? parentDest?.id : moveDest?.id) ?? null,
       siteId: String(siteId),
       limit: MAX_BATCH_RESOURCE_IDS,
+      orderBy,
     },
     {
       getNextPageParam: (lastPage) => lastPage.nextOffset,
@@ -96,19 +104,24 @@ export const useResourceQuery = ({
     }
   }
 
+  // Ancestry rows come back unordered, so key them by id to keep search ranking.
+  const searchStacksById = new Map(
+    ancestryQueries
+      .flatMap((query) => query.data ?? [])
+      .map((stack) => [lastResourceItemInAncestryStack(stack)?.id, stack]),
+  )
+
   const resourceItemsWithAncestryStack =
     isLoadingChildren || isFetchingAncestry || hasAncestryError
       ? undefined
-      : useResourceIdsFromSearch
-        ? ancestryQueries.flatMap((query) => query.data ?? [])
-        : allBrowseIds
-            .map((id) => ancestryCacheRef.current.get(id))
-            .filter(
-              (stack): stack is ResourceItemContent[] => stack !== undefined,
-            )
+      : (useResourceIdsFromSearch
+          ? (resourceIds ?? []).map((id) => searchStacksById.get(id))
+          : allBrowseIds.map((id) => ancestryCacheRef.current.get(id))
+        ).filter((stack): stack is ResourceItemContent[] => stack !== undefined)
 
   return {
     resourceItemsWithAncestryStack,
+    totalCount: isLoadingChildren ? undefined : pages[0]?.totalCount,
     hasAncestryError,
     isRetryingAncestry: ancestryQueries.some((query) => query.isFetching),
     retryAncestry: () => {

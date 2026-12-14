@@ -17,17 +17,27 @@ export const getMetadataSchema = z.object({
   resourceId: bigIntSchema,
 })
 
+export const resourceOrderByOptions = [
+  "updated-desc",
+  "title-asc",
+  "permalink-asc",
+] as const
+
+export type ResourceOrderByOption = (typeof resourceOrderByOptions)[number]
+
 export const getChildrenSchema = z
   .object({
     resourceId: z.union([bigIntSchema, z.null()]),
     siteId: z.string().min(0),
     includeSearchPage: z.boolean().optional().default(true),
+    orderBy: z.enum(resourceOrderByOptions).optional().default("updated-desc"),
   })
   .extend(infiniteOffsetPaginationSchema.shape)
 
 export const getChildrenOutputSchema = z.object({
   items: z.array(z.custom<ResourceItemContent>()),
   nextOffset: z.number().nullable(),
+  totalCount: z.number(),
 })
 
 export const getNestedFolderChildrenSchema = z.object({
@@ -89,14 +99,6 @@ export const getParentSchema = z.object({
   siteId: z.number().min(0),
   resourceId: bigIntSchema,
 })
-
-export const resourceOrderByOptions = [
-  "updated-desc",
-  "title-asc",
-  "permalink-asc",
-] as const
-
-export type ResourceOrderByOption = (typeof resourceOrderByOptions)[number]
 
 export const listResourceSchema = z
   .object({
