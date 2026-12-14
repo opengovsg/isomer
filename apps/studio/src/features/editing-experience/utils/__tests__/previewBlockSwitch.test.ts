@@ -151,6 +151,34 @@ describe("decideDiscardSwitch", () => {
     })
   })
 
+  it("still removes a newly inserted child-pages block", () => {
+    // Arrange
+    const inserted = {
+      type: "childrenpages",
+      variant: "rows",
+      showSummary: true,
+      showThumbnail: false,
+      childrenPagesOrdering: [],
+    } as IsomerSchema["content"][number]
+    const saved = page([prose("First"), inserted])
+
+    // Act
+    const result = decideDiscardSwitch({
+      pendingBlock: prose("First"),
+      pendingIndex: 0,
+      savedPageState: saved,
+      addedBlockIndex: 1,
+    })
+
+    // Assert
+    expect(result.clearAddedBlock).toBe(true)
+    expect(result.pageState.content).toEqual([prose("First")])
+    expect(result.selection).toEqual({
+      index: 0,
+      block: prose("First"),
+    })
+  })
+
   it("keeps the new block when discard is confirmed in order to edit that block", () => {
     // Arrange
     const saved = page([prose("First"), prose("New")])
