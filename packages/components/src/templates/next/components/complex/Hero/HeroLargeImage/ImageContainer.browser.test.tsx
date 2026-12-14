@@ -36,10 +36,11 @@ describe("HeroLargeImage scroll for more button", () => {
   })
 
   it("stops following the view once the hero image is scrolled past, inside an iframe preview", async () => {
+    // Arrange
     const iframe = mountIframe()
     const iframeDocument = iframe.contentDocument!
 
-    render(
+    const view = render(
       createPortal(
         <div>
           <ImageContainer
@@ -54,23 +55,26 @@ describe("HeroLargeImage scroll for more button", () => {
     )
 
     // The image runs past the bottom of the 300px preview, so the button
-    // follows the view, as it does on a live page.
+    // starts out following the view, as it does on a live page.
     await waitFor(() =>
       expect(getScrollButtonContainer(iframe)?.className).toContain("fixed"),
     )
 
-    // Scroll the preview until the image ends 100px from the top.
+    // Act: scroll the preview until the image ends 100px from the top.
     act(() => {
       iframe.contentWindow!.scrollTo(0, 900)
       iframe.contentWindow!.dispatchEvent(new Event("scroll"))
     })
 
-    // The button should now sit at the bottom of the image, not float over
-    // the blocks below it.
+    // Assert: the button now sits at the bottom of the image, not over the
+    // blocks below it.
     await waitFor(() => {
       const className = getScrollButtonContainer(iframe)?.className ?? ""
       expect(className).toContain("absolute")
       expect(className).not.toContain("fixed")
     })
+
+    // Unmount before afterEach removes the iframe the portal renders into.
+    view.unmount()
   })
 })
