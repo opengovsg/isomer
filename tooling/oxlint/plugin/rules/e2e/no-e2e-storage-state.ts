@@ -1,4 +1,6 @@
-import { getName } from "./ast.js"
+import { defineRule } from "@oxlint/plugins"
+
+import { getName } from "../../ast.ts"
 
 const STORAGE_STATE_METHODS = new Set([
   "extend",
@@ -10,23 +12,9 @@ const STORAGE_STATE_METHODS = new Set([
 /**
  * Forbid setting `storageState` in e2e tests; sign in via `roleTag`. Ported
  * from opengovsg/starter-kit's `acme/no-e2e-storage-state`.
- *
- * @type {import('eslint').Rule.RuleModule}
  */
-export const noE2eStorageState = {
-  meta: {
-    type: "problem",
-    docs: {
-      description:
-        "Forbid setting `storageState` in e2e tests; sign in via `roleTag`.",
-    },
-    messages: {
-      storageState:
-        "Don't set `storageState` in a test. Tag the `test.describe` with `{ tag: roleTag('admin') }` to run signed in.",
-    },
-    schema: [],
-  },
-  create(context) {
+export const noE2eStorageStateRule = defineRule({
+  createOnce(context) {
     return {
       CallExpression(node) {
         const { callee } = node
@@ -48,11 +36,22 @@ export const noE2eStorageState = {
               property.type === "Property" &&
               getName(property) === "storageState"
             ) {
-              context.report({ node: property, messageId: "storageState" })
+              context.report({ messageId: "storageState", node: property })
             }
           }
         }
       },
     }
   },
-}
+  meta: {
+    docs: {
+      description:
+        "Forbid setting `storageState` in e2e tests; sign in via `roleTag`.",
+    },
+    messages: {
+      storageState:
+        "Don't set `storageState` in a test. Tag the `test.describe` with `{ tag: roleTag('admin') }` to run signed in.",
+    },
+    type: "problem",
+  },
+})

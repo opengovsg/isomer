@@ -1,15 +1,21 @@
-/** @typedef {import('estree').Node} Node */
+import type { ESTree } from "@oxlint/plugins"
 
-/** @param {Node} node */
-export const isFunction = (node) =>
+// `ESTree.Function` covers declarations and expressions (and body-less TS
+// declarations), so `Extract` on `type` would silently drop it.
+export type Fn = ESTree.ArrowFunctionExpression | ESTree.Function
+
+export const isFunction = (node: ESTree.Node): node is Fn =>
   node.type === "ArrowFunctionExpression" ||
   node.type === "FunctionDeclaration" ||
   node.type === "FunctionExpression" ||
   node.type === "TSDeclareFunction" ||
   node.type === "TSEmptyBodyFunctionExpression"
 
-/** Static name of a member's property or an object property's key. */
-export const getName = (node) => {
+type Named =
+  | ESTree.MemberExpression
+  | Extract<ESTree.Node, { type: "Property" }>
+
+export const getName = (node: Named) => {
   const key = node.type === "Property" ? node.key : node.property
 
   if (!node.computed && key.type === "Identifier") {

@@ -1,4 +1,8 @@
-import { getName, isFunction } from "./ast.js"
+import type { ESTree } from "@oxlint/plugins"
+import { defineRule } from "@oxlint/plugins"
+
+import type { Fn } from "../../ast.ts"
+import { getName, isFunction } from "../../ast.ts"
 
 const NAVIGATION_METHODS = new Set([
   "goBack",
@@ -8,10 +12,22 @@ const NAVIGATION_METHODS = new Set([
   "setContent",
 ])
 
-/** @param {import('estree').CallExpression} call */
-const calleeNamesInnermostFirst = (call) => {
-  const names = []
-  let callee = call.callee
+type Hook = "beforeAll" | "beforeEach"
+
+interface HookCall {
+  call: ESTree.CallExpression
+  fn: Fn
+  kind: Hook
+}
+
+interface Navigation {
+  method: string
+  node: ESTree.CallExpression
+}
+
+const calleeNamesInnermostFirst = (call: ESTree.CallExpression) => {
+  const names: string[] = []
+  let callee: ESTree.Node = call.callee
 
   while (callee.type === "MemberExpression") {
     names.push(getName(callee) ?? "")
@@ -25,7 +41,7 @@ const calleeNamesInnermostFirst = (call) => {
   return names
 }
 
-const getCallbackCall = (fn) => {
+const getCallbackCall = (fn: Fn) => {
   const { parent } = fn
 
   return parent.type === "CallExpression" && parent.arguments.includes(fn)
@@ -33,32 +49,31 @@ const getCallbackCall = (fn) => {
     : null
 }
 
-const isDescribeCallback = (fn) => {
+const isDescribeCallback = (fn: Fn) => {
   const call = getCallbackCall(fn)
 
   return call !== null && calleeNamesInnermostFirst(call).includes("describe")
 }
 
-/** @returns {"beforeAll" | "beforeEach" | null} */
-const getHookKind = (call) => {
+const getHookKind = (call: ESTree.CallExpression): Hook | null => {
   const [name] = calleeNamesInnermostFirst(call)
 
   return name === "beforeAll" || name === "beforeEach" ? name : null
 }
 
-const isClockInstall = ({ callee }) =>
+const isClockInstall = ({ callee }: ESTree.CallExpression) =>
   callee.type === "MemberExpression" &&
   getName(callee) === "install" &&
   callee.object.type === "MemberExpression" &&
   getName(callee.object) === "clock"
 
-const getNavigationMethod = ({ callee }) => {
+const getNavigationMethod = ({ callee }: ESTree.CallExpression) => {
   const method = callee.type === "MemberExpression" ? getName(callee) : null
 
   return method !== null && NAVIGATION_METHODS.has(method) ? method : null
 }
 
-const getStatements = (block) => {
+const getStatements = (block: ESTree.Program | Fn) => {
   if (block.type === "Program") {
     return block.body
   }
@@ -66,8 +81,8 @@ const getStatements = (block) => {
   return block.body?.type === "BlockStatement" ? block.body.body : []
 }
 
-const getHookCalls = (block) => {
-  const hooks = []
+const getHookCalls = (block: ESTree.Program | Fn) => {
+  const hooks: HookCall[] = []
 
   for (const statement of getStatements(block)) {
     if (
@@ -87,7 +102,12 @@ const getHookCalls = (block) => {
   return hooks
 }
 
-const runsBefore = (hook, own, ownKind, sameBlock) => {
+const runsBefore = (
+  hook: HookCall,
+  own: ESTree.CallExpression,
+  ownKind: Hook | null,
+  sameBlock: boolean,
+) => {
   const declaredEarlier = !sameBlock || hook.call.start < own.start
 
   if (ownKind === null) {
@@ -101,17 +121,21 @@ const runsBefore = (hook, own, ownKind, sameBlock) => {
   return hook.kind === "beforeAll" || declaredEarlier
 }
 
-const getAncestors = (node) => {
-  const ancestors = []
+const getAncestors = (node: ESTree.Node) => {
+  const ancestors: ESTree.Node[] = []
 
-  for (let current = node.parent; current; current = current.parent) {
+  for (
+    let current: ESTree.Node | null = node.parent;
+    current !== null;
+    current = current.parent
+  ) {
     ancestors.push(current)
   }
 
   return ancestors
 }
 
-const runsInline = (navigation, scope) => {
+const runsInline = (navigation: Navigation, scope: Fn) => {
   for (const ancestor of getAncestors(navigation.node)) {
     if (ancestor === scope) {
       return true
@@ -125,8 +149,8 @@ const runsInline = (navigation, scope) => {
   return false
 }
 
-const getOutermostNonDescribeFunction = (node) => {
-  let scope = null
+const getOutermostNonDescribeFunction = (node: ESTree.Node) => {
+  let scope: Fn | null = null
 
   for (const ancestor of getAncestors(node)) {
     if (isFunction(ancestor)) {
@@ -141,9 +165,9 @@ const getOutermostNonDescribeFunction = (node) => {
   return scope
 }
 
-const getPrecedingHooks = (scope, own) => {
+const getPrecedingHooks = (scope: Fn, own: ESTree.CallExpression) => {
   const ownKind = getHookKind(own)
-  const hooks = []
+  const hooks: HookCall[] = []
   let sameBlock = true
 
   for (const ancestor of getAncestors(scope)) {
@@ -167,35 +191,19 @@ const getPrecedingHooks = (scope, own) => {
 /**
  * Require `clock.install()` before the first navigation. Ported from
  * opengovsg/starter-kit's `acme/no-e2e-late-clock-install`.
- *
- * @type {import('eslint').Rule.RuleModule}
  */
-export const noE2eLateClockInstall = {
-  meta: {
-    type: "problem",
-    docs: {
-      description:
-        "Require `clock.install()` before the first navigation in e2e tests.",
-    },
-    messages: {
-      afterHookNavigation:
-        "A `{{hook}}` hook already navigates with `{{method}}()`, so this `clock.install()` is too late. Install the clock in that hook, before the navigation.",
-      afterNavigation:
-        "`clock.install()` runs after `{{method}}()`, so the loaded page keeps the real clock. Install the clock before the first navigation.",
-    },
-    schema: [],
-  },
-  create(context) {
-    const navigations = []
-    const installs = []
+export const noE2eLateClockInstallRule = defineRule({
+  createOnce(context) {
+    let navigations: Navigation[] = []
+    let installs: ESTree.CallExpression[] = []
 
-    const findNavigation = (scope, before = Number.POSITIVE_INFINITY) =>
+    const findNavigation = (scope: Fn, before = Number.POSITIVE_INFINITY) =>
       navigations.find(
         (navigation) =>
           navigation.node.start < before && runsInline(navigation, scope),
       )
 
-    const check = (install) => {
+    const check = (install: ESTree.CallExpression) => {
       const scope = getOutermostNonDescribeFunction(install)
 
       if (scope === null) {
@@ -206,9 +214,9 @@ export const noE2eLateClockInstall = {
 
       if (navigation !== undefined) {
         context.report({
-          node: install,
-          messageId: "afterNavigation",
           data: { method: navigation.method },
+          messageId: "afterNavigation",
+          node: install,
         })
 
         return
@@ -225,9 +233,9 @@ export const noE2eLateClockInstall = {
 
         if (hookNavigation !== undefined) {
           context.report({
-            node: install,
-            messageId: "afterHookNavigation",
             data: { hook: hook.kind, method: hookNavigation.method },
+            messageId: "afterHookNavigation",
+            node: install,
           })
 
           return
@@ -250,6 +258,23 @@ export const noE2eLateClockInstall = {
           check(install)
         }
       },
+      before() {
+        navigations = []
+        installs = []
+      },
     }
   },
-}
+  meta: {
+    docs: {
+      description:
+        "Require `clock.install()` before the first navigation in e2e tests.",
+    },
+    messages: {
+      afterHookNavigation:
+        "A `{{hook}}` hook already navigates with `{{method}}()`, so this `clock.install()` is too late. Install the clock in that hook, before the navigation.",
+      afterNavigation:
+        "`clock.install()` runs after `{{method}}()`, so the loaded page keeps the real clock. Install the clock before the first navigation.",
+    },
+    type: "problem",
+  },
+})

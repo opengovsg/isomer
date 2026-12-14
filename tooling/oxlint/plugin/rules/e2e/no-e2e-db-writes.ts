@@ -1,4 +1,7 @@
-import { getName } from "./ast.js"
+import type { ESTree } from "@oxlint/plugins"
+import { defineRule } from "@oxlint/plugins"
+
+import { getName } from "../../ast.ts"
 
 const DB_MODULE = "~/server/modules/database"
 
@@ -23,8 +26,7 @@ const WRITES = new Set([
   "upsert",
 ])
 
-/** @param {import('estree').Node} node @returns {string | null} */
-const rootName = (node) => {
+const rootName = (node: ESTree.Node): string | null => {
   if (node.type === "MemberExpression") {
     return rootName(node.object)
   }
@@ -39,28 +41,13 @@ const rootName = (node) => {
 /**
  * Keep helpers/<entity>.db.ts read-only. Ported from opengovsg/starter-kit's
  * `acme/no-e2e-db-writes`.
- *
- * @type {import('eslint').Rule.RuleModule}
  */
-export const noE2eDbWrites = {
-  meta: {
-    type: "problem",
-    docs: {
-      description:
-        "Keep helpers/<entity>.db.ts read-only. Writes belong in a factory.",
-    },
-    messages: {
-      write:
-        "`{{method}}()` writes through `db`. helpers/<entity>.db.ts is read-only; put this in helpers/<entity>.factory.ts.",
-    },
-    schema: [],
-  },
-  create(context) {
+export const noE2eDbWritesRule = defineRule({
+  createOnce(context) {
     // Local names bound to the db module, so `import { db as kdb }` is still caught.
-    const dbNames = new Set(["db"])
+    let dbNames = new Set<string>()
 
-    /** @param {import('estree').Node} callee */
-    const writeMethod = (callee) => {
+    const writeMethod = (callee: ESTree.Node) => {
       if (callee.type !== "MemberExpression") {
         return null
       }
@@ -77,6 +64,9 @@ export const noE2eDbWrites = {
     }
 
     return {
+      before() {
+        dbNames = new Set(["db"])
+      },
       ImportDeclaration(node) {
         if (node.source.value === DB_MODULE) {
           for (const specifier of node.specifiers) {
@@ -88,16 +78,27 @@ export const noE2eDbWrites = {
         const method = writeMethod(node.callee)
 
         if (method !== null) {
-          context.report({ node, messageId: "write", data: { method } })
+          context.report({ data: { method }, messageId: "write", node })
         }
       },
       TaggedTemplateExpression(node) {
         const method = writeMethod(node.tag)
 
         if (method !== null) {
-          context.report({ node, messageId: "write", data: { method } })
+          context.report({ data: { method }, messageId: "write", node })
         }
       },
     }
   },
-}
+  meta: {
+    docs: {
+      description:
+        "Keep helpers/<entity>.db.ts read-only. Writes belong in a factory.",
+    },
+    messages: {
+      write:
+        "`{{method}}()` writes through `db`. helpers/<entity>.db.ts is read-only; put this in helpers/<entity>.factory.ts.",
+    },
+    type: "problem",
+  },
+})

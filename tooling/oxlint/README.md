@@ -4,7 +4,7 @@ Shared **Oxlint** configuration for Isomer. This package **depends on** `oxlint`
 
 Workspaces whose `.oxlintrc.json` uses **`jsPlugins`: `eslint-plugin-storybook`** (for `storybook/*` rules) should list **`eslint-plugin-storybook`** in their own `devDependencies`—Oxlint loads that package via [JS plugins](https://oxc.rs/docs/guide/usage/linter/js-plugins); **ESLint itself is not required**.
 
-`apps/studio` also loads **`eslint-plugin-isomer-e2e`** for Playwright E2E convention rules on `tests/e2e/**/*.test.ts`.
+Shared Isomer rules (for example the `isomer/*` Playwright E2E rules) live in **`plugin/`** and are loaded from the `@isomer/oxlint-config/plugin` export (TypeScript source, same shape as starter-kit). There is no separate compile step. The E2E rules are **not** enabled in `base.json`; `apps/studio/.oxlintrc.json` loads the plugin via `jsPlugins` and turns them on in `tests/e2e/**` overrides.
 
 ## Use in this monorepo
 
@@ -61,8 +61,32 @@ Or set `"options": { "typeAware": true }` in the root Oxlint config only.
 
 ## Exports
 
-| Subpath | File |
-|--------|------|
-| `@isomer/oxlint-config/base` | `base.json` |
+| Subpath                        | File              |
+| ------------------------------ | ----------------- |
+| `@isomer/oxlint-config/base`   | `base.json`       |
+| `@isomer/oxlint-config/plugin` | `plugin/index.ts` |
 
 Add more JSON presets under `tooling/oxlint/` and list them under `exports` in `package.json` as you split shared vs app-specific rules.
+
+## Plugin
+
+Custom rules use `@oxlint/plugins` (`defineRule`, `eslintCompatPlugin`) and `ESTree` types from that package. Vitest runs `RuleTester` from `oxlint/plugins-dev`.
+
+### E2E rules (`plugin/rules/e2e/`)
+
+Playwright convention rules for `apps/studio/tests/e2e` (specs are `*.e2e.ts`, page objects `*.po.ts`). The first five are ported from opengovsg/starter-kit's `acme/*` rules, adapted to Isomer; the last two are Isomer-only.
+
+| Rule                                  | What it enforces                                                                                                                                      |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `isomer/e2e-filename`                 | Only the filenames the e2e README lays out under `tests/e2e/`. Allows one shard subdirectory under a feature (e.g. `page/blocks/x.e2e.ts`).           |
+| `isomer/no-e2e-db-writes`             | `helpers/<entity>.db.ts` stays read-only: no Kysely/Prisma writes through `db` (or a local alias imported from `~/server/modules/database`).          |
+| `isomer/no-e2e-late-clock-install`    | `clock.install()` runs before the first navigation, including navigations in earlier `beforeAll`/`beforeEach` hooks.                                  |
+| `isomer/no-e2e-literal-role-tag`      | No hand-written `@role:` tags; use `roleTag(role)` from `~e2e/helpers/auth`.                                                                          |
+| `isomer/no-e2e-storage-state`         | No `storageState` in `test.use` / `test.extend` / `newContext` / `newPage`; tag the describe with `roleTag(...)` instead.                             |
+| `isomer/no-page-methods-in-tests`     | Specs don't call `page.*` (except `page.clock.install`); Playwright calls belong in page objects.                                                     |
+| `isomer/no-positional-locators-in-po` | Page objects don't use `.first()` / `.last()` / literal `.nth(n)` on locators, unless narrowed by `.filter({ has })` or a generic `locator()` filter. |
+
+```bash
+pnpm --filter @isomer/oxlint-config test
+pnpm --filter @isomer/oxlint-config typecheck
+```

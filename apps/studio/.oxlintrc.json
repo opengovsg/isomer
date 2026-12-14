@@ -160,8 +160,8 @@
       "files": ["tests/e2e/**/*.ts"],
       "jsPlugins": [
         {
-          "name": "isomer-e2e",
-          "specifier": "eslint-plugin-isomer-e2e"
+          "name": "isomer",
+          "specifier": "@isomer/oxlint-config/plugin"
         },
         {
           "name": "playwright",
@@ -222,10 +222,10 @@
         "playwright/valid-expect-in-promise": "error",
         "playwright/valid-test-tags": "off",
         "playwright/valid-title": "error",
-        "isomer-e2e/e2e-filename": "error",
-        "isomer-e2e/no-e2e-storage-state": "error",
-        "isomer-e2e/no-e2e-late-clock-install": "error",
-        "isomer-e2e/no-e2e-literal-role-tag": "error",
+        "isomer/e2e-filename": "error",
+        "isomer/no-e2e-storage-state": "error",
+        "isomer/no-e2e-late-clock-install": "error",
+        "isomer/no-e2e-literal-role-tag": "error",
         "no-restricted-imports": [
           "error",
           {
@@ -288,12 +288,12 @@
       "files": ["tests/e2e/**/*.po.ts"],
       "jsPlugins": [
         {
-          "name": "isomer-e2e",
-          "specifier": "eslint-plugin-isomer-e2e"
+          "name": "isomer",
+          "specifier": "@isomer/oxlint-config/plugin"
         }
       ],
       "rules": {
-        "isomer-e2e/no-positional-locators-in-po": "error",
+        "isomer/no-positional-locators-in-po": "error",
         "no-restricted-properties": [
           "error",
           {
@@ -384,12 +384,12 @@
       "files": ["tests/e2e/**/*.e2e.ts"],
       "jsPlugins": [
         {
-          "name": "isomer-e2e",
-          "specifier": "eslint-plugin-isomer-e2e"
+          "name": "isomer",
+          "specifier": "@isomer/oxlint-config/plugin"
         }
       ],
       "rules": {
-        "isomer-e2e/no-page-methods-in-tests": "error",
+        "isomer/no-page-methods-in-tests": "error",
         "no-restricted-imports": [
           "error",
           {
@@ -478,13 +478,13 @@
       "files": ["tests/e2e/helpers/auth.ts"],
       "jsPlugins": [
         {
-          "name": "isomer-e2e",
-          "specifier": "eslint-plugin-isomer-e2e"
+          "name": "isomer",
+          "specifier": "@isomer/oxlint-config/plugin"
         }
       ],
       "rules": {
-        "isomer-e2e/no-e2e-literal-role-tag": "off",
-        "isomer-e2e/no-e2e-storage-state": "off"
+        "isomer/no-e2e-literal-role-tag": "off",
+        "isomer/no-e2e-storage-state": "off"
       }
     },
     {
@@ -524,12 +524,12 @@
       "files": ["tests/e2e/helpers/*.db.ts"],
       "jsPlugins": [
         {
-          "name": "isomer-e2e",
-          "specifier": "eslint-plugin-isomer-e2e"
+          "name": "isomer",
+          "specifier": "@isomer/oxlint-config/plugin"
         }
       ],
       "rules": {
-        "isomer-e2e/no-e2e-db-writes": "error"
+        "isomer/no-e2e-db-writes": "error"
       }
     },
     {
