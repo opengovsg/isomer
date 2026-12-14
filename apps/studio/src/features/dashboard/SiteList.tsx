@@ -167,23 +167,9 @@ const SuspendableSiteList = (): JSX.Element => {
   }
 
   return (
-<<<<<<< HEAD
-    <SiteListSection>
-      {sortSitesByName(sites).map((site) => (
-        <Site
-          key={site.id}
-          siteId={site.id}
-          siteName={site.config.siteName}
-          siteLogoUrl={generateAssetUrl(
-            site.config.logoUrl ?? DEFAULT_ASSET_LOGO,
-          )}
-        />
-      ))}
-    </SiteListSection>
-=======
     <>
       <SiteListSection expiredSiteCount={expiredSites.length}>
-        {sites.map((site) => (
+        {sortSitesByName(sites).map((site) => (
           <Site
             key={site.id}
             siteId={site.id}
@@ -210,7 +196,6 @@ const SuspendableSiteList = (): JSX.Element => {
         onClose={() => setSelectedExpiredSite(null)}
       />
     </>
->>>>>>> c136d2a23 (fix(dashboard): merge expired sites into single Your sites list)
   )
 }
 
