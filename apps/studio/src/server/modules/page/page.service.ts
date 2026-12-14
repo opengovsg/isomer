@@ -474,6 +474,8 @@ interface UpdatePageDraftParams {
   // ponytail: misses a page the publishing cron has claimed, as it clears
   // scheduledAt before publishing; the gap lasts one cron run.
   rejectScheduled?: boolean
+  // Records the entry point, e.g. which MCP connection made the change.
+  auditMetadata?: Record<string, unknown>
 }
 
 export const updatePageDraft = ({
@@ -483,6 +485,7 @@ export const updatePageDraft = ({
   content,
   expectedRevision,
   rejectScheduled = false,
+  auditMetadata,
 }: UpdatePageDraftParams) =>
   db.transaction().execute(async (tx) => {
     // Serialises concurrent writers so the revision check and save are atomic.
@@ -533,6 +536,7 @@ export const updatePageDraft = ({
         after: { blob: updatedBlob, resource: updatedResource },
       },
       eventType: AuditLogEvent.ResourceUpdate,
+      metadata: auditMetadata,
     })
 
     return { ...updatedBlob, revision: getPageRevision(updatedBlob.content) }
@@ -545,6 +549,9 @@ interface CreatePageParams {
   title: string
   permalink: string
   layout: (typeof NEW_PAGE_LAYOUT_VALUES)[number]
+  /** Validated initial content; the layout's default template when omitted. */
+  content?: UnwrapTagged<PrismaJson.BlobJsonContent>
+  auditMetadata?: Record<string, unknown>
 }
 
 export const createPage = ({
@@ -554,6 +561,8 @@ export const createPage = ({
   title,
   permalink,
   layout,
+  content,
+  auditMetadata,
 }: CreatePageParams) =>
   db
     .transaction()
@@ -564,7 +573,7 @@ export const createPage = ({
         permalink,
         siteId,
         parentId: folderId ? String(folderId) : null,
-        blobContent: createDefaultPage({ layout }),
+        blobContent: content ?? createDefaultPage({ layout }),
         type: ResourceType.Page,
       })
 
@@ -573,9 +582,10 @@ export const createPage = ({
         by: actor,
         delta: { before: null, after: { blob, resource } },
         eventType: AuditLogEvent.ResourceCreate,
+        metadata: auditMetadata,
       })
 
-      return resource
+      return { ...resource, revision: getPageRevision(blob.content) }
     })
     .catch((err) => {
       if (get(err, "code") === PG_ERROR_CODES.uniqueViolation) {
