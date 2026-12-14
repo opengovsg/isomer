@@ -48,7 +48,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
 
       // Act
       await editor.addBlockByLabel("Image")
-      await editor.uploadImage(LOGO_FIXTURE)
+      await editor.uploadImageAndSkipAdjustment(LOGO_FIXTURE)
       await expect(editor.imageFilenameText(LOGO_FILENAME)).toBeVisible()
       await editor.fillFormFieldByLabel("Alternate text", alt)
       await editor.fillFormFieldByLabel("Caption", caption)
@@ -72,12 +72,12 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
       const alt = "A view of the community garden in autumn"
       const caption = "Updated after the autumn planting."
       await editor.addBlockByLabel("Image")
-      await editor.uploadImage(LOGO_FIXTURE)
+      await editor.uploadImageAndSkipAdjustment(LOGO_FIXTURE)
       await expect(editor.imageFilenameText(LOGO_FILENAME)).toBeVisible()
 
       // Act: remove the first image, upload a different one in its place
       await editor.removeUploadedImageButton().click()
-      await editor.uploadImage(SECOND_IMAGE)
+      await editor.uploadImageAndSkipAdjustment(SECOND_IMAGE)
       await expect(editor.imageFilenameText(SECOND_IMAGE.name)).toBeVisible()
       await editor.fillFormFieldByLabel("Alternate text", alt)
       await editor.fillFormFieldByLabel("Caption", caption)
@@ -99,7 +99,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
       const { page: seededPage } = await seedFolderWithPage({ siteId })
       await editor.open(siteId, seededPage.id)
       await editor.addBlockByLabel("Image")
-      await editor.uploadImage(LOGO_FIXTURE)
+      await editor.uploadImageAndSkipAdjustment(LOGO_FIXTURE)
       await expect(editor.imageFilenameText(LOGO_FILENAME)).toBeVisible()
       await editor.fillFormFieldByLabel(
         "Alternate text",
@@ -143,14 +143,14 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
       // blocks already seed three schema-valid images (`DEFAULT_BLOCKS.imagegallery`).
       await editor.addBlockByLabel("Image gallery")
       await editor.openGalleryItem(/placeholder_no_image|Item 1/)
-      await editor.uploadImage(LOGO_FIXTURE)
+      await editor.uploadImageAndSkipAdjustment(LOGO_FIXTURE)
       await expect(editor.imageFilenameText(LOGO_FILENAME)).toBeVisible()
       await editor.fillFormFieldByLabel("Alternate text", alt1)
       await editor.fillFormFieldByLabel("Caption", caption1)
       await editor.returnFromNestedItem("Images")
 
       await editor.openGalleryItem(/placeholder_no_image|Item 2/)
-      await editor.uploadImage(galleryImage2)
+      await editor.uploadImageAndSkipAdjustment(galleryImage2)
       await expect(editor.imageFilenameText(galleryImage2.name)).toBeVisible()
       await editor.fillFormFieldByLabel("Alternate text", alt2)
       await editor.fillFormFieldByLabel("Caption", caption2)

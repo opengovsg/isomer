@@ -809,6 +809,22 @@ export class PageEditorPO {
   }
 
   /**
+   * Upload into an image block and dismiss the "Edit image" adjustment modal
+   * that auto-opens after a fresh upload (`JsonFormsImageControl`), keeping
+   * the image as uploaded.
+   */
+  async uploadImageAndSkipAdjustment(
+    file: string | { name: string; mimeType: string; buffer: Buffer },
+  ) {
+    await this.uploadImage(file)
+    const adjustmentModal = this.page.getByRole("dialog", {
+      name: "Edit image",
+    })
+    await adjustmentModal.getByRole("button", { name: "Cancel" }).click()
+    await expect(adjustmentModal).toBeHidden()
+  }
+
+  /**
    * "Remove file" trash IconButton shown by `AttachmentData` once an image
    * has been uploaded — same generic aria-label as `SitePO`'s
    * `removeUploadedFileButton`. Clearing it restores the empty dropzone.
