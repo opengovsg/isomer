@@ -24,9 +24,8 @@ import { filterAndSortSites } from "./utils/filterAndSortSites"
 
 const DEFAULT_ASSET_LOGO = "/assets/isomer-logo-color.svg"
 
-// Search only appears once the list runs past two rows of three. On
-// 2026-12-14, 99.4% of agency users had 6 sites or fewer (91% had exactly 1),
-// so most people never need it; the few with 7+ have up to 92.
+// Search only appears once the list runs past two rows of three. Most users
+// have only a few sites and never need it; the few with many sites do.
 const MIN_SITES_FOR_SEARCH = 7
 
 const Site = ({
