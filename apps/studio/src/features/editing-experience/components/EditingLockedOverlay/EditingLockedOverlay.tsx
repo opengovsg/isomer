@@ -67,7 +67,13 @@ const SuspendableEditingLockedOverlay = ({
       px="1.5rem"
       py="2rem"
     >
-      <VStack spacing="1.5rem" maxW="22.5rem" textAlign="center">
+      <VStack
+        role="group"
+        aria-label="Editing locked"
+        spacing="1.5rem"
+        maxW="22.5rem"
+        textAlign="center"
+      >
         <VStack spacing="0.5rem">
           <Center
             boxSize="2.875rem"

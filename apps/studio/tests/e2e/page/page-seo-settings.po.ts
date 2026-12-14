@@ -45,11 +45,7 @@ export class PageSeoSettingsPO {
   }
 
   async setNoIndex(checked: boolean) {
-    const toggle = this.noIndexSwitch()
-    if ((await toggle.isChecked()) !== checked) {
-      // Chakra switch label intercepts pointer events on the checkbox input.
-      await toggle.click({ force: true })
-    }
+    await this.noIndexSwitch().setChecked(checked)
   }
 
   async expectNoIndex(checked: boolean) {

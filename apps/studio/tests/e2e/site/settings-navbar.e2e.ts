@@ -173,10 +173,10 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await site.navbarCustomiseTab().click()
 
     // Act
-    await site.ctaToggle().click()
+    await site.ctaToggle().check()
     await site.ctaButtonTextField().fill("Apply now")
     await site.setLinkDestinationExternal("example.com/apply")
-    await site.ctaPinOnMobileToggle().click()
+    await site.ctaPinOnMobileToggle().check()
     await site.clickPublish()
     await site.expectChangesPublishedToast()
 
@@ -191,7 +191,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await site.navbarCustomiseTab().click()
 
     // Act
-    await site.utilityLinksToggle().click()
+    await site.utilityLinksToggle().check()
     await site.addUtilityItemButton().click()
     // Add opens the nested drawer immediately (setSelectedIndex).
     await site.utilityItemNameField().fill("Login")

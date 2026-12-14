@@ -43,9 +43,7 @@ export class SiteAdminPO {
     await this.jsonField(field).fill(value)
   }
 
-  async readJsonField<T extends object>(
-    field: SiteAdminJsonField,
-  ): Promise<T> {
+  async readJsonField<T extends object>(field: SiteAdminJsonField): Promise<T> {
     return JSON.parse(await this.jsonField(field).inputValue()) as T
   }
 

@@ -72,7 +72,15 @@ const HeaderTextAndContent = ({
   content: React.ReactNode
 } & ChakraProps) => {
   return (
-    <VStack gap="0.75rem" align="start" w="full" {...props}>
+    <VStack
+      gap="0.75rem"
+      align="start"
+      w="full"
+      // Names the section so its results can be found by heading text.
+      role={headerText ? "group" : undefined}
+      aria-label={headerText}
+      {...props}
+    >
       {headerText && (
         <Text textColor="base.content.medium" textStyle="body-2">
           {headerText}

@@ -100,6 +100,8 @@ const JsonFormsColourPickerControl = ({
               />
             </InputGroup>
             <Box
+              role="img"
+              aria-label={`${label} preview`}
               borderRadius="50%"
               border="1px solid"
               borderColor="base.divider.strong"

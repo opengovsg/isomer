@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test"
+import { hoverPosition } from "~e2e/helpers/locators.po"
 import { type RoleType } from "~prisma/generated/generatedEnums"
 
 export class UsersPO {
@@ -214,12 +215,15 @@ export class UsersPO {
     return this.page.getByRole("tab", { name: new RegExp(`^${label}`) })
   }
 
+  /** The tab's count badge renders right after its label. */
   async expectTabCount(label: "Your users" | "Isomer admins", count: number) {
-    await expect(this.tab(label).locator(".badge")).toHaveText(String(count))
+    await expect(this.tab(label)).toHaveText(
+      new RegExp(`^${label}\\s*${count}$`),
+    )
   }
 
   async expectTabBadgeVisible(label: "Your users" | "Isomer admins") {
-    await expect(this.tab(label).locator(".badge")).toBeVisible()
+    await expect(this.tab(label)).toHaveText(new RegExp(`^${label}\\s*\\d+$`))
   }
 
   async expectAddUsersEmptyPromptHidden() {
@@ -228,9 +232,9 @@ export class UsersPO {
     ).toBeHidden()
   }
 
-  /** Chakra keeps inactive tab panels in the DOM with `hidden`. */
+  /** Chakra keeps inactive tab panels in the DOM with `hidden`, which getByRole skips. */
   private activeTabPanel() {
-    return this.page.locator('[role="tabpanel"]:not([hidden])')
+    return this.page.getByRole("tabpanel")
   }
 
   paginationNav() {
@@ -281,17 +285,17 @@ export class UsersPO {
    * email ascending). Scoped to the active tab panel.
    */
   async expectUsersOnCurrentPage(emails: readonly string[]) {
-    const rows = this.activeTabPanel().locator("tbody").getByRole("row")
+    const rows = this.activeTabPanel()
+      .getByRole("row")
+      .filter({ has: this.page.getByRole("cell") })
     await expect(rows).toHaveCount(emails.length)
-    for (const [index, email] of emails.entries()) {
-      await expect(rows.nth(index)).toContainText(email)
-    }
+    await expect(rows).toContainText([...emails])
   }
 
   async expectAddNewUserDisabledExplanation(explanation: string | RegExp) {
-    // The disabled button does not receive pointer events; the tooltip
-    // trigger is the span wrapped around it.
-    await this.addNewUserButton().locator("..").hover()
+    // The disabled button does not receive pointer events, so hovering its
+    // position lands on the tooltip trigger span wrapped around it.
+    await hoverPosition(this.addNewUserButton())
     await expect(this.page.getByText(explanation)).toBeVisible()
   }
 

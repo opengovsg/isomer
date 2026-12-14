@@ -100,13 +100,12 @@ export class SitePO {
   }
 
   /**
-   * The round colour swatch rendered next to the main brand colour input
-   * (JsonFormsColourPickerControl.tsx) — updates live as the hex input
-   * changes, before Publish. DOM: Input -> InputGroup (../) -> HStack (../)
-   * -> last child Box is the swatch.
+   * The round colour swatch next to the main brand colour input
+   * (JsonFormsColourPickerControl.tsx), named "<field label> preview" —
+   * updates live as the hex input changes, before Publish.
    */
   mainBrandColourSwatch() {
-    return this.mainBrandColourField().locator("xpath=../../div[last()]")
+    return this.page.getByRole("img", { name: "Main brand colour preview" })
   }
 
   gtmIdField() {
@@ -115,7 +114,7 @@ export class SitePO {
 
   notificationBannerToggle() {
     // Chakra v2's Switch exposes an implicit ARIA `checkbox` role, not `switch`.
-    return this.page.getByRole("checkbox")
+    return this.page.getByRole("checkbox", { name: "Display a banner" })
   }
 
   notificationTitleField() {
@@ -130,9 +129,7 @@ export class SitePO {
   async selectNotificationType(
     name: "Custom notification" | "Anti-scam disclaimer",
   ) {
-    // ODS Radio hides the input (pointer-events: none); force the click
-    // through to it, same as other visually-hidden radios in this suite.
-    await this.notificationTypeOption(name).click({ force: true })
+    await this.notificationTypeOption(name).check()
   }
 
   /** Tiptap simple-prose content editor toolbar buttons on the notification settings page. */
@@ -144,36 +141,20 @@ export class SitePO {
 
   /** Tiptap simple-prose content editor on the notification settings page (a plain contenteditable div, not a labelled form control). */
   notificationContentEditor() {
-    return this.page.locator('[contenteditable="true"]')
+    return this.page.getByRole("textbox", { name: "Rich text editor" })
   }
 
-  /**
-   * AskGov widget toggle (JsonFormsWidgetIntegrationControl) on the
-   * integrations settings page. `.last()` on the hasText filter resolves to
-   * the innermost matching div, which wraps only the label text — the
-   * Switch is a sibling one level up, so we go up before searching for the
-   * checkbox. Then scoped to the wrapping <label>, not the checkbox input
-   * itself — the input is visually hidden inside the label, so clicking it
-   * directly gets blocked by the label intercepting the pointer event.
-   */
+  /** AskGov widget toggle (JsonFormsWidgetIntegrationControl) on the integrations settings page. */
   askgovToggle() {
-    return this.page
-      .locator("div")
-      .filter({ hasText: /^Enable your AskGov widget on this website/ })
-      .last()
-      .locator("xpath=..")
-      .getByRole("checkbox")
-      .locator("xpath=..")
+    return this.page.getByRole("checkbox", {
+      name: "Enable your AskGov widget on this website",
+    })
   }
 
   vicaToggle() {
-    return this.page
-      .locator("div")
-      .filter({ hasText: /^Enable your VICA widget on this website/ })
-      .last()
-      .locator("xpath=..")
-      .getByRole("checkbox")
-      .locator("xpath=..")
+    return this.page.getByRole("checkbox", {
+      name: "Enable your VICA widget on this website",
+    })
   }
 
   askgovIdField() {
@@ -223,49 +204,36 @@ export class SitePO {
   }
 
   /**
-   * "Remove file" button for a BaseLinkControl field, found by its label
-   * text (e.g. "Contact us page", "Privacy statement page") — the "Remove
-   * file" aria-label is reused generically by BaseLinkControl. Two levels
-   * up from the label: one reaches the <label> element itself, a second
-   * reaches the shared FormControl that also contains the button.
+   * "Remove file" button for a BaseLinkControl field (e.g. "Contact us page").
+   * The aria-label is reused by every link field, so scope to the field's
+   * FormControl group, which is named by its label.
    */
   removeLinkButtonByLabel(label: string) {
     return this.page
-      .getByText(label)
-      .locator("xpath=../..")
+      .getByRole("group", { name: label, exact: true })
       .getByRole("button", { name: "Remove file" })
   }
 
   /**
-   * File upload rejection text, scoped to the given upload group. The toast
-   * notification (rendered as a <span>) is also a descendant of the group,
-   * so scoping alone isn't enough — filter to the <p> the dropzone itself
-   * renders the error into.
+   * File upload rejection, scoped to the given upload group. AttachmentError
+   * announces "Invalid file: <reason>"; the rejection toast does not.
    */
   fileUploadErrorText(group: Locator) {
-    return group
-      .locator("p")
-      .filter({ hasText: /is not allowed|exceeds the size limit/ })
+    return group.getByText(
+      /^Invalid file: .*(is not allowed|exceeds the size limit)/,
+    )
   }
 
   footerLinkButton(name: string) {
     return this.page.getByRole("button", { name })
   }
 
-  /**
-   * "Add a link" button scoped to a footer column ("Footer column 1"/"Footer
-   * column 2") to disambiguate the two identical-looking buttons. `.last()`
-   * on the hasText filter resolves to the innermost div, which wraps only
-   * the column's label/count text — the button is a sibling one level up.
-   */
+  /** "Add a link" button for a footer column, whose list is named by its heading. */
   addFooterLinkButtonForColumn(
     columnHeading: "Footer column 1" | "Footer column 2",
   ) {
     return this.page
-      .locator("div")
-      .filter({ hasText: new RegExp(`^${columnHeading}`) })
-      .last()
-      .locator("xpath=..")
+      .getByRole("group", { name: columnHeading, exact: true })
       .getByRole("button", { name: "Add a link" })
   }
 
@@ -277,16 +245,10 @@ export class SitePO {
     return this.page.getByRole("button", { name: "Back to footer" })
   }
 
-  /**
-   * "Add a link" button under the "Social media links" section. See
-   * addFooterLinkButtonForColumn() for why the extra xpath=.. is needed.
-   */
+  /** "Add a link" button under the "Social media links" section. */
   addSocialMediaLinkButton() {
     return this.page
-      .locator("div")
-      .filter({ hasText: /^Social media links/ })
-      .last()
-      .locator("xpath=..")
+      .getByRole("group", { name: "Social media links", exact: true })
       .getByRole("button", { name: "Add a link" })
   }
 
@@ -400,30 +362,20 @@ export class SitePO {
     return this.page.getByRole("tab", { name: "Customise" })
   }
 
-  private switchWrapperLabel(name: string) {
-    return this.page.getByRole("checkbox", { name }).locator("xpath=..")
-  }
-
   ctaToggle() {
-    return this.switchWrapperLabel("Primary Call-to-Action")
+    return this.page.getByRole("checkbox", { name: "Primary Call-to-Action" })
   }
 
   utilityLinksToggle() {
-    return this.switchWrapperLabel("Utility links")
+    return this.page.getByRole("checkbox", { name: "Utility links" })
   }
 
   ctaButtonTextField() {
     return this.page.getByLabel("Button text")
   }
 
-  /**
-   * "Pin Call-to-Action on mobile" Switch. Click the wrapping <label>, not the
-   * visually-hidden checkbox input (same reason as ctaToggle()).
-   */
   ctaPinOnMobileToggle() {
-    return this.page
-      .getByLabel("Pin Call-to-Action on mobile")
-      .locator("xpath=..")
+    return this.page.getByLabel("Pin Call-to-Action on mobile")
   }
 
   addUtilityItemButton() {
@@ -509,13 +461,11 @@ export class SitePO {
   }
 
   async enableNotificationBanner() {
-    // The switch input is visually hidden (pointer-events: none) inside its
-    // wrapping <label>; click the label itself, as a real user would.
-    await this.notificationBannerToggle().locator("xpath=..").click()
+    await this.notificationBannerToggle().check()
   }
 
   async disableNotificationBanner() {
-    await this.notificationBannerToggle().locator("xpath=..").click()
+    await this.notificationBannerToggle().uncheck()
   }
 
   navbarMenuItemLabelField() {
@@ -603,27 +553,27 @@ export class SitePO {
   }
 
   async configureAskgov(agencyId: string) {
-    await this.askgovToggle().click()
+    await this.askgovToggle().check()
     await this.askgovIdField().fill(agencyId)
     await this.clickPublish()
     await this.expectChangesPublishedToast()
   }
 
   async removeAskgov() {
-    await this.askgovToggle().click()
+    await this.askgovToggle().uncheck()
     await this.clickPublish()
     await this.expectChangesPublishedToast()
   }
 
   async configureVica(appId: string) {
-    await this.vicaToggle().click()
+    await this.vicaToggle().check()
     await this.vicaIdField().fill(appId)
     await this.clickPublish()
     await this.expectChangesPublishedToast()
   }
 
   async removeVica() {
-    await this.vicaToggle().click()
+    await this.vicaToggle().uncheck()
     await this.clickPublish()
     await this.expectChangesPublishedToast()
   }

@@ -1,6 +1,7 @@
 import type { UUID } from "crypto"
 import { expect, type Locator, type Page } from "@playwright/test"
 import { env } from "~/env.mjs"
+import { expectAnyVisible } from "~e2e/helpers/locators.po"
 
 export class SignInPO {
   readonly page: Page
@@ -21,7 +22,9 @@ export class SignInPO {
     this.tokenInput = page.getByRole("textbox")
     this.singpassButton = page.getByLabel("Authenticate with Singpass")
     this.singpassLoginButton = page.getByRole("button", { name: "Login" })
-    this.secondaryLoginButton = page.locator("#sectionA").getByText("Login")
+    this.secondaryLoginButton = page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Login", exact: true })
     this.uuidInput = page.getByRole("textbox", { name: "uuid" })
   }
 
@@ -76,12 +79,9 @@ export class SignInPO {
     )
   }
 
-  studioTitle() {
-    return this.page.getByText("Isomer Studio").first()
-  }
-
   async expectStudioTitleVisible() {
-    await expect(this.studioTitle()).toBeVisible()
+    // The title appears in more than one place on the page.
+    await expectAnyVisible(this.page.getByText("Isomer Studio"))
   }
 
   signInButton() {

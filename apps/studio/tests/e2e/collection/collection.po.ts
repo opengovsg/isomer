@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test"
+import type { Locator, Page } from "@playwright/test"
 import { expect } from "@playwright/test"
 import { expectAnyVisible } from "~e2e/helpers/locators.po"
 
@@ -127,9 +127,7 @@ export class CollectionPO {
   }
 
   async openArticleHeader() {
-    await this.page
-      .getByRole("button", { name: "Article page header" })
-      .click({ force: true })
+    await this.page.getByRole("button", { name: "Article page header" }).click()
   }
 
   async openCollectionDisplay() {
@@ -137,15 +135,14 @@ export class CollectionPO {
     await expect(this.page.getByPlaceholder("Summary")).toBeVisible()
   }
 
-  /** Filters list panel — `DrawerHeader` label plus the droppable filter rows. */
-  manageFiltersPanel() {
-    return this.page
-      .getByText("Manage filters", { exact: true })
-      .locator("xpath=../..")
+  /** Draggable filter rows, named "Filter 1", "Filter 2", … */
+  filterRows() {
+    return this.page.getByRole("group", { name: /^Filter \d+$/ })
   }
 
-  filterRow() {
-    return this.page.locator("[data-rfd-draggable-id], [data-rbd-draggable-id]")
+  /** Draggable option rows, named "Option 1", "Option 2", … */
+  optionRows() {
+    return this.page.getByRole("group", { name: /^Option \d+$/ })
   }
 
   async addFilter() {
@@ -173,34 +170,20 @@ export class CollectionPO {
   }
 
   async setFilterRequired(required: boolean) {
-    const toggle = this.page.getByLabel("This filter is required")
-    const isChecked = await toggle.isChecked()
-    if (isChecked !== required) {
-      await toggle.click({ force: true })
-    }
+    await this.page.getByLabel("This filter is required").setChecked(required)
   }
 
   async chooseFilterPresentation(presentation: "Pills" | "Plaintext") {
-    await this.page
-      .getByRole("radio", { name: presentation })
-      .click({ force: true })
+    await this.page.getByRole("radio", { name: presentation }).check()
   }
 
   async addOption() {
     await this.page.getByRole("button", { name: /^Add option$/i }).click()
   }
 
-  optionRow(index0Based: number) {
-    return this.page
-      .locator("[data-rfd-draggable-id], [data-rbd-draggable-id]")
-      .nth(index0Based)
-  }
-
   async openOptionInlineEdit(index0Based: number) {
     const optionName = `Option ${index0Based + 1}`
-    await this.page
-      .getByRole("button", { name: `${optionName} name` })
-      .click({ force: true })
+    await this.page.getByRole("button", { name: `${optionName} name` }).click()
     await this.page
       .getByRole("textbox", { name: `${optionName} name` })
       .waitFor()
@@ -225,12 +208,13 @@ export class CollectionPO {
     const activeNameField = this.page.getByRole("textbox", {
       name: /Option \d+ name/,
     })
-    const row = this.filterRow().filter({ has: activeNameField })
+    const row = this.optionRows().filter({ has: activeNameField })
     await expect(row.getByText(message)).toBeVisible()
   }
 
   async expectFilterNameError(message: string | RegExp) {
-    await expectAnyVisible(this.manageFiltersPanel().getByText(message))
+    // Duplicate names flag every clashing row, so the message can repeat.
+    await expectAnyVisible(this.filterRows().getByText(message))
   }
 
   async expectFilterNamedVisible(name: string) {
@@ -253,42 +237,18 @@ export class CollectionPO {
         `^(${names.map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})$`,
       ),
     )
-    await expect(list).toHaveCount(names.length)
-    for (const [index, name] of names.entries()) {
-      await expect(list.nth(index)).toHaveText(name)
-    }
+    await expect(list).toHaveText(names)
   }
 
   async reorderFirstFilterDown() {
-    const rowIndex = 0
-    const row = this.page
-      .locator("[data-rfd-draggable-id], [data-rbd-draggable-id]")
-      .nth(rowIndex)
-    const draggableId =
-      (await row.getAttribute("data-rfd-draggable-id")) ??
-      (await row.getAttribute("data-rbd-draggable-id"))
-    if (!draggableId) {
-      throw new Error("Expected filter row to expose a draggable id")
-    }
     await this.reorderDraggableDown(
-      this.page.locator(
-        `[data-rfd-drag-handle-draggable-id="${draggableId}"], [data-rbd-drag-handle-draggable-id="${draggableId}"]`,
-      ),
+      this.page.getByRole("button", { name: "Reorder Filter 1", exact: true }),
     )
   }
 
   async reorderFirstOptionDown() {
-    const row = this.optionRow(0)
-    const draggableId =
-      (await row.getAttribute("data-rfd-draggable-id")) ??
-      (await row.getAttribute("data-rbd-draggable-id"))
-    if (!draggableId) {
-      throw new Error("Expected option row to expose a draggable id")
-    }
     await this.reorderDraggableDown(
-      this.page.locator(
-        `[data-rfd-drag-handle-draggable-id="${draggableId}"], [data-rbd-drag-handle-draggable-id="${draggableId}"]`,
-      ),
+      this.page.getByRole("button", { name: "Reorder Option 1", exact: true }),
     )
   }
 
@@ -296,7 +256,7 @@ export class CollectionPO {
     await this.expectFilterOrder(names)
   }
 
-  async reorderDraggableDown(handle: ReturnType<Page["locator"]>) {
+  async reorderDraggableDown(handle: Locator) {
     await expect(handle).toBeVisible()
     await handle.focus()
     await this.page.keyboard.press("Space")
@@ -407,8 +367,7 @@ export class CollectionPO {
 
   async expectInlineOptionSaveDisabled() {
     await expect(
-      this.page
-        .locator("[data-rfd-draggable-id], [data-rbd-draggable-id]")
+      this.optionRows()
         .filter({ has: this.page.getByRole("textbox") })
         .getByRole("button", { name: "Save changes" }),
     ).toBeDisabled()
@@ -450,7 +409,7 @@ export class CollectionPO {
   }
 
   async chooseLayout(layout: "1-column" | "2-column") {
-    await this.page.getByRole("radio", { name: layout }).click({ force: true })
+    await this.page.getByRole("radio", { name: layout }).check()
   }
 
   async chooseSortOrder(label: string) {
@@ -465,23 +424,14 @@ export class CollectionPO {
   }
 
   async setShowDate(show: boolean) {
-    const toggle = this.page.getByLabel("Show date on all items")
-    const isChecked = await toggle.isChecked()
-    if (isChecked !== show) {
-      await toggle.click({ force: true })
-    }
+    await this.page.getByLabel("Show date on all items").setChecked(show)
   }
 
   async enableThumbnails(fallback: "Use site logo" | "Use first image") {
-    // ODS Switch is unlabeled; the title sits in a sibling FormControl.
-    const thumbnailSwitch = this.page
-      .getByText("Display thumbnail on all items", { exact: true })
-      .locator("xpath=ancestor::div[.//input[@type='checkbox']][1]")
-      .locator("input[type='checkbox']")
-    if (!(await thumbnailSwitch.isChecked())) {
-      await thumbnailSwitch.click({ force: true })
-    }
-    await this.page.getByText(fallback, { exact: false }).click({ force: true })
+    await this.page
+      .getByRole("checkbox", { name: "Display thumbnail on all items" })
+      .check()
+    await this.page.getByRole("radio", { name: fallback }).check()
   }
 
   async expectLayoutSelected(layout: "1-column" | "2-column") {

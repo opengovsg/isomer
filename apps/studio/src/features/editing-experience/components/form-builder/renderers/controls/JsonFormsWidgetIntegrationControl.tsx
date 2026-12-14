@@ -85,7 +85,12 @@ function JsonFormsWidgetIntegrationControl({
             <Text textStyle="subhead-2">{`Enable your ${widgetLabel} widget on this website`}</Text>
           </Box>
           <Spacer />
-          <Switch isChecked={isChecked} onChange={handleToggle} size="md" />
+          <Switch
+            aria-label={`Enable your ${widgetLabel} widget on this website`}
+            isChecked={isChecked}
+            onChange={handleToggle}
+            size="md"
+          />
         </Flex>
       </VStack>
       {/* NOTE: we need this box because we want it to take up space */}

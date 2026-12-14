@@ -33,7 +33,7 @@ Import via the `~e2e/*` path alias (`apps/studio/tsconfig.json`); only same-fold
 | `helpers/auth.ts`             | `ROLES`, `TEST_EMAILS`, `roleTag`, `storageStateFor`, cross-role page-editor sessions.                                                 |
 | `helpers/<entity>.db.ts`      | Read-only queries for persisted state.                                                                                                 |
 | `helpers/<entity>.factory.ts` | Writes a test needs: seed rows, provision a site (`provisionE2ESite`), reset site settings, or set state the UI can't (`setKnownOtp`). |
-| `helpers/<entity>.expect.ts`  | `expect.poll` assertions over `.db.ts` getters.                                                                                        |
+| `helpers/<entity>.expect.ts`  | Complete assertions over `.db.ts` getters: each takes the expected value and polls.                                                    |
 | `helpers/network.ts`          | `page.route` stubs (S3 upload, GrowthBook, tRPC failures).                                                                             |
 | `global-setup.ts` + `setup/`  | Runs once per run: wipe the e2e DB (`setup/db.ts`), seed roles (`setup/seed.ts`). `setup/session.ts` mints session cookies.            |
 | `auth.setup.ts`               | Mints one role's session cookie per `setup:<role>` project; runs only when selected tests need that role.                              |

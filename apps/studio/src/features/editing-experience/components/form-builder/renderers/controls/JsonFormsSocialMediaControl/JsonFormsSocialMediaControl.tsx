@@ -349,7 +349,7 @@ const JsonFormsSocialMediaControl = ({
       />
 
       <Divider />
-      <VStack spacing="0.375rem" align="start">
+      <VStack role="group" aria-label={label} spacing="0.375rem" align="start">
         <VStack justify="space-between" align="start" w="full">
           <HStack w="full" justifyContent="space-between">
             <VStack align="start" spacing="0.25rem">

@@ -31,18 +31,30 @@ const useDraggableTagButton = () => useContext(DraggableTagButtonContext)
 
 interface RootProps {
   draggableProps: DraggableProvidedDraggableProps
+  /** Names the row (e.g. "Filter 1") for assistive tech. */
+  label?: string
   isError: boolean
   isDragDisabled?: boolean
   children: ReactNode
 }
 
 const Root = forwardRef<RootProps, "div">(
-  ({ draggableProps, isError, isDragDisabled = false, children }, ref) => {
+  (
+    { draggableProps, label, isError, isDragDisabled = false, children },
+    ref,
+  ) => {
     const contextValue = useMemo(() => ({ isDragDisabled }), [isDragDisabled])
 
     return (
       <DraggableTagButtonContext.Provider value={contextValue}>
-        <Box my="0.25rem" ref={ref} {...draggableProps} w="full">
+        <Box
+          my="0.25rem"
+          ref={ref}
+          role={label ? "group" : undefined}
+          aria-label={label}
+          {...draggableProps}
+          w="full"
+        >
           <HStack
             spacing={0}
             border="1px solid"
@@ -97,10 +109,12 @@ const Root = forwardRef<RootProps, "div">(
 
 interface HandleProps {
   dragHandleProps: DraggableProvidedDragHandleProps | null
+  /** Names the drag handle "Reorder <label>" for assistive tech. */
+  label?: string
   py?: BoxProps["py"]
 }
 
-const Handle = ({ dragHandleProps, py = "0.5rem" }: HandleProps) => {
+const Handle = ({ dragHandleProps, label, py = "0.5rem" }: HandleProps) => {
   const { isDragDisabled } = useDraggableTagButton()
 
   return (
@@ -113,6 +127,7 @@ const Handle = ({ dragHandleProps, py = "0.5rem" }: HandleProps) => {
       pl="0.5rem"
       pr="0.25rem"
       opacity={isDragDisabled ? 0.4 : 1}
+      aria-label={label ? `Reorder ${label}` : undefined}
       {...(isDragDisabled ? undefined : dragHandleProps)}
     >
       <ChakraIcon as={BiGridVertical} fontSize="1.5rem" color="slate.300" />

@@ -79,7 +79,13 @@ export function BaseLinkControl({
 
   return (
     <>
-      <Box as={FormControl} isRequired={required} isInvalid={!!errors}>
+      <Box
+        as={FormControl}
+        // FormControl is a `group`; name it so its actions are scoped to it.
+        aria-label={label}
+        isRequired={required}
+        isInvalid={!!errors}
+      >
         <FormLabel>{label}</FormLabel>
         <LinkErrorBoundary resetLink={() => handleChange(path, undefined)}>
           <Flex

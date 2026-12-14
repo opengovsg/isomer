@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test"
+import { hoverPosition } from "~e2e/helpers/locators.po"
 
 import { getIndexPageId } from "./collection.db"
 import { getCollectionByTitle, getFolderByTitle } from "./resource.db"
@@ -37,8 +38,9 @@ export class DashboardPO {
     const createButton = this.createNewButton()
     await expect(createButton).toBeVisible()
     await expect(createButton).toBeDisabled()
-    // TouchableTooltip opens on mouseenter of the wrapper span around the button.
-    await createButton.locator("xpath=..").hover()
+    // TouchableTooltip opens on mouseenter of the wrapper span around the
+    // disabled button, which hovering its position reaches.
+    await hoverPosition(createButton)
     await expect(
       this.page.getByRole("tooltip", {
         name: "You need to be an Admin to create items under Home.",
@@ -510,10 +512,7 @@ export class DashboardPO {
           .join("|"),
       ),
     })
-    await expect(links).toHaveCount(titles.length)
-    for (const [index, title] of titles.entries()) {
-      await expect(links.nth(index)).toHaveText(title)
-    }
+    await expect(links).toHaveText(titles)
   }
 
   async expectResourceRowVisible(title: string) {
@@ -598,26 +597,20 @@ export class DashboardPO {
   }
 
   async expectRecentlyEditedSearchResult(title: string) {
-    const dialog = this.page.getByRole("dialog")
-    const recentlyEditedHeader = dialog.getByText(
-      "Pages recently edited on your site",
-    )
-    await expect(recentlyEditedHeader).toBeVisible()
-    const recentlyEditedSection = recentlyEditedHeader.locator("xpath=..")
     await expect(
-      recentlyEditedSection.getByRole("link", { name: title }),
+      this.page
+        .getByRole("dialog")
+        .getByRole("group", { name: "Pages recently edited on your site" })
+        .getByRole("link", { name: title }),
     ).toBeVisible()
   }
 
   async expectRecentlyViewedSearchResult(title: string) {
-    const dialog = this.page.getByRole("dialog")
-    const recentlyOpenedHeader = dialog.getByText(
-      /Pages you[\u2019']ve recently opened/,
-    )
-    await expect(recentlyOpenedHeader).toBeVisible()
-    const recentlyOpenedSection = recentlyOpenedHeader.locator("xpath=..")
     await expect(
-      recentlyOpenedSection.getByRole("link", { name: title }),
+      this.page
+        .getByRole("dialog")
+        .getByRole("group", { name: /Pages you[\u2019']ve recently opened/ })
+        .getByRole("link", { name: title }),
     ).toBeVisible()
   }
 
@@ -639,26 +632,29 @@ export class DashboardPO {
       .click()
   }
 
-  #sidebarRow(permalinkLabel: string) {
-    return this.page
-      .getByRole("link", { name: permalinkLabel, exact: true })
-      .locator("xpath=..")
+  #sidebarToggle(permalinkLabel: string) {
+    return this.page.getByRole("button", {
+      name: `Toggle ${permalinkLabel}`,
+      exact: true,
+    })
   }
 
   async toggleSidebarItem(permalinkLabel: string) {
-    await this.#sidebarRow(permalinkLabel).getByRole("button").click()
+    await this.#sidebarToggle(permalinkLabel).click()
   }
 
   async expectSidebarItemExpanded(permalinkLabel: string) {
-    await expect(
-      this.#sidebarRow(permalinkLabel).getByRole("button"),
-    ).toHaveAttribute("aria-expanded", "true")
+    await expect(this.#sidebarToggle(permalinkLabel)).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    )
   }
 
   async expectSidebarItemCollapsed(permalinkLabel: string) {
-    await expect(
-      this.#sidebarRow(permalinkLabel).getByRole("button"),
-    ).toHaveAttribute("aria-expanded", "false")
+    await expect(this.#sidebarToggle(permalinkLabel)).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    )
   }
 
   async expectSidebarItemActive(permalinkLabel: string) {

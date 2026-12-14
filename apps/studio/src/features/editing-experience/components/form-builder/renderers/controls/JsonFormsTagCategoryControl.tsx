@@ -218,11 +218,13 @@ function JsonFormsTagCategoriesArrayLayoutInner(props: ArrayLayoutProps) {
                         {({ draggableProps, dragHandleProps, innerRef }) => (
                           <DraggableTagButton.Root
                             draggableProps={draggableProps}
+                            label={`Filter ${index + 1}`}
                             isError={hasError}
                             ref={innerRef}
                           >
                             <DraggableTagButton.Handle
                               dragHandleProps={dragHandleProps}
+                              label={`Filter ${index + 1}`}
                             />
                             <DraggableTagButton.Body
                               onClick={() => setSelectedIndex(index)}
