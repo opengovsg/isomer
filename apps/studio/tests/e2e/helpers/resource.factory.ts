@@ -1,5 +1,4 @@
 import type { UnwrapTagged } from "type-fest"
-import { DEFAULT_CHILDREN_PAGES_BLOCK } from "@opengovsg/isomer-components"
 import crypto from "crypto"
 import {
   collectionPageBlobContent,
@@ -110,11 +109,20 @@ export const seedDatabasePage = async ({
   return { page }
 }
 
+const DEFAULT_FOLDER_INDEX_PAGE_CONTENT: UnwrapTagged<PrismaJson.BlobJsonContent>["content"] =
+  [
+    {
+      type: "childrenpages",
+      variant: "rows",
+      showSummary: true,
+      showThumbnail: false,
+      childrenPagesOrdering: [],
+    },
+  ]
+
 const folderIndexPageBlobContent = (
   title: string,
-  content: UnwrapTagged<PrismaJson.BlobJsonContent>["content"] = [
-    DEFAULT_CHILDREN_PAGES_BLOCK,
-  ],
+  content: UnwrapTagged<PrismaJson.BlobJsonContent>["content"] = DEFAULT_FOLDER_INDEX_PAGE_CONTENT,
 ): UnwrapTagged<PrismaJson.BlobJsonContent> => ({
   layout: "index",
   page: {
