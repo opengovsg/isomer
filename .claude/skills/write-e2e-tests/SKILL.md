@@ -65,7 +65,7 @@ suggestions. Use this structure:
 
 **Inferred scope:** <one sentence — cite changed paths or PR>
 **Module folder:** `tests/e2e/<module>/`
-**New file(s):** `<surface>.test.ts` (or extend `<existing>.test.ts`)
+**New file(s):** `<surface>.e2e.ts` (or extend `<existing>.e2e.ts`)
 
 ### Suggested tests
 
@@ -77,9 +77,9 @@ suggestions. Use this structure:
 
 ### Fixture / PO work
 
-- [ ] New PO method in `fixtures/po/…` — …
-- [ ] Helper in `fixtures/helpers.ts` — …
-- [ ] `fixtures/<entity>/expect.ts` — …
+- [ ] New PO method in `<module>/<screen>.po.ts` (or `helpers/<screen>.po.ts` if shared) — …
+- [ ] Seed/write in `helpers/<entity>.factory.ts` — …
+- [ ] `helpers/<entity>.expect.ts` — …
 
 ### Out of scope (integration tests)
 
@@ -100,10 +100,10 @@ suggestions. Use this structure:
 | Cross-page flows users actually perform | Scenarios already asserted in integration tests |
 
 **Permission tests:** add when the UI exposes a boundary. Reuse an existing
-`*-permissions.test.ts` in the module when one already covers the same gate
+`*-permissions.e2e.ts` in the module when one already covers the same gate
 pattern. For settings **Publish** buttons, extend
-`PUBLISH_GATED_SETTINGS_SECTIONS` in `fixtures/po/site-settings.ts` and
-`site/settings-permissions.test.ts` — do not duplicate gate tests in happy-path
+`PUBLISH_GATED_SETTINGS_SECTIONS` in `site/site-settings.po.ts` and
+`site/settings-permissions.e2e.ts` — do not duplicate gate tests in happy-path
 settings files.
 
 **Roles:** one `test.describe` per role with `{ tag: roleTag("<role>") }`.
@@ -127,9 +127,9 @@ For each planned test file:
 
 ```
 Task progress:
-- [ ] PO / helper / fixture methods (no `page.*` in `*.test.ts` except allowlist)
+- [ ] PO / helper methods (no `page.*` in `*.e2e.ts` except allowlist); POs as fixtures from `~e2e/test`
 - [ ] `provisionE2ESite` in `beforeAll`; `ensureUserOnboarded` in `beforeEach`
-- [ ] Track created IDs; `afterEach` cleanup by ID (not title prefix)
+- [ ] Assert persisted state via `helpers/<entity>.expect.ts`, not inline `db` reads
 - [ ] AAA comments in each test
 - [ ] `roleTag` on role describes
 - [ ] Lint passes (`pnpm lint` from repo root)
@@ -137,14 +137,14 @@ Task progress:
 
 **File placement:**
 
-- `tests/e2e/<module>/<surface>.test.ts` — one file per UI surface
+- `tests/e2e/<module>/<surface>.e2e.ts` — one file per UI surface
 - Page editor: `page/flows/`, `page/settings/`, or `page/blocks/` per README shard rules
 - Cross-cutting dashboard/nav tests: `dashboard/` topic folder
 
 **Run locally** (from `apps/studio`):
 
 ```bash
-pnpm exec playwright test tests/e2e/<module>/<file>.test.ts --project=<role>
+pnpm exec playwright test tests/e2e/<module>/<file>.e2e.ts --project=<role>
 ```
 
 Use `--project=admin` (or the relevant role) matching the `describe` under test.
@@ -183,6 +183,6 @@ before committing.
 
 **User:** "Add E2E tests for the footer settings changes in this PR"
 
-1. Read PR diff → `settings-footer.test.ts` already exists.
+1. Read PR diff → `settings-footer.e2e.ts` already exists.
 2. Plan extends existing file + serial mode (mutates same site settings).
 3. Implement PO changes, run `--project=admin`.
