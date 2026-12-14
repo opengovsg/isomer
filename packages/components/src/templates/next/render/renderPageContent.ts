@@ -23,7 +23,7 @@ export const renderPageContent = ({
   ...rest
 }: RenderPageContentParams) => {
   const visibleContent = content
-    .map((component, contentIndex) => ({ component, contentIndex }))
+    .map((component, contentBlockIndex) => ({ component, contentBlockIndex }))
     .filter(({ component }) =>
       component.type === "childrenpages" ? !component.isHidden : true,
     )
@@ -35,7 +35,7 @@ export const renderPageContent = ({
 
   let isInfopicTextOnRight = false
 
-  return visibleContent.map(({ component, contentIndex }, index) => {
+  return visibleContent.map(({ component, contentBlockIndex }, index) => {
     // Lazy load components with images that appear after the first image.
     // We assume that only the first image component will be visible above the fold,
     // while subsequent components should be lazy loaded to enhance the Lighthouse performance score.
@@ -55,7 +55,7 @@ export const renderPageContent = ({
       }
       return renderComponent({
         elementKey: index,
-        contentIndex,
+        contentBlockIndex,
         component: formattedComponent,
         shouldLazyLoad,
         headingLevel: currentHeadingLevel,
@@ -66,7 +66,7 @@ export const renderPageContent = ({
 
     return renderComponent({
       elementKey: index,
-      contentIndex,
+      contentBlockIndex,
       component,
       shouldLazyLoad,
       headingLevel: currentHeadingLevel,

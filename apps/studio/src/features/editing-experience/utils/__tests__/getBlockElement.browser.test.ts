@@ -1,7 +1,7 @@
 import type { IsomerSchema } from "@opengovsg/isomer-components"
+import { CONTENT_BLOCK_INDEX_ATTR } from "@opengovsg/isomer-components"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 
-import { CONTENT_BLOCK_INDEX_ATTR } from "../../constants"
 import {
   getBlockElement,
   getBlockElements,
@@ -13,7 +13,6 @@ const renderContainer = (
   blocks: { contentIndex: number; tag?: string }[],
 ): HTMLElement => {
   const container = document.createElement("div")
-  container.setAttribute("data-isomer-content-blocks", "")
 
   blocks.forEach(({ contentIndex, tag = "div" }) => {
     const el = document.createElement(tag)

@@ -4,6 +4,7 @@ import type {
   IsomerSiteProps,
 } from "~/types"
 
+import type { ContentBlockIndexProps } from "./contentBlockIndex"
 import { Accordion } from "../components/complex/Accordion"
 import { AntiScamDisclaimerBanner } from "../components/complex/AntiScamDisclaimerBanner"
 import { Audio } from "../components/complex/Audio"
@@ -32,9 +33,8 @@ import { Steps } from "../components/complex/Steps"
 import { Video } from "../components/complex/Video"
 import { Prose } from "../components/native/Prose"
 
-export interface RenderComponentProps {
+export interface RenderComponentProps extends ContentBlockIndexProps {
   elementKey?: number
-  contentIndex: number
   component: IsomerComponent
   layout: IsomerPageLayoutType
   site: IsomerSiteProps
@@ -45,253 +45,67 @@ export interface RenderComponentProps {
 
 export const renderComponent = ({
   elementKey,
-  contentIndex,
   component,
   ...rest
 }: RenderComponentProps) => {
   switch (component.type) {
     case "logocloud":
-      return (
-        <LogoCloud
-          key={elementKey}
-          {...component}
-          {...rest}
-          contentBlockIndex={contentIndex}
-        />
-      )
+      return <LogoCloud key={elementKey} {...component} {...rest} />
     case "accordion":
-      return (
-        <Accordion
-          key={elementKey}
-          {...component}
-          {...rest}
-          contentBlockIndex={contentIndex}
-        />
-      )
+      return <Accordion key={elementKey} {...component} {...rest} />
     case "antiscambanner":
       return (
-        <AntiScamDisclaimerBanner
-          key={elementKey}
-          contentBlockIndex={contentIndex}
-        />
+        <AntiScamDisclaimerBanner key={elementKey} {...component} {...rest} />
       )
     case "blockquote":
-      return (
-        <Blockquote
-          key={elementKey}
-          {...component}
-          {...rest}
-          contentBlockIndex={contentIndex}
-        />
-      )
+      return <Blockquote key={elementKey} {...component} {...rest} />
     case "button":
-      return (
-        <Button
-          key={elementKey}
-          {...component}
-          {...rest}
-          contentBlockIndex={contentIndex}
-        />
-      )
+      return <Button key={elementKey} {...component} {...rest} />
     case "callout":
-      return (
-        <Callout
-          key={elementKey}
-          {...component}
-          {...rest}
-          contentBlockIndex={contentIndex}
-        />
-      )
+      return <Callout key={elementKey} {...component} {...rest} />
     case "contentpic":
-      return (
-        <Contentpic
-          key={elementKey}
-          {...component}
-          {...rest}
-          contentBlockIndex={contentIndex}
-        />
-      )
+      return <Contentpic key={elementKey} {...component} {...rest} />
     case "formsg":
-      return (
-        <FormSG
-          key={elementKey}
-          {...component}
-          {...rest}
-          contentBlockIndex={contentIndex}
-        />
-      )
+      return <FormSG key={elementKey} {...component} {...rest} />
     case "hero":
-      return (
-        <Hero
-          key={elementKey}
-          {...component}
-          {...rest}
-          contentBlockIndex={contentIndex}
-        />
-      )
+      return <Hero key={elementKey} {...component} {...rest} />
     case "iframe":
-      return (
-        <Iframe
-          key={elementKey}
-          {...component}
-          {...rest}
-          contentBlockIndex={contentIndex}
-        />
-      )
+      return <Iframe key={elementKey} {...component} {...rest} />
     case "image":
-      return (
-        <Image
-          key={elementKey}
-          {...component}
-          {...rest}
-          contentBlockIndex={contentIndex}
-        />
-      )
+      return <Image key={elementKey} {...component} {...rest} />
     case "infobar":
-      return (
-        <Infobar
-          key={elementKey}
-          {...component}
-          {...rest}
-          contentBlockIndex={contentIndex}
-        />
-      )
+      return <Infobar key={elementKey} {...component} {...rest} />
     case "infocards":
-      return (
-        <InfoCards
-          key={elementKey}
-          {...component}
-          {...rest}
-          contentBlockIndex={contentIndex}
-        />
-      )
+      return <InfoCards key={elementKey} {...component} {...rest} />
     case "infocols":
-      return (
-        <InfoCols
-          key={elementKey}
-          {...component}
-          {...rest}
-          contentBlockIndex={contentIndex}
-        />
-      )
+      return <InfoCols key={elementKey} {...component} {...rest} />
     case "infopic":
-      return (
-        <Infopic
-          key={elementKey}
-          {...component}
-          {...rest}
-          contentBlockIndex={contentIndex}
-        />
-      )
+      return <Infopic key={elementKey} {...component} {...rest} />
     case "keystatistics":
-      return (
-        <KeyStatistics
-          key={elementKey}
-          {...component}
-          {...rest}
-          contentBlockIndex={contentIndex}
-        />
-      )
+      return <KeyStatistics key={elementKey} {...component} {...rest} />
     case "steps":
-      return (
-        <Steps
-          key={elementKey}
-          {...component}
-          {...rest}
-          contentBlockIndex={contentIndex}
-        />
-      )
+      return <Steps key={elementKey} {...component} {...rest} />
     case "map":
-      return (
-        <Map
-          key={elementKey}
-          {...component}
-          {...rest}
-          contentBlockIndex={contentIndex}
-        />
-      )
+      return <Map key={elementKey} {...component} {...rest} />
     case "childrenpages":
-      return (
-        <ChildrenPages
-          key={elementKey}
-          {...component}
-          {...rest}
-          contentBlockIndex={contentIndex}
-        />
-      )
+      return <ChildrenPages key={elementKey} {...component} {...rest} />
     case "prose":
-      return (
-        <Prose
-          key={elementKey}
-          {...component}
-          {...rest}
-          contentBlockIndex={contentIndex}
-        />
-      )
+      return <Prose key={elementKey} {...component} {...rest} />
     case "audio":
-      return (
-        <Audio
-          key={elementKey}
-          {...component}
-          {...rest}
-          contentBlockIndex={contentIndex}
-        />
-      )
+      return <Audio key={elementKey} {...component} {...rest} />
     case "video":
-      return (
-        <Video
-          key={elementKey}
-          {...component}
-          {...rest}
-          contentBlockIndex={contentIndex}
-        />
-      )
+      return <Video key={elementKey} {...component} {...rest} />
     case "dynamicdatabanner":
-      return (
-        <DynamicDataBanner
-          key={elementKey}
-          {...component}
-          {...rest}
-          contentBlockIndex={contentIndex}
-        />
-      )
+      return <DynamicDataBanner key={elementKey} {...component} {...rest} />
 
     case "collectionblock":
-      return (
-        <CollectionBlock
-          key={elementKey}
-          {...component}
-          {...rest}
-          contentBlockIndex={contentIndex}
-        />
-      )
+      return <CollectionBlock key={elementKey} {...component} {...rest} />
     case "imagegallery":
-      return (
-        <ImageGallery
-          key={elementKey}
-          {...component}
-          {...rest}
-          contentBlockIndex={contentIndex}
-        />
-      )
+      return <ImageGallery key={elementKey} {...component} {...rest} />
     case "contactinformation":
-      return (
-        <ContactInformation
-          key={elementKey}
-          {...component}
-          {...rest}
-          contentBlockIndex={contentIndex}
-        />
-      )
+      return <ContactInformation key={elementKey} {...component} {...rest} />
     case "dynamiccomponentlist":
-      return (
-        <DynamicComponentList
-          key={elementKey}
-          {...component}
-          {...rest}
-          contentBlockIndex={contentIndex}
-        />
-      )
+      return <DynamicComponentList key={elementKey} {...component} {...rest} />
     default:
       const _: never = component
       return <></>

@@ -27,7 +27,6 @@ const renderTopLevelProse = (prose: Pick<ProseProps, "type" | "content">) =>
     site,
     permalink: "/",
     headingLevel: 2,
-    contentIndex: 0,
   })
 
 const containers = (text: TextProps) => {

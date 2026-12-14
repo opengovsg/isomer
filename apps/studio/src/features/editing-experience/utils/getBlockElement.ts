@@ -1,7 +1,4 @@
-import {
-  CONTENT_BLOCK_INDEX_ATTR,
-  CONTENT_BLOCKS_SELECTOR,
-} from "~/features/editing-experience/constants"
+import { CONTENT_BLOCK_INDEX_ATTR } from "@opengovsg/isomer-components"
 
 export interface BlockHighlightRect {
   top: number
@@ -20,7 +17,7 @@ export const getBlockElements = (
 
   return Array.from(
     iframeDocument.querySelectorAll<HTMLElement>(
-      `${CONTENT_BLOCKS_SELECTOR} [${CONTENT_BLOCK_INDEX_ATTR}="${index}"]`,
+      `[${CONTENT_BLOCK_INDEX_ATTR}="${index}"]`,
     ),
   )
 }

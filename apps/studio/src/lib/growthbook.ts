@@ -19,11 +19,6 @@ export const ENABLE_SEARCHSG_GAZETTE_INGESTION =
 // Targets users by `email` attribute to grant access to the central banner
 export const IS_CENTRAL_NOTIFICATION_BANNER_ENABLED_FEATURE_KEY =
   "is-central-notification-banner-enabled"
-// Preview iframe block hover/flash highlights and drawer reverse-highlight.
-// OFF by default; enable for allowlisted users via GrowthBook targeting on the
-// `email` attribute (already set client-side in AvatarMenu).
-export const IS_PREVIEW_BLOCK_HIGHLIGHT_ENABLED_FEATURE_KEY =
-  "is-preview-block-highlight-enabled"
 // Kill switch for registering uploads in the asset registry and tagging them
 // private. OFF by default: uploads then behave as before, and the backfill
 // registers anything uploaded while it is off.
