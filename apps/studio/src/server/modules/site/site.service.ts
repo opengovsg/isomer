@@ -80,6 +80,8 @@ export interface ExpiredSiteListConfig {
   logoUrl: string
 }
 
+// Project only dashboard display fields in SQL so full Site.config never
+// leaves the database for callers without active site permission.
 const expiredSiteListConfigSql = sql<ExpiredSiteListConfig>`jsonb_build_object(
   'siteName', coalesce("Site".config->>'siteName', ''),
   'logoUrl', coalesce("Site".config->>'logoUrl', '')
