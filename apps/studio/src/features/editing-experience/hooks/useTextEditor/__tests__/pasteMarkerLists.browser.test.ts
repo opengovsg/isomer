@@ -116,9 +116,10 @@ describe("pasting marker lines", () => {
       "1. Submit\n2. Wait\n3. Collect",
       [ol(["Submit", "Wait", "Collect"])],
     ],
-    ["P4 single number", "1. Only one line", ["1. Only one line"]],
+    ["P4 single number", "1. Only one line", [ol(["Only one line"])]],
+    ["P4b single dash", "- Only one line", [ul("Only one line")]],
     ["P5 start above 1", "3. Third\n4. Fourth", [ol(["Third", "Fourth"], 3)]],
-    ["P6 skipped number", "1. One\n3. Three", ["1. One", "3. Three"]],
+    ["P6 skipped number", "1. One\n3. Three", [ol(["One"]), ol(["Three"], 3)]],
     [
       "P7 bullets then numbers",
       "- Apples\n- Bananas\n1. First\n2. Second",
@@ -127,7 +128,7 @@ describe("pasting marker lines", () => {
     [
       "P8 unmarked line splits",
       "- Apples\na note\n- Bananas",
-      ["- Apples", "a note", "- Bananas"],
+      [ul("Apples"), "a note", ul("Bananas")],
     ],
     [
       "P9 list, text, list",
@@ -140,7 +141,8 @@ describe("pasting marker lines", () => {
       [ol(["Alpha", "Beta", "Gamma"])],
     ],
     ["P11 roman", "i. One\nii. Two\niii. Three", [ol(["One", "Two", "Three"])]],
-    ["P12 single roman", "I. Introduction", ["I. Introduction"]],
+    ["P12 single roman starts at 1", "I. Introduction", [ol(["Introduction"])]],
+    ["P12b single letter", "c. Third", [ol(["Third"], 3)]],
     [
       "P13 indentation ignored",
       "- Fruit\n  - Apples\n  - Pears",
@@ -191,7 +193,7 @@ describe("pasting marker lines", () => {
     ])
   })
 
-  it("H2 leaves a single numbered line from HTML as text", () => {
+  it("H2 converts a single numbered line from HTML", () => {
     // Arrange
     const editor = track(createEditor())
 
@@ -199,7 +201,7 @@ describe("pasting marker lines", () => {
     paste(editor, { html: "<p>1. foo</p>", text: "1. foo" })
 
     // Assert
-    expect(blocks(editor)).toEqual(["1. foo"])
+    expect(blocks(editor)).toEqual([ol(["foo"])])
   })
 
   it("U1 undoes the whole paste in one step", () => {

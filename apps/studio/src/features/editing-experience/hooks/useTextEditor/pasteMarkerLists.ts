@@ -86,12 +86,14 @@ const toList = (run: Run, schema: Schema): PMNode => {
     schema.node("listItem", null, node.copy(node.content.cut(length))),
   )
   if (!run.ordered) return schema.node("unorderedList", null, items)
-  const start = run.kinds.values().next().value?.[0] ?? 1
+  // A lone "i." could be roman 1 or the letter i (9); prefer starting at 1.
+  const starts = [...run.kinds.values()].map(([start]) => start)
+  const start = starts.includes(1) ? 1 : (starts[0] ?? 1)
   return schema.node("orderedList", start > 1 ? { start } : null, items)
 }
 
-// Turns runs of 2+ marked paragraphs (- a / - b, 1. a / 2. b, a. / b.) in a
-// pasted slice into lists. A break in the numbering starts a new run.
+// Turns marked paragraphs (- a, 1. a / 2. b, a. / b.) in a pasted slice into
+// lists. A break in the numbering starts a new list.
 export const convertMarkerRuns = (slice: Slice, schema: Schema): Slice => {
   const out: PMNode[] = []
   let run: Run | null = null
@@ -101,15 +103,10 @@ export const convertMarkerRuns = (slice: Slice, schema: Schema): Slice => {
 
   const flush = () => {
     if (!run) return
-    if (run.items.length >= 2) {
-      converted = true
-      if (out.length === 0) firstConverted = true
-      out.push(toList(run, schema))
-      lastConverted = true
-    } else {
-      out.push(...run.items.map(({ node }) => node))
-      lastConverted = false
-    }
+    converted = true
+    if (out.length === 0) firstConverted = true
+    out.push(toList(run, schema))
+    lastConverted = true
     run = null
   }
 
