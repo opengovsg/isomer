@@ -295,13 +295,14 @@ export const TableBubbleMenu: Story = {
   },
 }
 
-// GSIB laptops are 1366×768 at about 110% zoom, which leaves roughly 600px of
-// viewport once the browser chrome is gone. Nested editors are judged here.
-const GSIB_SHORT_VIEWPORT = {
+// Nested editors grow for every user. These stories render on a short
+// screen because that is where the growth and the sticky toolbar matter most:
+// GSIB laptops (1366×768 at about 110% zoom) leave roughly 600px of viewport.
+const SHORT_VIEWPORT = {
   viewport: {
     viewports: {
       lg: {
-        name: "GSIB (short)",
+        name: "Short laptop",
         styles: { width: "1240px", height: "600px" },
       },
     },
@@ -388,8 +389,8 @@ const getScrollParent = (element: HTMLElement): HTMLElement => {
 }
 
 /** An empty nested editor keeps a 200px floor, toolbar included. */
-export const AccordionEmptyOnGsib: Story = {
-  parameters: GSIB_SHORT_VIEWPORT,
+export const AccordionEmpty: Story = {
+  parameters: SHORT_VIEWPORT,
   play: async ({ canvasElement }) => {
     await openAccordionBlock(canvasElement)
   },
@@ -399,8 +400,8 @@ export const AccordionEmptyOnGsib: Story = {
  * Long content grows the editor instead of scrolling inside it, and the
  * toolbar stays pinned to the top of the drawer as the form scrolls.
  */
-export const AccordionLongContentOnGsib: Story = {
-  parameters: GSIB_SHORT_VIEWPORT,
+export const AccordionLongContent: Story = {
+  parameters: SHORT_VIEWPORT,
   play: async ({ canvasElement }) => {
     await openAccordionBlock(canvasElement)
     const editor = getEditorFromCanvas(canvasElement)
@@ -428,7 +429,7 @@ export const AccordionLongContentOnGsib: Story = {
  * scroll now that nested editors grow instead of scrolling themselves.
  */
 export const AccordionTablePencilFollowsDrawerScroll: Story = {
-  parameters: GSIB_SHORT_VIEWPORT,
+  parameters: SHORT_VIEWPORT,
   play: async ({ canvasElement }) => {
     await openAccordionBlock(canvasElement)
     const editor = getEditorFromCanvas(canvasElement)
