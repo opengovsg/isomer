@@ -68,7 +68,9 @@ const ActionOptionRadio = forwardRef<HTMLInputElement, ActionOptionRadioProps>(
 
     return (
       <Box as="label">
-        <input {...input} />
+        {/* getRadioProps() hides the card from assistive tech, so name the
+            radio here. */}
+        <input {...input} aria-label={title} />
         <Flex
           {...checkbox}
           cursor={disabledReason ? "not-allowed" : "pointer"}

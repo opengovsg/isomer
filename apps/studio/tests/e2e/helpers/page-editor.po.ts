@@ -1,5 +1,8 @@
 import { expect, type Page } from "@playwright/test"
-import { expectAnyVisible } from "~e2e/helpers/locators.po"
+import {
+  expectAnyVisible,
+  setCheckedByKeyboard,
+} from "~e2e/helpers/locators.po"
 import { waitForToastWithText } from "~e2e/helpers/toast.po"
 
 const RAW_JSON_EDITOR_COMBO = [
@@ -252,8 +255,9 @@ export class PageEditorPO {
   }
 
   async unpublishNow() {
-    // No default mode on the modal, so pick "now" explicitly.
-    await this.page.getByRole("radio", { name: "Unpublish now" }).check()
+    await setCheckedByKeyboard(
+      this.page.getByRole("radio", { name: "Unpublish now" }),
+    )
     await this.page.getByRole("button", { name: "Unpublish now" }).click()
   }
 
@@ -266,7 +270,9 @@ export class PageEditorPO {
   /** Schedules the unpublish for `date` at the 11:00 AM slot. Use a far-future
    * date so that slot is always past the schedule lead time. */
   async scheduleUnpublishFor(date: Date) {
-    await this.page.getByRole("radio", { name: "Unpublish later" }).check()
+    await setCheckedByKeyboard(
+      this.page.getByRole("radio", { name: "Unpublish later" }),
+    )
     const dd = String(date.getDate()).padStart(2, "0")
     const mm = String(date.getMonth() + 1).padStart(2, "0")
     await this.page
@@ -574,7 +580,7 @@ export class PageEditorPO {
   }
 
   async enableThumbnail() {
-    await this.page.getByLabel("Set a thumbnail image").check()
+    await setCheckedByKeyboard(this.page.getByLabel("Set a thumbnail image"))
   }
 
   async uploadThumbnail(
@@ -604,7 +610,7 @@ export class PageEditorPO {
     const styleDrawer = this.page.getByRole("dialog", {
       name: "Choose a hero banner style",
     })
-    await styleDrawer.getByRole("radio", { name }).check()
+    await setCheckedByKeyboard(styleDrawer.getByRole("radio", { name }))
     await styleDrawer.getByRole("button", { name: "Save", exact: true }).click()
     await expect(styleDrawer).toBeHidden()
   }
@@ -617,7 +623,7 @@ export class PageEditorPO {
   async openDgsDatasetModal() {
     const dgsRadio = this.page.getByRole("radio", { name: /DGS/i })
     if (await dgsRadio.isVisible()) {
-      await dgsRadio.check()
+      await setCheckedByKeyboard(dgsRadio)
     }
     await this.page.getByRole("button", { name: "Edit" }).click()
     await expect(
@@ -683,8 +689,11 @@ export class PageEditorPO {
     await this.page.getByRole("button", { name: "Add item" }).click()
   }
 
-  async openGalleryItem(nameOrRegex: string | RegExp) {
-    await this.page.getByRole("button", { name: nameOrRegex }).click()
+  async openGalleryItem(item: number, nameOrRegex: string | RegExp) {
+    await this.page
+      .getByRole("group", { name: `Item ${item}`, exact: true })
+      .getByRole("button", { name: nameOrRegex })
+      .click()
   }
 
   async returnFromNestedItem(fieldLabel: string) {

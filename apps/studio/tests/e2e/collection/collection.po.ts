@@ -1,6 +1,9 @@
 import type { Locator, Page } from "@playwright/test"
 import { expect } from "@playwright/test"
-import { expectAnyVisible } from "~e2e/helpers/locators.po"
+import {
+  expectAnyVisible,
+  setCheckedByKeyboard,
+} from "~e2e/helpers/locators.po"
 
 // Failed queries retry up to 3 times with backoff (`src/utils/trpc.ts`) before
 // an ErrorBoundary fallback renders, which outlasts the default expect timeout.
@@ -170,11 +173,16 @@ export class CollectionPO {
   }
 
   async setFilterRequired(required: boolean) {
-    await this.page.getByLabel("This filter is required").setChecked(required)
+    await setCheckedByKeyboard(
+      this.page.getByLabel("This filter is required"),
+      required,
+    )
   }
 
   async chooseFilterPresentation(presentation: "Pills" | "Plaintext") {
-    await this.page.getByRole("radio", { name: presentation }).check()
+    await setCheckedByKeyboard(
+      this.page.getByRole("radio", { name: presentation }),
+    )
   }
 
   async addOption() {
@@ -409,7 +417,7 @@ export class CollectionPO {
   }
 
   async chooseLayout(layout: "1-column" | "2-column") {
-    await this.page.getByRole("radio", { name: layout }).check()
+    await setCheckedByKeyboard(this.page.getByRole("radio", { name: layout }))
   }
 
   async chooseSortOrder(label: string) {
@@ -424,14 +432,19 @@ export class CollectionPO {
   }
 
   async setShowDate(show: boolean) {
-    await this.page.getByLabel("Show date on all items").setChecked(show)
+    await setCheckedByKeyboard(
+      this.page.getByLabel("Show date on all items"),
+      show,
+    )
   }
 
   async enableThumbnails(fallback: "Use site logo" | "Use first image") {
-    await this.page
-      .getByRole("checkbox", { name: "Display thumbnail on all items" })
-      .check()
-    await this.page.getByRole("radio", { name: fallback }).check()
+    await setCheckedByKeyboard(
+      this.page.getByRole("checkbox", {
+        name: "Display thumbnail on all items",
+      }),
+    )
+    await setCheckedByKeyboard(this.page.getByRole("radio", { name: fallback }))
   }
 
   async expectLayoutSelected(layout: "1-column" | "2-column") {

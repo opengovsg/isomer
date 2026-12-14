@@ -91,6 +91,7 @@ export function DraggableArrayList({
                       {({ draggableProps, dragHandleProps, innerRef }) => (
                         <DraggableTagButton.Root
                           draggableProps={draggableProps}
+                          label={`Item ${index + 1}`}
                           isError={hasError}
                           ref={innerRef}
                         >

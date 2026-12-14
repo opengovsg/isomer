@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test"
+import { setCheckedByKeyboard } from "~e2e/helpers/locators.po"
 import { waitForToastWithText } from "~e2e/helpers/toast.po"
 
 export type SettingsSection =
@@ -96,7 +97,8 @@ export class SitePO {
   }
 
   mainBrandColourField() {
-    return this.page.getByLabel("Main brand colour")
+    // getByLabel would also match the swatch's "Main brand colour preview".
+    return this.page.getByRole("textbox", { name: "Main brand colour" })
   }
 
   /**
@@ -129,7 +131,7 @@ export class SitePO {
   async selectNotificationType(
     name: "Custom notification" | "Anti-scam disclaimer",
   ) {
-    await this.notificationTypeOption(name).check()
+    await setCheckedByKeyboard(this.notificationTypeOption(name))
   }
 
   /** Tiptap simple-prose content editor toolbar buttons on the notification settings page. */
@@ -378,6 +380,11 @@ export class SitePO {
     return this.page.getByLabel("Pin Call-to-Action on mobile")
   }
 
+  /** Turn on a section Switch, e.g. `ctaToggle()`. */
+  async switchOn(toggle: Locator) {
+    await setCheckedByKeyboard(toggle)
+  }
+
   addUtilityItemButton() {
     return this.page.getByRole("button", { name: "Add item" })
   }
@@ -461,11 +468,11 @@ export class SitePO {
   }
 
   async enableNotificationBanner() {
-    await this.notificationBannerToggle().check()
+    await setCheckedByKeyboard(this.notificationBannerToggle())
   }
 
   async disableNotificationBanner() {
-    await this.notificationBannerToggle().uncheck()
+    await setCheckedByKeyboard(this.notificationBannerToggle(), false)
   }
 
   navbarMenuItemLabelField() {
@@ -553,27 +560,27 @@ export class SitePO {
   }
 
   async configureAskgov(agencyId: string) {
-    await this.askgovToggle().check()
+    await setCheckedByKeyboard(this.askgovToggle())
     await this.askgovIdField().fill(agencyId)
     await this.clickPublish()
     await this.expectChangesPublishedToast()
   }
 
   async removeAskgov() {
-    await this.askgovToggle().uncheck()
+    await setCheckedByKeyboard(this.askgovToggle(), false)
     await this.clickPublish()
     await this.expectChangesPublishedToast()
   }
 
   async configureVica(appId: string) {
-    await this.vicaToggle().check()
+    await setCheckedByKeyboard(this.vicaToggle())
     await this.vicaIdField().fill(appId)
     await this.clickPublish()
     await this.expectChangesPublishedToast()
   }
 
   async removeVica() {
-    await this.vicaToggle().uncheck()
+    await setCheckedByKeyboard(this.vicaToggle(), false)
     await this.clickPublish()
     await this.expectChangesPublishedToast()
   }

@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test"
+import { setCheckedByKeyboard } from "~e2e/helpers/locators.po"
 import { waitForToastWithText } from "~e2e/helpers/toast.po"
 
 export class PageSeoSettingsPO {
@@ -45,7 +46,7 @@ export class PageSeoSettingsPO {
   }
 
   async setNoIndex(checked: boolean) {
-    await this.noIndexSwitch().setChecked(checked)
+    await setCheckedByKeyboard(this.noIndexSwitch(), checked)
   }
 
   async expectNoIndex(checked: boolean) {

@@ -16,3 +16,16 @@ export const hoverPosition = async (locator: Locator) => {
   if (!box) throw new Error("Cannot hover an element that is not rendered")
   await locator.page().mouse.move(box.x + box.width / 2, box.y + box.height / 2)
 }
+
+/**
+ * Set a Chakra/ODS checkbox, switch, or radio. Its native input is visually
+ * hidden and the wrapping <label> intercepts pointer events, so `check()`
+ * never lands; toggle it with Space, as a keyboard user would.
+ */
+export const setCheckedByKeyboard = async (
+  control: Locator,
+  checked = true,
+) => {
+  if ((await control.isChecked()) !== checked) await control.press("Space")
+  await expect(control).toBeChecked({ checked })
+}
