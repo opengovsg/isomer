@@ -28,6 +28,17 @@ export class CollectionLinkPO {
     await dialog.getByRole("button", { name: "Add link" }).click()
   }
 
+  async addInternalLink(targetPageTitle: string) {
+    await this.page.getByRole("button", { name: "Link something..." }).click()
+    const dialog = this.page.getByRole("dialog")
+    await dialog.getByText("Page", { exact: true }).click()
+    await dialog
+      .getByRole("button")
+      .filter({ hasText: targetPageTitle })
+      .click()
+    await dialog.getByRole("button", { name: "Add link" }).click()
+  }
+
   async save() {
     await this.page.getByRole("button", { name: "Save" }).click()
     await expect(this.page.getByText("Link updated!")).toBeVisible()
@@ -43,5 +54,11 @@ export class CollectionLinkPO {
 
   async expectExternalLinkHref(href: string) {
     await expect(this.page.getByText(href, { exact: true })).toBeVisible()
+  }
+
+  async expectInternalLinkTarget(permalink: string) {
+    await expect(
+      this.page.getByText(`/${permalink}`, { exact: true }),
+    ).toBeVisible()
   }
 }
