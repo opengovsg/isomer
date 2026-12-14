@@ -20,6 +20,7 @@ const toastMock = vi.hoisted(() => vi.fn())
 const saveError = vi.hoisted(() => ({ current: null as Error | null }))
 const scheduledAt = vi.hoisted(() => ({ current: null as string | null }))
 const reorderPending = vi.hoisted(() => ({ current: false }))
+const reorderError = vi.hoisted(() => ({ current: null as Error | null }))
 
 vi.mock("@opengovsg/design-system-react", async (importOriginal) => {
   const actual = await importOriginal<typeof DesignSystemReact>()
@@ -47,8 +48,10 @@ vi.mock("~/utils/trpc", () => ({
         useSuspenseQuery: () => [{ scheduledAt: scheduledAt.current }],
       },
       reorderBlock: {
-        useMutation: () => ({
-          mutate: noop,
+        useMutation: (options: { onError?: (error: Error) => void }) => ({
+          mutate: () => {
+            if (reorderError.current) options.onError?.(reorderError.current)
+          },
           isPending: reorderPending.current,
         }),
       },
@@ -193,6 +196,7 @@ describe("RootStateDrawer", () => {
     saveError.current = null
     scheduledAt.current = null
     reorderPending.current = false
+    reorderError.current = null
   })
 
   it("does not allow adding blocks on the system Search page", () => {
@@ -424,5 +428,31 @@ describe("RootStateDrawer", () => {
         name: /Add block (before|after)/,
       }),
     ).toBeNull()
+    expect(
+      document.querySelector("[data-rfd-drag-handle-draggable-id]"),
+    ).toBeNull()
+    expect(screen.getByRole("button", { name: /First action/ })).toBeTruthy()
+  })
+
+  it("restores the previous order when a reorder fails", () => {
+    reorderError.current = new Error("network down")
+    renderInsertFlow(TWO_BUTTONS_PAGE)
+
+    const handle = document.querySelector("[data-rfd-drag-handle-draggable-id]")
+    expect(handle).toBeTruthy()
+    fireEvent.keyDown(handle!, { key: " ", code: "Space", keyCode: 32 })
+    fireEvent.keyDown(document, { key: "ArrowDown", keyCode: 40 })
+    fireEvent.keyDown(document, { key: " ", code: "Space", keyCode: 32 })
+
+    expect(toastMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: "Failed to update blocks",
+        description: "network down",
+        status: "error",
+      }),
+    )
+    expect(screen.getByTestId("page-content").textContent).toBe(
+      "First action|Second action",
+    )
   })
 })

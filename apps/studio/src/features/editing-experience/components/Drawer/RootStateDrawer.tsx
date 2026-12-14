@@ -265,7 +265,7 @@ export default function RootStateDrawer() {
 
   const onDragEnd = useCallback(
     (result: DropResult) => {
-      if (!result.destination) return
+      if (isReordering || !result.destination) return
 
       const from = result.source.index
       const to = result.destination.index
@@ -292,6 +292,7 @@ export default function RootStateDrawer() {
       mutate({ pageId, from, to, blocks: savedPageState.content, siteId })
     },
     [
+      isReordering,
       mutate,
       pageId,
       savedPageState,
@@ -667,6 +668,7 @@ export default function RootStateDrawer() {
                                             block={block}
                                             draggableId={`${block.type}-${index}`}
                                             index={index}
+                                            isDragDisabled={isReordering}
                                             onClick={() => {
                                               setCurrActiveIdx(index)
                                               const nextState =
