@@ -28,8 +28,6 @@ import { TitleCell } from "./TitleCell"
 
 const columnsHelper = createColumnHelper<StockFeatures, ResourceTableData>()
 
-const PAGE_SIZE = 25
-
 const getColumns = ({ siteId }: ResourceTableProps) =>
   columnsHelper.columns([
     columnsHelper.accessor("title", {
@@ -88,7 +86,7 @@ export const ResourceTable = ({
   const { highlightedId, isLocating, pageIndex } = useHighlightedRow({
     siteId,
     parentId: resourceId,
-    pageSize: PAGE_SIZE,
+    pageSize: 25,
   })
 
   // Mount the table on the highlighted row's page, not page 1
@@ -135,7 +133,7 @@ const ResourceTableContent = ({
   // query's own `totalCount` is available.
   const { limit, onPaginationChange, skip, pagination } = useTablePagination({
     pageIndex: initialPageIndex,
-    pageSize: PAGE_SIZE,
+    pageSize: 25,
     totalCount: 0,
   })
 

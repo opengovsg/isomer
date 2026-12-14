@@ -1,6 +1,5 @@
 import { useRouter } from "next/router"
 import { useEffect, useState } from "react"
-import { HIGHLIGHT_QUERY_PARAM } from "~/utils/resource"
 import { trpc } from "~/utils/trpc"
 
 interface UseHighlightedRowArgs {
@@ -18,7 +17,7 @@ export const useHighlightedRow = ({
 }: UseHighlightedRowArgs) => {
   const router = useRouter()
   const [highlight, setHighlight] = useState(() => {
-    const resourceId = router.query[HIGHLIGHT_QUERY_PARAM]
+    const resourceId = router.query.highlight
     return typeof resourceId === "string" ? { resourceId, parentId } : null
   })
 
@@ -39,11 +38,11 @@ export const useHighlightedRow = ({
 
   // Strip the param so a refresh doesn't highlight the row again
   useEffect(() => {
-    if (!(HIGHLIGHT_QUERY_PARAM in router.query)) {
+    if (!("highlight" in router.query)) {
       return
     }
 
-    const { [HIGHLIGHT_QUERY_PARAM]: _, ...query } = router.query
+    const { highlight: _, ...query } = router.query
     void router.replace({ pathname: router.pathname, query }, undefined, {
       shallow: true,
     })

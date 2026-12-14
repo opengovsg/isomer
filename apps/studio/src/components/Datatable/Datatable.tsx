@@ -41,8 +41,6 @@ interface DatatableProps<D extends RowData> extends TableProps {
   isRowHighlighted?: (row: Row<StockFeatures, D>) => boolean
 }
 
-const HIGHLIGHTED_ROW_BG = "interaction.muted.main.active"
-
 export const Datatable = <T extends RowData>({
   instance,
   isFetching,
@@ -144,7 +142,7 @@ export const Datatable = <T extends RowData>({
                   key={row.id}
                   ref={isHighlighted ? highlightedRowRef : undefined}
                   data-highlighted={isHighlighted || undefined}
-                  bgColor={isHighlighted ? HIGHLIGHTED_ROW_BG : undefined}
+                  bgColor={isHighlighted ? "interaction.muted.main.active" : undefined}
                   borderBottomWidth="1px"
                   // LinkBox rows don't pick up the Table theme's `tr` styles,
                   // so restate the ones we rely on here.
@@ -152,7 +150,7 @@ export const Datatable = <T extends RowData>({
                   textStyle="body-2"
                   _hover={{
                     bgColor: isHighlighted
-                      ? HIGHLIGHTED_ROW_BG
+                      ? "interaction.muted.main.active"
                       : "interaction.muted.main.hover",
                   }}
                   cursor={onRowClick || isRowLink ? "pointer" : undefined}

@@ -24,8 +24,6 @@ import { CollectionTableMenu } from "./CollectionTableMenu"
 
 const columnsHelper = createColumnHelper<StockFeatures, CollectionTableData>()
 
-const PAGE_SIZE = 25
-
 const getColumns = ({ siteId }: CollectionTableProps) =>
   columnsHelper.columns([
     columnsHelper.accessor("title", {
@@ -87,7 +85,7 @@ export const CollectionTable = ({
   const { highlightedId, isLocating, pageIndex } = useHighlightedRow({
     siteId,
     parentId: resourceId,
-    pageSize: PAGE_SIZE,
+    pageSize: 25,
   })
 
   // Mount the table on the highlighted row's page, not page 1
@@ -133,7 +131,7 @@ const CollectionTableContent = ({
   const { limit, onPaginationChange, skip, pagination, pageCount } =
     useTablePagination({
       pageIndex: initialPageIndex,
-      pageSize: PAGE_SIZE,
+      pageSize: 25,
       totalCount: totalRowCount,
     })
 
