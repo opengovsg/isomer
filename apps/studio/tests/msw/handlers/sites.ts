@@ -67,7 +67,7 @@ const siteListQuery = ({
 }
 
 // Real-world agency names of varying length, in id order (not alphabetical),
-// so stories show the A–Z sort, the 3-line clamp and the search filter.
+// so stories show the A–Z sort and long names shown in full.
 const LONG_SITE_NAMES = [
   "Ministry of Trade and Industry",
   "Singapore Food Agency",
