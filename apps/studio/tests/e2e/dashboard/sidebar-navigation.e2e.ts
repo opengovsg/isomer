@@ -103,7 +103,7 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
     // Act
     await dashboard.gotoFolder(siteId, activeFolder.id)
 
-    // Assert: active folder highlighted and auto-expanded, sibling is not
+    // Assert
     await dashboard.expectSidebarItemActive(activeLabel)
     await dashboard.expectSidebarItemExpanded(activeLabel)
     await dashboard.expectSidebarItemVisible(childLabel)

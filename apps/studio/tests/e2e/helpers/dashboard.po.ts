@@ -496,12 +496,10 @@ export class DashboardPO {
     return { linkId: itemId }
   }
 
-  /** Folder ResourceTable shares its sort menu with the collection table. */
   async sortResourceTableBy(label: "Recently edited" | "Alphabetical" | "URL") {
     await this.sortCollectionBy(label)
   }
 
-  /** Folder ResourceTable shares its pagination component with the collection table. */
   async goToResourceTablePage(pageNumber: number) {
     await this.goToCollectionTablePage(pageNumber)
   }
@@ -622,9 +620,6 @@ export class DashboardPO {
     ).toBeVisible()
   }
 
-  // --- DirectorySidebar ---
-
-  /** Sidebar rows render the resource's own permalink segment, not its title. */
   async expectSidebarItemVisible(permalinkLabel: string) {
     await expect(
       this.page.getByRole("link", { name: permalinkLabel, exact: true }),
@@ -676,8 +671,6 @@ export class DashboardPO {
       this.page.getByRole("link", { name: permalinkLabel, exact: true }),
     ).toHaveAttribute("aria-selected", "false")
   }
-
-  // --- Breadcrumbs ---
 
   async clickBreadcrumb(label: string) {
     await this.page

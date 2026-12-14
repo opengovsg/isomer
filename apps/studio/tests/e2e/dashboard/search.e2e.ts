@@ -139,7 +139,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     // Act
     await dashboard.gotoSite(siteId)
 
-    // Assert — a seeded page proves the list loaded; Search must stay hidden
+    // Assert
     await dashboard.expectResourceLinkVisible(pageTitle)
     await dashboard.expectResourceLinkHidden(SEARCH_PAGE_TITLE)
   })

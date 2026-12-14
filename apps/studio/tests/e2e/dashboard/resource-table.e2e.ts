@@ -18,16 +18,6 @@ test.beforeAll(async () => {
   siteId = site.siteId
 })
 
-/**
- * updatedAt is set explicitly (oldest -> newest: Charlie, Alpha, Bravo) and
- * permalinks are prefixed aaa/bbb/ccc, so "Recently edited", "Alphabetical",
- * and "URL" sort each yield a distinct, unambiguous row order.
- */
-/**
- * updatedAt is set explicitly (oldest -> newest: Charlie, Alpha, Bravo) and
- * permalinks are prefixed aaa/bbb/ccc, so "Recently edited", "Alphabetical",
- * and "URL" sort each yield a distinct, unambiguous row order.
- */
 const seedSortableFolder = async (folderTitle: string) => {
   const { folder } = await seedFolder({ siteId, folderTitle })
   const baseUpdatedAt = new Date("2026-01-01T00:00:00.000Z")
@@ -129,14 +119,14 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
     await dashboard.gotoFolder(siteId, folder.id)
     await dashboard.sortResourceTableBy("Alphabetical")
 
-    // Assert: page 1
+    // Assert
     await dashboard.expectResourceRowVisible("E2E Sort Item 01")
     await dashboard.expectResourceRowHidden("E2E Sort Item 26")
 
     // Act
     await dashboard.goToResourceTablePage(2)
 
-    // Assert: page 2
+    // Assert
     await dashboard.expectResourceRowVisible("E2E Sort Item 26")
     await dashboard.expectResourceRowHidden("E2E Sort Item 01")
   })

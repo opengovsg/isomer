@@ -5,7 +5,6 @@ import { ensureUserOnboarded } from "~e2e/helpers/user.factory"
 import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
-/** No site exists at this ID for the lifetime of an e2e run. */
 const NONEXISTENT_SITE_ID = 999_999_999
 
 test.describe("editor", { tag: roleTag("editor") }, () => {
@@ -38,8 +37,9 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
     // Arrange
     const siteA = await provisionE2ESite({ roles: [RoleType.Editor] })
     const siteB = await provisionE2ESite({ roles: [RoleType.Editor] })
-    // Editor is never granted a role on siteC.
-    const siteC = await provisionE2ESite({ roles: [RoleType.Publisher] })
+    const ungrantedSite = await provisionE2ESite({
+      roles: [RoleType.Publisher],
+    })
 
     // Act
     await sitesList.goto()
@@ -47,7 +47,7 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
     // Assert
     await sitesList.expectSiteLinkVisible(siteA.siteName)
     await sitesList.expectSiteLinkVisible(siteB.siteName)
-    await sitesList.expectSiteLinkHidden(siteC.siteName)
+    await sitesList.expectSiteLinkHidden(ungrantedSite.siteName)
   })
 
   test("a nonexistent siteId renders the access-denied screen", async ({
@@ -63,7 +63,7 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
   test("an existing but unauthorized siteId renders the same access-denied screen", async ({
     dashboard,
   }) => {
-    // Arrange: editor is never granted a role on this site.
+    // Arrange
     const unauthorizedSite = await provisionE2ESite({
       roles: [RoleType.Publisher],
     })

@@ -276,7 +276,6 @@ interface SetupPageResourceProps {
   // pre-scheduledAction migration backfill made. Most callers scheduling a
   // page mean "scheduled to publish" unless they say otherwise.
   scheduledAction?: ScheduledAction | null
-  /** Set on INSERT; moddatetime only runs on UPDATE. */
   updatedAt?: Date
 }
 
