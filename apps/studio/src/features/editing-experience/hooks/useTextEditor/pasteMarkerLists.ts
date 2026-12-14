@@ -1,4 +1,4 @@
-import type { Node as PMNode, Schema } from "@tiptap/pm/model"
+import type { Node as PMNode, ResolvedPos, Schema } from "@tiptap/pm/model"
 import type { EditorView } from "@tiptap/pm/view"
 import { Fragment, Slice } from "@tiptap/pm/model"
 import { Plugin, PluginKey } from "@tiptap/pm/state"
@@ -136,38 +136,91 @@ export const convertMarkerRuns = (slice: Slice, schema: Schema): Slice => {
   )
 }
 
-// Pasting inside a list item: if every pasted line has a marker, add them as
-// sibling items of that list. ProseMirror has already wrapped some lines into
+// Pasting inside a list item. ProseMirror has already wrapped some lines into
 // list items by this point, so read every paragraph, not just top-level ones.
-const toSiblingItems = (slice: Slice, schema: Schema): Slice | null => {
+// Returns null unless every line has a marker of the same family.
+const readSiblingItems = (slice: Slice, schema: Schema) => {
   const items: PMNode[] = []
+  const families = new Set<boolean>()
   let allMarked = true
   slice.content.descendants((node) => {
     if (!allMarked) return false
     if (node.type !== schema.nodes.paragraph) return true
     const marker = readMarker(node)
-    if (!marker) allMarked = false
-    else
-      items.push(
-        schema.node(
-          "listItem",
-          null,
-          node.copy(node.content.cut(marker.length)),
-        ),
-      )
+    if (!marker) {
+      allMarked = false
+      return false
+    }
+    families.add(marker.kind === "ordered")
+    items.push(
+      schema.node("listItem", null, node.copy(node.content.cut(marker.length))),
+    )
     return false
   })
-  return allMarked && items.length > 0
-    ? new Slice(Fragment.from(items), 0, 0)
-    : null
+  if (!allMarked || items.length === 0 || families.size !== 1) return null
+  return { items, ordered: [...families][0] === true }
 }
 
-const isInListItem = (view: EditorView) => {
-  const { $from } = view.state.selection
-  for (let depth = $from.depth; depth > 0; depth--) {
-    if ($from.node(depth).type.name === "listItem") return true
+const listItemDepth = ($pos: ResolvedPos) => {
+  for (let depth = $pos.depth; depth > 0; depth--) {
+    if ($pos.node(depth).type.name === "listItem") return depth
   }
-  return false
+  return null
+}
+
+// Notion-style: same-type lines join the current list as new items. Lines of
+// the other type split the current list around a new list, and the rest of
+// the original list keeps its numbering.
+const pasteIntoList = (view: EditorView, slice: Slice): boolean => {
+  const { state } = view
+  const { $from, empty } = state.selection
+  const depth = listItemDepth($from)
+  if (depth === null) return false
+  const pasted = readSiblingItems(slice, state.schema)
+  if (!pasted) return false
+
+  const list = $from.node(depth - 1)
+  const item = $from.node(depth)
+  const itemEmpty = item.childCount === 1 && item.textContent === ""
+  const atItemEnd =
+    $from.depth === depth + 1 &&
+    $from.index(depth) === item.childCount - 1 &&
+    $from.parentOffset === $from.parent.content.size
+  const sameType = pasted.ordered === (list.type.name === "orderedList")
+  const tr = state.tr
+  // Mid-item, a list can't be split around a new one; join the current list.
+  if (sameType || !empty || (!itemEmpty && !atItemEnd)) {
+    tr.replaceSelection(new Slice(Fragment.from(pasted.items), 0, 0))
+  } else {
+    const items: PMNode[] = []
+    list.forEach((child) => items.push(child))
+    const index = $from.index(depth - 1)
+    const before = items.slice(0, itemEmpty ? index : index + 1)
+    const after = items.slice(index + 1)
+    const parts: PMNode[] = []
+    if (before.length) parts.push(list.copy(Fragment.from(before)))
+    parts.push(
+      state.schema.node(
+        pasted.ordered ? "orderedList" : "unorderedList",
+        null,
+        pasted.items,
+      ),
+    )
+    if (after.length) {
+      const start = Number(list.attrs.start ?? 1) + index + 1
+      parts.push(
+        list.type.create(
+          list.type.name === "orderedList"
+            ? { ...list.attrs, start }
+            : list.attrs,
+          after,
+        ),
+      )
+    }
+    tr.replaceWith($from.before(depth - 1), $from.after(depth - 1), parts)
+  }
+  view.dispatch(tr.scrollIntoView().setMeta("paste", true))
+  return true
 }
 
 export const createPasteMarkerListsPlugin = () =>
@@ -175,11 +228,16 @@ export const createPasteMarkerListsPlugin = () =>
     key: new PluginKey("pasteMarkerLists"),
     props: {
       transformPasted: (slice, view) => {
-        // Leave content dragged around inside the editor as it is.
-        if (view.dragging) return slice
-        const { schema } = view.state
-        if (isInListItem(view)) return toSiblingItems(slice, schema) ?? slice
-        return convertMarkerRuns(slice, schema)
+        // Leave content dragged around inside the editor as it is, and leave
+        // pastes inside a list to handlePaste.
+        if (
+          view.dragging ||
+          listItemDepth(view.state.selection.$from) !== null
+        ) {
+          return slice
+        }
+        return convertMarkerRuns(slice, view.state.schema)
       },
+      handlePaste: (view, _event, slice) => pasteIntoList(view, slice),
     },
   })

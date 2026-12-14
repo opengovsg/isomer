@@ -276,6 +276,117 @@ describe("pasting marker lines", () => {
     expectSaveable(editor)
   })
 
+  const numberedList = (...texts: string[]): JSONContent => ({
+    type: "prose",
+    content: [
+      {
+        type: "orderedList",
+        content: texts.map((text) => ({
+          type: "listItem",
+          content: [
+            {
+              type: "paragraph",
+              content: text ? [{ type: "text", text }] : [],
+            },
+          ],
+        })),
+      },
+    ],
+  })
+  // Position at the end of the n-th (0-based) top-level item's paragraph.
+  const endOfItem = (editor: Editor, n: number) => {
+    let pos = -1
+    editor.state.doc.firstChild?.forEach((item, offset, index) => {
+      if (index === n) pos = 1 + offset + 1 + 1 + item.firstChild!.content.size
+    })
+    return pos
+  }
+
+  it("L4 splits the list at the cursor when pasted mid-item", () => {
+    // Arrange
+    const editor = track(createEditor(bulletList("Existing")))
+    editor.commands.setTextSelection(3 + "Exis".length)
+
+    // Act
+    paste(editor, { text: "- Apples\n- Bananas" })
+
+    // Assert
+    expect(blocks(editor)).toEqual([ul("Exis", "Apples", "Bananas", "ting")])
+  })
+
+  it("L5 keeps bullets as bullets inside a numbered list, and keeps numbering", () => {
+    // Arrange
+    const editor = track(createEditor(numberedList("One", "Two", "Three")))
+    editor.commands.setTextSelection(endOfItem(editor, 0))
+
+    // Act
+    paste(editor, { text: "- Apples\n- Bananas" })
+
+    // Assert
+    expect(blocks(editor)).toEqual([
+      ol(["One"]),
+      ul("Apples", "Bananas"),
+      ol(["Two", "Three"], 2),
+    ])
+    expectSaveable(editor)
+  })
+
+  it("L6 adds bullets after the last numbered item", () => {
+    // Arrange
+    const editor = track(createEditor(numberedList("One", "Two")))
+    editor.commands.setTextSelection(endOfItem(editor, 1))
+
+    // Act
+    paste(editor, { text: "- Apples\n- Bananas" })
+
+    // Assert
+    expect(blocks(editor)).toEqual([
+      ol(["One", "Two"]),
+      ul("Apples", "Bananas"),
+    ])
+  })
+
+  it("L7 replaces an empty numbered item with the pasted bullets", () => {
+    // Arrange
+    const editor = track(createEditor(numberedList("One", "", "Three")))
+    editor.commands.setTextSelection(endOfItem(editor, 1))
+
+    // Act
+    paste(editor, { text: "- Apples\n- Bananas" })
+
+    // Assert
+    expect(blocks(editor)).toEqual([
+      ol(["One"]),
+      ul("Apples", "Bananas"),
+      ol(["Three"], 3),
+    ])
+  })
+
+  it("L8 adds numbered lines to a numbered list as new items", () => {
+    // Arrange
+    const editor = track(createEditor(numberedList("One")))
+    editor.commands.setTextSelection(endOfItem(editor, 0))
+
+    // Act
+    paste(editor, { text: "1. Two\n2. Three" })
+
+    // Assert
+    expect(blocks(editor)).toEqual([ol(["One", "Two", "Three"])])
+  })
+
+  it("L9 undoes a paste into a list in one step", () => {
+    // Arrange
+    const editor = track(createEditor(numberedList("One", "Two")))
+    editor.commands.setTextSelection(endOfItem(editor, 0))
+    paste(editor, { text: "- Apples\n- Bananas" })
+
+    // Act
+    editor.commands.undo()
+
+    // Assert
+    expect(blocks(editor)).toEqual([ol(["One", "Two"])])
+  })
+
   it("T1 pastes a numbered list into a table cell", () => {
     // Arrange
     const editor = track(
