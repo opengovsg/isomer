@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 const FLASH_HOLD_DURATION_MS = 400
 const FLASH_FADE_DURATION_MS = 900
@@ -14,13 +14,13 @@ interface UseBlockFlashHighlightReturn {
   isFading: boolean
 }
 
-// Drives the timing for the click-to-scroll flash highlight: hold at full
-// opacity so the fade is noticeable, then fade out and clear the flash state.
 export const useBlockFlashHighlight = ({
   flashBlockIndex,
   onFlashEnd,
 }: UseBlockFlashHighlightParams): UseBlockFlashHighlightReturn => {
   const [isFading, setIsFading] = useState(false)
+  const onFlashEndRef = useRef(onFlashEnd)
+  onFlashEndRef.current = onFlashEnd
 
   useEffect(() => {
     if (flashBlockIndex === null) {
@@ -34,7 +34,7 @@ export const useBlockFlashHighlight = ({
       FLASH_HOLD_DURATION_MS,
     )
     const endTimeout = setTimeout(
-      onFlashEnd,
+      () => onFlashEndRef.current(),
       FLASH_HOLD_DURATION_MS + FLASH_FADE_DURATION_MS,
     )
 
@@ -42,7 +42,6 @@ export const useBlockFlashHighlight = ({
       clearTimeout(fadeTimeout)
       clearTimeout(endTimeout)
     }
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [flashBlockIndex])
 
   return { isFading }

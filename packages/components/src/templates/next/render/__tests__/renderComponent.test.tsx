@@ -40,9 +40,7 @@ const SAMPLE_PROSE = {
   ],
 }
 
-// Exhaustive map keyed by IsomerComponent["type"] so adding a new block type
-// forces adding a fixture here and ensures its root stamps CONTENT_BLOCK_INDEX_ATTR.
-const COMPONENT_FIXTURES: Record<IsomerComponent["type"], IsomerComponent> = {
+const COMPONENT_FIXTURES = {
   accordion: {
     type: "accordion",
     summary: "Question",
@@ -189,7 +187,7 @@ const COMPONENT_FIXTURES: Record<IsomerComponent["type"], IsomerComponent> = {
     title: "Video",
     url: "https://www.youtube.com/embed/dQw4w9WgXcQ",
   },
-}
+} satisfies Record<IsomerComponent["type"], IsomerComponent>
 
 describe("renderComponent contentBlockIndex stamping", () => {
   it.each(Object.entries(COMPONENT_FIXTURES))(
