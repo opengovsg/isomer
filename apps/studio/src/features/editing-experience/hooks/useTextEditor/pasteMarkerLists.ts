@@ -1,4 +1,5 @@
 import type { Node as PMNode, Schema } from "@tiptap/pm/model"
+import type { EditorView } from "@tiptap/pm/view"
 import { Fragment, Slice } from "@tiptap/pm/model"
 import { Plugin, PluginKey } from "@tiptap/pm/state"
 
@@ -135,12 +136,50 @@ export const convertMarkerRuns = (slice: Slice, schema: Schema): Slice => {
   )
 }
 
+// Pasting inside a list item: if every pasted line has a marker, add them as
+// sibling items of that list. ProseMirror has already wrapped some lines into
+// list items by this point, so read every paragraph, not just top-level ones.
+const toSiblingItems = (slice: Slice, schema: Schema): Slice | null => {
+  const items: PMNode[] = []
+  let allMarked = true
+  slice.content.descendants((node) => {
+    if (!allMarked) return false
+    if (node.type !== schema.nodes.paragraph) return true
+    const marker = readMarker(node)
+    if (!marker) allMarked = false
+    else
+      items.push(
+        schema.node(
+          "listItem",
+          null,
+          node.copy(node.content.cut(marker.length)),
+        ),
+      )
+    return false
+  })
+  return allMarked && items.length > 0
+    ? new Slice(Fragment.from(items), 0, 0)
+    : null
+}
+
+const isInListItem = (view: EditorView) => {
+  const { $from } = view.state.selection
+  for (let depth = $from.depth; depth > 0; depth--) {
+    if ($from.node(depth).type.name === "listItem") return true
+  }
+  return false
+}
+
 export const createPasteMarkerListsPlugin = () =>
   new Plugin({
     key: new PluginKey("pasteMarkerLists"),
     props: {
-      transformPasted: (slice, view) =>
+      transformPasted: (slice, view) => {
         // Leave content dragged around inside the editor as it is.
-        view.dragging ? slice : convertMarkerRuns(slice, view.state.schema),
+        if (view.dragging) return slice
+        const { schema } = view.state
+        if (isInListItem(view)) return toSiblingItems(slice, schema) ?? slice
+        return convertMarkerRuns(slice, schema)
+      },
     },
   })

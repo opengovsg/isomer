@@ -216,37 +216,63 @@ describe("pasting marker lines", () => {
     expect(blocks(editor)).toEqual([])
   })
 
-  it("L1 pastes into an existing list item without breaking", () => {
+  const bulletList = (...texts: string[]): JSONContent => ({
+    type: "prose",
+    content: [
+      {
+        type: "unorderedList",
+        content: texts.map((text) => ({
+          type: "listItem",
+          content: [
+            {
+              type: "paragraph",
+              content: text ? [{ type: "text", text }] : [],
+            },
+          ],
+        })),
+      },
+    ],
+  })
+
+  it("L1 adds pasted marker lines as items of the list the cursor is in", () => {
     // Arrange
-    const editor = track(
-      createEditor({
-        type: "prose",
-        content: [
-          {
-            type: "unorderedList",
-            content: [
-              {
-                type: "listItem",
-                content: [
-                  {
-                    type: "paragraph",
-                    content: [{ type: "text", text: "Existing" }],
-                  },
-                ],
-              },
-            ],
-          },
-        ],
-      }),
-    )
+    const editor = track(createEditor(bulletList("Existing")))
     editor.commands.setTextSelection(editor.state.doc.content.size - 3)
 
     // Act
-    paste(editor, { text: "• Apples\n• Bananas" })
+    paste(editor, { text: "• Apples\n• Bananas\n• Cherries" })
 
     // Assert
-    expect(editor.getText()).toContain("Apples")
-    expect(editor.getText()).toContain("Bananas")
+    expect(blocks(editor)).toEqual([
+      ul("Existing", "Apples", "Bananas", "Cherries"),
+    ])
+    expectSaveable(editor)
+  })
+
+  it("L2 fills an empty list item with the pasted items", () => {
+    // Arrange
+    const editor = track(createEditor(bulletList("Existing", "")))
+    editor.commands.setTextSelection(editor.state.doc.content.size - 3)
+
+    // Act
+    paste(editor, { text: "- Apples\n- Bananas" })
+
+    // Assert
+    expect(blocks(editor)).toEqual([ul("Existing", "Apples", "Bananas")])
+    expectSaveable(editor)
+  })
+
+  it("L3 leaves a mixed paste inside a list to the default behaviour", () => {
+    // Arrange
+    const editor = track(createEditor(bulletList("Existing")))
+    editor.commands.setTextSelection(editor.state.doc.content.size - 3)
+
+    // Act
+    paste(editor, { text: "- Apples\na note" })
+
+    // Assert
+    expect(editor.getText()).toContain("- Apples")
+    expect(editor.getText()).toContain("a note")
     expectSaveable(editor)
   })
 
