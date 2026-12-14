@@ -99,62 +99,66 @@ export const InfoCards = ({
       id={id}
       aria-roledescription={isCarousel ? "carousel" : undefined}
       aria-label={isCarousel ? title || "Cards" : undefined}
-      className={compoundStyles.container({ layout: simplifiedLayout })}
+      className={compoundStyles.section({ layout: simplifiedLayout })}
       {...contentBlockIndexAttr(contentBlockIndex)}
     >
-      {(title || subtitle) && (
-        <div
-          className={compoundStyles.headingContainer({
-            layout: simplifiedLayout,
-            imageStyle: cardVariant,
-            variant: cardVariant,
-          })}
-        >
-          <TitleTag className={compoundStyles.headingTitle()}>{title}</TitleTag>
-
-          {subtitle && (
-            <p
-              className={compoundStyles.headingSubtitle({
-                layout: simplifiedLayout,
-              })}
-            >
-              {subtitle}
-            </p>
-          )}
-        </div>
-      )}
-
-      {isCarousel ? (
-        <CarouselWrapperClient cardCount={cards.length} variant={cardVariant}>
-          {renderedCards}
-        </CarouselWrapperClient>
-      ) : (
-        <div
-          className={compoundStyles.grid({
-            maxColumns,
-            variant: cardVariant,
-          })}
-        >
-          {renderedCards}
-        </div>
-      )}
-
-      {!!url && !!label && (
-        <div className={compoundStyles.urlButtonContainer()}>
-          <LinkButton
-            href={getReferenceLinkHref(
-              url,
-              site.siteMapArray,
-              site.assetsBaseUrl,
-            )}
-            size="base"
-            variant="outline"
-            isWithFocusVisibleHighlight
+      <div className={compoundStyles.container({ layout: simplifiedLayout })}>
+        {(title || subtitle) && (
+          <div
+            className={compoundStyles.headingContainer({
+              layout: simplifiedLayout,
+              imageStyle: cardVariant,
+              variant: cardVariant,
+            })}
           >
-            {label}
-          </LinkButton>
-        </div>
-      )}
+            <TitleTag className={compoundStyles.headingTitle()}>
+              {title}
+            </TitleTag>
+
+            {subtitle && (
+              <p
+                className={compoundStyles.headingSubtitle({
+                  layout: simplifiedLayout,
+                })}
+              >
+                {subtitle}
+              </p>
+            )}
+          </div>
+        )}
+
+        {isCarousel ? (
+          <CarouselWrapperClient cardCount={cards.length} variant={cardVariant}>
+            {renderedCards}
+          </CarouselWrapperClient>
+        ) : (
+          <div
+            className={compoundStyles.grid({
+              maxColumns,
+              variant: cardVariant,
+            })}
+          >
+            {renderedCards}
+          </div>
+        )}
+
+        {!!url && !!label && (
+          <div className={compoundStyles.urlButtonContainer()}>
+            <LinkButton
+              href={getReferenceLinkHref(
+                url,
+                site.siteMapArray,
+                site.assetsBaseUrl,
+              )}
+              size="base"
+              variant="outline"
+              isWithFocusVisibleHighlight
+            >
+              {label}
+            </LinkButton>
+          </div>
+        )}
+      </div>
     </section>
   )
 }

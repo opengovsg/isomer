@@ -28,7 +28,8 @@ import {
 
 const createInfoCardsStyles = tv({
   slots: {
-    container: `${ComponentContent} flex flex-col gap-8 py-12 first:pt-0 md:gap-12 md:py-16`,
+    section: "py-12 first:pt-0 md:py-16",
+    container: `${ComponentContent} flex flex-col gap-8 md:gap-12`,
     headingContainer: "flex flex-col gap-2.5 lg:max-w-3xl",
     headingTitle: "prose-display-sm break-words text-base-content-strong",
     headingSubtitle: "prose-headline-lg-regular text-base-content",
@@ -172,12 +173,14 @@ const CollectionBlockSkeleton = ({
   const TitleTag = getHeadingTag(headingLevel)
   return (
     <section
-      className={compoundStyles.container()}
+      className={compoundStyles.section()}
       {...contentBlockIndexAttr(contentBlockIndex)}
     >
-      <div className={compoundStyles.headingContainer()}>
-        <TitleTag className={compoundStyles.headingTitle()}>{title}</TitleTag>
-        <p>{description}</p>
+      <div className={compoundStyles.container()}>
+        <div className={compoundStyles.headingContainer()}>
+          <TitleTag className={compoundStyles.headingTitle()}>{title}</TitleTag>
+          <p>{description}</p>
+        </div>
       </div>
     </section>
   )
@@ -230,44 +233,46 @@ export const CollectionBlock = ({
 
   return (
     <section
-      className={compoundStyles.container()}
+      className={compoundStyles.section()}
       {...contentBlockIndexAttr(contentBlockIndex)}
     >
-      <div className={compoundStyles.headingContainer()}>
-        <TitleTag className={compoundStyles.headingTitle()}>
-          {customTitle ?? collectionParent.title}
-        </TitleTag>
-        <p>{customDescription ?? collectionParent.summary}</p>
-      </div>
+      <div className={compoundStyles.container()}>
+        <div className={compoundStyles.headingContainer()}>
+          <TitleTag className={compoundStyles.headingTitle()}>
+            {customTitle ?? collectionParent.title}
+          </TitleTag>
+          <p>{customDescription ?? collectionParent.summary}</p>
+        </div>
 
-      <div className={compoundStyles.grid({ numberOfCards })}>
-        {collectionPages.map((card) => (
-          <SingleCard
-            key={card.id}
-            displayThumbnail={displayThumbnail}
-            displayCategory={displayCategory}
-            site={site}
-            shouldLazyLoad={shouldLazyLoad}
-            numberOfCards={numberOfCards}
-            headingLevel={headingLevel + 1}
-            {...card}
-          />
-        ))}
-      </div>
+        <div className={compoundStyles.grid({ numberOfCards })}>
+          {collectionPages.map((card) => (
+            <SingleCard
+              key={card.id}
+              displayThumbnail={displayThumbnail}
+              displayCategory={displayCategory}
+              site={site}
+              shouldLazyLoad={shouldLazyLoad}
+              numberOfCards={numberOfCards}
+              headingLevel={headingLevel + 1}
+              {...card}
+            />
+          ))}
+        </div>
 
-      <div className={compoundStyles.urlButtonContainer()}>
-        <LinkButton
-          href={getReferenceLinkHref(
-            collectionReferenceLink,
-            site.siteMapArray,
-            site.assetsBaseUrl,
-          )}
-          size="base"
-          variant="outline"
-          isWithFocusVisibleHighlight
-        >
-          {buttonLabel}
-        </LinkButton>
+        <div className={compoundStyles.urlButtonContainer()}>
+          <LinkButton
+            href={getReferenceLinkHref(
+              collectionReferenceLink,
+              site.siteMapArray,
+              site.assetsBaseUrl,
+            )}
+            size="base"
+            variant="outline"
+            isWithFocusVisibleHighlight
+          >
+            {buttonLabel}
+          </LinkButton>
+        </div>
       </div>
     </section>
   )

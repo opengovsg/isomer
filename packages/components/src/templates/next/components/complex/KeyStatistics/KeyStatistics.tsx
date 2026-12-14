@@ -23,6 +23,7 @@ const MAX_CHAR_LIMIT = 7
 
 const createKeyStatisticsStyles = tv({
   slots: {
+    section: "",
     container: `${ComponentContent} flex flex-col`,
     title:
       "prose-display-sm w-full max-w-[47.5rem] break-words text-base-content-strong",
@@ -52,7 +53,8 @@ const createKeyStatisticsStyles = tv({
         container: "gap-10 py-12 xs:py-24 lg:gap-12",
       },
       default: {
-        container: "mt-14 gap-12 first:mt-0",
+        section: "mt-14 first:mt-0",
+        container: "gap-12",
       },
     },
   },
@@ -82,42 +84,44 @@ export const KeyStatistics = ({
   return (
     <section
       id={id}
-      className={compoundStyles.container({ layout: simplifiedLayout })}
+      className={compoundStyles.section({ layout: simplifiedLayout })}
       {...contentBlockIndexAttr(contentBlockIndex)}
     >
-      <TitleTag className={compoundStyles.title()}>{title}</TitleTag>
+      <div className={compoundStyles.container({ layout: simplifiedLayout })}>
+        <TitleTag className={compoundStyles.title()}>{title}</TitleTag>
 
-      <div className={compoundStyles.statistics()}>
-        {statistics.slice(0, MAX_ITEMS).map(({ label, value }, index) => (
-          <div
-            key={index}
-            className={compoundStyles.itemContainer({ noOfItems })}
-          >
-            <ItemTag className={compoundStyles.itemValue()}>
-              {value.slice(0, MAX_CHAR_LIMIT)}
-            </ItemTag>
+        <div className={compoundStyles.statistics()}>
+          {statistics.slice(0, MAX_ITEMS).map(({ label, value }, index) => (
+            <div
+              key={index}
+              className={compoundStyles.itemContainer({ noOfItems })}
+            >
+              <ItemTag className={compoundStyles.itemValue()}>
+                {value.slice(0, MAX_CHAR_LIMIT)}
+              </ItemTag>
 
-            <p className={compoundStyles.itemLabel()}>{label}</p>
-          </div>
-        ))}
-      </div>
-
-      {!!url && (
-        <div className={compoundStyles.urlButtonContainer()}>
-          <LinkButton
-            href={getReferenceLinkHref(
-              url,
-              site.siteMapArray,
-              site.assetsBaseUrl,
-            )}
-            size="base"
-            variant="outline"
-            isWithFocusVisibleHighlight
-          >
-            {!!label ? label : "Our achievements"}
-          </LinkButton>
+              <p className={compoundStyles.itemLabel()}>{label}</p>
+            </div>
+          ))}
         </div>
-      )}
+
+        {!!url && (
+          <div className={compoundStyles.urlButtonContainer()}>
+            <LinkButton
+              href={getReferenceLinkHref(
+                url,
+                site.siteMapArray,
+                site.assetsBaseUrl,
+              )}
+              size="base"
+              variant="outline"
+              isWithFocusVisibleHighlight
+            >
+              {!!label ? label : "Our achievements"}
+            </LinkButton>
+          </div>
+        )}
+      </div>
     </section>
   )
 }
