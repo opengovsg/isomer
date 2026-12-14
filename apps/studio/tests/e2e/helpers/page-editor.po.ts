@@ -1,8 +1,5 @@
 import { expect, type Page } from "@playwright/test"
 
-/** Exact key sequence `ActivateRawJsonEditorMode.tsx` listens for on `window`
- * (any wrong key resets progress to 0) — kept local to the PO rather than
- * imported from app code, per e2e convention. */
 const RAW_JSON_EDITOR_COMBO = [
   "ArrowUp",
   "ArrowUp",
@@ -78,9 +75,6 @@ export class PageEditorPO {
     await this.saveBlockChanges()
   }
 
-  /** The prose (TipTap) editor exposes its contenteditable region as a plain
-   * textbox role, not a labeled form control — use this instead of
-   * `expectFormFieldValue` for its content. */
   async expectProseTextboxContains(text: string) {
     await expect(this.page.getByRole("textbox").first()).toContainText(text)
   }
@@ -92,8 +86,6 @@ export class PageEditorPO {
     ).toBeVisible()
   }
 
-  /** JsonForms text/textarea controls set `placeholder={label}` but do not wire
-   * `FormLabel` to the input via `htmlFor`, so `getByLabel` cannot resolve them. */
   #jsonFormsField(label: string) {
     return this.page.getByPlaceholder(label, { exact: true })
   }
@@ -138,10 +130,6 @@ export class PageEditorPO {
     await this.expectPublishConfirmationHidden()
   }
 
-  /** Generic error toast shown by `RootStateDrawer.tsx`'s `reorderBlock`
-   * `onError` — not conflict-specific UI, just the mutation's `error.message`
-   * (e.g. the `reorderBlock` router's stale-draft `CONFLICT` copy) rendered
-   * verbatim as the toast description under a fixed title. */
   async expectReorderConflictToast() {
     await this.page
       .getByText("Failed to update blocks")
@@ -321,14 +309,10 @@ export class PageEditorPO {
     ).toBeDisabled()
   }
 
-  // --- Preview iframe ---
-
   previewFrame() {
     return this.page.frameLocator('[data-testid="preview-iframe"]')
   }
 
-  /** `exact` disambiguates default placeholder text that is a literal
-   * substring of other text already on the page. */
   async expectPreviewContains(
     text: string,
     options?: { exact?: boolean; timeout?: number },
@@ -345,12 +329,6 @@ export class PageEditorPO {
     await expect(this.previewFrame().getByTitle(title)).toBeVisible()
   }
 
-  /** `video`'s YouTube embed (`LiteYouTubeEmbed`) is lazy-activated: the real
-   * `<iframe title={title}>` only mounts after the placeholder is clicked, so
-   * asserting on it directly would require actually loading an external
-   * video. Before activation, the placeholder is a button whose accessible
-   * name is `Play ${title}` — asserting on that instead proves the block
-   * rendered with the correct title without depending on network access. */
   async expectPreviewVideoPlayButtonVisible(title: string) {
     await expect(
       this.previewFrame().getByRole("button", { name: title }),
@@ -369,49 +347,28 @@ export class PageEditorPO {
     ).toBeVisible()
   }
 
-  /** Asserts an `<img>` with the given accessible name (its `alt` attribute,
-   * per `ImageClient.tsx`) renders in the preview — used instead of
-   * `expectPreviewContains` for image/imagegallery blocks, since alt text
-   * isn't visible page text. */
   async expectPreviewImageVisible(altText: string) {
-    // Placeholder images can be present in the DOM but not painted as visible
-    // (zero intrinsic size / lazy-load gates) — attached + correct alt is enough
-    // for these smoke-level default-content checks.
     await expect(
       this.previewFrame().locator(`img[alt="${altText}"]`),
     ).toBeAttached()
   }
 
-  /** Asserts a link to a child page renders in the preview — the
-   * `childrenpages` block's `RowLayout`/`BoxLayout` (`ChildrenPages.tsx`)
-   * wraps each child in a `<Link>` whose accessible name is the child's
-   * title (plus its summary text too, when `showSummary` is on) — matched by
-   * substring rather than an exact name for that reason. */
   async expectPreviewChildPageLink(childPageTitle: string) {
     await expect(
       this.previewFrame().getByRole("link", { name: childPageTitle }),
     ).toBeVisible()
   }
 
-  // --- Block picker / add block ---
-
   async openAddBlockPicker() {
     await this.page.getByRole("button", { name: "Add block" }).click()
   }
 
-  /** Scoped to the block's exact caption-1 label text, not a regex over the
-   * full accessible name (label + description). Several labels are literal
-   * prefixes of others' accessible names when concatenated with their
-   * description — e.g. "Image" vs "Image gallery" vs "Image with text", all
-   * present together on the Content-layout picker — so a `^label\b` regex
-   * against the full name would match more than one option. */
   #blockPickerOption(label: string) {
     return this.page
       .getByRole("button")
       .filter({ has: this.page.getByText(label, { exact: true }) })
   }
 
-  /** `label` must match a block's exact picker label (e.g. "Text", "Quote", "Image"). */
   async addBlockByLabel(label: string) {
     await this.openAddBlockPicker()
     await this.#blockPickerOption(label).click()
@@ -429,11 +386,6 @@ export class PageEditorPO {
     await this.page.getByRole("button", { name: "Cancel" }).click()
   }
 
-  // --- Complex (JSON-schema/FormBuilder) block editing ---
-  // Distinct from prose blocks: these blocks render via `ComplexEditorStateDrawer`,
-  // whose Save button reads "Save changes" — same text as prose's own drawer,
-  // but only one block drawer (and so one such button) is open at a time.
-
   async openBlockEditor(previewLabel: string | RegExp) {
     const name =
       typeof previewLabel === "string"
@@ -446,17 +398,6 @@ export class PageEditorPO {
     await this.#jsonFormsField(label).fill(text)
   }
 
-  /**
-   * `collectionblock`'s `collectionReferenceLink` field renders as an ODS
-   * `SingleSelect` (`JsonFormsCollectionDropdownControl`), not a plain input —
-   * same "not labelled by the FormLabel" situation as `CollectionPO`'s
-   * `chooseSortOrder`/`selectTagOption` (scope via the FormControl `group`,
-   * since the combobox's own accessible name doesn't resolve through
-   * `getByLabel`). Filtered by the field's description text rather than its
-   * "Collection" title, since that title is a substring of other sibling
-   * fields' descriptions on this block (e.g. `buttonLabel`'s description
-   * mentions "the main collection").
-   */
   async selectCollection(collectionTitle: string) {
     await this.page
       .getByRole("group")
@@ -487,10 +428,6 @@ export class PageEditorPO {
     await expect(this.page.getByText(text)).toBeVisible()
   }
 
-  // --- Reorder (keyboard-based drag, mirrors collection.ts's reorderDraggableDown) ---
-  // The drag handle (`BaseBlockDragHandle`) is a *nested* <button> inside the
-  // block row's own <button> (`BaseBlock`) — not a sibling.
-
   #blockDragHandle(previewLabel: string) {
     return this.page
       .getByRole("button", { name: new RegExp(previewLabel, "i") })
@@ -506,8 +443,6 @@ export class PageEditorPO {
     await this.page.keyboard.press("Space")
   }
 
-  /** RootStateDrawer fires `page.reorderBlock` without awaiting — wait for the
-   * mutation response before a second session acts on stale block order. */
   async reorderBlockDownAndWaitForPersist(previewLabel: string) {
     const reorderSaved = this.page.waitForResponse(
       (response) =>
@@ -540,8 +475,6 @@ export class PageEditorPO {
     }
   }
 
-  // --- Delete block ---
-
   async openDeleteBlockModal() {
     await this.page.getByRole("button", { name: "Delete block" }).click()
   }
@@ -552,8 +485,6 @@ export class PageEditorPO {
 
   async cancelDeleteBlock() {
     await this.page.getByRole("button", { name: "Go back to editing" }).click()
-    // Delete modal is scoped to the open block drawer — returning to the block
-    // list is required before block-row preview buttons are queryable again.
     await this.clickDrawerBack()
   }
 
@@ -562,8 +493,6 @@ export class PageEditorPO {
       this.page.getByRole("button", { name: new RegExp(previewLabel, "i") }),
     ).toHaveCount(0)
   }
-
-  // --- Discard-changes modal (drawer back button) ---
 
   async clickDrawerBack() {
     await this.page
@@ -599,17 +528,6 @@ export class PageEditorPO {
     ).toBeVisible()
   }
 
-  // --- Meta Settings ---
-  // Opens `MetadataEditorStateDrawer` via the layout-specific "page header"
-  // block in the block-list root — NOT the top-nav "Meta Settings" tab. That
-  // link navigates to a separate `/settings` route (`pages/sites/[siteId]/pages/[pageId]/settings.tsx`)
-  // which renders the full unscoped metadata schema in its own autosave-on-blur
-  // form (toast "Saved page metadata", no "Save changes" button) — a
-  // different surface entirely from the "Save changes" / "Changes saved"
-  // drawer exercised here. Each BaseBlock's accessible name also includes its
-  // description text, so this is a start-anchored substring match, not an
-  // exact label (mirrors the existing `editArticleHeaderSummary` pattern).
-
   async openMetaSettings() {
     await this.page
       .getByRole("button", {
@@ -639,14 +557,6 @@ export class PageEditorPO {
     await expect(this.#jsonFormsField(label)).toHaveValue(value)
   }
 
-  /** The "Button destination" field (`format: "link"`) renders via
-   * `BaseLinkControl`/`LinkEditorModal` — not a plain input — so it can't be
-   * filled via `fillFormFieldByLabel`. Mirrors `CollectionLinkPO.addExternalLink`,
-   * the same underlying component.
-   *
-   * Hero (and any grouped schema) can render more than one of these — pass
-   * `sectionHeading` (the JsonForms Group heading, e.g. "Primary Call-to-Action")
-   * to pick the right control. */
   async fillButtonDestination(
     url: string,
     options?: { sectionHeading?: string },
@@ -673,11 +583,6 @@ export class PageEditorPO {
     await expect(this.page.getByText(href, { exact: true })).toBeVisible()
   }
 
-  /**
-   * ODS DatePicker (`allowManualInput`) — the FormLabel is not wired via
-   * `htmlFor`, so match the visible "DD/MM/YYYY" placeholder instead of
-   * `getByLabel("Article date")`.
-   */
   async fillArticleDate(date: string) {
     const input = this.page.getByPlaceholder("DD/MM/YYYY")
     await input.fill(date)
@@ -688,10 +593,6 @@ export class PageEditorPO {
     await expect(this.page.getByPlaceholder("DD/MM/YYYY")).toHaveValue(date)
   }
 
-  /**
-   * Optional `page.image` is not mounted until its object switch is on —
-   * FileAttachment (`file-upload`) is not in the DOM otherwise.
-   */
   async enableThumbnail() {
     const toggle = this.page.getByLabel("Set a thumbnail image")
     if (!(await toggle.isChecked())) {
@@ -699,7 +600,6 @@ export class PageEditorPO {
     }
   }
 
-  /** `page.image` (thumbnail) on Content/Article/Index/Database headers. */
   async uploadThumbnail(
     file: string | { name: string; mimeType: string; buffer: Buffer },
     alt: string,
@@ -724,15 +624,11 @@ export class PageEditorPO {
     await expect(this.page.getByText("Edit Hero banner")).toBeVisible()
   }
 
-  /** Hero banner style is picked in `HeroBannerStyleControl`'s own
-   * "Choose a hero banner style" sub-drawer (opened from the style trigger),
-   * not inline radios. */
   async selectHeroVariant(name: string) {
     await this.page.getByText("Click to explore different styles").click()
     const styleDrawer = this.page.getByRole("dialog", {
       name: "Choose a hero banner style",
     })
-    // The radio input is visually hidden (`srOnly`) inside its label row.
     await styleDrawer.getByRole("radio", { name }).click({ force: true })
     await styleDrawer.getByRole("button", { name: "Save", exact: true }).click()
     await expect(styleDrawer).toBeHidden()
@@ -777,20 +673,6 @@ export class PageEditorPO {
     await expect(this.page.getByText(datasetId, { exact: false })).toBeVisible()
   }
 
-  // --- Image / Image gallery blocks: upload, replace, remove ---
-  // Both block types render `src`/`alt`/`caption` via the same
-  // `JsonFormsImageControl`/`FileAttachment`/`AttachmentData` components used
-  // by Site Settings' logo/favicon upload (`site/site-settings.po.ts`) —
-  // method shapes below mirror that PO. Add either block via the existing
-  // `addBlockByLabel("Image")` / `addBlockByLabel("Image gallery")`.
-
-  /**
-   * The upload dropzone's underlying file input (`FileAttachment.tsx`,
-   * `name="file-upload"`). Visually hidden by design — usable with
-   * `setInputFiles()`, never assert visibility on it directly. Assumes only
-   * one image upload control is visible at a time (the currently open
-   * block or nested-item drawer).
-   */
   imageUploadInput() {
     return this.page.getByTestId("file-upload")
   }
@@ -798,9 +680,6 @@ export class PageEditorPO {
   async uploadImage(
     file: string | { name: string; mimeType: string; buffer: Buffer },
   ) {
-    // Newly-added image blocks inherit `DEFAULT_BLOCKS.image.src` — the control
-    // shows `AttachmentData` (not the empty dropzone) until that placeholder
-    // file is removed.
     const removeButton = this.removeUploadedImageButton()
     if (await removeButton.isVisible()) {
       await removeButton.click()
@@ -808,11 +687,6 @@ export class PageEditorPO {
     await this.imageUploadInput().setInputFiles(file)
   }
 
-  /**
-   * Upload into an image block and dismiss the "Edit image" adjustment modal
-   * that auto-opens after a fresh upload (`JsonFormsImageControl`), keeping
-   * the image as uploaded.
-   */
   async uploadImageAndSkipAdjustment(
     file: string | { name: string; mimeType: string; buffer: Buffer },
   ) {
@@ -824,13 +698,7 @@ export class PageEditorPO {
     await expect(adjustmentModal).toBeHidden()
   }
 
-  /**
-   * "Remove file" trash IconButton shown by `AttachmentData` once an image
-   * has been uploaded — same generic aria-label as `SitePO`'s
-   * `removeUploadedFileButton`. Clearing it restores the empty dropzone.
-   */
   removeUploadedImageButton() {
-    // exact, because the "Replace image" row's name also contains "Remove file"
     return this.page.getByRole("button", { name: "Remove file", exact: true })
   }
 
@@ -838,28 +706,11 @@ export class PageEditorPO {
     return this.page.getByText(filename, { exact: true })
   }
 
-  // --- Image gallery array items (nested item drawer) ---
-  // `imagegallery`'s `images` array renders each item via
-  // `JsonFormsArrayControl`'s `NestedDrawerSwitch`: "Add item" immediately
-  // opens the new item's own sub-drawer (same `src`/`alt`/`caption` controls
-  // as the plain image block); the list of already-added items is only
-  // visible again after returning from that sub-drawer.
-
   async addGalleryItem() {
     await this.page.getByRole("button", { name: "Add item" }).click()
   }
 
-  /**
-   * `nameOrRegex` matches a gallery item row's accessible name. Once an
-   * image is uploaded, the row's label is the raw `src` value (a full
-   * upload path, not just the filename) — match on a filename substring
-   * rather than the exact string. Before an image is set, rows fall back to
-   * "Item 1", "Item 2", etc. (`DraggableTagButton`'s `childLabel` fallback).
-   */
   async openGalleryItem(nameOrRegex: string | RegExp) {
-    // Row labels render as visible text inside a nested `<button>`; matching on
-    // `hasText` is more reliable than `getByRole('button', { name })` once the
-    // label is a full upload path rather than a short "Item N" fallback.
     await this.page
       .locator("button")
       .filter({ hasText: nameOrRegex })
@@ -867,31 +718,16 @@ export class PageEditorPO {
       .click({ force: true })
   }
 
-  /**
-   * Nested item drawer's back button — its aria-label is
-   * `Return to ${fieldLabel}` (the array field's own schema title, e.g.
-   * "Images"), distinct from the block-level drawer's generic
-   * "Return to previous step" (`clickDrawerBack`).
-   */
   async returnFromNestedItem(fieldLabel: string) {
     await this.page
       .getByRole("button", { name: `Return to ${fieldLabel}` })
       .click()
   }
 
-  // --- Rich text (TipTap prose) formatting ---
-  // The prose block's contenteditable region and its `TextMenuBar` toolbar
-  // (`TiptapTextEditor.tsx` -> `TextMenuBar.tsx`) render bold/italic/
-  // underline/link/list controls as `IconButton`s whose accessible name is
-  // their `title` (`MenuItem.tsx`). Note: the accessible name is
-  // "Italicise", not "Italic", and headings only go from H2-H5 (no H1 —
-  // `IsomerHeading`'s configured `levels: [2, 3, 4, 5]`).
-
   proseEditor() {
     return this.page.locator('[contenteditable="true"]')
   }
 
-  /** Clears the prose block down to a single empty paragraph. */
   async clearProseContent() {
     const editor = this.proseEditor()
     await editor.click()
@@ -899,24 +735,15 @@ export class PageEditorPO {
     await this.page.keyboard.press("Backspace")
   }
 
-  /** Types `text` as its own paragraph, then presses Enter to start a new one. */
   async typeProseLine(text: string) {
     await this.page.keyboard.type(text)
     await this.page.keyboard.press("Enter")
   }
 
-  /** Types `text` as the final paragraph, without a trailing Enter. */
   async typeProseLastLine(text: string) {
     await this.page.keyboard.type(text)
   }
 
-  /** Fills a nested prose field embedded in a complex block's own drawer
-   * (e.g. `accordion`'s `details`) — distinct from `clearProseContent`
-   * (which targets a top-level prose block's own "Save changes" drawer):
-   * there's no existing content to clear first, since these fields' schemas
-   * require at least one paragraph but `DEFAULT_BLOCKS` seeds them with an
-   * empty `content: []` array. Assumes the block's own drawer is the only
-   * one currently open, so `proseEditor()` resolves to this one field. */
   async fillNestedProseContent(text: string) {
     await this.proseEditor().click()
     await this.typeProseLastLine(text)
@@ -942,8 +769,6 @@ export class PageEditorPO {
       5: "Small heading",
     }
     await this.#selectProseLine(text)
-    // When the selection is a paragraph, the styles dropdown shows "Paragraph"
-    // as its label rather than the idle "Text styles" default.
     await this.page
       .getByRole("button", { name: /Text styles|Paragraph/ })
       .first()
@@ -968,10 +793,6 @@ export class PageEditorPO {
     await this.page.getByRole("button", { name: "Underline" }).click()
   }
 
-  /** Applies bold, italic, and underline on one text run without re-selecting
-   * between toolbar clicks — triple-clicking text already wrapped in `<strong>`
-   * is flaky in CI, so subsequent `applyItalic`/`applyUnderline` calls can
-   * silently miss the intended paragraph. */
   async applyInlineFormatting(text: string) {
     await this.#selectProseLine(text)
     await this.page.getByRole("button", { name: "Bold" }).click()
@@ -985,10 +806,6 @@ export class PageEditorPO {
     await this.page.getByRole("button", { name: "Bullet list" }).click()
   }
 
-  /** Inserts an external link (`https://<urlWithoutProtocol>`) on the given
-   * text run — same underlying `LinkEditorModal` as `fillButtonDestination`
-   * above, just opened from the prose toolbar's "Link" button rather than a
-   * "Link something..." field button. */
   async insertLink(text: string, urlWithoutProtocol: string) {
     await this.#selectProseLine(text)
     await this.page.getByRole("button", { name: "Link", exact: true }).click()
@@ -997,13 +814,6 @@ export class PageEditorPO {
     await dialog.getByPlaceholder("www.isomer.gov.sg").fill(urlWithoutProtocol)
     await dialog.getByRole("button", { name: "Add link" }).click()
   }
-
-  // --- Rich text assertions: editor pane ---
-  // TipTap's own extensions render their own default HTML tags in the
-  // editor, which differ from the published-site renderer's tags (see the
-  // preview-iframe assertions below) — e.g. Bold -> <strong>, Italic -> <em>,
-  // Underline -> <u> here, vs `getTextAsHtml.ts`'s `MARK_DOM_MAPPING`
-  // (<b>/<i>/<u>) used to render the saved JSON content in the preview.
 
   async expectEditorHeadingVisible(level: 2 | 3 | 4 | 5, text: string) {
     await expect(
@@ -1040,8 +850,6 @@ export class PageEditorPO {
       this.proseEditor().locator("ul li", { hasText: text }),
     ).toBeVisible()
   }
-
-  // --- Rich text assertions: preview iframe ---
 
   async expectPreviewHeading(level: 2 | 3 | 4 | 5, name: string) {
     await expect(
@@ -1082,27 +890,14 @@ export class PageEditorPO {
     ).toBeVisible()
   }
 
-  // --- Resource-type smoke checks (per-layout distinguishing UI) ---
-
-  /** Smoke-level check that a labelled field renders in whichever metadata
-   * drawer is currently open, without asserting a specific value — use after
-   * `openMetaSettings()` (Content/Article/Index layouts) or `openBlockEditor`
-   * targeting a layout's own fixed block. */
   async expectMetaSettingsFieldVisible(label: string) {
     await expect(this.#jsonFormsField(label)).toBeVisible()
   }
 
-  /** Distinct from `MetadataEditorStateDrawer`'s "Page header" block — the
-   * Database layout's dedicated "Database" fixed block opens
-   * `DatabaseEditorStateDrawer` instead (`DrawerHeader` label "Edit
-   * database"). Open it via `openBlockEditor("Database")` first. */
   async expectDatabaseEditorOpen() {
     await expect(this.page.getByText("Edit database")).toBeVisible()
   }
 
-  /** Only rendered when `previewPageState.layout === "index"` — see
-   * `RootStateDrawer.tsx`'s `pageLayout === "index"` branch. Distinguishes a
-   * Folder/Collection Index page from a plain Content page. */
   async expectReorderSiderailVisible() {
     await expect(
       this.page.getByRole("button", {
@@ -1110,14 +905,6 @@ export class PageEditorPO {
       }),
     ).toBeVisible()
   }
-
-  // --- Upload rejection + risky-file warning ---
-  // Rejected uploads (oversized / unsupported extension) are surfaced by
-  // Attachment/AttachmentError (@opengovsg/design-system-react) as a <p> next
-  // to the dropzone — the same `imageUploadInput()`/`uploadImage()` above
-  // work regardless of whether it's an image block or a file/link
-  // attachment (`FileAttachment.tsx` hardcodes `name="file-upload"` for
-  // every consumer).
 
   /** getErrorMessage.ts's copy differs by rejection reason (oversized vs.
    * unsupported extension) — match on the shared substrings rather than one
@@ -1130,23 +917,12 @@ export class PageEditorPO {
     ).toBeVisible()
   }
 
-  /** Opens a prose block's "Link" toolbar button (same button `insertLink`
-   * uses), then switches the link-type radio group to "File" — the one call
-   * site (`LinkEditorModal.tsx`'s `ModalLinkEditor`) that passes
-   * `enableRiskyFileWarning` to `FileAttachment`. Clicking the radio's label
-   * text (not the underlying input) mirrors `insertLink`/
-   * `fillButtonDestination`'s existing "External" click, already proven to
-   * hit the right target without a forced click. */
   async openLinkFileAttachment() {
     await this.page.getByRole("button", { name: "Link", exact: true }).click()
     const dialog = this.page.getByRole("dialog", { name: "Add link" })
     await dialog.getByText("File", { exact: true }).click()
   }
 
-  /** `RiskyFileUploadModal.tsx`, dynamically imported by `FileAttachment.tsx`
-   * when a `.doc`/`.docx`/`.xls`/`.xlsx` file is dropped. Scoped by its own
-   * header text since it can be open at the same time as the Add-link dialog
-   * behind it. */
   riskyFileWarningModal() {
     return this.page.getByRole("dialog", { name: /Before you upload/i })
   }
@@ -1159,8 +935,6 @@ export class PageEditorPO {
     await expect(this.riskyFileWarningModal()).not.toBeVisible()
   }
 
-  /** The modal's `ModalCloseButton` (accessible name "Close") — there is no
-   * separate "Cancel" button on this modal, per the component's source. */
   async cancelRiskyFileWarning() {
     await this.riskyFileWarningModal()
       .getByRole("button", { name: "Close" })
@@ -1175,12 +949,6 @@ export class PageEditorPO {
       .getByRole("button", { name: "Upload file" })
       .click()
   }
-
-  // --- Legacy custom-content Index Page conversion ---
-  // Only rendered when `isCustomContentIndexPage` (`RootStateDrawer.tsx`
-  // ~366-369): `type === ResourceType.IndexPage && layout !== "index" &&
-  // layout !== "collection"`. Seed via
-  // `seedFolderLegacyContentIndexPage` (`~e2e/helpers/resource.factory`).
 
   async clickPreviewIndexPageConversion() {
     await this.page
@@ -1200,9 +968,6 @@ export class PageEditorPO {
     ).toBeVisible()
   }
 
-  /** "Accept this change" (drawer footer, opens the confirm modal) — distinct
-   * from the modal's own "Accept changes" button
-   * (`expectConfirmConvertIndexPageModalVisible`/`acceptConvertIndexPageModal`). */
   async clickAcceptIndexPageConversion() {
     await this.page
       .getByRole("button", { name: "Accept this change", exact: true })
@@ -1230,7 +995,6 @@ export class PageEditorPO {
     ).toBeVisible()
   }
 
-  /** `ConfirmConvertIndexPageModal.tsx` — opened by `clickAcceptIndexPageConversion`. */
   confirmConvertIndexPageModal() {
     return this.page.getByRole("dialog", {
       name: "Are you sure you want to accept these changes?",
@@ -1251,22 +1015,12 @@ export class PageEditorPO {
       .click()
   }
 
-  /** Confirms via the modal's "Accept changes" button — a single action that
-   * both converts AND saves (`handleSaveConversionToIndexPage`, one
-   * `updatePageBlob` mutation call). */
   async acceptConvertIndexPageModal() {
     await this.confirmConvertIndexPageModal()
       .getByRole("button", { name: "Accept changes" })
       .click()
     await expect(this.page.getByText(/Changes saved/)).toBeVisible()
   }
-
-  // --- Raw JSON Editor Mode (admin-gated Konami-style combo) ---
-  // Only activates when `useIsUserIsomerAdmin({ roles: [Core, Migrator] })`
-  // resolves true (`RootStateDrawer.tsx`) — the `ActivateRawJsonEditorMode`
-  // listener component isn't even mounted for non-Isomer-admins, so pressing
-  // the combo is a no-op for them. It's a `window`-level `keydown` listener,
-  // so focus doesn't matter; any wrong key in between resets progress to 0.
 
   async pressRawJsonEditorCombo() {
     await this.page.locator("body").click({ position: { x: 0, y: 0 } })
@@ -1287,9 +1041,6 @@ export class PageEditorPO {
     await expect(this.rawJsonEditorHeading()).not.toBeVisible()
   }
 
-  /** The textarea has no accessible name set (`RawJsonEditor.tsx`'s plain
-   * Chakra `<Textarea>`) — `.first()` mirrors the same-shaped fallback used
-   * elsewhere in this PO (e.g. `fillBlock`) for unlabelled textbox roles. */
   rawJsonEditorTextarea() {
     return this.page.getByRole("textbox").first()
   }
@@ -1302,10 +1053,6 @@ export class PageEditorPO {
     await this.rawJsonEditorTextarea().fill(content)
   }
 
-  /** Save button reads "Save changes" here too (same text as
-   * `saveBlockChanges`/`saveMetaSettings`) — disabled while the textarea's
-   * current content fails to parse/validate against the full page schema
-   * (`isPendingChangesValid`, re-checked on every keystroke). */
   async expectRawJsonEditorSaveDisabled() {
     await expect(
       this.page.getByRole("button", { name: "Save changes" }),

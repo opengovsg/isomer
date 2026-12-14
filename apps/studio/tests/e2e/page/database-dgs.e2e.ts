@@ -31,7 +31,6 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     const { page: seededPage } = await seedDatabasePage({
       siteId,
       pageTitle: `E2E Database DGS ${crypto.randomUUID().slice(0, 8)}`,
-      // Studio-created database pages start on a placeholder DGS dataset.
       dgsResourceId: SEEDED_DGS_DATASET_ID,
     })
     await editor.open(siteId, seededPage.id)
@@ -47,13 +46,9 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await editor.reload()
     await editor.expectLoaded()
 
-    // Assert — preview shows the saved table title (from blob, not DGS APIs).
-    // Column headers/rows need a second async metadata + datastore_search
-    // round-trip in the preview; that integration is covered in components
-    // tests — this E2E focuses on linking a dataset and persisting editor state.
+    // Assert
     await editor.expectPreviewContains(tableTitle)
 
-    // Assert — reopened database drawer
     await editor.openDatabaseEditor()
     await editor.expectFormFieldValue("Title", tableTitle)
     await editor.expectDgsDatasetUrlContains(E2E_DGS_DATASET_ID)

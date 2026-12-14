@@ -48,12 +48,11 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await editor.reload()
     await editor.expectLoaded()
 
-    // Assert — preview iframe
+    // Assert
     await editor.expectPreviewContains(title)
     await editor.expectPreviewContains(subtitle)
     await editor.expectPreviewContains(buttonLabel)
 
-    // Assert — reopened hero drawer
     await editor.openHeroEditor()
     await editor.expectFormFieldValue("Hero text", title)
     await editor.expectFormFieldValue("Description", subtitle)

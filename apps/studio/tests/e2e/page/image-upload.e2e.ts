@@ -75,7 +75,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
       await editor.uploadImageAndSkipAdjustment(LOGO_FIXTURE)
       await expect(editor.imageFilenameText(LOGO_FILENAME)).toBeVisible()
 
-      // Act: remove the first image, upload a different one in its place
+      // Act
       await editor.removeUploadedImageButton().click()
       await editor.uploadImageAndSkipAdjustment(SECOND_IMAGE)
       await expect(editor.imageFilenameText(SECOND_IMAGE.name)).toBeVisible()
@@ -95,7 +95,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     test("removing the uploaded image resets the field to an empty dropzone and disables Save", async ({
       editor,
     }) => {
-      // Arrange: a previously saved image block
+      // Arrange
       const { page: seededPage } = await seedFolderWithPage({ siteId })
       await editor.open(siteId, seededPage.id)
       await editor.addBlockByLabel("Image")
@@ -114,9 +114,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
       // Act
       await editor.removeUploadedImageButton().click()
 
-      // Assert: `src` is a required field, so clearing it can't be saved as-is
-      // — the control reverts to the empty upload dropzone rather than
-      // persisting an "image block with no image" state.
+      // Assert
       await expect(editor.removeUploadedImageButton()).not.toBeVisible()
       await editor.expectSaveBlockButtonDisabled()
     })
@@ -139,8 +137,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
       const alt2 = "A view of the community garden in spring"
       const caption2 = "Taken during the spring open house."
 
-      // Act: replace the first two default placeholder items — newly-added
-      // blocks already seed three schema-valid images (`DEFAULT_BLOCKS.imagegallery`).
+      // Act
       await editor.addBlockByLabel("Image gallery")
       await editor.openGalleryItem(/placeholder_no_image|Item 1/)
       await editor.uploadImageAndSkipAdjustment(LOGO_FIXTURE)
@@ -161,13 +158,12 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
       await editor.expectLoaded()
       await editor.openBlockEditor("Image Gallery")
 
-      // Assert: first item persisted
+      // Assert
       await editor.openGalleryItem(/e2e-logo\.png|Item 1/)
       await editor.expectFormFieldValue("Alternate text", alt1)
       await editor.expectFormFieldValue("Caption", caption1)
       await editor.returnFromNestedItem("Images")
 
-      // Assert: second item persisted
       await editor.openGalleryItem(/gallery-image-2\.png|Item 2/)
       await editor.expectFormFieldValue("Alternate text", alt2)
       await editor.expectFormFieldValue("Caption", caption2)

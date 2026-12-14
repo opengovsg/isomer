@@ -13,13 +13,6 @@ import { ensureUserOnboarded } from "~e2e/helpers/user.factory"
 import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
-// PAGE_EDITOR_E2E_SPEC.md item 3.2 — smoke-level check that each
-// resource-type's editor loads a field/control that doesn't appear on other
-// types. One test per row; Collection Page and Collection Link are
-// intentionally omitted (already covered by
-// `collection/edit-collection-page.e2e.ts` and
-// `collection/edit-collection-link.e2e.ts`).
-
 let siteId: number
 
 test.beforeAll(async () => {

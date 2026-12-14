@@ -56,7 +56,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   test("reloading without saving reverts the preview to the last-saved content, not the abandoned edit", async ({
     editor,
   }) => {
-    // Arrange: establish a saved baseline, then make a second, unsaved edit.
+    // Arrange
     const savedText = `Saved ${crypto.randomUUID().slice(0, 8)}`
     const abandonedText = `Abandoned ${crypto.randomUUID().slice(0, 8)}`
     const { page: seededPage } = await seedFolderWithPage({ siteId })

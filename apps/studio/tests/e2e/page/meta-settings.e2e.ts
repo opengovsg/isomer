@@ -23,13 +23,6 @@ const LOGO_FIXTURE = fileURLToPath(
 )
 const LOGO_FILENAME = "e2e-logo.png"
 
-// In-editor page-header drawer (`MetadataEditorStateDrawer`) via
-// `PageEditorPO.openMetaSettings()` — not the top-nav SEO route
-// (`seo-meta-settings.e2e.ts`) and not the dashboard PageSettingsModal.
-// Tagged filters on Article only render for Collection items (see
-// `JsonFormsTaggedControl`); that path is covered by
-// `collection/assign-tags.e2e.ts`.
-
 let siteId: number
 
 test.beforeAll(async () => {

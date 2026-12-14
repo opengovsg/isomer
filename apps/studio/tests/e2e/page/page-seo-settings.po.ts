@@ -1,11 +1,5 @@
 import { expect, type Page } from "@playwright/test"
 
-/**
- * Top-nav Meta Settings route (`/sites/:siteId/pages/:pageId/settings`).
- * Distinct from `PageEditorPO.openMetaSettings()`, which opens the in-editor
- * page-header drawer, and from `PageSettingsPO` (dashboard title/permalink
- * modal). This form autosaves on blur (`toast "Saved page metadata"`).
- */
 export class PageSeoSettingsPO {
   constructor(private readonly page: Page) {}
 
@@ -44,8 +38,6 @@ export class PageSeoSettingsPO {
   }
 
   noIndexSwitch() {
-    // ODS Switch is a checkbox input; `aria-label` on JsonFormsBooleanControl
-    // is the accessible name (htmlFor association is unreliable on this widget).
     return this.page.getByLabel(
       "Prevent search engines from indexing this page?",
     )
@@ -67,10 +59,8 @@ export class PageSeoSettingsPO {
     }
   }
 
-  /** Blur the autosave form so `updateMeta` fires, then wait for the toast. */
   async saveByBlur() {
     await this.page.getByRole("heading", { name: "Meta settings" }).click()
-    // Multiple autosaves in one test can leave overlapping success toasts.
     await expect(
       this.page.getByText("Saved page metadata", { exact: true }).first(),
     ).toBeVisible()

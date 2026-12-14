@@ -20,10 +20,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   test("clearing an image block's alt text disables Save and shows an inline error", async ({
     editor,
   }) => {
-    // Arrange: `DEFAULT_BLOCKS.image` pre-fills a valid placeholder alt text
-    // (`ComponentSelector.tsx`'s `newComponent` seed) — Save starts enabled,
-    // so this test clears the field itself to produce the invalid state,
-    // rather than assuming a freshly-added block starts invalid.
+    // Arrange
     const { page: seededPage } = await seedFolderWithPage({ siteId })
     await editor.open(siteId, seededPage.id)
     await editor.addBlockByLabel("Image")
@@ -34,9 +31,6 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
 
     // Assert
     await editor.expectSaveBlockButtonDisabled()
-    // Exact copy depends on whether the schema treats a cleared `alt` as
-    // absent ("required" error, "cannot be empty") or present-but-empty
-    // ("pattern" error, "must be descriptive...") — accept either.
     await editor.expectFieldErrorText(
       /Alternate text.*(must be descriptive|cannot be empty)/i,
     )

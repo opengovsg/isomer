@@ -13,16 +13,6 @@ import { ensureUserOnboarded } from "~e2e/helpers/user.factory"
 import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
-/**
- * Raw JSON Editor Mode is gated on the `IsomerAdmin` table (`Core`/`Migrator`
- * roles), a blanket admin bypass entirely separate from site-level
- * `RoleType`/`ResourcePermission` rows (`permissions.service.ts`'s
- * `isActiveIsomerAdmin`). `TEST_EMAILS.core` (see `godmode/access.e2e.ts`)
- * is pre-seeded as a real `IsomerAdmin` row and can open any freshly
- * provisioned site's page editor as a full admin, Raw JSON mode included —
- * no dedicated fixture/login helper is needed for it.
- */
-
 let siteId: number
 
 test.beforeAll(async () => {
@@ -35,8 +25,6 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await ensureUserOnboarded(TEST_EMAILS.admin)
   })
 
-  // A site-level `RoleType.Admin` is not an `IsomerAdmin`-table Core/Migrator
-  // user — this proves the gate checks the latter, not the former.
   test("site admin (not an Isomer admin) cannot activate Raw JSON mode via the combo", async ({
     editor,
   }) => {
@@ -87,7 +75,7 @@ test.describe("core", { tag: roleTag("core") }, () => {
       pageTitle: `E2E Raw JSON Invalid Page ${crypto.randomUUID().slice(0, 8)}`,
     })
 
-    // Assert: prior valid content is untouched in the DB after the Act below
+    // Assert
     await expectResourceDraftBlobUnchangedAfter(seededPage.id, async () => {
       // Act
       await editor.open(siteId, seededPage.id)
@@ -98,11 +86,11 @@ test.describe("core", { tag: roleTag("core") }, () => {
       // Assert
       await editor.expectRawJsonEditorSaveDisabled()
 
-      // Act: reload without ever saving the invalid content
+      // Act
       await editor.reload()
     })
 
-    // Assert: prior valid content is untouched in the UI
+    // Assert
     await editor.expectLoaded()
     await editor.expectBlockPreview(SEEDED_PROSE_BLOCK_LABEL)
   })

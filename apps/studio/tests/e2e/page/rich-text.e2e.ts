@@ -45,13 +45,12 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await editor.reload()
     await editor.expectLoaded()
 
-    // Assert — preview iframe (published-site renderer)
+    // Assert
     await editor.expectPreviewHeading(2, headingText)
     await editor.expectPreviewBoldVisible(formattedText)
     await editor.expectPreviewItalicVisible(formattedText)
     await editor.expectPreviewUnderlineVisible(formattedText)
 
-    // Assert — reopened editor pane (TipTap's own rendering)
     await editor.openBlockEditor(headingText)
     await editor.expectEditorHeadingVisible(2, headingText)
     await editor.expectEditorBoldVisible(formattedText)
@@ -81,11 +80,10 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await editor.reload()
     await editor.expectLoaded()
 
-    // Assert — preview iframe (published-site renderer)
+    // Assert
     await editor.expectPreviewLink(linkText, `https://${urlWithoutProtocol}`)
     await editor.expectPreviewBulletedList(listItemText)
 
-    // Assert — reopened editor pane (TipTap's own rendering)
     await editor.openBlockEditor(listItemText)
     await editor.expectEditorLinkVisible(linkText)
     await editor.expectEditorBulletedListVisible(listItemText)

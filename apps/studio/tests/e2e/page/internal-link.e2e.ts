@@ -11,13 +11,6 @@ import { ensureUserOnboarded } from "~e2e/helpers/user.factory"
 import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
-// Internal-link persistence (PAGE_EDITOR_E2E_SPEC.md 3.5), tested via a
-// Collection item's `ref` field rather than a prose-block hyperlink: both
-// share the same `LinkEditorModal`/`ResourceSelector` machinery
-// (`BaseLinkControl`, `src/features/editing-experience/components/form-builder/renderers/controls/BaseLinkControl.tsx`),
-// and `edit-collection-link.e2e.ts` already proves out the "open picker ->
-// pick a link type -> Add link -> Save" flow for the External type. This
-// reuses that same proven flow for the Page type instead.
 let siteId: number
 let collectionId: string
 

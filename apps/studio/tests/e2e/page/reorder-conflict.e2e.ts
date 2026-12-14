@@ -29,8 +29,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     editor: session1,
     browser,
   }) => {
-    // Arrange: seed a page with two distinct blocks, then open it in two
-    // independent sessions — both load the same pre-reorder block order.
+    // Arrange
     const { page: seededPage } = await seedFolderWithPage({ siteId })
     await session1.open(siteId, seededPage.id)
 
@@ -40,20 +39,15 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
       siteId,
       seededPage.id,
       async ({ editor: session2 }) => {
-        // Arrange: session 1 reorders and its change is persisted. Session 2
-        // (opened above, before this reorder happened) still holds the
-        // pre-reorder order in memory, since it never reloaded.
+        // Arrange
         await session1.reorderBlockDownAndWaitForPersist(
           SEEDED_PROSE_BLOCK_LABEL,
         )
 
-        // Act: session 2 attempts a reorder based on its now-stale state —
-        // this conflicts with the DB state session 1 already changed.
+        // Act
         await session2.reorderBlockDown(SEEDED_PROSE_BLOCK_LABEL)
 
-        // Assert: session 2 surfaces the conflict via the generic error toast,
-        // and rolls back to the order it displayed before its own failed
-        // attempt, rather than silently applying an incorrect reorder.
+        // Assert
         await session2.expectReorderConflictToast()
         await session2.expectBlockOrder([
           SEEDED_PROSE_BLOCK_LABEL,

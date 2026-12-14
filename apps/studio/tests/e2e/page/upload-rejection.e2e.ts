@@ -13,17 +13,10 @@ import { ensureUserOnboarded } from "~e2e/helpers/user.factory"
 import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
-// PAGE_EDITOR_E2E_SPEC.md 3.7 — rejected uploads (oversized, unsupported
-// type) and the risky-file-extension warning modal, for both image blocks
-// and file/link attachments. Ground-truth constants: `lib/fileUpload.ts`
-// (MAX_IMG_FILE_SIZE_BYTES = 5MB, MAX_FILE_SIZE_BYTES = 50MB,
-// RISKY_FILE_EXTENSIONS = .doc/.docx/.xls/.xlsx). In-memory buffer fixtures
-// only, no new files on disk — mirrors `site/settings-logo.e2e.ts`.
-
 const OVERSIZED_IMAGE = {
   name: "oversized.png",
   mimeType: "image/png",
-  buffer: Buffer.alloc(6_000_000), // >5MB MAX_IMG_FILE_SIZE_BYTES
+  buffer: Buffer.alloc(6_000_000),
 }
 
 const UNSUPPORTED_IMAGE = {
@@ -35,7 +28,7 @@ const UNSUPPORTED_IMAGE = {
 const OVERSIZED_FILE = {
   name: "oversized.pdf",
   mimeType: "application/pdf",
-  buffer: Buffer.alloc(51_000_000), // >50MB MAX_FILE_SIZE_BYTES
+  buffer: Buffer.alloc(51_000_000),
 }
 
 const UNSUPPORTED_FILE = {
@@ -103,12 +96,6 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     })
   })
 
-  // `editor.uploadImage`/`editor.removeUploadedImageButton` are reused
-  // here even though these fixtures aren't images — both the image-block
-  // control and this prose-link file attachment render through the same
-  // `FileAttachment.tsx`, whose file input and "Remove file" button are
-  // generic regardless of what kind of file is being attached (see the PO's
-  // "Upload rejection + risky-file warning" section).
   test.describe("file / link attachment", () => {
     test("an oversized file attachment is rejected with an error", async ({
       editor,
@@ -191,7 +178,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
       await editor.uploadImage(UNSUPPORTED_FILE)
       await editor.expectFileUploadRejectionVisible()
 
-      // Act: same dropzone, no reload — retry with a valid file
+      // Act
       await editor.uploadImage(VALID_PDF)
 
       // Assert

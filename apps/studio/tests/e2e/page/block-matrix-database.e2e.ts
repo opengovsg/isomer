@@ -7,30 +7,6 @@ import { ensureUserOnboarded } from "~e2e/helpers/user.factory"
 import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
-/**
- * `DATABASE_ALLOWED_BLOCKS` is literally the same array reference as
- * `CONTENT_ALLOWED_BLOCKS` (`apps/studio/src/components/PageEditor/constants.ts`
- * ~507-508) — Database has no allow-list of its own, so the block-ADD/render
- * mechanics for every one of the 14 Content-allowed block types are identical
- * on a Database-layout page. `block-matrix-content.e2e.ts` already covers the
- * full 14-block matrix; repeating it verbatim here would be pure duplication.
- *
- * This file instead covers a small, representative sample to prove the
- * mechanics (add -> save -> reload -> render in preview) hold on the
- * Database layout specifically, picking one block from each shape of
- * required-field handling:
- * - `prose`: native TipTap editor, distinct save path from complex blocks.
- * - `callout`: complex block whose default content is already schema-valid
- *   (`DEFAULT_BLOCKS.callout`, constants.ts ~35-51) — zero manual filling.
- * - `image`: complex block with a validated `alt` field
- *   (`AltTextSchema`/`ALT_TEXT_REGEX_PATTERN`, `Image.ts`) — filled manually
- *   to avoid depending on whether the seeded default alt text satisfies the
- *   pattern (see `block-validation.e2e.ts`, which treats a freshly-added
- *   Image block as needing its alt text filled in).
- * - `infocards`: array-based complex block whose default `cards` are already
- *   schema-valid (`DEFAULT_BLOCKS.infocards`, constants.ts ~75-104) — zero
- *   manual filling.
- */
 const PROSE_TEXT = `E2E Database prose ${crypto.randomUUID().slice(0, 8)}`
 const IMAGE_ALT_TEXT = `E2E Database image alt ${crypto.randomUUID().slice(0, 8)}`
 

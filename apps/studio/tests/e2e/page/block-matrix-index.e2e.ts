@@ -11,28 +11,6 @@ import { ensureUserOnboarded } from "~e2e/helpers/user.factory"
 import { test } from "~e2e/test"
 import { ResourceState, RoleType } from "~prisma/generated/generatedEnums"
 
-/**
- * PAGE_EDITOR_E2E_SPEC.md item 5 (Index row of the block matrix). Index's
- * `INDEX_ALLOWED_BLOCKS` (`apps/studio/src/components/PageEditor/constants.ts`
- * ~502-505) is `childrenpages` plus a literal spread of `CONTENT_ALLOWED_BLOCKS`
- * — the same 14-block array `block-matrix-content.e2e.ts` already covers in
- * full against a Content-layout page. Repeating all 14 here would just be the
- * identical add/save/reload/preview mechanics against a differently-labeled
- * page — not additional coverage.
- *
- * This file instead covers, in full:
- * - `childrenpages` ("Child pages") — the one block unique to Index, not
- *   exercised anywhere else in the suite. It needs its own bespoke arrange
- *   (a folder with a *published* sibling page — see the test for why) rather
- *   than the shared table below.
- *
- * ...plus a small spot check (not full coverage) that the shared add-block
- * mechanics — already proven per-block by `block-matrix-content.e2e.ts` —
- * still work identically on an Index-layout page:
- * - `prose`: native TipTap editor, distinct save path from complex blocks.
- * - `callout`: complex block whose default content is already schema-valid
- *   (`DEFAULT_BLOCKS.callout`, constants.ts ~35-51) — zero manual filling.
- */
 const PROSE_TEXT = `E2E Index prose ${crypto.randomUUID().slice(0, 8)}`
 
 interface BlockMatrixCase {
@@ -83,13 +61,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   test("admin can add a Child pages block that renders links to the folder's published child pages", async ({
     editor,
   }) => {
-    // Arrange: an Index page seeded WITHOUT a pre-existing `childrenpages`
-    // block — the picker disables "Child pages" once the page already has a
-    // non-hidden one (`ComponentSelector.tsx`'s `isDisabled` check) — plus a
-    // Published sibling page under the same folder. The live preview's
-    // sitemap query (`getLocalisedSitemap`'s `immediateSiblings` CTE) only
-    // includes Published resources, so a Draft child page would render
-    // nothing here.
+    // Arrange
     const suffix = crypto.randomUUID().slice(0, 8)
     const { folder, indexPage } = await seedFolderIndexPage({
       siteId,
@@ -106,9 +78,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     })
     await editor.open(siteId, indexPage.id)
 
-    // Act: `DEFAULT_CHILDREN_PAGES_BLOCK` (variant "rows", showSummary true,
-    // showThumbnail false, empty ordering) is already fully valid — nothing
-    // to fill before saving.
+    // Act
     await editor.addBlockByLabel("Child pages")
     await editor.expectSaveBlockButtonEnabled()
     await editor.saveComplexBlock()

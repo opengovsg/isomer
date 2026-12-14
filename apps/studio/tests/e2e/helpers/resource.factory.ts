@@ -1,4 +1,5 @@
 import type { UnwrapTagged } from "type-fest"
+import { DEFAULT_CHILDREN_PAGES_BLOCK } from "@opengovsg/isomer-components"
 import crypto from "crypto"
 import {
   collectionPageBlobContent,
@@ -18,18 +19,8 @@ import {
 
 export const SEEDED_PROSE_BLOCK_LABEL = "Test block"
 
-/** Callout preview label in the default integration seed blob — the second
- * of its two blocks (`setupBlob` in `tests/integration/helpers/seed`),
- * paired with `SEEDED_PROSE_BLOCK_LABEL` for reorder/multi-block tests that
- * need two distinct, already-seeded block labels. */
 export const SEEDED_CALLOUT_BLOCK_LABEL = "Test Callout content"
 
-/**
- * A standalone (non-Collection) Article-layout page. `collectionPageBlobContent`
- * produces the same `layout: "article"` / `articlePageHeader` shape used for
- * CollectionPage items — Article is a valid standalone `NEW_PAGE_LAYOUT_VALUES`
- * layout too, just seeded here directly rather than via the create-page wizard.
- */
 export const seedArticlePage = async ({
   siteId,
   pageTitle = "E2E Article Page",
@@ -70,15 +61,6 @@ export const seedArticlePage = async ({
   return { page }
 }
 
-/**
- * Minimal `layout: "database"` blob content. `database.dataSource: { type:
- * "native" }` with empty `headers`/`items` satisfies `SearchableTableSchema`'s
- * Native variant (`packages/components/src/interfaces/internal/SearchableTable.ts`)
- * without needing a real data.gov.sg dataset. Pass `dgsResourceId` for the
- * shape Studio itself creates (`page.service.ts`: a DGS data source) — the
- * DGS radio can't switch a Native table over, since Native is a hidden
- * variant whose `dataSource.type` the combinator doesn't overwrite.
- */
 const databasePageBlobContent = (
   summary: string,
   dgsResourceId?: string,
@@ -94,12 +76,6 @@ const databasePageBlobContent = (
   version: "0.1.0",
 })
 
-/**
- * A standalone Database-layout page (`layout: "database"`). Same
- * `resourceType: Page` pattern as `seedArticlePage` — Database is a valid
- * `NEW_PAGE_LAYOUT_VALUES` layout, seeded directly rather than via the
- * create-page wizard.
- */
 export const seedDatabasePage = async ({
   siteId,
   pageTitle = "E2E Database Page",
@@ -134,32 +110,11 @@ export const seedDatabasePage = async ({
   return { page }
 }
 
-/** Default `content` for a Folder's IndexPage — a single `childrenpages`
- * block, matching `createFolderIndexPage` in `page.service.ts`. */
-const DEFAULT_FOLDER_INDEX_PAGE_CONTENT: UnwrapTagged<PrismaJson.BlobJsonContent>["content"] =
-  [
-    {
-      type: "childrenpages",
-      variant: "rows",
-      showSummary: true,
-      showThumbnail: false,
-      childrenPagesOrdering: [],
-    },
-  ]
-
-/**
- * Same shape as `createFolderIndexPage` in `page.service.ts` — layout
- * `"index"`, but seeded directly rather than via the `page.createIndexPage`
- * mutation (which the dashboard's `IndexpageRow` triggers automatically the
- * first time a folder is visited). `content` defaults to the same
- * `childrenpages` block `createFolderIndexPage` seeds; pass `content: []` for
- * an Index page with no pre-existing `childrenpages` block (e.g. to test
- * adding one via the block picker, which disables that option once one
- * already exists — see `ComponentSelector.tsx`'s `isDisabled` check).
- */
 const folderIndexPageBlobContent = (
   title: string,
-  content: UnwrapTagged<PrismaJson.BlobJsonContent>["content"] = DEFAULT_FOLDER_INDEX_PAGE_CONTENT,
+  content: UnwrapTagged<PrismaJson.BlobJsonContent>["content"] = [
+    DEFAULT_CHILDREN_PAGES_BLOCK,
+  ],
 ): UnwrapTagged<PrismaJson.BlobJsonContent> => ({
   layout: "index",
   page: {
@@ -170,10 +125,6 @@ const folderIndexPageBlobContent = (
   version: "0.1.0",
 })
 
-/** A Folder's IndexPage — folders don't get one automatically on creation
- * (unlike Collections, which always need one — see `seedCollectionIndexPage`
- * above); the dashboard normally auto-creates it on first visit via
- * `trpc.page.createIndexPage`. Seeded directly here instead. */
 export const seedFolderIndexPage = async ({
   siteId,
   folderTitle = "E2E Seed Folder",
@@ -210,17 +161,6 @@ export const seedFolderIndexPage = async ({
   return { folder, indexPage }
 }
 
-/**
- * Same shape as the default `layout: "content"` blob (`setupBlob()` in
- * `tests/integration/helpers/seed/index.ts`) — a `contentPageHeader.summary`
- * plus a `prose` block — but attached to an `IndexPage` resource instead of a
- * plain `Page`. This is the legacy, pre-migration shape a Folder's IndexPage
- * could be left in (migrated from GitHub, or never converted): `type ===
- * IndexPage` but `layout` is still `"content"` rather than `"index"`.
- * `RootStateDrawer.tsx`'s `isCustomContentIndexPage` condition (`type ===
- * ResourceType.IndexPage && layout !== "index" && layout !== "collection"`)
- * detects exactly this state and offers to convert it.
- */
 const legacyContentIndexPageBlobContent = (
   summary: string,
 ): UnwrapTagged<PrismaJson.BlobJsonContent> => ({
@@ -242,11 +182,6 @@ const legacyContentIndexPageBlobContent = (
   version: "0.1.0",
 })
 
-/** A Folder's IndexPage stuck on the legacy `layout: "content"` shape —
- * distinct from `seedFolderIndexPage` above, which seeds the already-migrated
- * `layout: "index"` shape. Use this to test the custom-content Index Page
- * conversion flow (`RootStateDrawer.tsx`'s "Preview what this looks like" /
- * "Accept this change" / "Keep old version" UI). */
 export const seedFolderLegacyContentIndexPage = async ({
   siteId,
   folderTitle = "E2E Legacy Index Folder",
@@ -281,14 +216,6 @@ export const seedFolderLegacyContentIndexPage = async ({
   return { folder, indexPage }
 }
 
-/**
- * Points the site's existing RootPage (created by `provisionE2ESite`) at a
- * `layout: "homepage"` blob whose first content block is a `hero` — the
- * combination `RootStateDrawer`'s `getIsHeroFirstBlock` checks for before
- * rendering the homepage-only "Hero banner" fixed block. A site only ever has
- * one RootPage, so this mutates the existing draft rather than creating a new
- * resource (matches `seedHomepageHero`'s single caller expecting no cleanup).
- */
 export const seedHomepageHero = async ({
   siteId,
   heroTitle = "E2E Homepage Hero",
@@ -603,16 +530,6 @@ export const seedFolderWithChildPage = async ({
   return { folder, childPage: page }
 }
 
-/**
- * `state`/`userId` default to `Draft`/none (existing behaviour). Pass
- * `state: ResourceState.Published` with a real `userId` (e.g.
- * `getE2EUserId(TEST_EMAILS.admin)`) when the caller needs the collection
- * page to actually appear in the sitemap the studio preview iframe reads
- * from — `CollectionBlock` (`packages/components`) renders nothing at all if
- * its collection has zero *published* children, and `getLocalisedSitemap`
- * only ever includes `state: "Published"` resources when listing a
- * collection's children.
- */
 export const seedCollectionWithPage = async ({
   siteId,
   collectionTitle = "E2E Seed Collection",

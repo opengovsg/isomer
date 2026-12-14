@@ -12,12 +12,6 @@ import { RoleType } from "~prisma/generated/generatedEnums"
 
 let siteId: number
 
-/**
- * `blockquote` (picker label "Quote") is used as the non-prose block type here
- * instead of `callout`: its required fields (`Quote`, `Source`) are plain
- * text/textarea FormBuilder controls, unlike `callout`'s rich-text `content`
- * field — simpler and more robust to fill generically.
- */
 const addAndSaveBlockquote = async (
   editor: PageEditorPO,
   quote: string,
@@ -51,18 +45,16 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     const { page: seededPage } = await seedFolderWithPage({ siteId })
     await editor.open(siteId, seededPage.id)
 
-    // Act: add block A (prose), then block B (blockquote) — both persist via
-    // their own per-block save.
+    // Act
     await editor.addAndFillTextBlock(proseTextA)
     await addAndSaveBlockquote(editor, quoteB, sourceB)
     await editor.reload()
 
-    // Assert: both persisted, in insertion order A, B
+    // Assert
     await editor.expectLoaded()
     await editor.expectBlockOrder([proseTextA, quoteB])
 
-    // Act: reorder — move A below B. Reordering persists immediately via its
-    // own mutation (no separate page-level save).
+    // Act
     await editor.reorderBlockDown(proseTextA)
     await editor.reload()
 
@@ -70,7 +62,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await editor.expectLoaded()
     await editor.expectBlockOrder([quoteB, proseTextA])
 
-    // Act: edit block B's content
+    // Act
     await editor.openBlockEditor(quoteB)
     await editor.fillFormFieldByLabel("Source", editedSourceB)
     await editor.saveComplexBlock()
@@ -82,7 +74,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await editor.expectFormFieldValue("Source", editedSourceB)
     await editor.clickDrawerBack()
 
-    // Act: delete block A (now second) — deletion also persists immediately
+    // Act
     await editor.openBlockEditor(proseTextA)
     await editor.openDeleteBlockModal()
     await editor.confirmDeleteBlock()

@@ -12,19 +12,6 @@ import { ensureUserOnboarded } from "~e2e/helpers/user.factory"
 import { test } from "~e2e/test"
 import { ResourceState, RoleType } from "~prisma/generated/generatedEnums"
 
-/**
- * Block matrix — Homepage/Root layout (PAGE_EDITOR_E2E_SPEC.md section 5).
- * Allowed blocks per `getHomepageAllowedBlocks` (`components/PageEditor/constants.ts`):
- * infocards, keystatistics, infocols, infopic, infobar, blockquote,
- * collectionblock, logocloud, antiscambanner (feature-flagged).
- *
- * A site only ever has one RootPage (`provisionE2ESite` creates it
- * automatically), so each test provisions its own site + calls
- * `seedHomepageHero` rather than sharing one Homepage page across tests —
- * keeps tests independent instead of racing/accumulating blocks on shared
- * mutable state.
- */
-
 const openHomepageEditor = async (editor: PageEditorPO) => {
   const site = await provisionE2ESite({ roles: [RoleType.Admin] })
   const { rootPageId } = await seedHomepageHero({ siteId: site.siteId })
@@ -32,13 +19,6 @@ const openHomepageEditor = async (editor: PageEditorPO) => {
   return { siteId: site.siteId }
 }
 
-/**
- * Blocks whose `DEFAULT_BLOCKS` entry (`components/PageEditor/constants.ts`)
- * is already a complete, schema-valid instance with placeholder text — add,
- * save with zero filling, reload, and the placeholder renders verbatim in
- * the preview iframe. `collectionblock` and `antiscambanner` need bespoke
- * handling (see the two dedicated tests below) so aren't in this table.
- */
 const SIMPLE_HOMEPAGE_BLOCKS: {
   pickerLabel: string
   previewText: string
@@ -59,8 +39,6 @@ const SIMPLE_HOMEPAGE_BLOCKS: {
   {
     pickerLabel: "Logo cloud",
     previewText: "Our partners",
-    // LogoCloud is a `role="region"` whose accessible name is its title
-    // (`aria-label={title}`), matching the imagegallery smoke check.
     assertPreview: async (editor) => {
       await editor.expectPreviewRegionVisible("Our partners")
     },
@@ -99,19 +77,6 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     })
   }
 
-  /**
-   * `collectionblock`'s `DEFAULT_BLOCKS` entry deliberately leaves
-   * `collectionReferenceLink` empty (a schema-required field that can't be
-   * pre-filled without a real Collection to point at) — so this one needs a
-   * seeded Collection, selecting it via the dropdown, before it's
-   * schema-valid. It also needs a *published* Collection page: `CollectionBlock`
-   * (`packages/components`) renders nothing if its collection has zero
-   * `getLocalisedSitemap` on a RootPage intentionally overwrites every
-   * Collection node's children with three placeholder cards titled
-   * `"Article title"` (`overwriteCollectionChildrenForCollectionBlock` in
-   * `resource.service.ts`) — so the preview shows that stub title, not the
-   * real published collection page's title.
-   */
   test("collectionblock renders the selected collection's page after save and reload", async ({
     editor,
   }) => {
@@ -137,21 +102,13 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await editor.reload()
     await editor.expectLoaded()
 
-    // Assert — collection heading uses the selected collection's title; card
-    // titles on RootPage previews are stubbed to "Article title" (see above).
+    // Assert
     await expect(
       editor.previewFrame().getByRole("heading", { name: collectionTitle }),
     ).toBeVisible()
     await editor.expectPreviewContains("Article title")
   })
 
-  /**
-   * `antiscambanner` is the one block type `ComplexEditorStateDrawer`'s Save button
-   * treats as non-editable after the fact (`isNonEditableBlock`) — Save is
-   * only enabled in the single window right after it's added (while
-   * `addedBlockIndex === currActiveIdx`), so this asserts that immediately,
-   * with no intervening navigation, before saving.
-   */
   test("antiscambanner can be added and saved, and renders in preview", async ({
     editor,
   }) => {

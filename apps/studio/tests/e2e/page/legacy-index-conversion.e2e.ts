@@ -7,13 +7,6 @@ import { ensureUserOnboarded } from "~e2e/helpers/user.factory"
 import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
-// PAGE_EDITOR_E2E_SPEC.md item 4.1 — legacy custom-content Index Page
-// conversion. A Folder's IndexPage can be stuck on a pre-migration
-// `layout: "content"` (or other non-index/non-collection layout) shape,
-// which `RootStateDrawer.tsx`'s `isCustomContentIndexPage` condition detects
-// and offers to convert to the standard `layout: "index"` shape. Covers all
-// 4 sub-paths: preview, keep old version, modal cancel, accept + save.
-
 let siteId: number
 
 test.beforeAll(async () => {

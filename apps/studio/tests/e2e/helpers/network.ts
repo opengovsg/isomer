@@ -46,12 +46,6 @@ export const mockPresignedPutUrl = async (page: Page) => {
     const input = route.request().postDataJSON() as {
       json: { fileName: string; siteId: number }
     }
-    // Mirror the real key shape (server/modules/asset/asset.service.ts
-    // getFileKey: `${siteId}/${folderName}/${sanitizedFileName}`) — the UI
-    // reads the uploaded filename back off the last path segment, and the
-    // link editor's file-link detection (LinkEditor/utils.ts getLinkHrefType)
-    // requires a leading numeric siteId segment to classify the href as a
-    // file link, so a non-numeric prefix here would silently break that.
     const fileKey = `${input.json.siteId}/${crypto.randomUUID()}/${input.json.fileName}`
     await route.fulfill({
       status: 200,
@@ -115,10 +109,6 @@ export const E2E_DGS_DATASET_NAME = "E2E CSV Dataset"
 export const E2E_DGS_COLUMN_A = "Column A"
 export const E2E_DGS_ROW_VALUE = "Alpha row"
 
-/**
- * Stub data.gov.sg metadata + datastore_search so Database-layout E2E can
- * link a dataset without hitting the real (egress-blocked) DGS APIs.
- */
 export const mockDgsApis = async (
   page: Page,
   options?: { datasetId?: string },
