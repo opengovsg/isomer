@@ -1,0 +1,284 @@
+import type { IsomerSchema } from "@opengovsg/isomer-components"
+import type { JSONContent } from "@tiptap/react"
+import { schema } from "@opengovsg/isomer-components"
+import { TableRow } from "@tiptap/extension-table-row"
+import { Editor } from "@tiptap/react"
+import { afterEach, describe, expect, it } from "vitest"
+import { ajv } from "~/utils/ajv"
+
+import {
+  BASE_EXTENSIONS,
+  IsomerTable,
+  IsomerTableCell,
+  IsomerTableHeader,
+  PROSE_EXTENSIONS,
+} from "../constants"
+
+const pageSchemaValidator = ajv.compile<IsomerSchema>(schema)
+
+const EMPTY: JSONContent = { type: "prose", content: [{ type: "paragraph" }] }
+
+const createEditor = (content: JSONContent = EMPTY) => {
+  const element = document.createElement("div")
+  document.body.append(element)
+  return new Editor({
+    element,
+    extensions: [
+      ...BASE_EXTENSIONS,
+      ...PROSE_EXTENSIONS,
+      IsomerTable,
+      TableRow,
+      IsomerTableHeader,
+      IsomerTableCell,
+    ],
+    content,
+  })
+}
+
+// A real ClipboardEvent runs ProseMirror's whole paste pipeline, including
+// any handlePaste props.
+const paste = (editor: Editor, data: { text?: string; html?: string }) => {
+  const clipboardData = new DataTransfer()
+  if (data.text !== undefined) clipboardData.setData("text/plain", data.text)
+  if (data.html !== undefined) clipboardData.setData("text/html", data.html)
+  editor.view.dom.dispatchEvent(
+    new ClipboardEvent("paste", {
+      clipboardData,
+      bubbles: true,
+      cancelable: true,
+    }),
+  )
+}
+
+const docOf = (editor: Editor) => editor.getJSON() as JSONContent
+
+// Compact view of the top-level blocks: lists as { list, start, items }.
+const blocks = (editor: Editor) =>
+  (docOf(editor).content ?? [])
+    .map((node) => {
+      if (node.type === "paragraph") {
+        return (node.content ?? []).map((t) => t.text).join("")
+      }
+      const start = Number(node.attrs?.start ?? 1)
+      return {
+        list: node.type,
+        ...(start > 1 ? { start } : {}),
+        items: (node.content ?? []).map((item) =>
+          (item.content?.[0]?.content ?? []).map((t) => t.text).join(""),
+        ),
+      }
+    })
+    .filter((block) => block !== "")
+
+const expectSaveable = (editor: Editor) => {
+  const page = {
+    version: "0.1.0",
+    layout: "content",
+    page: { contentPageHeader: { summary: "Paste", showThumbnail: false } },
+    content: [docOf(editor)],
+  } as IsomerSchema
+  expect(
+    pageSchemaValidator(page),
+    JSON.stringify(pageSchemaValidator.errors),
+  ).toBe(true)
+}
+
+const ul = (...items: string[]) => ({ list: "unorderedList", items })
+const ol = (items: string[], start?: number) => ({
+  list: "orderedList",
+  ...(start ? { start } : {}),
+  items,
+})
+
+describe("pasting marker lines", () => {
+  let editors: Editor[] = []
+  const track = (editor: Editor) => {
+    editors.push(editor)
+    return editor
+  }
+
+  afterEach(() => {
+    for (const editor of editors) editor.destroy()
+    editors = []
+    document.body.replaceChildren()
+  })
+
+  // Cases mirror the manual paste tests (P1-P17).
+  it.each([
+    ["P1 dashes", "- Apples\n- Bananas", [ul("Apples", "Bananas")]],
+    [
+      "P2 bullets",
+      "• Apples\n• Bananas\n• Cherries",
+      [ul("Apples", "Bananas", "Cherries")],
+    ],
+    [
+      "P3 numbers",
+      "1. Submit\n2. Wait\n3. Collect",
+      [ol(["Submit", "Wait", "Collect"])],
+    ],
+    ["P4 single number", "1. Only one line", ["1. Only one line"]],
+    ["P5 start above 1", "3. Third\n4. Fourth", [ol(["Third", "Fourth"], 3)]],
+    ["P6 skipped number", "1. One\n3. Three", ["1. One", "3. Three"]],
+    [
+      "P7 bullets then numbers",
+      "- Apples\n- Bananas\n1. First\n2. Second",
+      [ul("Apples", "Bananas"), ol(["First", "Second"])],
+    ],
+    [
+      "P8 unmarked line splits",
+      "- Apples\na note\n- Bananas",
+      ["- Apples", "a note", "- Bananas"],
+    ],
+    [
+      "P9 list, text, list",
+      "- A\n- B\na note\n- C\n- D",
+      [ul("A", "B"), "a note", ul("C", "D")],
+    ],
+    [
+      "P10 letters",
+      "a. Alpha\nb. Beta\nc. Gamma",
+      [ol(["Alpha", "Beta", "Gamma"])],
+    ],
+    ["P11 roman", "i. One\nii. Two\niii. Three", [ol(["One", "Two", "Three"])]],
+    ["P12 single roman", "I. Introduction", ["I. Introduction"]],
+    [
+      "P13 indentation ignored",
+      "- Fruit\n  - Apples\n  - Pears",
+      [ul("Fruit", "Apples", "Pears")],
+    ],
+    [
+      "P14 years",
+      "2023. A big year\n2024. Another one",
+      ["2023. A big year", "2024. Another one"],
+    ],
+    ["P15 asterisks", "* Apples\n* Bananas", [ul("Apples", "Bananas")]],
+    [
+      "P16 skip splits lists",
+      "1. A\n2. B\n5. C\n6. D",
+      [ol(["A", "B"]), ol(["C", "D"], 5)],
+    ],
+    [
+      "P17 restart splits lists",
+      "1. A\n2. B\n1. C\n2. D",
+      [ol(["A", "B"]), ol(["C", "D"])],
+    ],
+  ])("%s", (_, text, expected) => {
+    // Arrange
+    const editor = track(createEditor())
+
+    // Act
+    paste(editor, { text })
+
+    // Assert
+    expect(blocks(editor)).toEqual(expected)
+    expectSaveable(editor)
+  })
+
+  it("H1 converts HTML paragraphs and keeps marks", () => {
+    // Arrange
+    const editor = track(createEditor())
+
+    // Act
+    paste(editor, {
+      html: "<p>• <strong>Apples</strong> are red</p><p>• Bananas are yellow</p>",
+    })
+
+    // Assert
+    expect(blocks(editor)).toEqual([ul("Apples are red", "Bananas are yellow")])
+    const firstItem = docOf(editor).content?.[0]?.content?.[0]
+    expect(firstItem?.content?.[0]?.content?.[0]?.marks).toEqual([
+      { type: "bold" },
+    ])
+  })
+
+  it("H2 leaves a single numbered line from HTML as text", () => {
+    // Arrange
+    const editor = track(createEditor())
+
+    // Act
+    paste(editor, { html: "<p>1. foo</p>", text: "1. foo" })
+
+    // Assert
+    expect(blocks(editor)).toEqual(["1. foo"])
+  })
+
+  it("U1 undoes the whole paste in one step", () => {
+    // Arrange
+    const editor = track(createEditor())
+    paste(editor, { text: "- Apples\n- Bananas" })
+
+    // Act
+    editor.commands.undo()
+
+    // Assert
+    expect(blocks(editor)).toEqual([])
+  })
+
+  it("L1 pastes into an existing list item without breaking", () => {
+    // Arrange
+    const editor = track(
+      createEditor({
+        type: "prose",
+        content: [
+          {
+            type: "unorderedList",
+            content: [
+              {
+                type: "listItem",
+                content: [
+                  {
+                    type: "paragraph",
+                    content: [{ type: "text", text: "Existing" }],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      }),
+    )
+    editor.commands.setTextSelection(editor.state.doc.content.size - 3)
+
+    // Act
+    paste(editor, { text: "• Apples\n• Bananas" })
+
+    // Assert
+    expect(editor.getText()).toContain("Apples")
+    expect(editor.getText()).toContain("Bananas")
+    expectSaveable(editor)
+  })
+
+  it("T1 pastes a numbered list into a table cell", () => {
+    // Arrange
+    const editor = track(
+      createEditor({
+        type: "prose",
+        content: [
+          {
+            type: "table",
+            attrs: { caption: "Steps" },
+            content: [
+              {
+                type: "tableRow",
+                content: [
+                  { type: "tableCell", content: [{ type: "paragraph" }] },
+                ],
+              },
+            ],
+          },
+        ],
+      }),
+    )
+    editor.commands.setTextSelection(4)
+
+    // Act
+    paste(editor, { text: "1. Submit\n2. Wait" })
+
+    // Assert
+    const cell = docOf(editor).content?.[0]?.content?.[0]?.content?.[0]
+    expect(cell?.content?.some((node) => node.type === "orderedList")).toBe(
+      true,
+    )
+    expectSaveable(editor)
+  })
+})

@@ -54,6 +54,7 @@ import {
   type HeaderToggleCommand,
 } from "./clearTableCellBackgroundOnKindChange"
 import { deleteEmptyTextblockBeforeTable } from "./deleteEmptyTextblockBeforeTable"
+import { createPasteMarkerListsPlugin } from "./pasteMarkerLists"
 import { selectTableCellContent } from "./selectTableCellContent"
 
 export const HEADING_TYPE = "heading"
@@ -123,6 +124,8 @@ export const PROSE_EXTENSIONS: Extensions = [
   }),
   OrderedList.extend({
     name: "orderedList",
+    // Replaces Tiptap's plain-text numbered-list paste with our marker-list paste.
+    addProseMirrorPlugins: () => [createPasteMarkerListsPlugin()],
   }).configure({
     HTMLAttributes: {
       class: "list-decimal",
