@@ -1,9 +1,14 @@
 import type * as DesignSystemReact from "@opengovsg/design-system-react"
 import type { IsomerSchema } from "@opengovsg/isomer-components"
 import { ThemeProvider } from "@opengovsg/design-system-react"
-import { render, screen, fireEvent } from "@testing-library/react"
+import { DEFAULT_CHILDREN_PAGES_BLOCK } from "@opengovsg/isomer-components"
+import { fireEvent, render, screen } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { EditorDrawerProvider } from "~/contexts/EditorDrawerContext"
+import ComponentSelector from "~/components/PageEditor/ComponentSelector"
+import {
+  EditorDrawerProvider,
+  useEditorDrawerContext,
+} from "~/contexts/EditorDrawerContext"
 import { theme } from "~/theme"
 import { ResourceType } from "~prisma/generated/generatedEnums"
 
@@ -21,6 +26,10 @@ vi.mock("@opengovsg/design-system-react", async (importOriginal) => {
 
 vi.mock("next/router", () => ({
   useRouter: () => ({ query: { pageId: "1", siteId: "1" } }),
+}))
+
+vi.mock("next/image", () => ({
+  default: () => null,
 }))
 
 vi.mock("posthog-js", () => ({ default: { capture: noop } }))
@@ -72,6 +81,75 @@ const CONTENT_PAGE: IsomerSchema = {
   layout: "content",
   content: [],
   version: "0.1.0",
+}
+
+const buttonBlock = (buttonLabel: string) =>
+  ({
+    type: "button",
+    alignment: "left",
+    buttonLabel,
+    buttonUrl: "https://www.example.com",
+  }) satisfies IsomerSchema["content"][number]
+
+const TWO_BUTTONS_PAGE: IsomerSchema = {
+  ...CONTENT_PAGE,
+  content: [buttonBlock("First action"), buttonBlock("Second action")],
+}
+
+function contentSummary(content: IsomerSchema["content"]) {
+  return content
+    .map((block) => {
+      if (block.type === "button") return block.buttonLabel
+      if (block.type === "childrenpages") {
+        return block.isHidden ? "childrenpages:hidden" : "childrenpages"
+      }
+      return block.type
+    })
+    .join("|")
+}
+
+function InsertFlow() {
+  const { drawerState, savedPageState } = useEditorDrawerContext()
+
+  return (
+    <>
+      <div data-testid="page-content">
+        {contentSummary(savedPageState.content)}
+      </div>
+      {drawerState.state === "root" ? (
+        <RootStateDrawer />
+      ) : drawerState.state === "addBlock" ? (
+        <ComponentSelector />
+      ) : (
+        <div>editor open</div>
+      )}
+    </>
+  )
+}
+
+const renderInsertFlow = (pageState: IsomerSchema, type = ResourceType.Page) =>
+  render(
+    <ThemeProvider theme={theme}>
+      <EditorDrawerProvider
+        initialPageState={pageState}
+        type={type}
+        permalink="about-us"
+        siteId={1}
+        pageId={1}
+        updatedAt={new Date()}
+        title="About us"
+      >
+        <InsertFlow />
+      </EditorDrawerProvider>
+    </ThemeProvider>,
+  )
+
+const pickButtonBlock = () => {
+  fireEvent.click(
+    screen.getByRole("button", {
+      name: /Add one or two buttons that link somewhere/,
+    }),
+  )
 }
 
 const renderDrawer = ({
@@ -160,6 +238,117 @@ describe("RootStateDrawer", () => {
         description: "network down",
         status: "error",
       }),
+    )
+  })
+
+  it("has no in-list insert controls when the custom list is empty", () => {
+    // Arrange / Act
+    renderInsertFlow(CONTENT_PAGE)
+
+    // Assert
+    expect(
+      screen.queryByRole("button", {
+        name: /Add block (before|after)/,
+        hidden: true,
+      }),
+    ).toBeNull()
+    expect(screen.getByRole("button", { name: "Add block" })).toBeTruthy()
+  })
+
+  it("inserts a block after the hovered custom block and opens it", () => {
+    // Arrange
+    renderInsertFlow(TWO_BUTTONS_PAGE)
+
+    // Act
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Add block after First action",
+        hidden: true,
+      }),
+    )
+    expect(screen.getByText("Add a new block")).toBeTruthy()
+    pickButtonBlock()
+
+    // Assert
+    expect(screen.getByText("editor open")).toBeTruthy()
+    expect(screen.getByTestId("page-content").textContent).toBe(
+      "First action|Enter your button text.|Second action",
+    )
+  })
+
+  it("still appends when Add block in the header is used", () => {
+    // Arrange
+    renderInsertFlow(TWO_BUTTONS_PAGE)
+
+    // Act
+    fireEvent.click(
+      screen.getByRole("button", { name: "Add block", exact: true }),
+    )
+    pickButtonBlock()
+
+    // Assert
+    expect(screen.getByTestId("page-content").textContent).toBe(
+      "First action|Second action|Enter your button text.",
+    )
+  })
+
+  it("inserts at the lower visible block when a hidden child-pages block sits between them", () => {
+    // Arrange
+    renderInsertFlow({
+      ...CONTENT_PAGE,
+      content: [
+        buttonBlock("First action"),
+        { ...DEFAULT_CHILDREN_PAGES_BLOCK, isHidden: true },
+        buttonBlock("Second action"),
+      ],
+    })
+
+    // Act
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Add block after First action",
+        hidden: true,
+      }),
+    )
+    pickButtonBlock()
+
+    // Assert — new block is before the lower visible row, after the hidden entry
+    expect(screen.getByTestId("page-content").textContent).toBe(
+      "First action|childrenpages:hidden|Enter your button text.|Second action",
+    )
+  })
+
+  it("inserts the first custom block under a fixed hero", () => {
+    // Arrange
+    renderInsertFlow(
+      {
+        page: { title: "Home", description: "Home" },
+        layout: "homepage",
+        version: "0.1.0",
+        content: [
+          { type: "hero", variant: "block", title: "Welcome" },
+          buttonBlock("First action"),
+        ],
+      },
+      ResourceType.RootPage,
+    )
+
+    // Act
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Add block before First action",
+        hidden: true,
+      }),
+    )
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /Display a quote or testimonial/,
+      }),
+    )
+
+    // Assert
+    expect(screen.getByTestId("page-content").textContent).toBe(
+      "hero|blockquote|First action",
     )
   })
 })

@@ -1,15 +1,13 @@
 import type { IsomerSchema } from "@opengovsg/isomer-components"
 import { VStack } from "@chakra-ui/react"
 import { Draggable } from "@hello-pangea/dnd"
-import {
-  getComponentSchema,
-  renderComponentPreviewText,
-} from "@opengovsg/isomer-components"
+import { getComponentSchema } from "@opengovsg/isomer-components"
 import { useMemo } from "react"
 import { PROSE_COMPONENT_NAME } from "~/constants/formBuilder"
 
 import type { BaseBlockProps } from "./BaseBlock"
 import { TYPE_TO_ICON } from "../../constants"
+import { getBlockListLabel } from "../../utils/getBlockListLabel"
 import { BaseBlock, BaseBlockDragHandle } from "./BaseBlock"
 
 interface DraggableBlockProps extends Pick<
@@ -40,10 +38,6 @@ export const DraggableBlock = ({
       : (getComponentSchema({ component: block.type }).title ?? "Unknown")
   }, [block.type])
 
-  const previewText: string = renderComponentPreviewText({
-    component: block,
-  })
-
   return (
     <Draggable
       disableInteractiveElementBlocking
@@ -70,11 +64,7 @@ export const DraggableBlock = ({
                   {...provided.dragHandleProps}
                 />
               }
-              label={
-                previewText === ""
-                  ? `Empty ${blockComponentName.toLowerCase()}`
-                  : previewText
-              }
+              label={getBlockListLabel(block)}
               description={blockComponentName}
               icon={icon}
               invalidProps={invalidProps}
