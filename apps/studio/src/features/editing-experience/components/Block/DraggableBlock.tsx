@@ -36,9 +36,6 @@ export const DraggableBlock = ({
   const showPreviewBlockHighlight = useShowPreviewBlockHighlight()
 
   useEffect(() => {
-    // If this row unmounts while hovered (e.g. clicking it navigates the
-    // drawer away, or the block is deleted), no `mouseleave` fires — clear
-    // the hover state directly so the preview highlight doesn't get stuck.
     return () => {
       setHoveredBlockIndex((prev) => (prev === index ? null : prev))
     }

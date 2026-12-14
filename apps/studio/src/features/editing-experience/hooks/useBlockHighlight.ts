@@ -18,9 +18,6 @@ interface UseBlockHighlightReturn {
   label: string | undefined
 }
 
-// Computes where (and what) to render for the currently hovered block's
-// highlight overlay in the preview iframe. Multi-node blocks (e.g. prose)
-// share one overlay covering every stamped node.
 export const useBlockHighlight = ({
   iframeDocument,
   hoveredBlockIndex,
@@ -47,10 +44,6 @@ export const useBlockHighlight = ({
 
     updateRect()
 
-    // Interacting with the block itself (e.g. expanding an Accordion) can
-    // change its size without the hover target ever changing, so the rect
-    // would otherwise go stale until the next mouseover/mouseout. Watch every
-    // stamped node — a prose block is several siblings, not one wrapper.
     const resizeObserver = new ResizeObserver(updateRect)
     for (const el of blockEls) {
       resizeObserver.observe(el)
