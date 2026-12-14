@@ -27,25 +27,24 @@ export const LogoCloud = ({
   contentBlockIndex,
 }: LogoCloudProps & ContentBlockIndexProps) => {
   return (
-    <div
-      className={compoundStyles.container()}
-      {...contentBlockIndexAttr(contentBlockIndex)}
-    >
-      {title && <p className={compoundStyles.title()}>{title}</p>}
-      <div className={compoundStyles.logoContainer()}>
-        {baseImages.map(({ src, alt }) => (
-          <ImageClient
-            src={src}
-            alt={alt}
-            lazyLoading={shouldLazyLoad}
-            // have to pass in here instead of w-fit because
-            // flex-wrap in parent div doesn't work well with w-fit for safari
-            width="auto"
-            className={compoundStyles.logo()}
-            assetsBaseUrl={assetsBaseUrl}
-          />
-        ))}
+    <section {...contentBlockIndexAttr(contentBlockIndex)}>
+      <div className={compoundStyles.container()}>
+        {title && <p className={compoundStyles.title()}>{title}</p>}
+        <div className={compoundStyles.logoContainer()}>
+          {baseImages.map(({ src, alt }) => (
+            <ImageClient
+              src={src}
+              alt={alt}
+              lazyLoading={shouldLazyLoad}
+              // have to pass in here instead of w-fit because
+              // flex-wrap in parent div doesn't work well with w-fit for safari
+              width="auto"
+              className={compoundStyles.logo()}
+              assetsBaseUrl={assetsBaseUrl}
+            />
+          ))}
+        </div>
       </div>
-    </div>
+    </section>
   )
 }

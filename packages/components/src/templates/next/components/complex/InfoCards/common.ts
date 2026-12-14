@@ -85,6 +85,7 @@ const singleInfoCardStyle = tv({
 const createInfoCardsStyles = tv({
   extend: singleInfoCardStyle,
   slots: {
+    section: "",
     container: `${ComponentContent} flex flex-col`,
     headingContainer: "flex flex-col",
     headingTitle: "prose-display-sm break-words text-base-content-strong",
@@ -108,12 +109,12 @@ const createInfoCardsStyles = tv({
     },
     layout: {
       homepage: {
-        container: "py-12 first:pt-0 md:py-16",
+        section: "py-12 first:pt-0 md:py-16",
         headingContainer: "gap-2.5 md:max-w-3xl",
         headingSubtitle: "prose-headline-lg-regular",
       },
       default: {
-        container: "mt-14 first:mt-0",
+        section: "mt-14 first:mt-0",
         headingContainer: "gap-6",
         headingSubtitle: "prose-body-base",
       },

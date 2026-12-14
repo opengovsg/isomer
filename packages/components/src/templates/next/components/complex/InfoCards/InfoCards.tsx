@@ -101,56 +101,60 @@ export const InfoCards = ({
   return (
     <section
       id={id}
-      className={compoundStyles.container({ layout: simplifiedLayout })}
+      className={compoundStyles.section({ layout: simplifiedLayout })}
       {...contentBlockIndexAttr(contentBlockIndex)}
     >
-      {(title || subtitle) && (
+      <div className={compoundStyles.container({ layout: simplifiedLayout })}>
+        {(title || subtitle) && (
+          <div
+            className={compoundStyles.headingContainer({
+              layout: simplifiedLayout,
+              imageStyle: cardVariant,
+              variant: cardVariant,
+            })}
+          >
+            <TitleTag className={compoundStyles.headingTitle()}>
+              {title}
+            </TitleTag>
+
+            {subtitle && (
+              <p
+                className={compoundStyles.headingSubtitle({
+                  layout: simplifiedLayout,
+                })}
+              >
+                {subtitle}
+              </p>
+            )}
+          </div>
+        )}
+
         <div
-          className={compoundStyles.headingContainer({
-            layout: simplifiedLayout,
-            imageStyle: cardVariant,
+          className={compoundStyles.grid({
+            maxColumns,
             variant: cardVariant,
           })}
         >
-          <TitleTag className={compoundStyles.headingTitle()}>{title}</TitleTag>
+          <InfoCardsToRender />
+        </div>
 
-          {subtitle && (
-            <p
-              className={compoundStyles.headingSubtitle({
-                layout: simplifiedLayout,
-              })}
+        {!!url && !!label && (
+          <div className={compoundStyles.urlButtonContainer()}>
+            <LinkButton
+              href={getReferenceLinkHref(
+                url,
+                site.siteMapArray,
+                site.assetsBaseUrl,
+              )}
+              size="base"
+              variant="outline"
+              isWithFocusVisibleHighlight
             >
-              {subtitle}
-            </p>
-          )}
-        </div>
-      )}
-
-      <div
-        className={compoundStyles.grid({
-          maxColumns,
-          variant: cardVariant,
-        })}
-      >
-        <InfoCardsToRender />
+              {label}
+            </LinkButton>
+          </div>
+        )}
       </div>
-
-      {!!url && !!label && (
-        <div className={compoundStyles.urlButtonContainer()}>
-          <LinkButton
-            href={getReferenceLinkHref(
-              url,
-              site.siteMapArray,
-              site.assetsBaseUrl,
-            )}
-            size="base"
-            variant="outline"
-            isWithFocusVisibleHighlight
-          >
-            {label}
-          </LinkButton>
-        </div>
-      )}
     </section>
   )
 }

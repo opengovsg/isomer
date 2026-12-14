@@ -324,4 +324,187 @@ describe("renderComponent contentBlockIndex stamping", () => {
     )
     expect(matches).toHaveLength(1)
   })
+
+  const HOMEPAGE_FULL_WIDTH_CASES: readonly (readonly [
+    string,
+    IsomerComponent,
+  ])[] = [
+    ["antiscambanner", COMPONENT_FIXTURES.antiscambanner],
+    ["blockquote", COMPONENT_FIXTURES.blockquote],
+    ["collectionblock (skeleton)", COMPONENT_FIXTURES.collectionblock],
+    [
+      "collectionblock (populated)",
+      {
+        ...COMPONENT_FIXTURES.collectionblock,
+        collectionReferenceLink: "[resource:1:10]",
+      },
+    ],
+    ["contactinformation", COMPONENT_FIXTURES.contactinformation],
+    ["dynamicdatabanner", COMPONENT_FIXTURES.dynamicdatabanner],
+    ["hero (gradient buttons)", COMPONENT_FIXTURES.hero],
+    [
+      "hero (gradient quick links)",
+      {
+        type: "hero",
+        variant: "gradient",
+        title: "Welcome",
+        backgroundUrl: "/hero.png",
+        actions: {
+          layout: "quickLinks",
+          showIcon: true,
+          items: [
+            {
+              icon: "right-arrow",
+              title: "Link 1",
+              description: "First link",
+              buttonUrl: "/child",
+            },
+            {
+              icon: "right-arrow",
+              title: "Link 2",
+              description: "Second link",
+              buttonUrl: "/child",
+            },
+          ],
+        },
+      },
+    ],
+    [
+      "hero (block)",
+      {
+        type: "hero",
+        variant: "block",
+        title: "Welcome",
+        backgroundUrl: "/hero.png",
+      },
+    ],
+    [
+      "hero (large image)",
+      {
+        type: "hero",
+        variant: "largeImage",
+        title: "Welcome",
+        backgroundUrl: "/hero.png",
+      },
+    ],
+    [
+      "hero (floating)",
+      {
+        type: "hero",
+        variant: "floating",
+        title: "Welcome",
+        backgroundUrl: "/hero.png",
+      },
+    ],
+    [
+      "hero (searchbar)",
+      {
+        type: "hero",
+        variant: "searchbar",
+        title: "Welcome",
+      },
+    ],
+    [
+      "hero (searchbar with background)",
+      {
+        type: "hero",
+        variant: "searchbar",
+        title: "Welcome",
+        backgroundUrl: "/hero.png",
+      },
+    ],
+    [
+      "hero (carousel gradient)",
+      {
+        type: "hero",
+        variant: "carousel",
+        carousel: { layout: "gradient", contentAlignment: "left" },
+        slides: [
+          { title: "Slide 1", backgroundUrl: "/hero-1.png" },
+          { title: "Slide 2", backgroundUrl: "/hero-2.png" },
+        ],
+      },
+    ],
+    [
+      "hero (carousel block)",
+      {
+        type: "hero",
+        variant: "carousel",
+        carousel: { layout: "block", imagePosition: "right" },
+        slides: [
+          { title: "Slide 1", backgroundUrl: "/hero-1.png" },
+          { title: "Slide 2", backgroundUrl: "/hero-2.png" },
+        ],
+      },
+    ],
+    ["infobar", COMPONENT_FIXTURES.infobar],
+    ["infocards", COMPONENT_FIXTURES.infocards],
+    ["infocols", COMPONENT_FIXTURES.infocols],
+    ["infopic (block)", COMPONENT_FIXTURES.infopic],
+    ["infopic (full)", { ...COMPONENT_FIXTURES.infopic, variant: "full" }],
+    ["keystatistics", COMPONENT_FIXTURES.keystatistics],
+    ["logocloud", COMPONENT_FIXTURES.logocloud],
+    ["steps", COMPONENT_FIXTURES.steps],
+  ]
+
+  it.each(HOMEPAGE_FULL_WIDTH_CASES)(
+    "stamps %s on the outermost full-width root, outside component-content",
+    (_name, component) => {
+      // Arrange
+      const homepageSite = generateSiteConfig({
+        siteMap: {
+          id: "1",
+          title: "Home",
+          permalink: "/",
+          lastModified: "",
+          layout: "homepage",
+          summary: "",
+          children: [
+            {
+              id: "10",
+              title: "News",
+              permalink: "/news",
+              lastModified: "",
+              layout: "collection",
+              summary: "Latest news",
+              children: [
+                {
+                  id: "11",
+                  title: "Article 1",
+                  permalink: "/news/article-1",
+                  lastModified: "",
+                  layout: "article",
+                  summary: "Summary",
+                  category: "Updates",
+                  date: "2026-01-01",
+                },
+              ],
+            },
+          ],
+        },
+      })
+
+      // Act
+      const html = renderToStaticMarkup(
+        renderComponent({
+          component,
+          contentBlockIndex: 7,
+          layout: "homepage",
+          site: homepageSite,
+          permalink: "/",
+          headingLevel: 2,
+        }),
+      )
+
+      // Assert
+      // Matches only the outermost opening tag so a stamped node nested inside
+      // `.component-content` cannot pass.
+      const rootTag = /^<[^>]+>/.exec(html)?.[0]
+      expect(rootTag).toContain(`${CONTENT_BLOCK_INDEX_ATTR}="7"`)
+      expect(rootTag).not.toContain("component-content")
+      expect(
+        html.match(new RegExp(`${CONTENT_BLOCK_INDEX_ATTR}="7"`, "g")),
+      ).toHaveLength(1)
+    },
+  )
 })
