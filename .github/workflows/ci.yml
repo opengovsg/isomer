@@ -181,7 +181,7 @@ jobs:
         uses: ./.github/actions/setup
       - parallel:
           - name: Build components
-            # Pre-build without Datadog's NODE_OPTIONS preload; TS 7's ESM tsc conflicts with dd-trace on Node 24.
+            # Pre-build without Datadog's NODE_OPTIONS preload; ESM launcher conflicts with dd-trace on Node 24.
             # --env-mode=loose matches the test step's Turbo cache key so the test step gets a cache hit.
             run: pnpm exec turbo run build:module --filter=@opengovsg/isomer-components --env-mode=loose
           - name: Configure Datadog Test Visibility
@@ -253,7 +253,7 @@ jobs:
         uses: ./.github/actions/setup
       - parallel:
           - name: Build components
-            # Pre-build without Datadog's NODE_OPTIONS preload; TS 7's ESM tsc conflicts with dd-trace on Node 24.
+            # Pre-build without Datadog's NODE_OPTIONS preload; ESM launcher conflicts with dd-trace on Node 24.
             # --env-mode=loose matches the test steps' Turbo cache key so they get a cache hit.
             run: pnpm exec turbo run build --filter=@opengovsg/isomer-components --env-mode=loose
           - name: Configure Datadog Test Visibility

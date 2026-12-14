@@ -36,9 +36,9 @@
   "scripts": {
     "build": "run-p build:* && pnpm pack",
     "build-storybook": "storybook build",
-    "build:module": "tsc -p tsconfig.module.build.json && tsc-alias -p tsconfig.module.build.json",
+    "build:module": "tsrs -p tsconfig.module.build.json && tsc-alias -p tsconfig.module.build.json",
     "clean": "git clean -xdf .turbo node_modules dist",
-    "dev": "tsc -w",
+    "dev": "tsrs -w",
     "format": "oxfmt --check . --ignore-path ../../.gitignore",
     "format:fix": "oxfmt --write . --ignore-path ../../.gitignore",
     "lint": "oxlint --type-aware .",
