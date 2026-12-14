@@ -99,7 +99,8 @@ describe("Link", () => {
     // Act
     const container = getByTestId("scroll-container")
 
-    // Assert
+    // Assert: the icon is there, so the no-scrollbar check below means something
+    expect(container.querySelector("a svg[aria-hidden='true']")).not.toBeNull()
     expect(container.scrollWidth).toBeLessThanOrEqual(container.clientWidth)
   })
 
