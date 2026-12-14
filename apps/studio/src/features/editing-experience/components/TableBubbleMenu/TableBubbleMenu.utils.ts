@@ -2,12 +2,7 @@ import type { Node } from "@tiptap/pm/model"
 import type { EditorState, Transaction } from "@tiptap/pm/state"
 import type { EditorView } from "@tiptap/pm/view"
 import type { Editor } from "@tiptap/react"
-import {
-  CellSelection,
-  removeRow,
-  selectedRect,
-  TableMap,
-} from "@tiptap/pm/tables"
+import { CellSelection, selectedRect, TableMap } from "@tiptap/pm/tables"
 import {
   hasHeaderColumn,
   hasHeaderRow,
@@ -83,7 +78,9 @@ export const canMergeCellSelection = (rect: MergeSelectionRect): boolean => {
 
 // Merging can absorb every cell of a row, e.g. a row beside a taller merged
 // cell. Saved tables need at least one cell per row, so drop those rows and
-// shrink the cells that ran through them.
+// shrink the cells that ran through them. Not prosemirror-tables' removeRow:
+// it skips columns after a cell wider than one column, leaving a cell too tall,
+// and fixTables then adds a column.
 export const removeRowsEmptiedByMerge = (
   tr: Transaction,
   tablePos: number,
@@ -94,19 +91,24 @@ export const removeRowsEmptiedByMerge = (
     if (!table || table.child(row).childCount > 0) continue
     const map = TableMap.get(table)
     const tableStart = tablePos + 1
-    removeRow(
-      tr,
-      {
-        map,
-        table,
-        tableStart,
-        top: row,
-        bottom: row + 1,
-        left: 0,
-        right: map.width,
-      },
-      row,
+
+    // Every cell in an empty row starts above it, so these positions come
+    // before the row and stay valid after setNodeMarkup.
+    const crossingCells = new Set(
+      map.map.slice(row * map.width, (row + 1) * map.width),
     )
+    for (const cellPos of crossingCells) {
+      const cell = table.nodeAt(cellPos)
+      if (!cell) continue
+      tr.setNodeMarkup(tableStart + cellPos, null, {
+        ...cell.attrs,
+        rowspan: (cell.attrs.rowspan as number) - 1,
+      })
+    }
+
+    let rowPos = tableStart
+    for (let r = 0; r < row; r++) rowPos += table.child(r).nodeSize
+    tr.delete(rowPos, rowPos + table.child(row).nodeSize)
   }
 }
 

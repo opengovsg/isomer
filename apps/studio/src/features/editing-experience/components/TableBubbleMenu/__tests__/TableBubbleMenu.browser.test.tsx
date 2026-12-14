@@ -143,6 +143,62 @@ const MERGED_CLASS_CONTENT: JSONContent = {
   ],
 }
 
+const spanCell = (
+  text: string,
+  attrs: { colspan?: number; rowspan?: number } = {},
+): JSONContent => ({
+  type: "tableCell",
+  attrs: { colspan: 1, rowspan: 1, ...attrs },
+  content: [
+    { type: "paragraph", content: text ? [{ type: "text", text }] : [] },
+  ],
+})
+
+// ISOM-2892 (found on the Vercel preview): six columns, with two-column-wide
+// cells running through the stray row. Reading order: header 0-5, row 1 is
+// 6-9, row 2 is 10-14 (14 is "I"), stray row 3 is 15 ("J"), row 4 is 16-21.
+const WIDE_MERGED_CONTENT: JSONContent = {
+  type: "prose",
+  content: [
+    {
+      type: "table",
+      attrs: { caption: "Wide merged cells" },
+      content: [
+        {
+          type: "tableRow",
+          content: ["1", "2", "3", "4", "5", "6"].map((text) =>
+            textCell(text, undefined, "tableHeader"),
+          ),
+        },
+        {
+          type: "tableRow",
+          content: [
+            spanCell("A", { colspan: 2 }),
+            spanCell("B", { colspan: 2 }),
+            spanCell("C"),
+            spanCell("D"),
+          ],
+        },
+        {
+          type: "tableRow",
+          content: [
+            spanCell("E", { rowspan: 2 }),
+            spanCell("F", { rowspan: 2 }),
+            spanCell("G", { colspan: 2, rowspan: 2 }),
+            spanCell("H", { rowspan: 2 }),
+            spanCell("I"),
+          ],
+        },
+        { type: "tableRow", content: [spanCell("J")] },
+        {
+          type: "tableRow",
+          content: ["K", "L", "M", "N", "O", "P"].map((text) => spanCell(text)),
+        },
+      ],
+    },
+  ],
+}
+
 // Cell start position for CellSelection.create (must resolve to tableRow, not cell content).
 const nthCellPos = (editor: Editor, index: number): number => {
   let seen = 0
@@ -705,6 +761,29 @@ describe("TableBubbleMenu", () => {
     // its one remaining cell
     expect(tableRowCount(editor)).toBe(5)
     expect(rowCellCount(editor, 3)).toBe(1)
+  })
+
+  it("keeps the column count when the removed row runs beside wide merged cells (ISOM-2892)", async () => {
+    // Arrange
+    const { editor } = await renderHarness(WIDE_MERGED_CONTENT)
+    selectCells(editor, 14, 15) // "I" and the stray "J" below it
+
+    // Act
+    act(() => {
+      editor.chain().focus().mergeCells().run()
+    })
+
+    // Assert: the stray row is gone, every cell is one row tall again, and
+    // no column was added to repair the table
+    const rows = (editor.getJSON().content?.[0]?.content ?? []) as JSONContent[]
+    expect(rows).toHaveLength(4)
+    expect(tableColumnCount(editor)).toBe(6)
+    expect(
+      rows[2]?.content?.map(
+        (cell) => (cell.attrs?.rowspan as number | undefined) ?? 1,
+      ),
+    ).toEqual([1, 1, 1, 1, 1])
+    expect(rowTextsAt(editor, 2)).toEqual(["E", "F", "G", "H", "IJ"])
   })
 
   it("splits a cell created by merging a full row", async () => {
