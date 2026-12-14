@@ -1,6 +1,7 @@
 import { renderHook, waitFor } from "@testing-library/react"
 import { Editor } from "@tiptap/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { MAX_BATCH_RESOURCE_IDS } from "~/schemas/resource"
 
 import { useResolvePastedLinks } from "../useResolvePastedLinks"
 import { BASE_EXTENSIONS, PROSE_EXTENSIONS } from "../useTextEditor/constants"
@@ -56,6 +57,11 @@ const linkHrefs = (editor: Editor) => {
   return hrefs
 }
 
+// The swap runs in the lookup's `.then`, a microtask after `fetch` resolves.
+// A macrotask lets every pending microtask run, so assertions after this see
+// the swap if one was going to happen.
+const flushPromises = () => new Promise((resolve) => setTimeout(resolve, 0))
+
 describe("useResolvePastedLinks", () => {
   let editor: Editor
 
@@ -91,7 +97,7 @@ describe("useResolvePastedLinks", () => {
 
   it("turns a live-site link pasted from Word into a page link", async () => {
     // Arrange
-    fetchIds.mockResolvedValue({ "/services": 7 })
+    fetchIds.mockResolvedValue({ "/services/": 7 })
 
     // Act
     paste(
@@ -105,14 +111,27 @@ describe("useResolvePastedLinks", () => {
 
   it("leaves a link external when no page matches its path", async () => {
     // Arrange
-    fetchIds.mockResolvedValue({ "/gone": null })
+    fetchIds.mockResolvedValue({ "/about-us": 2, "/gone": null })
 
     // Act
-    paste(editor, '<p><a href="https://www.agency.gov.sg/gone">gone</a></p>')
+    paste(
+      editor,
+      '<p><a href="https://www.agency.gov.sg/about-us">about</a> <a href="https://www.agency.gov.sg/gone">gone</a></p>',
+    )
 
-    // Assert
-    await waitFor(() => expect(fetchIds).toHaveBeenCalled())
-    expect(linkHrefs(editor)).toEqual(["https://www.agency.gov.sg/gone"])
+    // Assert: wait for the known link to swap, so the swap has run before
+    // checking the unknown one.
+    await waitFor(() =>
+      expect(linkHrefs(editor)).toEqual([
+        "[resource:1:2]",
+        "https://www.agency.gov.sg/gone",
+      ]),
+    )
+    await flushPromises()
+    expect(linkHrefs(editor)).toEqual([
+      "[resource:1:2]",
+      "https://www.agency.gov.sg/gone",
+    ])
   })
 
   it("leaves a link external when the lookup fails", async () => {
@@ -122,9 +141,107 @@ describe("useResolvePastedLinks", () => {
     // Act
     paste(editor, '<p><a href="https://www.agency.gov.sg/about-us">x</a></p>')
 
-    // Assert
+    // Assert: let the rejected lookup settle before checking.
     await waitFor(() => expect(fetchIds).toHaveBeenCalled())
+    await flushPromises()
     expect(linkHrefs(editor)).toEqual(["https://www.agency.gov.sg/about-us"])
+  })
+
+  it("looks up every link in a long paste, in chunks", async () => {
+    // Arrange: one more link than fits in a single request
+    const count = MAX_BATCH_RESOURCE_IDS + 1
+    const paths = Array.from({ length: count }, (_, i) => `/page-${i}`)
+    fetchIds.mockImplementation(({ permalinks }: { permalinks: string[] }) =>
+      Promise.resolve(
+        Object.fromEntries(
+          permalinks.map((path) => [path, Number(path.slice(6)) + 100]),
+        ),
+      ),
+    )
+
+    // Act
+    paste(
+      editor,
+      `<p>${paths
+        .map((path) => `<a href="https://www.agency.gov.sg${path}">x</a> `)
+        .join("")}</p>`,
+    )
+
+    // Assert
+    await waitFor(() =>
+      expect(linkHrefs(editor)).toEqual(
+        paths.map((_, i) => `[resource:1:${i + 100}]`),
+      ),
+    )
+    expect(fetchIds).toHaveBeenCalledTimes(2)
+    expect(fetchIds).toHaveBeenNthCalledWith(1, {
+      siteId: 1,
+      permalinks: paths.slice(0, MAX_BATCH_RESOURCE_IDS),
+    })
+    expect(fetchIds).toHaveBeenNthCalledWith(2, {
+      siteId: 1,
+      permalinks: paths.slice(MAX_BATCH_RESOURCE_IDS),
+    })
+  })
+
+  it("leaves a matching link that was already in the document", async () => {
+    // Arrange: an existing external link to the same URL
+    fetchIds.mockResolvedValue({ "/about-us": 2 })
+    editor.commands.setContent(
+      '<p><a href="https://www.agency.gov.sg/about-us">existing</a></p><p></p>',
+    )
+    editor.commands.focus("end")
+
+    // Act
+    paste(editor, '<p><a href="https://www.agency.gov.sg/about-us">x</a></p>')
+
+    // Assert
+    await waitFor(() =>
+      expect(linkHrefs(editor)).toEqual([
+        "https://www.agency.gov.sg/about-us",
+        "[resource:1:2]",
+      ]),
+    )
+  })
+
+  it("swaps the pasted link after text is typed before it", async () => {
+    // Arrange
+    let resolveIds: (ids: Record<string, number>) => void = () => undefined
+    fetchIds.mockReturnValue(
+      new Promise((resolve) => {
+        resolveIds = resolve
+      }),
+    )
+    paste(editor, '<p><a href="https://www.agency.gov.sg/about-us">x</a></p>')
+    await waitFor(() => expect(fetchIds).toHaveBeenCalled())
+
+    // Act: shift the pasted content, then answer the lookup
+    editor.commands.insertContentAt(0, "<p>Typed first.</p>")
+    resolveIds({ "/about-us": 2 })
+
+    // Assert
+    await waitFor(() => expect(linkHrefs(editor)).toEqual(["[resource:1:2]"]))
+    expect(editor.getText()).toContain("Typed first.")
+  })
+
+  it("swaps nothing when the paste is undone before the lookup returns", async () => {
+    // Arrange
+    let resolveIds: (ids: Record<string, number>) => void = () => undefined
+    fetchIds.mockReturnValue(
+      new Promise((resolve) => {
+        resolveIds = resolve
+      }),
+    )
+    paste(editor, '<p><a href="https://www.agency.gov.sg/about-us">x</a></p>')
+    await waitFor(() => expect(fetchIds).toHaveBeenCalled())
+
+    // Act
+    editor.commands.undo()
+    resolveIds({ "/about-us": 2 })
+    await flushPromises()
+
+    // Assert
+    expect(linkHrefs(editor)).toEqual([])
   })
 
   it("does not look up links to other sites", () => {
