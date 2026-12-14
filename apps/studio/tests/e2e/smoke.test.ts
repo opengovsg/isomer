@@ -12,18 +12,13 @@ test("go to /sign-in", async ({ page }) => {
 })
 
 test("does not start Datadog RUM", async ({ page }) => {
+  const loginPage = new LoginPage(page)
+
   // Act
-  await page.goto("/sign-in")
+  await loginPage.gotoSignIn()
 
   // Assert
-  const rumConfig = await page.evaluate(() =>
-    (
-      window as Window & {
-        DD_RUM?: { getInitConfiguration: () => unknown }
-      }
-    ).DD_RUM?.getInitConfiguration(),
-  )
-  expect(rumConfig).toBeUndefined()
+  expect(await loginPage.getDatadogRumConfig()).toBeUndefined()
 })
 
 test("test 404", async ({ page }) => {

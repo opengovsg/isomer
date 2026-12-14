@@ -75,6 +75,17 @@ export class LoginPage {
     return this.page.goto("/not-found")
   }
 
+  /** Datadog RUM init config, or undefined when RUM never started. */
+  async getDatadogRumConfig() {
+    return this.page.evaluate(() =>
+      (
+        window as Window & {
+          DD_RUM?: { getInitConfiguration: () => unknown }
+        }
+      ).DD_RUM?.getInitConfiguration(),
+    )
+  }
+
   studioTitle() {
     return this.page.getByText("Isomer Studio").first()
   }
