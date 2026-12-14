@@ -25,6 +25,14 @@ vi.mock("~/lib/s3", () => ({
   generateSignedPutUrl: vi.fn(),
 }))
 
+// A getter, so a test can switch analytics off.
+const analytics = vi.hoisted(() => ({ capture: vi.fn(), enabled: true }))
+vi.mock("~/lib/posthogServer", () => ({
+  get posthogServer() {
+    return analytics.enabled ? { capture: analytics.capture } : undefined
+  },
+}))
+
 const SIGNED_URL = "https://isomer-assets.s3.amazonaws.com/signed"
 
 const connect = async (principal: McpPrincipal) => {
@@ -219,6 +227,86 @@ describe("mcp.tools", () => {
 
       // Assert
       expect(result.isError).toBe(true)
+    })
+  })
+
+  describe("usage analytics", () => {
+    it("captures each tool call against the user and site", async () => {
+      // Arrange
+      const { page, site } = await setupPageResource({ resourceType: "Page" })
+      await setupEditorPermissions({ userId: user.id, siteId: site.id })
+      analytics.capture.mockClear()
+
+      // Act
+      await callTool(principalFor(), "get_page", {
+        siteId: site.id,
+        pageId: Number(page.id),
+      })
+
+      // Assert
+      expect(analytics.capture).toHaveBeenCalledWith({
+        distinctId: user.id,
+        event: "mcp_tool_called",
+        properties: {
+          tool: "get_page",
+          client_id: principalFor().clientId,
+          is_error: false,
+        },
+        groups: { site: String(site.id) },
+      })
+    })
+
+    it("marks refused calls as errors", async () => {
+      // Arrange
+      const { page, site } = await setupPageResource({ resourceType: "Page" })
+      analytics.capture.mockClear()
+
+      // Act
+      await callTool(principalFor(), "get_page", {
+        siteId: site.id,
+        pageId: Number(page.id),
+      })
+
+      // Assert
+      // Not grouped: the officer has no role on that site.
+      expect(analytics.capture).toHaveBeenCalledWith(
+        expect.objectContaining({
+          properties: expect.objectContaining({ is_error: true }),
+          groups: undefined,
+        }),
+      )
+    })
+
+    it("captures each connection once the client finishes initialising", async () => {
+      // Arrange
+      analytics.capture.mockClear()
+
+      // Act
+      await connect(principalFor())
+
+      // Assert
+      expect(analytics.capture).toHaveBeenCalledWith({
+        distinctId: user.id,
+        event: "mcp_connected",
+        properties: { client_id: principalFor().clientId },
+      })
+    })
+
+    it("still answers when analytics is not configured", async () => {
+      // Arrange
+      const { site } = await setupSite()
+      await setupEditorPermissions({ userId: user.id, siteId: site.id })
+      analytics.enabled = false
+
+      // Act
+      const result = await callTool(principalFor(), "list_sites").finally(
+        () => {
+          analytics.enabled = true
+        },
+      )
+
+      // Assert
+      expect(result.isError).toBe(false)
     })
   })
 
