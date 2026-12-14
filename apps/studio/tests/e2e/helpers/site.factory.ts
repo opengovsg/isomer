@@ -106,7 +106,7 @@ export const setSiteCodeBuildId = async (
     .execute()
 }
 
-export const clearSiteCodeBuildId = async (siteId: number): Promise<void> => {
+export const skipCodeBuildOnPublish = async (siteId: number): Promise<void> => {
   await db
     .updateTable("Site")
     .set({ codeBuildId: null })

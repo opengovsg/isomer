@@ -31,11 +31,14 @@ export class PageSettingsPO {
     await expect(this.page.getByRole("button", { name: "Save" })).toBeVisible()
   }
 
-  async closeWithoutSaving() {
-    await this.page
+  private footerCloseButton() {
+    return this.page
       .getByRole("button", { name: "Close" })
       .filter({ hasText: "Close" })
-      .click()
+  }
+
+  async closeWithoutSaving() {
+    await this.footerCloseButton().click()
     await expect(this.page.getByLabel("Title")).not.toBeVisible()
   }
 

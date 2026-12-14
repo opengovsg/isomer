@@ -16,11 +16,14 @@ export class FolderSettingsPO {
     await expect(this.page.getByText("Folder updated!")).toBeVisible()
   }
 
-  async closeWithoutSaving() {
-    await this.page
+  private footerCloseButton() {
+    return this.page
       .getByRole("button", { name: "Close" })
       .filter({ hasText: "Close" })
-      .click()
+  }
+
+  async closeWithoutSaving() {
+    await this.footerCloseButton().click()
     await expect(this.page.getByLabel("Folder name")).not.toBeVisible()
   }
 }

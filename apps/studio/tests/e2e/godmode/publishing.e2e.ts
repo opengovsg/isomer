@@ -2,7 +2,7 @@ import { roleTag, TEST_EMAILS } from "~e2e/helpers/auth"
 import { mockGodmodeSitePublish } from "~e2e/helpers/network"
 import { expectSitePublishAuditLog } from "~e2e/helpers/site.expect"
 import {
-  clearSiteCodeBuildId,
+  skipCodeBuildOnPublish,
   e2eCodeBuildIdForSite,
   provisionE2ESite,
   setSiteCodeBuildId,
@@ -43,7 +43,7 @@ test.describe("core", { tag: roleTag("core") }, () => {
     await godmode.gotoPublishing(siteId)
 
     // Act
-    await clearSiteCodeBuildId(siteId)
+    await skipCodeBuildOnPublish(siteId)
     await godmode.clickPublishForSite(siteId)
 
     // Assert
