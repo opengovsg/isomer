@@ -1,0 +1,50 @@
+import type { ResolvedPos } from "@tiptap/pm/model"
+import type { CommandProps } from "@tiptap/react"
+
+const LIST_ITEM = "listItem"
+const PARAGRAPH = "paragraph"
+
+// True when the caret's paragraph is a 2nd+ (unnumbered) paragraph of a list item.
+const isInUnnumberedParagraph = ($pos: ResolvedPos) =>
+  $pos.parent.type.name === PARAGRAPH &&
+  $pos.depth > 1 &&
+  $pos.node(-1).type.name === LIST_ITEM &&
+  $pos.index(-1) > 0
+
+/**
+ * Turns the unnumbered paragraph at the caret into its own list item, taking
+ * the rest of the item with it. With `listType`, only inside that list type.
+ */
+export const splitItemAtUnnumberedParagraph =
+  (listType?: string) =>
+  ({ tr, dispatch }: CommandProps): boolean => {
+    const { $from } = tr.selection
+    if (!isInUnnumberedParagraph($from)) return false
+    if (listType && $from.node(-2).type.name !== listType) return false
+    if (dispatch) tr.split($from.before(), 1)
+    return true
+  }
+
+/** Enter in an unnumbered paragraph: another one, or a new item when empty. */
+export const enterInUnnumberedParagraph = (props: CommandProps): boolean => {
+  const { $from, empty } = props.tr.selection
+  if (!empty || !isInUnnumberedParagraph($from)) return false
+  if ($from.parent.content.size === 0) {
+    return splitItemAtUnnumberedParagraph()(props)
+  }
+  return props.commands.splitBlock()
+}
+
+/**
+ * Backspace at the start of an unnumbered paragraph joins its text onto the
+ * line above, even when that line is in a sub-list, so the list never splits.
+ */
+export const joinUnnumberedParagraphBackward = (
+  props: CommandProps,
+): boolean => {
+  const { $from, empty } = props.tr.selection
+  if (!empty || $from.parentOffset > 0 || !isInUnnumberedParagraph($from)) {
+    return false
+  }
+  return props.commands.joinTextblockBackward()
+}

@@ -55,9 +55,10 @@ import {
 } from "./clearTableCellBackgroundOnKindChange"
 import { deleteEmptyTextblockBeforeTable } from "./deleteEmptyTextblockBeforeTable"
 import {
-  keepListItemsSingleParagraph,
-  keepListItemsSingleParagraphForward,
-} from "./keepListItemsSingleParagraph"
+  enterInUnnumberedParagraph,
+  joinUnnumberedParagraphBackward,
+  splitItemAtUnnumberedParagraph,
+} from "./listItemParagraphs"
 import { PasteLists } from "./pasteLists"
 import { selectTableCellContent } from "./selectTableCellContent"
 
@@ -112,6 +113,15 @@ export const BASE_EXTENSIONS: Extensions = [
 export const PROSE_EXTENSIONS: Extensions = [
   BulletList.extend({
     name: "unorderedList",
+    addCommands() {
+      const parent = this.parent?.()
+      return {
+        ...parent,
+        toggleBulletList: () => (props) =>
+          splitItemAtUnnumberedParagraph("unorderedList")(props) ||
+          (parent?.toggleBulletList?.()(props) ?? false),
+      }
+    },
   }).configure({
     HTMLAttributes: {
       class: "list-disc",
@@ -121,17 +131,17 @@ export const PROSE_EXTENSIONS: Extensions = [
     name: "divider",
   }),
   ListItem.extend({
-    // Accepts unnumbered paragraphs (2nd+ paragraphs) so content from newer
-    // editors loads; the guard below stops this release from creating them.
+    // 2nd+ paragraphs are unnumbered paragraphs of the item, as in Word.
     content: "paragraph (paragraph | list)*",
     addKeyboardShortcuts() {
       const parent = this.parent?.()
       return {
         ...parent,
+        Enter: (props) =>
+          this.editor.commands.command(enterInUnnumberedParagraph) ||
+          (parent?.Enter?.(props) ?? false),
         Backspace: () =>
-          this.editor.commands.command(keepListItemsSingleParagraph),
-        Delete: () =>
-          this.editor.commands.command(keepListItemsSingleParagraphForward),
+          this.editor.commands.command(joinUnnumberedParagraphBackward),
       }
     },
   }).configure({
@@ -140,6 +150,15 @@ export const PROSE_EXTENSIONS: Extensions = [
   }),
   OrderedList.extend({
     name: "orderedList",
+    addCommands() {
+      const parent = this.parent?.()
+      return {
+        ...parent,
+        toggleOrderedList: () => (props) =>
+          splitItemAtUnnumberedParagraph("orderedList")(props) ||
+          (parent?.toggleOrderedList?.()(props) ?? false),
+      }
+    },
     // Drops Tiptap's plain-text numbered-list paste on purpose: it would
     // replace PasteLists' nesting and convert lines PasteLists leaves as text.
     addProseMirrorPlugins: () => [],
