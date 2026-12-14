@@ -1,23 +1,20 @@
-import { act, render, waitFor } from "@testing-library/react"
+import { act, cleanup, render, waitFor } from "@testing-library/react"
 import { createPortal } from "react-dom"
 import { afterEach, describe, expect, it } from "vitest"
 
 import { ImageContainer } from "./ImageContainer"
 
-// Studio's page preview renders the page into an iframe with React portals
-// (react-frame-component), so the hero's code runs in Studio's window while
-// its elements live in the iframe's document.
+const SITE_CSS_STAND_IN =
+  "body{margin:0} img{display:block;height:1000px} .fixed{position:fixed} .absolute{position:absolute}"
+
 const mountIframe = () => {
   const iframe = document.createElement("iframe")
   iframe.style.width = "400px"
   iframe.style.height = "300px"
   document.body.appendChild(iframe)
   const iframeDocument = iframe.contentDocument!
-  // Stand-in for the site CSS: a 1000px-tall hero image, and the button's
-  // positioning classes.
   const style = iframeDocument.createElement("style")
-  style.textContent =
-    "body{margin:0} img{display:block;height:1000px} .fixed{position:fixed} .absolute{position:absolute}"
+  style.textContent = SITE_CSS_STAND_IN
   iframeDocument.head.appendChild(style)
   return iframe
 }
@@ -32,6 +29,7 @@ const getScrollButtonContainer = (iframe: HTMLIFrameElement) =>
 
 describe("HeroLargeImage scroll for more button", () => {
   afterEach(() => {
+    cleanup()
     document.querySelectorAll("iframe").forEach((el) => el.remove())
   })
 
@@ -40,7 +38,7 @@ describe("HeroLargeImage scroll for more button", () => {
     const iframe = mountIframe()
     const iframeDocument = iframe.contentDocument!
 
-    const view = render(
+    render(
       createPortal(
         <div>
           <ImageContainer
@@ -54,8 +52,6 @@ describe("HeroLargeImage scroll for more button", () => {
       ),
     )
 
-    // The image runs past the bottom of the 300px preview, so the button
-    // starts out following the view, as it does on a live page.
     await waitFor(() =>
       expect(getScrollButtonContainer(iframe)?.className).toContain("fixed"),
     )
@@ -73,8 +69,5 @@ describe("HeroLargeImage scroll for more button", () => {
       expect(className).toContain("absolute")
       expect(className).not.toContain("fixed")
     })
-
-    // Unmount before afterEach removes the iframe the portal renders into.
-    view.unmount()
   })
 })

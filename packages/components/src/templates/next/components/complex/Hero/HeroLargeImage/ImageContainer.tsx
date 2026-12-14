@@ -26,8 +26,6 @@ export const ImageContainer = ({
   const [isFixed, setIsFixed] = useState(false)
   const [shouldShowButton, setShouldShowButton] = useState(false)
 
-  // Studio's preview renders the page into an iframe, so this code runs in
-  // Studio's window. Use the window the image is actually drawn in.
   const getImageWindow = () =>
     imageRef.current?.ownerDocument.defaultView ?? window
 
