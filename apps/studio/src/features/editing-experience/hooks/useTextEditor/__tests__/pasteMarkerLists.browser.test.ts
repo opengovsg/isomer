@@ -144,11 +144,6 @@ describe("pasting marker lines", () => {
     ["P12 single roman starts at 1", "I. Introduction", [ol(["Introduction"])]],
     ["P12b single letter", "c. Third", [ol(["Third"], 3)]],
     [
-      "P13 indentation ignored",
-      "- Fruit\n  - Apples\n  - Pears",
-      [ul("Fruit", "Apples", "Pears")],
-    ],
-    [
       "P14 years",
       "2023. A big year\n2024. Another one",
       ["2023. A big year", "2024. Another one"],
@@ -174,6 +169,82 @@ describe("pasting marker lines", () => {
     // Assert
     expect(blocks(editor)).toEqual(expected)
     expectSaveable(editor)
+  })
+
+  // Lists as { ul | ol: items }, where an item with sub-lists is
+  // { text: [sub-lists] }; paragraphs as text.
+  const nested = (editor: Editor) => {
+    const shape = (node: JSONContent): unknown => {
+      if (node.type === "paragraph") {
+        return (node.content ?? []).map((t) => t.text).join("")
+      }
+      const items = (node.content ?? []).map((item) => {
+        const [paragraph, ...subLists] = item.content ?? []
+        const text = (paragraph?.content ?? []).map((t) => t.text).join("")
+        return subLists.length ? { [text]: subLists.map(shape) } : text
+      })
+      return node.type === "orderedList" ? { ol: items } : { ul: items }
+    }
+    return (docOf(editor).content ?? []).map(shape).filter((b) => b !== "")
+  }
+
+  it.each([
+    [
+      "P13 nests indented lines",
+      "- Fruit\n  - Apples\n  - Pears",
+      [{ ul: [{ Fruit: [{ ul: ["Apples", "Pears"] }] }] }],
+    ],
+    [
+      "N1 returns to the top level",
+      "- Fruit\n  - Apples\n  - Pears\n- Veg",
+      [{ ul: [{ Fruit: [{ ul: ["Apples", "Pears"] }] }, "Veg"] }],
+    ],
+    [
+      "N2 never skips a level",
+      "- A\n      - B\n  - C",
+      [{ ul: [{ A: [{ ul: ["B", "C"] }] }] }],
+    ],
+    [
+      "N3 treats an indented first line as the top level",
+      "  - Apples\n- Fruit",
+      [{ ul: ["Apples", "Fruit"] }],
+    ],
+    [
+      "N4 keeps each level's own type, with tabs",
+      "1. Fruit\n\t- Apples\n\t- Pears\n2. Veg",
+      [{ ol: [{ Fruit: [{ ul: ["Apples", "Pears"] }] }, "Veg"] }],
+    ],
+    [
+      "N5 joins a wrapped line onto its item",
+      "- This item is long and\n  continues here\n- Next",
+      [{ ul: ["This item is long and continues here", "Next"] }],
+    ],
+    [
+      "N6 still ends the list on an unindented line",
+      "- Apples\nA note\n- Bananas",
+      [{ ul: ["Apples"] }, "A note", { ul: ["Bananas"] }],
+    ],
+  ])("%s", (_, text, expected) => {
+    // Arrange
+    const editor = track(createEditor())
+
+    // Act
+    paste(editor, { text })
+
+    // Assert
+    expect(nested(editor)).toEqual(expected)
+    expectSaveable(editor)
+  })
+
+  it("N7 ignores indentation in HTML pastes", () => {
+    // Arrange
+    const editor = track(createEditor())
+
+    // Act
+    paste(editor, { html: "<p>- A</p><p>  - B</p>", text: "- A\n  - B" })
+
+    // Assert
+    expect(nested(editor)).toEqual([{ ul: ["A", "B"] }])
   })
 
   it("H1 converts HTML paragraphs and keeps marks", () => {
@@ -385,6 +456,21 @@ describe("pasting marker lines", () => {
 
     // Assert
     expect(blocks(editor)).toEqual([ol(["One", "Two"])])
+  })
+
+  it("L10 keeps nesting when pasted into a list", () => {
+    // Arrange
+    const editor = track(createEditor(bulletList("Existing")))
+    editor.commands.setTextSelection(editor.state.doc.content.size - 3)
+
+    // Act
+    paste(editor, { text: "- Apples\n  - Red\n- Bananas" })
+
+    // Assert
+    expect(nested(editor)).toEqual([
+      { ul: ["Existing", { Apples: [{ ul: ["Red"] }] }, "Bananas"] },
+    ])
+    expectSaveable(editor)
   })
 
   it("T1 pastes a numbered list into a table cell", () => {

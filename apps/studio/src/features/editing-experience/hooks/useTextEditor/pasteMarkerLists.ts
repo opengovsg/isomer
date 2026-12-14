@@ -53,112 +53,185 @@ const readMarker = (paragraph: PMNode): Marker | null => {
   return { kind: "ordered", values, length: ordered[0].length }
 }
 
-interface Run {
+// A list being built from pasted lines. Items can hold nested lists.
+interface ListDraft {
   ordered: boolean
-  // Kinds still consistent with every line so far, mapped to [start, last].
+  // Kinds still consistent with every item so far, mapped to [start, last].
   kinds: Map<OrderedKind, [number, number]>
-  items: { node: PMNode; length: number }[]
+  items: ItemDraft[]
 }
-
-const continues = (run: Run, marker: Marker) => {
-  if (marker.kind === "bullet") return !run.ordered
-  if (!run.ordered) return false
+interface ItemDraft {
+  paragraph: PMNode
+  lists: ListDraft[]
+}
+const continues = (list: ListDraft, marker: Marker) => {
+  if (marker.kind === "bullet") return !list.ordered
+  if (!list.ordered) return false
   const kinds = new Map<OrderedKind, [number, number]>()
-  for (const [kind, [start, last]] of run.kinds) {
+  for (const [kind, [start, last]] of list.kinds) {
     if (marker.values.get(kind) === last + 1) kinds.set(kind, [start, last + 1])
   }
   if (kinds.size === 0) return false
-  run.kinds = kinds
+  list.kinds = kinds
   return true
 }
 
-const startRun = (node: PMNode, marker: Marker): Run => ({
+const startList = (marker: Marker): ListDraft => ({
   ordered: marker.kind === "ordered",
   kinds: new Map(
     marker.kind === "ordered"
       ? [...marker.values].map(([kind, v]) => [kind, [v, v]] as const)
       : [],
   ),
-  items: [{ node, length: marker.length }],
+  items: [],
 })
 
-const toList = (run: Run, schema: Schema): PMNode => {
-  const items = run.items.map(({ node, length }) =>
-    schema.node("listItem", null, node.copy(node.content.cut(length))),
-  )
-  if (!run.ordered) return schema.node("unorderedList", null, items)
+const addItem = (list: ListDraft, node: PMNode, marker: Marker) => {
+  list.items.push({
+    paragraph: node.copy(node.content.cut(marker.length)),
+    lists: [],
+  })
+}
+
+const toListItem = (item: ItemDraft, schema: Schema): PMNode =>
+  schema.node("listItem", null, [
+    item.paragraph,
+    ...item.lists.map((list) => toList(list, schema)),
+  ])
+
+const toList = (list: ListDraft, schema: Schema): PMNode => {
+  const items = list.items.map((item) => toListItem(item, schema))
+  if (!list.ordered) return schema.node("unorderedList", null, items)
   // A lone "i." could be roman 1 or the letter i (9); prefer starting at 1.
-  const starts = [...run.kinds.values()].map(([start]) => start)
+  const starts = [...list.kinds.values()].map(([start]) => start)
   const start = starts.includes(1) ? 1 : (starts[0] ?? 1)
   return schema.node("orderedList", start > 1 ? { start } : null, items)
 }
 
-// Turns marked paragraphs (- a, 1. a / 2. b, a. / b.) in a pasted slice into
-// lists. A break in the numbering starts a new list.
-export const convertMarkerRuns = (slice: Slice, schema: Schema): Slice => {
-  const out: PMNode[] = []
-  let run: Run | null = null
-  let converted = false
-  let firstConverted = false
-  let lastConverted = false
-
-  const flush = () => {
-    if (!run) return
-    converted = true
-    if (out.length === 0) firstConverted = true
-    out.push(toList(run, schema))
-    lastConverted = true
-    run = null
+// Leading whitespace of a plain-text paste survives parsing (ProseMirror
+// parses text pastes with preserveWhitespace), so it can be read here. HTML
+// pastes have it collapsed, so they stay flat. A tab counts as 4 spaces.
+const leadingWhitespace = (paragraph: PMNode) => {
+  let width = 0
+  let length = 0
+  for (const char of paragraph.textContent) {
+    if (char === "\t") width += 4
+    else if (char === " " || char === "\u00a0") width += 1
+    else break
+    length += 1
   }
+  return { width, length }
+}
 
-  slice.content.forEach((node) => {
-    const marker =
-      node.type === schema.nodes.paragraph ? readMarker(node) : null
-    if (marker && run && continues(run, marker)) {
-      run.items.push({ node, length: marker.length })
-      return
-    }
-    flush()
-    if (marker) {
-      run = startRun(node, marker)
-      return
-    }
-    out.push(node)
-    lastConverted = false
-  })
-  flush()
+interface Level {
+  indent: number
+  list: ListDraft
+  parent: ItemDraft | null
+}
 
-  if (!converted) return slice
+// Groups pasted lines into lists. More indent than the line above opens one
+// deeper level (never more, so there are no gaps); less indent closes levels.
+// A break in a level's numbering starts a new list at that level.
+const buildBlocks = (nodes: PMNode[], schema: Schema) => {
+  const blocks: (PMNode | ListDraft)[] = []
+  let stack: Level[] = []
+
+  for (const node of nodes) {
+    const isParagraph = node.type === schema.nodes.paragraph
+    const marker = isParagraph ? readMarker(node) : null
+    const leading = isParagraph
+      ? leadingWhitespace(node)
+      : { width: 0, length: 0 }
+    const indent = leading.width
+    if (!marker) {
+      const last = stack.at(-1)?.list.items.at(-1)
+      const base = stack[0]?.indent ?? 0
+      // An indented line with no marker under an item is a wrapped line.
+      if (last && isParagraph && node.content.size > 0 && indent > base) {
+        last.paragraph = last.paragraph.copy(
+          last.paragraph.content
+            .append(Fragment.from(schema.text(" ")))
+            .append(node.content.cut(leading.length)),
+        )
+        continue
+      }
+      stack = []
+      blocks.push(node)
+      continue
+    }
+
+    while (stack.length > 1 && indent < (stack.at(-1)?.indent ?? 0)) {
+      stack.pop()
+    }
+    const top = stack.at(-1)
+    if (!top) {
+      const list = startList(marker)
+      blocks.push(list)
+      stack.push({ indent, list, parent: null })
+      addItem(list, node, marker)
+      continue
+    }
+    const parent = top.list.items.at(-1)
+    if (indent > top.indent && parent) {
+      const previous = parent.lists.at(-1)
+      const list =
+        previous && continues(previous, marker) ? previous : startList(marker)
+      if (list !== previous) parent.lists.push(list)
+      stack.push({ indent, list, parent })
+      addItem(list, node, marker)
+      continue
+    }
+    if (stack.length === 1) top.indent = Math.min(top.indent, indent)
+    if (!continues(top.list, marker)) {
+      top.list = startList(marker)
+      if (top.parent) top.parent.lists.push(top.list)
+      else blocks.push(top.list)
+    }
+    addItem(top.list, node, marker)
+  }
+  return blocks
+}
+
+const isList = (block: PMNode | ListDraft): block is ListDraft =>
+  "items" in block
+
+// Turns marked paragraphs (- a, 1. a / 2. b, a. / b.) in a pasted slice into
+// lists, nested by indentation when the paste was plain text.
+export const convertMarkerRuns = (slice: Slice, schema: Schema): Slice => {
+  const nodes: PMNode[] = []
+  slice.content.forEach((node) => nodes.push(node))
+  const blocks = buildBlocks(nodes, schema)
+  if (!blocks.some(isList)) return slice
+  const first = blocks[0]
+  const last = blocks.at(-1)
   return new Slice(
-    Fragment.from(out),
-    firstConverted ? 0 : slice.openStart,
-    lastConverted ? 0 : slice.openEnd,
+    Fragment.from(
+      blocks.map((block) => (isList(block) ? toList(block, schema) : block)),
+    ),
+    first && isList(first) ? 0 : slice.openStart,
+    last && isList(last) ? 0 : slice.openEnd,
   )
 }
 
 // Pasting inside a list item. ProseMirror has already wrapped some lines into
 // list items by this point, so read every paragraph, not just top-level ones.
-// Returns null unless every line has a marker of the same family.
+// Returns null unless every line belongs to a list of one family.
 const readSiblingItems = (slice: Slice, schema: Schema) => {
-  const items: PMNode[] = []
-  const families = new Set<boolean>()
-  let allMarked = true
+  const paragraphs: PMNode[] = []
   slice.content.descendants((node) => {
-    if (!allMarked) return false
     if (node.type !== schema.nodes.paragraph) return true
-    const marker = readMarker(node)
-    if (!marker) {
-      allMarked = false
-      return false
-    }
-    families.add(marker.kind === "ordered")
-    items.push(
-      schema.node("listItem", null, node.copy(node.content.cut(marker.length))),
-    )
+    paragraphs.push(node)
     return false
   })
-  if (!allMarked || items.length === 0 || families.size !== 1) return null
-  return { items, ordered: [...families][0] === true }
+  const blocks = buildBlocks(paragraphs, schema)
+  if (blocks.length === 0 || !blocks.every(isList)) return null
+  const lists = blocks.filter(isList)
+  const ordered = lists[0]?.ordered === true
+  if (lists.some((list) => list.ordered !== ordered)) return null
+  const items = lists.flatMap((list) =>
+    list.items.map((item) => toListItem(item, schema)),
+  )
+  return { items, ordered }
 }
 
 const listItemDepth = ($pos: ResolvedPos) => {
@@ -230,12 +303,8 @@ export const createPasteMarkerListsPlugin = () =>
       transformPasted: (slice, view) => {
         // Leave content dragged around inside the editor as it is, and leave
         // pastes inside a list to handlePaste.
-        if (
-          view.dragging ||
-          listItemDepth(view.state.selection.$from) !== null
-        ) {
-          return slice
-        }
+        if (view.dragging) return slice
+        if (listItemDepth(view.state.selection.$from) !== null) return slice
         return convertMarkerRuns(slice, view.state.schema)
       },
       handlePaste: (view, _event, slice) => pasteIntoList(view, slice),
