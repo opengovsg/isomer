@@ -263,10 +263,11 @@ describe("RootStateDrawer", () => {
 
     // Act
     const [firstInsertAfterButton] = screen.getAllByRole("button", {
-      name: "Add block after Button",
+      name: "Add block after Button block",
     })
     fireEvent.click(firstInsertAfterButton!)
     expect(screen.getByText("Add a new block")).toBeTruthy()
+    expect(screen.getByText("Adds after Button block")).toBeTruthy()
     pickButtonBlock()
 
     // Assert
@@ -282,6 +283,7 @@ describe("RootStateDrawer", () => {
 
     // Act
     fireEvent.click(screen.getByRole("button", { name: "Add block" }))
+    expect(screen.getByText("Click a block to add to the page")).toBeTruthy()
     pickButtonBlock()
 
     // Assert
@@ -303,9 +305,10 @@ describe("RootStateDrawer", () => {
 
     // Act
     const [firstInsertAfterButton] = screen.getAllByRole("button", {
-      name: "Add block after Button",
+      name: "Add block after Button block",
     })
     fireEvent.click(firstInsertAfterButton!)
+    expect(screen.getByText("Adds after Button block")).toBeTruthy()
     pickButtonBlock()
 
     // Assert — new block is before the lower visible row, after the hidden entry
@@ -337,9 +340,10 @@ describe("RootStateDrawer", () => {
     // Act
     fireEvent.click(
       screen.getByRole("button", {
-        name: "Add block before Button",
+        name: "Add block before Button block",
       }),
     )
+    expect(screen.getByText("Adds before Button block")).toBeTruthy()
     fireEvent.click(
       screen.getByRole("button", {
         name: /Display a quote or testimonial/,

@@ -219,6 +219,9 @@ function ComponentSelector() {
     }
   }, [savedPageState.layout, type])
 
+  const insertCaption =
+    drawerState.state === "addBlock" ? drawerState.insertCaption : undefined
+
   return (
     <VStack w="full" h="full" gap="0">
       <Flex
@@ -234,8 +237,13 @@ function ComponentSelector() {
       >
         <VStack alignItems="start" gap="0.25rem">
           <Text textStyle="subhead-1">Add a new block</Text>
-          <Text textStyle="caption-2" color="base.content.medium">
-            Click a block to add to the page
+          <Text
+            textStyle="caption-2"
+            color={
+              insertCaption ? "interaction.main.default" : "base.content.medium"
+            }
+          >
+            {insertCaption ?? "Click a block to add to the page"}
           </Text>
         </VStack>
         <Button

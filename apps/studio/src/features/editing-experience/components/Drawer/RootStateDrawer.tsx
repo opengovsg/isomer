@@ -63,6 +63,9 @@ const validateFn = ajv.compile<IsomerSchema>(schema)
 
 const invalidBlockDescription = "Fix errors in this block to publish"
 
+const blockInsertName = (block: { type: keyof typeof BLOCK_TO_META }) =>
+  `${BLOCK_TO_META[block.type].label} block`
+
 interface FixedBlockContent {
   label: string
   description: string
@@ -638,6 +641,7 @@ export default function RootStateDrawer() {
                                         nextVisibleIndexByIndex.get(index)
                                       const isHiddenChildrenPages =
                                         insertAfterIndex === undefined
+                                      const insertName = blockInsertName(block)
 
                                       return (
                                         <Box
@@ -649,11 +653,12 @@ export default function RootStateDrawer() {
                                             index === firstVisibleIndex && (
                                               <BlockInsertControl
                                                 edge="top"
-                                                label={`Add block before ${BLOCK_TO_META[block.type].label}`}
+                                                label={`Add block before ${insertName}`}
                                                 onInsert={() =>
                                                   setDrawerState({
                                                     state: "addBlock",
                                                     insertAt: index,
+                                                    insertCaption: `Adds before ${insertName}`,
                                                   })
                                                 }
                                               />
@@ -690,11 +695,12 @@ export default function RootStateDrawer() {
                                             insertAfterIndex !== undefined && (
                                               <BlockInsertControl
                                                 edge="bottom"
-                                                label={`Add block after ${BLOCK_TO_META[block.type].label}`}
+                                                label={`Add block after ${insertName}`}
                                                 onInsert={() =>
                                                   setDrawerState({
                                                     state: "addBlock",
                                                     insertAt: insertAfterIndex,
+                                                    insertCaption: `Adds after ${insertName}`,
                                                   })
                                                 }
                                               />
