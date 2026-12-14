@@ -24,8 +24,8 @@ import {
   subscribeTableEditorExpanded,
 } from "~/features/editing-experience/utils/expandTableEditor"
 
-/** Pinned toolbar height (46px) plus breathing room for the caret. */
-const STICKY_TOOLBAR_CLEARANCE = 64
+/** Room left between the pinned toolbar and the caret. */
+const CARET_GAP_BELOW_TOOLBAR = 18
 
 /** Toolbar included, so an empty nested editor still reads as a text area. */
 const NESTED_EDITOR_MIN_HEIGHT = "12.5rem"
@@ -178,32 +178,44 @@ export const Editor = ({ editor, menubar, isNested }: EditorProps) => {
   }, [editor])
 
   const hasStickyToolbar = !!isNested && !editorInDialog
+  const stickyToolbarRef = useRef<HTMLDivElement>(null)
+  // The toolbar wraps onto more rows in a narrow drawer, so measure it.
+  const [stickyToolbarHeight, setStickyToolbarHeight] = useState(0)
+  useLayoutEffect(() => {
+    const toolbar = stickyToolbarRef.current
+    if (!hasStickyToolbar || !toolbar) return
+    const measure = () => setStickyToolbarHeight(toolbar.offsetHeight)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(toolbar)
+    return () => observer.disconnect()
+  }, [hasStickyToolbar])
+
   useEffect(() => {
-    if (!hasStickyToolbar) return
+    if (!hasStickyToolbar || stickyToolbarHeight === 0) return
     const previous = editor.options.editorProps
+    const clearance = stickyToolbarHeight + CARET_GAP_BELOW_TOOLBAR
     // The pinned toolbar covers the top of the drawer, so keep the caret
     // clear of it when typing or arrowing up scrolls the drawer.
     editor.setOptions({
       editorProps: {
         ...previous,
-        scrollThreshold: {
-          top: STICKY_TOOLBAR_CLEARANCE,
-          right: 0,
-          bottom: 0,
-          left: 0,
-        },
-        scrollMargin: {
-          top: STICKY_TOOLBAR_CLEARANCE,
-          right: 5,
-          bottom: 5,
-          left: 5,
-        },
+        scrollThreshold: { top: clearance, right: 0, bottom: 0, left: 0 },
+        scrollMargin: { top: clearance, right: 5, bottom: 5, left: 5 },
       },
     })
     return () => {
-      if (!editor.isDestroyed) editor.setOptions({ editorProps: previous })
+      if (editor.isDestroyed) return
+      // ProseMirror merges props, so name these two to put them back.
+      editor.setOptions({
+        editorProps: {
+          ...previous,
+          scrollThreshold: previous.scrollThreshold,
+          scrollMargin: previous.scrollMargin,
+        },
+      })
     }
-  }, [editor, hasStickyToolbar])
+  }, [editor, hasStickyToolbar, stickyToolbarHeight])
 
   useEffect(() => {
     if (!editorInDialog) return
@@ -232,7 +244,14 @@ export const Editor = ({ editor, menubar, isNested }: EditorProps) => {
           // of this editor is on screen, so formatting stays in reach. Sticky
           // offsets start inside the scroller's padding: -1rem cancels the
           // drawers' py="1rem" so no text shows above the toolbar.
-          <Box position="sticky" top="-1rem" zIndex={1} w="100%" flexShrink={0}>
+          <Box
+            ref={stickyToolbarRef}
+            position="sticky"
+            top="-1rem"
+            zIndex={1}
+            w="100%"
+            flexShrink={0}
+          >
             <ActiveMenuBar editor={editor} />
           </Box>
         ) : (
