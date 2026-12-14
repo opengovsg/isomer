@@ -54,7 +54,6 @@
     "typecheck": "tsgo --noEmit --emitDeclarationOnly false"
   },
   "dependencies": {
-    "@headlessui/react": "catalog:",
     "@isomer/validators": "workspace:*",
     "@react-aria/button": "catalog:react-aria",
     "@react-aria/checkbox": "catalog:react-aria",

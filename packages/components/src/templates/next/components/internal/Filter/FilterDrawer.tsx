@@ -1,16 +1,10 @@
 "use client"
 
-import {
-  Dialog,
-  DialogBackdrop,
-  DialogPanel,
-  DialogTitle,
-} from "@headlessui/react"
 import { useButton } from "@react-aria/button"
 import { useFocusRing } from "@react-aria/focus"
 import { mergeProps } from "@react-aria/utils"
 import { useEffect, useRef, useState } from "react"
-import { BiChevronDown, BiX } from "react-icons/bi"
+import { BiChevronDown } from "react-icons/bi"
 import { tv } from "~/lib/tv"
 import { twMerge } from "~/lib/twMerge"
 import {
@@ -22,8 +16,8 @@ import { focusRing } from "~/utils/tailwind"
 import type { AppliedFilter, FilterProps } from "../../../types/Filter"
 import { Button } from "../Button"
 import { Checkbox, CheckboxGroup } from "../Checkbox"
-import { IconButton } from "../IconButton"
 import { DateFilterControls } from "./DateFilterControls"
+import { FilterDialog } from "./FilterDialog"
 import { getFilterPanelIdSuffix } from "./filterPanelIdSuffix"
 import { filterChevronStyles } from "./filterStyles"
 
@@ -273,31 +267,8 @@ export const FilterDrawer = (props: FilterDrawerProps): JSX.Element => {
   const { isOpen, onOpen } = props
 
   return (
-    <Dialog open={isOpen} onClose={onOpen} className="relative z-40 lg:hidden">
-      <DialogBackdrop
-        transition
-        className="fixed inset-0 bg-black bg-opacity-25 transition-opacity duration-300 ease-linear data-[closed]:opacity-0"
-      />
-
-      <div className="fixed inset-0 z-40 flex">
-        <DialogPanel
-          transition
-          className="relative ml-auto flex h-full w-full transform flex-col overflow-y-auto bg-white transition duration-300 ease-in-out data-[closed]:translate-y-full"
-        >
-          <div className="mx-6 flex items-center justify-between border-b border-b-divider-medium pb-3 pt-12 md:mx-10">
-            <DialogTitle className="prose-title-lg-medium text-base-content-medium">
-              Filters
-            </DialogTitle>
-            <IconButton
-              icon={BiX}
-              onPress={() => onOpen(false)}
-              aria-label="Close filter menu"
-            />
-          </div>
-
-          <FilterDrawerContent {...props} key={String(isOpen)} />
-        </DialogPanel>
-      </div>
-    </Dialog>
+    <FilterDialog isOpen={isOpen} onClose={() => onOpen(false)}>
+      <FilterDrawerContent {...props} key={String(isOpen)} />
+    </FilterDialog>
   )
 }
