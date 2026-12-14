@@ -4,7 +4,7 @@ import { Box, useDisclosure } from "@chakra-ui/react"
 import { HERO_STYLE } from "@opengovsg/isomer-components"
 import { useAtom } from "jotai"
 import { isEqual, merge } from "lodash-es"
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useState } from "react"
 import { createPortal } from "react-dom"
 import { useEditorDrawerContext } from "~/contexts/EditorDrawerContext"
 import {
@@ -94,17 +94,14 @@ const SuspendableEditPagePreview = (): JSX.Element => {
   const handleIframeMount = useCallback(
     ({ document }: IframeCallbackFnProps) => {
       setIframeDocument(document ?? null)
+      return () => {
+        setHoveredBlockIndex(null)
+        setFlashBlockIndex(null)
+        setIframeDocument(null)
+      }
     },
-    [setIframeDocument],
+    [setHoveredBlockIndex, setFlashBlockIndex, setIframeDocument],
   )
-
-  useEffect(() => {
-    return () => {
-      setHoveredBlockIndex(null)
-      setFlashBlockIndex(null)
-      setIframeDocument(null)
-    }
-  }, [setHoveredBlockIndex, setFlashBlockIndex, setIframeDocument])
 
   usePreviewHoverDetection(
     iframeDocument,
