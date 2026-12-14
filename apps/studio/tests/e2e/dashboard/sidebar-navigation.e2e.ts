@@ -1,14 +1,13 @@
-import { test } from "@playwright/test"
-import { roleTag, TEST_EMAILS } from "~e2e/fixtures/auth"
-import { DashboardPO } from "~e2e/fixtures/po"
+import { TEST_EMAILS, roleTag } from "~e2e/helpers/auth"
 import {
   seedCollectionWithPage,
   seedFolderWithChildPage,
   seedNestedFolder,
   seedPageInFolder,
-} from "~e2e/fixtures/resource"
-import { provisionE2ESite } from "~e2e/fixtures/site"
-import { ensureUserOnboarded } from "~e2e/fixtures/user"
+} from "~e2e/helpers/resource.factory"
+import { provisionE2ESite } from "~e2e/helpers/site.factory"
+import { ensureUserOnboarded } from "~e2e/helpers/user.factory"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 let siteId: number
@@ -24,14 +23,13 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
   })
 
   test("sidebar expands a collapsed folder node to reveal its child page", async ({
-    page,
+    dashboard,
   }) => {
     // Arrange
     const { folder, childPage } = await seedFolderWithChildPage({ siteId })
     const folderLabel = `/${folder.permalink}`
     const childLabel = `/${childPage.permalink}`
 
-    const dashboard = new DashboardPO(page)
     await dashboard.gotoSite(siteId)
     await dashboard.expectSidebarItemCollapsed(folderLabel)
     await dashboard.expectSidebarItemHidden(childLabel)
@@ -45,14 +43,13 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
   })
 
   test("sidebar collapses an expanded folder node to hide its child page", async ({
-    page,
+    dashboard,
   }) => {
     // Arrange
     const { folder, childPage } = await seedFolderWithChildPage({ siteId })
     const folderLabel = `/${folder.permalink}`
     const childLabel = `/${childPage.permalink}`
 
-    const dashboard = new DashboardPO(page)
     await dashboard.gotoSite(siteId)
     await dashboard.toggleSidebarItem(folderLabel)
     await dashboard.expectSidebarItemExpanded(folderLabel)
@@ -66,7 +63,7 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
   })
 
   test("sidebar expands a collection node to reveal its collection page", async ({
-    page,
+    dashboard,
   }) => {
     // Arrange
     const { collection, collectionPage } = await seedCollectionWithPage({
@@ -75,7 +72,6 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
     const collectionLabel = `/${collection.permalink}`
     const itemLabel = `/${collectionPage.permalink}`
 
-    const dashboard = new DashboardPO(page)
     await dashboard.gotoSite(siteId)
     await dashboard.expectSidebarItemCollapsed(collectionLabel)
     await dashboard.expectSidebarItemHidden(itemLabel)
@@ -89,7 +85,7 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
   })
 
   test("the currently open folder is highlighted active and auto-expanded in the sidebar", async ({
-    page,
+    dashboard,
   }) => {
     // Arrange
     const { folder: activeFolder, childPage } = await seedFolderWithChildPage({
@@ -103,7 +99,6 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
     const activeLabel = `/${activeFolder.permalink}`
     const otherLabel = `/${otherFolder.permalink}`
     const childLabel = `/${childPage.permalink}`
-    const dashboard = new DashboardPO(page)
 
     // Act
     await dashboard.gotoFolder(siteId, activeFolder.id)
@@ -117,14 +112,13 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
   })
 
   test("breadcrumb renders a link per ancestor, with the current segment not a link", async ({
-    page,
+    dashboard,
   }) => {
     // Arrange
     const { folder } = await seedFolderWithChildPage({
       siteId,
       folderTitle: "E2E Breadcrumb Folder",
     })
-    const dashboard = new DashboardPO(page)
 
     // Act
     await dashboard.gotoFolder(siteId, folder.id)
@@ -135,14 +129,13 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
   })
 
   test("clicking a breadcrumb segment navigates to that ancestor", async ({
-    page,
+    dashboard,
   }) => {
     // Arrange
     const { folder } = await seedFolderWithChildPage({
       siteId,
       folderTitle: "E2E Breadcrumb Nav Folder",
     })
-    const dashboard = new DashboardPO(page)
     await dashboard.gotoFolder(siteId, folder.id)
 
     // Act
@@ -153,7 +146,7 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
   })
 
   test("multi-level nested navigation (folder -> subfolder -> page) via the sidebar lands on the correct page", async ({
-    page,
+    dashboard,
   }) => {
     // Arrange
     const { parentFolder, childFolder } = await seedNestedFolder({
@@ -170,7 +163,6 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
     const childLabel = `/${childFolder.permalink}`
     const pageLabel = `/${nestedPage.permalink}`
 
-    const dashboard = new DashboardPO(page)
     await dashboard.gotoSite(siteId)
     await dashboard.toggleSidebarItem(parentLabel)
     await dashboard.expectSidebarItemVisible(childLabel)
@@ -185,7 +177,7 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
   })
 
   test("multi-level nested navigation (folder -> subfolder -> page) via breadcrumbs lands on the correct ancestor", async ({
-    page,
+    dashboard,
   }) => {
     // Arrange
     const { parentFolder, childFolder } = await seedNestedFolder({
@@ -193,7 +185,6 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
       parentFolderTitle: "E2E Breadcrumb Nav Parent",
       childFolderTitle: "E2E Breadcrumb Nav Child",
     })
-    const dashboard = new DashboardPO(page)
     await dashboard.gotoFolder(siteId, childFolder.id)
     await dashboard.expectBreadcrumbLinkVisible("Home")
     await dashboard.expectBreadcrumbLinkVisible("E2E Breadcrumb Nav Parent")

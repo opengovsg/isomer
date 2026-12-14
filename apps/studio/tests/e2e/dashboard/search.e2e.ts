@@ -1,15 +1,14 @@
-import { test } from "@playwright/test"
 import crypto from "crypto"
-import { roleTag, TEST_EMAILS } from "~e2e/fixtures/auth"
-import { DashboardPO, PageEditorPO } from "~e2e/fixtures/po"
+import { TEST_EMAILS, roleTag } from "~e2e/helpers/auth"
 import {
   seedCollectionWithPage,
   seedFolder,
   seedFolderWithPage,
   seedRootPage,
-} from "~e2e/fixtures/resource"
-import { provisionE2ESite } from "~e2e/fixtures/site"
-import { ensureUserOnboarded } from "~e2e/fixtures/user"
+} from "~e2e/helpers/resource.factory"
+import { provisionE2ESite } from "~e2e/helpers/site.factory"
+import { ensureUserOnboarded } from "~e2e/helpers/user.factory"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 const SEARCH_PAGE_TITLE = "Search"
@@ -27,34 +26,32 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("admin can search for a page and open it in the editor", async ({
-    page,
+    dashboard,
+    editor,
   }) => {
     // Arrange
     const pageTitle = `Search Target ${crypto.randomUUID().slice(0, 8)}`
     const { page: seededPage } = await seedRootPage({ siteId, pageTitle })
 
     // Act
-    const dashboard = new DashboardPO(page)
     await dashboard.gotoSite(siteId)
     await dashboard.searchFor(pageTitle)
     await dashboard.expectSearchResultVisible(pageTitle)
     await dashboard.clickSearchResult(pageTitle)
 
     // Assert
-    const editor = new PageEditorPO(page)
     await editor.expectLoaded()
     await dashboard.expectOnPageEditor(siteId, seededPage.id)
   })
 
   test("admin can search for a folder and open it on the dashboard", async ({
-    page,
+    dashboard,
   }) => {
     // Arrange
     const folderTitle = `Search Folder ${crypto.randomUUID().slice(0, 8)}`
     const { folder } = await seedFolder({ siteId, folderTitle })
 
     // Act
-    const dashboard = new DashboardPO(page)
     await dashboard.gotoSite(siteId)
     await dashboard.searchFor(folderTitle)
     await dashboard.expectSearchResultVisible(folderTitle)
@@ -66,7 +63,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("admin can search for a collection and open it on the dashboard", async ({
-    page,
+    dashboard,
   }) => {
     // Arrange
     const collectionTitle = `Search Collection ${crypto.randomUUID().slice(0, 8)}`
@@ -77,7 +74,6 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     })
 
     // Act
-    const dashboard = new DashboardPO(page)
     await dashboard.gotoSite(siteId)
     await dashboard.searchFor(collectionTitle)
     await dashboard.expectSearchResultVisible(collectionTitle)
@@ -89,7 +85,8 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("admin can search for a collection page and open it in the editor", async ({
-    page,
+    dashboard,
+    editor,
   }) => {
     // Arrange
     const collectionPageTitle = `Search Col Item ${crypto.randomUUID().slice(0, 8)}`
@@ -100,20 +97,19 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     })
 
     // Act
-    const dashboard = new DashboardPO(page)
     await dashboard.gotoSite(siteId)
     await dashboard.searchFor(collectionPageTitle)
     await dashboard.expectSearchResultVisible(collectionPageTitle)
     await dashboard.clickSearchResult(collectionPageTitle)
 
     // Assert
-    const editor = new PageEditorPO(page)
     await editor.expectLoaded()
     await dashboard.expectOnPageEditor(siteId, collectionPage.id)
   })
 
   test("admin can search for a nested page and open it in the editor", async ({
-    page,
+    dashboard,
+    editor,
   }) => {
     // Arrange
     const pageTitle = `Search Nested ${crypto.randomUUID().slice(0, 8)}`
@@ -123,34 +119,35 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     })
 
     // Act
-    const dashboard = new DashboardPO(page)
     await dashboard.gotoSite(siteId)
     await dashboard.searchFor(pageTitle)
     await dashboard.expectSearchResultVisible(pageTitle)
     await dashboard.clickSearchResult(pageTitle)
 
     // Assert
-    const editor = new PageEditorPO(page)
     await editor.expectLoaded()
     await dashboard.expectOnPageEditor(siteId, nestedPage.id)
   })
 
   test("admin does not list the Search system page on the site dashboard", async ({
-    page,
+    dashboard,
   }) => {
-    // Arrange / Act
-    const dashboard = new DashboardPO(page)
+    // Arrange
+    const pageTitle = `Dashboard List ${crypto.randomUUID().slice(0, 8)}`
+    await seedRootPage({ siteId, pageTitle })
+
+    // Act
     await dashboard.gotoSite(siteId)
 
-    // Assert
+    // Assert — a seeded page proves the list loaded; Search must stay hidden
+    await dashboard.expectResourceLinkVisible(pageTitle)
     await dashboard.expectResourceLinkHidden(SEARCH_PAGE_TITLE)
   })
 
   test("an empty-match query renders the no-results state", async ({
-    page,
+    dashboard,
   }) => {
     // Arrange / Act
-    const dashboard = new DashboardPO(page)
     await dashboard.gotoSite(siteId)
     await dashboard.searchFor(`No Match ${crypto.randomUUID()}`)
 
@@ -159,7 +156,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("a same-titled resource in another site never appears when searching from this site", async ({
-    page,
+    dashboard,
   }) => {
     // Arrange
     const otherSite = await provisionE2ESite({ roles: [RoleType.Admin] })
@@ -168,7 +165,6 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await seedRootPage({ siteId: otherSite.siteId, pageTitle: sharedTitle })
 
     // Act
-    const dashboard = new DashboardPO(page)
     await dashboard.gotoSite(siteId)
     await dashboard.searchFor(sharedTitle)
 
@@ -177,9 +173,8 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await dashboard.expectSearchResultVisible(sharedTitle)
   })
 
-  test("Cmd/Ctrl+K opens the search modal", async ({ page }) => {
+  test("Cmd/Ctrl+K opens the search modal", async ({ dashboard }) => {
     // Arrange
-    const dashboard = new DashboardPO(page)
     await dashboard.gotoSite(siteId)
 
     // Act / Assert
@@ -187,10 +182,9 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("Escape closes the search modal and returns focus to the search trigger", async ({
-    page,
+    dashboard,
   }) => {
     // Arrange
-    const dashboard = new DashboardPO(page)
     await dashboard.gotoSite(siteId)
     await dashboard.openSearch()
 
@@ -202,17 +196,16 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("browser back after opening a search result returns to the prior dashboard page, without reopening search", async ({
-    page,
+    dashboard,
+    editor,
   }) => {
     // Arrange
     const pageTitle = `Search Back ${crypto.randomUUID().slice(0, 8)}`
     await seedRootPage({ siteId, pageTitle })
-    const dashboard = new DashboardPO(page)
     await dashboard.gotoSite(siteId)
     await dashboard.searchFor(pageTitle)
     await dashboard.clickSearchResult(pageTitle)
 
-    const editor = new PageEditorPO(page)
     await editor.expectLoaded()
 
     // Act
@@ -224,14 +217,13 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("a just-edited page appears under Pages recently edited on your site", async ({
-    page,
+    dashboard,
   }) => {
     // Arrange
     const pageTitle = `Search Recent Edit ${crypto.randomUUID().slice(0, 8)}`
     await seedRootPage({ siteId, pageTitle })
 
     // Act
-    const dashboard = new DashboardPO(page)
     await dashboard.gotoSite(siteId)
     await dashboard.openSearch()
 
@@ -240,18 +232,17 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("a previously visited page appears under Pages you've recently opened", async ({
-    page,
+    dashboard,
+    editor,
   }) => {
     // Arrange
     const pageTitle = `Search Recent View ${crypto.randomUUID().slice(0, 8)}`
     const { page: seededPage } = await seedRootPage({ siteId, pageTitle })
 
-    const editor = new PageEditorPO(page)
     await editor.gotoPage(siteId, seededPage.id)
     await editor.expectLoaded()
 
     // Act
-    const dashboard = new DashboardPO(page)
     await dashboard.gotoSite(siteId)
     await dashboard.openSearch()
 

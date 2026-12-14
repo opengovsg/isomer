@@ -507,7 +507,17 @@ export class DashboardPO {
   }
 
   async expectResourceRowsInOrder(titles: string[]) {
-    await this.expectCollectionRowsInOrder(titles)
+    const links = this.page.getByRole("link").filter({
+      hasText: new RegExp(
+        titles
+          .map((title) => title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+          .join("|"),
+      ),
+    })
+    await expect(links).toHaveCount(titles.length)
+    for (const [index, title] of titles.entries()) {
+      await expect(links.nth(index)).toHaveText(title)
+    }
   }
 
   async expectResourceRowVisible(title: string) {

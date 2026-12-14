@@ -1,16 +1,14 @@
-import { expect, test } from "@playwright/test"
 import crypto from "crypto"
-import { roleTag, TEST_EMAILS } from "~e2e/fixtures/auth"
-import { DashboardPO } from "~e2e/fixtures/po"
+import { TEST_EMAILS, roleTag } from "~e2e/helpers/auth"
+import { expectResource } from "~e2e/helpers/resource.expect"
 import {
-  getResource,
-  getResourceByTitle,
   seedFolder,
   seedPageInFolder,
   seedPagesInFolder,
-} from "~e2e/fixtures/resource"
-import { provisionE2ESite } from "~e2e/fixtures/site"
-import { ensureUserOnboarded } from "~e2e/fixtures/user"
+} from "~e2e/helpers/resource.factory"
+import { provisionE2ESite } from "~e2e/helpers/site.factory"
+import { ensureUserOnboarded } from "~e2e/helpers/user.factory"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 let siteId: number
@@ -25,47 +23,30 @@ test.beforeAll(async () => {
  * permalinks are prefixed aaa/bbb/ccc, so "Recently edited", "Alphabetical",
  * and "URL" sort each yield a distinct, unambiguous row order.
  */
+/**
+ * updatedAt is set explicitly (oldest -> newest: Charlie, Alpha, Bravo) and
+ * permalinks are prefixed aaa/bbb/ccc, so "Recently edited", "Alphabetical",
+ * and "URL" sort each yield a distinct, unambiguous row order.
+ */
 const seedSortableFolder = async (folderTitle: string) => {
   const { folder } = await seedFolder({ siteId, folderTitle })
   const baseUpdatedAt = new Date("2026-01-01T00:00:00.000Z")
 
-  await seedPageInFolder({
-    siteId,
-    folderId: folder.id,
-    pageTitle: "E2E Sort Charlie",
-    pagePermalink: `aaa-charlie-${crypto.randomUUID().slice(0, 8)}`,
-    updatedAt: baseUpdatedAt,
-  })
-  await seedPageInFolder({
-    siteId,
-    folderId: folder.id,
-    pageTitle: "E2E Sort Alpha",
-    pagePermalink: `bbb-alpha-${crypto.randomUUID().slice(0, 8)}`,
-    updatedAt: new Date(baseUpdatedAt.getTime() + 1_000),
-  })
-  const bravoUpdatedAt = new Date(baseUpdatedAt.getTime() + 2_000)
-  await seedPageInFolder({
-    siteId,
-    folderId: folder.id,
-    pageTitle: "E2E Sort Bravo",
-    pagePermalink: `ccc-bravo-${crypto.randomUUID().slice(0, 8)}`,
-    updatedAt: bravoUpdatedAt,
-  })
-
-  const seededUpdatedAtByTitle: Record<string, Date> = {
-    "E2E Sort Charlie": baseUpdatedAt,
-    "E2E Sort Alpha": new Date(baseUpdatedAt.getTime() + 1_000),
-    "E2E Sort Bravo": bravoUpdatedAt,
-  }
-  for (const [title, expectedUpdatedAt] of Object.entries(
-    seededUpdatedAtByTitle,
-  )) {
-    const row = await getResourceByTitle({ siteId, title })
-    expect(row, `seeded resource missing: ${title}`).toBeTruthy()
-    const resource = await getResource(row!.id)
-    expect(resource?.updatedAt?.toISOString()).toBe(
-      expectedUpdatedAt.toISOString(),
-    )
+  const seeds = [
+    { title: "E2E Sort Charlie", permalinkPrefix: "aaa-charlie", offsetMs: 0 },
+    { title: "E2E Sort Alpha", permalinkPrefix: "bbb-alpha", offsetMs: 1_000 },
+    { title: "E2E Sort Bravo", permalinkPrefix: "ccc-bravo", offsetMs: 2_000 },
+  ]
+  for (const { title, permalinkPrefix, offsetMs } of seeds) {
+    const updatedAt = new Date(baseUpdatedAt.getTime() + offsetMs)
+    const { page } = await seedPageInFolder({
+      siteId,
+      folderId: folder.id,
+      pageTitle: title,
+      pagePermalink: `${permalinkPrefix}-${crypto.randomUUID().slice(0, 8)}`,
+      updatedAt,
+    })
+    await expectResource(page.id).toMatchObject({ updatedAt })
   }
 
   return { folder }
@@ -77,13 +58,12 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
   })
 
   test("the folder table defaults to Recently edited sort, most-recently-updated first", async ({
-    page,
+    dashboard,
   }) => {
     // Arrange
     const { folder } = await seedSortableFolder(
       `E2E Sort Folder ${crypto.randomUUID().slice(0, 8)}`,
     )
-    const dashboard = new DashboardPO(page)
 
     // Act
     await dashboard.gotoFolder(siteId, folder.id)
@@ -97,13 +77,12 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
   })
 
   test("switching the sort dropdown to Alphabetical reorders the folder table's rows", async ({
-    page,
+    dashboard,
   }) => {
     // Arrange
     const { folder } = await seedSortableFolder(
       `E2E Sort Folder ${crypto.randomUUID().slice(0, 8)}`,
     )
-    const dashboard = new DashboardPO(page)
     await dashboard.gotoFolder(siteId, folder.id)
 
     // Act
@@ -118,13 +97,12 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
   })
 
   test("switching the sort dropdown to URL reorders the folder table's rows", async ({
-    page,
+    dashboard,
   }) => {
     // Arrange
     const { folder } = await seedSortableFolder(
       `E2E Sort Folder ${crypto.randomUUID().slice(0, 8)}`,
     )
-    const dashboard = new DashboardPO(page)
     await dashboard.gotoFolder(siteId, folder.id)
 
     // Act
@@ -139,7 +117,7 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
   })
 
   test("pagination works across multiple pages of a folder's contents", async ({
-    page,
+    dashboard,
   }) => {
     // Arrange
     const { folder } = await seedFolder({
@@ -148,7 +126,6 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
     })
     await seedPagesInFolder({ siteId, folderId: folder.id, count: 26 })
 
-    const dashboard = new DashboardPO(page)
     await dashboard.gotoFolder(siteId, folder.id)
     await dashboard.sortResourceTableBy("Alphabetical")
 
@@ -165,7 +142,7 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
   })
 
   test("an empty folder renders the empty-state placeholder", async ({
-    page,
+    dashboard,
   }) => {
     // Arrange
     const { folder } = await seedFolder({
@@ -174,7 +151,6 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
     })
 
     // Act
-    const dashboard = new DashboardPO(page)
     await dashboard.gotoFolder(siteId, folder.id)
 
     // Assert

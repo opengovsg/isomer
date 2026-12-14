@@ -1,9 +1,8 @@
-import { test } from "@playwright/test"
-import { roleTag, TEST_EMAILS } from "~e2e/fixtures/auth"
-import { DashboardPO, SitesListPO } from "~e2e/fixtures/po"
-import { seedFolder } from "~e2e/fixtures/resource"
-import { provisionE2ESite } from "~e2e/fixtures/site"
-import { ensureUserOnboarded } from "~e2e/fixtures/user"
+import { TEST_EMAILS, roleTag } from "~e2e/helpers/auth"
+import { seedFolder } from "~e2e/helpers/resource.factory"
+import { provisionE2ESite } from "~e2e/helpers/site.factory"
+import { ensureUserOnboarded } from "~e2e/helpers/user.factory"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 /** No site exists at this ID for the lifetime of an e2e run. */
@@ -15,7 +14,8 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
   })
 
   test("clicking a site from Your sites opens that site's own dashboard and content tree", async ({
-    page,
+    dashboard,
+    sitesList,
   }) => {
     // Arrange
     const siteA = await provisionE2ESite({ roles: [RoleType.Editor] })
@@ -24,18 +24,16 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
     await seedFolder({ siteId: siteB.siteId, folderTitle: "E2E Site B Folder" })
 
     // Act
-    const sitesList = new SitesListPO(page)
     await sitesList.goto()
     await sitesList.clickSiteLink(siteA.siteName)
 
     // Assert
-    const dashboard = new DashboardPO(page)
     await dashboard.expectResourceLinkVisible("E2E Site A Folder")
     await dashboard.expectResourceLinkHidden("E2E Site B Folder")
   })
 
   test("a role granted access to two sites sees both; a third ungranted site is hidden", async ({
-    page,
+    sitesList,
   }) => {
     // Arrange
     const siteA = await provisionE2ESite({ roles: [RoleType.Editor] })
@@ -44,7 +42,6 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
     const siteC = await provisionE2ESite({ roles: [RoleType.Publisher] })
 
     // Act
-    const sitesList = new SitesListPO(page)
     await sitesList.goto()
 
     // Assert
@@ -54,10 +51,9 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
   })
 
   test("a nonexistent siteId renders the access-denied screen", async ({
-    page,
+    dashboard,
   }) => {
     // Arrange / Act
-    const dashboard = new DashboardPO(page)
     await dashboard.gotoSite(NONEXISTENT_SITE_ID)
 
     // Assert
@@ -65,7 +61,7 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
   })
 
   test("an existing but unauthorized siteId renders the same access-denied screen", async ({
-    page,
+    dashboard,
   }) => {
     // Arrange: editor is never granted a role on this site.
     const unauthorizedSite = await provisionE2ESite({
@@ -73,7 +69,6 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
     })
 
     // Act
-    const dashboard = new DashboardPO(page)
     await dashboard.gotoSite(unauthorizedSite.siteId)
 
     // Assert
