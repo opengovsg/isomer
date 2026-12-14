@@ -2,3 +2,9 @@ rules:
   # `$/` self-repository syntax is newer than jactionlint; revisit once it parses it.
   self-repository:
     disable: true
+  # Hardened workflow_run handlers (see jactionlint ignore=dangerous-triggers in each file).
+  dangerous-triggers:
+    ignore:
+      - post-bundle-size-comment.yml:33
+      - post-pr-comment.yml:20
+      - update-pr-description.yml:25
