@@ -10,10 +10,17 @@ import {
   Skeleton,
   Text,
 } from "@chakra-ui/react"
-import { Link } from "@opengovsg/design-system-react"
+import { Infobox, Link } from "@opengovsg/design-system-react"
 import NextLink from "next/link"
+import { useState } from "react"
 import { NoResultIcon } from "~/components/Svg/NoResultIcon"
 import { ISOMER_SUPPORT_LINK } from "~/constants/misc"
+import {
+  ExpiredSiteAccessModal,
+  type ExpiredSite,
+} from "~/features/dashboard/ExpiredSiteAccess/ExpiredSiteAccessModal"
+import { ExpiredSiteCard } from "~/features/dashboard/ExpiredSiteAccess/ExpiredSiteCard"
+import { useMe } from "~/features/me/api"
 import { withSuspense } from "~/hocs/withSuspense"
 import { captureSiteEvent } from "~/lib/posthogCapture"
 import { generateAssetUrl } from "~/utils/generateAssetUrl"
@@ -96,8 +103,10 @@ const Site = ({
 
 const SiteListSection = ({
   children,
+  expiredSiteCount,
 }: {
   children: React.ReactNode
+  expiredSiteCount: number
 }): JSX.Element => {
   return (
     <Flex flexDirection="column" gap="1.5rem" marginTop="0.75rem">
@@ -108,6 +117,16 @@ const SiteListSection = ({
         </Link>
         .
       </Text>
+      {expiredSiteCount > 0 ? (
+        <Infobox variant="info" size="sm">
+          Your access to{" "}
+          {expiredSiteCount === 1
+            ? "a site below"
+            : `${expiredSiteCount} sites below`}{" "}
+          has expired because you haven&apos;t logged in for 90 days. Select the
+          site to see who can add you back.
+        </Infobox>
+      ) : null}
       <SimpleGrid columns={3} gap="2.5rem" width="100%">
         {children}
       </SimpleGrid>
@@ -117,8 +136,12 @@ const SiteListSection = ({
 
 const SuspendableSiteList = (): JSX.Element => {
   const [sites] = trpc.site.list.useSuspenseQuery()
+  const [expiredSites] = trpc.site.listExpired.useSuspenseQuery()
+  const { me } = useMe()
+  const [selectedExpiredSite, setSelectedExpiredSite] =
+    useState<ExpiredSite | null>(null)
 
-  if (sites.length === 0) {
+  if (sites.length === 0 && expiredSites.length === 0) {
     return (
       <Flex
         flexDirection="column"
@@ -145,23 +168,41 @@ const SuspendableSiteList = (): JSX.Element => {
   }
 
   return (
-    <SiteListSection>
-      {sites.map((site) => (
-        <Site
-          siteId={site.id}
-          siteName={site.config.siteName}
-          siteLogoUrl={generateAssetUrl(
-            site.config.logoUrl ?? DEFAULT_ASSET_LOGO,
-          )}
-        />
-      ))}
-    </SiteListSection>
+    <>
+      <SiteListSection expiredSiteCount={expiredSites.length}>
+        {sites.map((site) => (
+          <Site
+            key={site.id}
+            siteId={site.id}
+            siteName={site.config.siteName}
+            siteLogoUrl={generateAssetUrl(
+              site.config.logoUrl ?? DEFAULT_ASSET_LOGO,
+            )}
+          />
+        ))}
+        {expiredSites.map((site) => (
+          <ExpiredSiteCard
+            key={site.id}
+            siteName={site.config.siteName}
+            siteLogoUrl={generateAssetUrl(
+              site.config.logoUrl ?? DEFAULT_ASSET_LOGO,
+            )}
+            onSelect={() => setSelectedExpiredSite(site)}
+          />
+        ))}
+      </SiteListSection>
+      <ExpiredSiteAccessModal
+        site={selectedExpiredSite}
+        loginEmail={me.email}
+        onClose={() => setSelectedExpiredSite(null)}
+      />
+    </>
   )
 }
 
 const SiteListSkeleton = (): JSX.Element => {
   return (
-    <SiteListSection>
+    <SiteListSection expiredSiteCount={0}>
       {[1, 2, 3].map((index) => (
         <Card key={index} width="100%">
           <Skeleton>
