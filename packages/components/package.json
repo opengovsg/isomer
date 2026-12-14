@@ -37,7 +37,6 @@
     "build": "run-p build:* && pnpm pack",
     "build-storybook": "storybook build",
     "build:module": "node ./scripts/run-without-node-preload.mjs tsc -p tsconfig.module.build.json && node ./scripts/run-without-node-preload.mjs tsc-alias -p tsconfig.module.build.json",
-    "chromatic": "pnpm exec chromatic --project-token=$CHROMATIC_PROJECT_TOKEN",
     "clean": "git clean -xdf .turbo node_modules dist",
     "dev": "node ./scripts/run-without-node-preload.mjs tsc -w",
     "format": "oxfmt --check . --ignore-path ../../.gitignore",

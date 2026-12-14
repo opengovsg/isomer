@@ -92,6 +92,16 @@ const extractTableTypes = (source: string): string[] => {
     throw new Error("No tables found in DB type definition")
   }
 
+  const dbPropertyLines = dbBody
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0 && /^[A-Za-z_]\w*\s*:/.test(line))
+  if (dbPropertyLines.length !== tables.length) {
+    throw new Error(
+      `Expected ${dbPropertyLines.length} DB table entries but parsed ${tables.length}; generatedTypes.ts layout may have changed`,
+    )
+  }
+
   const uniqueTables = new Set(tables)
   if (uniqueTables.size !== tables.length) {
     throw new Error("Duplicate table entries found in DB type definition")
