@@ -1,3 +1,4 @@
+import type { UnwrapTagged } from "type-fest"
 import crypto from "crypto"
 import {
   setupCollection,
@@ -7,7 +8,6 @@ import {
   setupPageResource,
 } from "tests/integration/helpers/seed"
 import { INDEX_PAGE_PERMALINK } from "~/constants/sitemap"
-import { createCollectionIndexJson } from "~/server/modules/collection/collection.service"
 import { db, jsonb } from "~/server/modules/database"
 import {
   ResourceState,
@@ -16,6 +16,20 @@ import {
 } from "~prisma/generated/generatedEnums"
 
 export const SEEDED_PROSE_BLOCK_LABEL = "Test block"
+
+const collectionIndexBlobContent = (
+  title: string,
+): UnwrapTagged<PrismaJson.BlobJsonContent> => ({
+  layout: "collection",
+  page: {
+    title,
+    subtitle:
+      "Read up-to-date news articles, speeches, and press releases here.",
+    sortOrder: "date-desc",
+  },
+  content: [],
+  version: "0.1.0",
+})
 
 const seedCollectionIndexPage = async ({
   siteId,
@@ -28,7 +42,7 @@ const seedCollectionIndexPage = async ({
 }) => {
   const blob = await db
     .insertInto("Blob")
-    .values({ content: jsonb(createCollectionIndexJson(title)) })
+    .values({ content: jsonb(collectionIndexBlobContent(title)) })
     .returningAll()
     .executeTakeFirstOrThrow()
 
