@@ -12,7 +12,7 @@ import {
 } from "@chakra-ui/react"
 import { Infobox, Link } from "@opengovsg/design-system-react"
 import NextLink from "next/link"
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { NoResultIcon } from "~/components/Svg/NoResultIcon"
 import { ISOMER_SUPPORT_LINK } from "~/constants/misc"
 import {
@@ -20,9 +20,9 @@ import {
   type ExpiredSite,
 } from "~/features/dashboard/ExpiredSiteAccess/ExpiredSiteAccessModal"
 import { ExpiredSiteCard } from "~/features/dashboard/ExpiredSiteAccess/ExpiredSiteCard"
-import { useMe } from "~/features/me/api"
 import { withSuspense } from "~/hocs/withSuspense"
 import { captureSiteEvent } from "~/lib/posthogCapture"
+import { MAX_DAYS_FROM_LAST_LOGIN } from "~/server/modules/user/constants"
 import { generateAssetUrl } from "~/utils/generateAssetUrl"
 import { trpc } from "~/utils/trpc"
 
@@ -123,8 +123,9 @@ const SiteListSection = ({
           {expiredSiteCount === 1
             ? "a site below"
             : `${expiredSiteCount} sites below`}{" "}
-          has expired because you haven&apos;t logged in for 90 days. Select the
-          site to see who can add you back.
+          has expired because you haven&apos;t logged in for{" "}
+          {MAX_DAYS_FROM_LAST_LOGIN} days. Select the site to see who can add
+          you back.
         </Infobox>
       ) : null}
       <SimpleGrid columns={3} gap="2.5rem" width="100%">
@@ -137,11 +138,27 @@ const SiteListSection = ({
 const SuspendableSiteList = (): JSX.Element => {
   const [sites] = trpc.site.list.useSuspenseQuery()
   const [expiredSites] = trpc.site.listExpired.useSuspenseQuery()
-  const { me } = useMe()
-  const [selectedExpiredSite, setSelectedExpiredSite] =
-    useState<ExpiredSite | null>(null)
+  const [me] = trpc.me.get.useSuspenseQuery()
+  const [selectedExpiredSiteId, setSelectedExpiredSiteId] = useState<
+    number | null
+  >(null)
 
-  if (sites.length === 0 && expiredSites.length === 0) {
+  const activeSiteIds = useMemo(
+    () => new Set(sites.map((site) => site.id)),
+    [sites],
+  )
+  const visibleExpiredSites = useMemo(
+    () => expiredSites.filter((site) => !activeSiteIds.has(site.id)),
+    [activeSiteIds, expiredSites],
+  )
+  const selectedExpiredSite: ExpiredSite | null =
+    selectedExpiredSiteId === null
+      ? null
+      : (visibleExpiredSites.find(
+          (site) => site.id === selectedExpiredSiteId,
+        ) ?? null)
+
+  if (sites.length === 0 && visibleExpiredSites.length === 0) {
     return (
       <Flex
         flexDirection="column"
@@ -169,7 +186,7 @@ const SuspendableSiteList = (): JSX.Element => {
 
   return (
     <>
-      <SiteListSection expiredSiteCount={expiredSites.length}>
+      <SiteListSection expiredSiteCount={visibleExpiredSites.length}>
         {sites.map((site) => (
           <Site
             key={site.id}
@@ -180,21 +197,21 @@ const SuspendableSiteList = (): JSX.Element => {
             )}
           />
         ))}
-        {expiredSites.map((site) => (
+        {visibleExpiredSites.map((site) => (
           <ExpiredSiteCard
             key={site.id}
             siteName={site.config.siteName}
             siteLogoUrl={generateAssetUrl(
               site.config.logoUrl ?? DEFAULT_ASSET_LOGO,
             )}
-            onSelect={() => setSelectedExpiredSite(site)}
+            onSelect={() => setSelectedExpiredSiteId(site.id)}
           />
         ))}
       </SiteListSection>
       <ExpiredSiteAccessModal
         site={selectedExpiredSite}
         loginEmail={me.email}
-        onClose={() => setSelectedExpiredSite(null)}
+        onClose={() => setSelectedExpiredSiteId(null)}
       />
     </>
   )

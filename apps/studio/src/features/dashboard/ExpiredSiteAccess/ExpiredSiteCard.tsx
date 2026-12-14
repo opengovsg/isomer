@@ -1,6 +1,7 @@
 import { Box, Flex, Image, Text } from "@chakra-ui/react"
 import { Badge, BadgeLeftIcon, Button } from "@opengovsg/design-system-react"
 import { BiLockAlt } from "react-icons/bi"
+import { MAX_DAYS_FROM_LAST_LOGIN } from "~/server/modules/user/constants"
 
 export const ExpiredSiteCard = ({
   siteName,
@@ -55,7 +56,12 @@ export const ExpiredSiteCard = ({
               transition="opacity 0.2s"
               _groupHover={{ opacity: 1 }}
             >
-              <Button backgroundColor="interaction.main.default" size="sm">
+              <Button
+                as="span"
+                pointerEvents="none"
+                backgroundColor="interaction.main.default"
+                size="sm"
+              >
                 <Text textStyle="subhead-1" color="base.content.inverse">
                   Get access back
                 </Text>
@@ -77,7 +83,7 @@ export const ExpiredSiteCard = ({
               <Text textStyle="legal">Access expired</Text>
             </Badge>
             <Text textStyle="body-2" color="base.content.medium">
-              Inactive for &gt;90 days
+              Inactive for &gt;{MAX_DAYS_FROM_LAST_LOGIN} days
             </Text>
           </Flex>
         </Flex>
