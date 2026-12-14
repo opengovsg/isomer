@@ -1,4 +1,5 @@
 import type { RouterOutput } from "~/utils/trpc"
+import { TRPCError } from "@trpc/server"
 import { infiniteOffsetPaginationSchema } from "~/schemas/pagination"
 
 import { trpcMsw } from "../mockTrpc"
@@ -442,11 +443,14 @@ export const resourceHandlers = {
         })
       })
     },
-    paginated: () => {
+    paginated: ({ failLoadMore = false } = {}) => {
       return trpcMsw.resource.search.query(({ input }) => {
         // Apply the schema's paging defaults, as the real procedure would
         const { cursor: offset, limit } =
           infiniteOffsetPaginationSchema.parse(input)
+        if (failLoadMore && offset > 0) {
+          throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" })
+        }
         const totalCount = PAGINATED_SEARCH_FOLDERS.length
         return {
           totalCount,

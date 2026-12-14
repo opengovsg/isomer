@@ -225,6 +225,32 @@ export const SearchLoadMore: Story = {
   },
 }
 
+export const SearchLoadMoreError: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        ...SHARED_HANDLERS,
+        resourceHandlers.getBatchAncestryWithSelf.paginatedSearch(),
+        resourceHandlers.search.paginated({ failLoadMore: true }),
+      ],
+    },
+  },
+  play: async (context) => {
+    await SearchTemplate.play?.(context)
+    await userEvent.keyboard("search folder")
+
+    const body = within(context.canvasElement.ownerDocument.body)
+    await body.findByText("Search folder 10")
+    await userEvent.click(body.getByRole("button", { name: "Load more" }))
+
+    await expect(
+      await body.findByText("We couldn't load more results. Try again."),
+    ).toBeVisible()
+    await expect(body.getByText("Search folder 1")).toBeVisible()
+    await expect(body.getByRole("button", { name: "Load more" })).toBeVisible()
+  },
+}
+
 // Selecting a destination reveals the redirect option; a redirect already at
 // the new URL surfaces a shadow warning.
 export const RedirectShadowWarning: Story = {
