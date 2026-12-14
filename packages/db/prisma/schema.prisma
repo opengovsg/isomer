@@ -104,22 +104,6 @@ model Blob {
   /// [BlobJsonContent]
   content Json
 
-  // Filled by sync_blob_sitemap_projection() from `content`. The sitemap
-  // query reads these instead of the page body, which is toasted and large.
-  sitemapSummary             String?
-  sitemapThumbnail           String?
-  sitemapThumbnailImageFit   String?
-  /// @kyselyType(PrismaJson.SitemapThumbnailAdjustment)
-  /// [SitemapThumbnailAdjustment]
-  sitemapThumbnailAdjustment Json?
-  sitemapCategory            String?
-  sitemapDate                String?
-  /// @kyselyType(PrismaJson.SitemapFirstImage)
-  /// [SitemapFirstImage]
-  sitemapFirstImage          Json?
-  sitemapTagged              String?
-  sitemapDateTagged          String?
-
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now()) @updatedAt
 

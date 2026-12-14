@@ -6,7 +6,6 @@
  */
 
 import type {
-  ImageAdjustment as _ImageAdjustment,
   IsomerPageSchemaType as _IsomerPageSchemaType,
   IsomerSchema as _IsomerSchema,
   IsomerSiteConfigProps as _IsomerSiteConfigProps,
@@ -22,11 +21,6 @@ declare global {
     type SiteJsonConfig = Tagged<_IsomerSiteConfigProps, "JSONB">
     type SiteThemeJson = Tagged<_IsomerSiteThemeProps, "JSONB">
     type BlobJsonContent = Tagged<_IsomerSchema, "JSONB">
-    type SitemapThumbnailAdjustment = Tagged<_ImageAdjustment, "JSONB">
-    type SitemapFirstImage = Tagged<
-      { src: string | null; alt: string | null },
-      "JSONB"
-    >
     type NavbarJsonContent = Tagged<
       _IsomerSiteWideComponentsProps["navbar"],
       "JSONB"

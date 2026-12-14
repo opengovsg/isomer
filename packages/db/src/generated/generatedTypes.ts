@@ -82,23 +82,6 @@ export interface Blob {
    * [BlobJsonContent]
    */
   content: PrismaJson.BlobJsonContent
-  sitemapSummary: string | null
-  sitemapThumbnail: string | null
-  sitemapThumbnailImageFit: string | null
-  /**
-   * @kyselyType(PrismaJson.SitemapThumbnailAdjustment)
-   * [SitemapThumbnailAdjustment]
-   */
-  sitemapThumbnailAdjustment: PrismaJson.SitemapThumbnailAdjustment | null
-  sitemapCategory: string | null
-  sitemapDate: string | null
-  /**
-   * @kyselyType(PrismaJson.SitemapFirstImage)
-   * [SitemapFirstImage]
-   */
-  sitemapFirstImage: PrismaJson.SitemapFirstImage | null
-  sitemapTagged: string | null
-  sitemapDateTagged: string | null
   createdAt: Generated<Timestamp>
   updatedAt: Generated<Timestamp>
 }
