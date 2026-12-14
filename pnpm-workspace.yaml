@@ -67,9 +67,11 @@ allowBuilds:
 patchedDependencies:
   next@16.5.0: patches/next@16.5.0.patch
 
-# @tiptap/pm pulls prosemirror-view@1.44.x while older prosemirror-* peers
-# still resolve 1.42.x; TypeScript 7 typechecks fail on the duplicate EditorView.
+# @tiptap/pm resolves newer prosemirror-* than legacy peers; TypeScript 7 flags the
+# duplicate types and Vitest hits "multiple versions of prosemirror-model" at runtime.
 overrides:
+  prosemirror-model: 1.25.13
+  prosemirror-transform: 1.13.0
   prosemirror-view: 1.44.3
 
 catalog:
