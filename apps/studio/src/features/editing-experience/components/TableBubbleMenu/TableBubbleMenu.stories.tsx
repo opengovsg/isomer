@@ -119,15 +119,15 @@ export const MergeStrayRowBesideMergedCell: Story = {
     const canvas = within(canvasElement)
     await expect(await canvas.findByText("1A")).toBeInTheDocument()
 
-    const trigger = await canvas.findByRole("button", {
+    // The menu renders in a portal, outside the story's canvas.
+    const page = within(canvasElement.ownerDocument.body)
+    const trigger = await page.findByRole("button", {
       name: "Table actions",
     })
     await userEvent.click(trigger)
 
     await waitFor(async () => {
-      await expect(
-        within(canvasElement.ownerDocument.body).getByText("Merge cells"),
-      ).toBeInTheDocument()
+      await expect(page.getByText("Merge cells")).toBeInTheDocument()
     })
   },
 }
