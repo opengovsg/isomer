@@ -61,13 +61,13 @@ const SuspensableResourceSelector = ({
   showSelectedResourcePreview = true,
   searchQuery,
   isLoading,
-  matchedResources,
+  matchedResourcePages,
   clearSearchValue,
   searchPagination,
 }: ResourceSelectorProps & {
   searchQuery: string
   isLoading: boolean
-  matchedResources: SearchResultResource[]
+  matchedResourcePages: SearchResultResource[][]
   clearSearchValue: () => void
   searchPagination: Pick<
     ReturnType<typeof useSearchQuery>,
@@ -110,7 +110,9 @@ const SuspensableResourceSelector = ({
     parentDest,
     isResourceHighlighted,
     showOnlyContainers: interactionType === "move",
-    searchResults: isSearchQueryEmpty ? undefined : matchedResources,
+    searchResultIdPages: isSearchQueryEmpty
+      ? undefined
+      : matchedResourcePages.map((page) => page.map(({ id }) => id)),
   })
 
   const {
@@ -284,7 +286,7 @@ export const ResourceSelector = (props: ResourceSelectorProps) => {
     setSearchValue,
     debouncedSearchTerm: searchQuery,
     isLoading,
-    matchedResources,
+    matchedResourcePages,
     clearSearchValue,
     fetchNextPage,
     hasNextPage,
@@ -310,7 +312,7 @@ export const ResourceSelector = (props: ResourceSelectorProps) => {
           {...props}
           searchQuery={searchQuery}
           isLoading={isLoading}
-          matchedResources={matchedResources}
+          matchedResourcePages={matchedResourcePages}
           clearSearchValue={clearSearchValue}
           searchPagination={{
             fetchNextPage,

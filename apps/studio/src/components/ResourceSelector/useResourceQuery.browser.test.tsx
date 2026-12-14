@@ -14,15 +14,7 @@ const batchAncestryInputsSpy = vi.hoisted(() =>
 )
 
 const childrenState = vi.hoisted<{
-  pages: {
-    items: {
-      id: string
-      title: string
-      permalink: string
-      parentId: string | null
-    }[]
-    nextOffset: number | null
-  }[]
+  pages: { items: { id: string }[]; nextOffset: number | null }[]
 }>(() => ({ pages: [] }))
 
 // Ids in this set make their containing chunk's ancestry query report as
@@ -91,12 +83,7 @@ vi.mock("~/utils/trpc", () => {
               ancestryPendingState.pendingIds.has(id),
             )
           ) {
-            return {
-              isLoading: true,
-              isFetching: true,
-              isError: false,
-              data: undefined,
-            }
+            return { isLoading: true, isError: false, data: undefined }
           }
           const ids = ancestryOrderState.reverse
             ? query.input.resourceIds.toReversed()
@@ -128,16 +115,11 @@ vi.mock("~/utils/trpc", () => {
 })
 
 const makePage = (start: number, count: number, nextOffset: number | null) => ({
-  items: Array.from({ length: count }, (_, index) => {
-    const id = String(start + index)
-    return { id, title: id, permalink: id, parentId: `root-of-${id}` }
-  }),
+  items: Array.from({ length: count }, (_, index) => ({
+    id: String(start + index),
+  })),
   nextOffset,
 })
-
-// Matches the stack the ancestry mock echoes back for the same id
-const makeSearchResults = (ids: string[]) =>
-  ids.map((id) => ({ id, title: id, fullPermalink: `root-of-${id}/${id}` }))
 
 const makeIds = (start: number, count: number) =>
   Array.from({ length: count }, (_, index) => String(start + index))
@@ -241,34 +223,35 @@ describe("useResourceQuery", () => {
     expect(result.current.resourceItemsWithAncestryStack).toBeUndefined()
   })
 
-  it("issues ancestry requests only for newly loaded search results on Load-more", () => {
+  it("issues an ancestry request only for the newly loaded search page on Load-more", () => {
     // Arrange - first page of search results
     const { result, rerender } = renderHook(
-      ({ searchResults }) =>
-        useResourceQuery({ ...defaultProps, searchResults }),
-      { initialProps: { searchResults: makeSearchResults(makeIds(0, 10)) } },
+      ({ searchResultIdPages }) =>
+        useResourceQuery({ ...defaultProps, searchResultIdPages }),
+      { initialProps: { searchResultIdPages: [makeIds(0, 10)] } },
     )
     batchAncestryInputsSpy.mockClear()
 
     // Act - second page of search results appended
-    rerender({ searchResults: makeSearchResults(makeIds(0, 20)) })
+    rerender({ searchResultIdPages: [makeIds(0, 10), makeIds(10, 10)] })
 
-    // Assert
-    expect(batchAncestryInputsSpy).toHaveBeenCalledTimes(1)
-    expect(batchAncestryInputsSpy.mock.calls[0]?.[0].resourceIds).toEqual(
-      makeIds(10, 10),
-    )
+    // Assert - page 1 keeps its query; only page 2 is new
+    expect(
+      batchAncestryInputsSpy.mock.calls.map(([input]) => input.resourceIds),
+    ).toEqual([makeIds(0, 10), makeIds(10, 10)])
     expect(result.current.resourceItemsWithAncestryStack).toHaveLength(20)
   })
 
   it("keeps search results in ranked order regardless of ancestry response order", () => {
     // Arrange
     ancestryOrderState.reverse = true
-    const searchResults = makeSearchResults(["3", "1", "2"])
 
     // Act
     const { result } = renderHook(() =>
-      useResourceQuery({ ...defaultProps, searchResults }),
+      useResourceQuery({
+        ...defaultProps,
+        searchResultIdPages: [["3", "1", "2"]],
+      }),
     )
 
     // Assert
@@ -278,67 +261,40 @@ describe("useResourceQuery", () => {
     expect(ids).toEqual(["3", "1", "2"])
   })
 
-  it("refetches a cached ancestry stack once search reports the resource moved", () => {
-    // Arrange - ancestry for "1" cached from the first search
-    const { rerender } = renderHook(
-      ({ searchResults }) =>
-        useResourceQuery({ ...defaultProps, searchResults }),
-      { initialProps: { searchResults: makeSearchResults(["1"]) } },
-    )
-    batchAncestryInputsSpy.mockClear()
-
-    // Act - another editor moved "1", so a fresh search returns a new path
-    rerender({
-      searchResults: [{ id: "1", title: "1", fullPermalink: "new-folder/1" }],
-    })
-
-    // Assert
-    expect(batchAncestryInputsSpy).toHaveBeenCalledWith(
-      expect.objectContaining({ resourceIds: ["1"] }),
-    )
-  })
-
-  it("keeps resolved rows visible while the next page's ancestry loads", () => {
-    // Arrange - page 1 resolved
-    childrenState.pages = [makePage(0, 10, 10)]
-    const { result, rerender } = renderHook(() =>
-      useResourceQuery(defaultProps),
-    )
-
-    // Act - Load more adds page 2, whose ancestry is still loading
-    ancestryPendingState.pendingIds.add("10")
-    childrenState.pages = [makePage(0, 10, 10), makePage(10, 10, null)]
-    rerender()
-
-    // Assert
-    expect(result.current.resourceItemsWithAncestryStack).toHaveLength(10)
-    expect(result.current.isFetchingAncestry).toBe(true)
-  })
-
-  it("refetches a cached ancestry stack once browsing lists the resource under a new parent", () => {
-    // Arrange - ancestry for "1" cached from a search, under "root-of-1"
-    const { rerender } = renderHook<
-      ReturnType<typeof useResourceQuery>,
-      { searchResults: ReturnType<typeof makeSearchResults> | undefined }
-    >(
-      ({ searchResults }) =>
-        useResourceQuery({ ...defaultProps, searchResults }),
-      { initialProps: { searchResults: makeSearchResults(["1"]) } },
-    )
-    batchAncestryInputsSpy.mockClear()
-
-    // Act - search cleared; another editor moved "1" into the folder browsed
-    childrenState.pages = [
-      {
-        items: [{ id: "1", title: "1", permalink: "1", parentId: "other" }],
-        nextOffset: null,
+  it.each([
+    {
+      mode: "browse",
+      props: {},
+      loadMore: () => {
+        childrenState.pages = [makePage(0, 10, 10), makePage(10, 10, null)]
+        return {}
       },
-    ]
-    rerender({ searchResults: undefined })
+    },
+    {
+      mode: "search",
+      props: { searchResultIdPages: [makeIds(0, 10)] },
+      loadMore: () => ({
+        searchResultIdPages: [makeIds(0, 10), makeIds(10, 10)],
+      }),
+    },
+  ])(
+    "keeps resolved $mode rows visible while the next page's ancestry loads",
+    ({ props, loadMore }) => {
+      // Arrange - page 1 resolved
+      childrenState.pages = [makePage(0, 10, 10)]
+      const { result, rerender } = renderHook(
+        (hookProps: { searchResultIdPages?: string[][] }) =>
+          useResourceQuery({ ...defaultProps, ...hookProps }),
+        { initialProps: props },
+      )
 
-    // Assert
-    expect(batchAncestryInputsSpy).toHaveBeenCalledWith(
-      expect.objectContaining({ resourceIds: ["1"] }),
-    )
-  })
+      // Act - Load more adds page 2, whose ancestry is still loading
+      ancestryPendingState.pendingIds.add("10")
+      rerender(loadMore())
+
+      // Assert
+      expect(result.current.resourceItemsWithAncestryStack).toHaveLength(10)
+      expect(result.current.isFetchingAncestry).toBe(true)
+    },
+  )
 })

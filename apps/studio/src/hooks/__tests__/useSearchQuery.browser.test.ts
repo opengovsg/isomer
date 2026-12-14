@@ -8,29 +8,25 @@ vi.mock("~/utils/trpc", () => ({
   trpc: { resource: { search: { useInfiniteQuery } } },
 }))
 
-const makeResource = (id: string) => ({
-  id,
-  title: id,
-  type: "Page",
-  parentId: null,
-  lastUpdatedAt: null,
-  fullPermalink: id,
-})
-
-const makePage = (ids: string[], totalCount = 3) => ({
+const makePage = (ids: string[], totalCount: number) => ({
   totalCount,
-  resources: ids.map(makeResource),
+  resources: ids.map((id) => ({
+    id,
+    title: id,
+    type: "Page",
+    parentId: null,
+    lastUpdatedAt: null,
+    fullPermalink: id,
+  })),
   recentlyEdited: [],
   nextOffset: null,
 })
 
 describe("useSearchQuery", () => {
-  it("drops repeated matches and refetches from the first page when offset pages overlap", () => {
+  it("keeps the first occurrence of a match that shifted onto a later page", () => {
     // Arrange - match "2" was edited between Load mores, so it reappears on page 2
-    const refetch = vi.fn()
     useInfiniteQuery.mockReturnValue({
-      data: { pages: [makePage(["1", "2"]), makePage(["2", "3"])] },
-      refetch,
+      data: { pages: [makePage(["1", "2"], 3), makePage(["2", "3"], 3)] },
     })
 
     // Act
@@ -39,43 +35,26 @@ describe("useSearchQuery", () => {
     )
 
     // Assert
-    expect(result.current.matchedResources.map(({ id }) => id)).toEqual([
-      "1",
-      "2",
-      "3",
+    const toIds = (resources: { id: string }[]) => resources.map(({ id }) => id)
+    expect(result.current.matchedResourcePages.map(toIds)).toEqual([
+      ["1", "2"],
+      ["3"],
     ])
-    expect(refetch).toHaveBeenCalledTimes(1)
+    expect(toIds(result.current.matchedResources)).toEqual(["1", "2", "3"])
   })
 
-  it("refetches from the first page when a later page reports a different total", () => {
-    // Arrange - one of the first 10 of 11 matches was renamed away, so page 2
-    // skips past match 11 and comes back empty
-    const refetch = vi.fn()
-    const firstTenIds = Array.from({ length: 10 }, (_, i) => String(i + 1))
-    useInfiniteQuery.mockReturnValue({
-      data: { pages: [makePage(firstTenIds, 11), makePage([], 10)] },
-      refetch,
-    })
-
-    // Act
-    renderHook(() => useSearchQuery({ siteId: "1", resourceTypes: [] }))
-
-    // Assert
-    expect(refetch).toHaveBeenCalledTimes(1)
-  })
-
-  it("does not refetch when offset pages are disjoint", () => {
+  it("reports the total from the first page instead of summing every page", () => {
     // Arrange
-    const refetch = vi.fn()
     useInfiniteQuery.mockReturnValue({
-      data: { pages: [makePage(["1", "2"]), makePage(["3"])] },
-      refetch,
+      data: { pages: [makePage(["1", "2"], 3), makePage(["3"], 3)] },
     })
 
     // Act
-    renderHook(() => useSearchQuery({ siteId: "1", resourceTypes: [] }))
+    const { result } = renderHook(() =>
+      useSearchQuery({ siteId: "1", resourceTypes: [] }),
+    )
 
     // Assert
-    expect(refetch).not.toHaveBeenCalled()
+    expect(result.current.totalResultsCount).toBe(3)
   })
 })

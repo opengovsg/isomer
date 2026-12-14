@@ -1,7 +1,6 @@
 import type { SearchResultResource } from "~/server/modules/resource/resource.types"
 import type { ResourceType } from "~prisma/generated/generatedEnums"
 import { useDebounce } from "@uidotdev/usehooks"
-import { uniqBy } from "lodash-es"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { trpc } from "~/utils/trpc"
 
@@ -25,7 +24,6 @@ export const useSearchQuery = ({
     hasNextPage,
     isFetchingNextPage,
     isFetchNextPageError,
-    refetch,
   } = trpc.resource.search.useInfiniteQuery(
     {
       siteId,
@@ -43,28 +41,27 @@ export const useSearchQuery = ({
     }
   }, [data, onSearchSuccess])
 
-  const { matchedResources, hasInconsistentPages } = useMemo(() => {
-    const pages = data?.pages ?? []
-    const pagedResources = pages.flatMap((page) => page.resources)
-    const uniqueResources: SearchResultResource[] = uniqBy(pagedResources, "id")
-    return {
-      matchedResources: uniqueResources,
-      hasInconsistentPages:
-        uniqueResources.length < pagedResources.length ||
-        pages.some((page) => page.totalCount !== pages[0]?.totalCount),
-    }
+  // An edit between Load mores can shift a match across offset pages; drop
+  // repeats so each match renders once.
+  // ponytail: a shifted match can also be skipped until the next search; move
+  // to keyset pagination if that bites.
+  const matchedResourcePages = useMemo((): SearchResultResource[][] => {
+    const seenIds = new Set<string>()
+    return (data?.pages ?? []).map((page) =>
+      page.resources.filter(({ id }) => {
+        if (seenIds.has(id)) {
+          return false
+        }
+        seenIds.add(id)
+        return true
+      }),
+    )
   }, [data])
 
-  // Offset pages shift when matches are edited, added or removed between Load
-  // mores, repeating or skipping rows; refetching every page from the first
-  // re-reads one consistent ranking.
-  // ponytail: an edit during the refetch can still shift rows; move to keyset
-  // pagination if this recurs.
-  useEffect(() => {
-    if (hasInconsistentPages) {
-      void refetch()
-    }
-  }, [hasInconsistentPages, refetch])
+  const matchedResources = useMemo(
+    () => matchedResourcePages.flat(),
+    [matchedResourcePages],
+  )
 
   const totalResultsCount = useMemo(() => {
     // Every page carries the same total, so summing them overcounts
@@ -84,6 +81,7 @@ export const useSearchQuery = ({
     setSearchValue,
     debouncedSearchTerm,
     matchedResources,
+    matchedResourcePages,
     isLoading,
     totalResultsCount,
     recentlyEditedResources,

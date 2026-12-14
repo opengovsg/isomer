@@ -1,5 +1,4 @@
 import type { ResourceItemContent } from "~/schemas/resource"
-import type { SearchResultResource } from "~/server/modules/resource/resource.types"
 import { chunk } from "lodash-es"
 import { useRef } from "react"
 import { MAX_BATCH_RESOURCE_IDS } from "~/schemas/resource"
@@ -13,32 +12,13 @@ interface UseResourceQueryProps {
   parentDest: ResourceItemContent | undefined
   isResourceHighlighted: boolean
   showOnlyContainers: boolean
-  searchResults?: Pick<SearchResultResource, "id" | "title" | "fullPermalink">[]
+  // Search result ids, grouped by the search page they arrived on
+  searchResultIdPages?: ResourceItemContent["id"][][]
 }
-
-type ListedResource =
-  | Pick<ResourceItemContent, "id" | "title" | "permalink" | "parentId">
-  | Pick<SearchResultResource, "id" | "title" | "fullPermalink">
 
 const isStack = (
   stack: ResourceItemContent[] | undefined,
 ): stack is ResourceItemContent[] => stack !== undefined
-
-// A cached stack goes stale if another editor renames or moves the resource
-// while the picker is open; the latest listing is the source of truth.
-const isStackCurrent = (
-  stack: ResourceItemContent[],
-  resource: ListedResource,
-) => {
-  const self = lastResourceItemInAncestryStack(stack)
-  if (self?.title !== resource.title) return false
-
-  return "fullPermalink" in resource
-    ? stack.map(({ permalink }) => permalink).join("/") ===
-        resource.fullPermalink
-    : self.permalink === resource.permalink &&
-        self.parentId === resource.parentId
-}
 
 export const useResourceQuery = ({
   siteId,
@@ -46,7 +26,7 @@ export const useResourceQuery = ({
   parentDest,
   isResourceHighlighted,
   showOnlyContainers,
-  searchResults,
+  searchResultIdPages,
 }: UseResourceQueryProps) => {
   const queryFn = showOnlyContainers
     ? trpc.resource.getFolderChildrenOf.useInfiniteQuery
@@ -70,27 +50,27 @@ export const useResourceQuery = ({
     },
   )
 
-  // Accumulated ancestry results keyed by resource id. Storing in a ref means
-  // each Load-more (browse or search) triggers at most one new ancestry
+  // Accumulated ancestry results for browse mode, keyed by resource id.
+  // Storing in a ref means each Load-more triggers at most one new ancestry
   // request for the new page's items; prior pages are served from this cache
   // rather than being re-queried on every render within the same mount.
   const ancestryCacheRef = useRef<Map<string, ResourceItemContent[]>>(new Map())
 
-  const resources: ListedResource[] =
-    searchResults ?? pages.flatMap(({ items }) => items)
+  const allBrowseIds = pages
+    .flatMap(({ items }) => items)
+    .map((item) => item.id)
 
-  const getCurrentStack = (resource: ListedResource) => {
-    const stack = ancestryCacheRef.current.get(resource.id)
-    return stack && isStackCurrent(stack, resource) ? stack : undefined
-  }
-
-  const idsToFetch = resources
-    .filter((resource) => !getCurrentStack(resource))
-    .map(({ id }) => id)
-
-  // getBatchAncestryWithSelf caps each request at MAX_BATCH_RESOURCE_IDS to
-  // bound the cost of its recursive ancestry query.
-  const resourceIdChunks = chunk(idsToFetch, MAX_BATCH_RESOURCE_IDS)
+  // Search pages hold fewer ids than MAX_BATCH_RESOURCE_IDS, so one request
+  // per page keeps every page's query key stable across Load-mores and React
+  // Query caches it like any other query.
+  const resourceIdChunks =
+    searchResultIdPages?.filter((ids) => ids.length > 0) ??
+    // getBatchAncestryWithSelf caps each request at MAX_BATCH_RESOURCE_IDS to
+    // bound the cost of its recursive ancestry query.
+    chunk(
+      allBrowseIds.filter((id) => !ancestryCacheRef.current.has(id)),
+      MAX_BATCH_RESOURCE_IDS,
+    )
   const ancestryQueries = trpc.useQueries((t) =>
     resourceIdChunks.map((chunkedResourceIds) =>
       t.resource.getBatchAncestryWithSelf(
@@ -100,25 +80,20 @@ export const useResourceQuery = ({
         },
         {
           enabled: !isLoadingChildren,
-          // Ids are only requested again when their cached stack is out of
-          // date, so a response cached under the same key is too
-          staleTime: 0,
         },
       ),
     ),
   )
 
-  // isFetching, not isLoading: a refetch can first serve the out-of-date
-  // response cached under the same key
-  const isFetchingAncestry = ancestryQueries.some((query) => query.isFetching)
+  const isFetchingAncestry = ancestryQueries.some((query) => query.isLoading)
   // Keep failed chunks out of the combined result and expose the error so
   // the picker can offer a retry instead of displaying partial results.
   const hasAncestryError = ancestryQueries.some((query) => query.isError)
 
-  // Merge completed query results into the cache so subsequent renders (and
-  // subsequent Load-more clicks) don't re-query the same ids. Newer results
-  // overwrite stale stacks, so repeating the merge is safe.
-  if (!isFetchingAncestry && !hasAncestryError) {
+  // Merge completed browse results into the cache so subsequent renders (and
+  // subsequent Load-more clicks) don't re-query the same ids. The mutation is
+  // idempotent (same id → same stack), so repeating it is safe.
+  if (!searchResultIdPages && !isFetchingAncestry && !hasAncestryError) {
     for (const query of ancestryQueries) {
       for (const stack of query.data ?? []) {
         // Stacks are ordered root → ... → self, so the resource the stack
@@ -134,18 +109,27 @@ export const useResourceQuery = ({
       return undefined
     }
 
-    // Map over the listing rather than the ancestry responses to keep the
-    // order the search ranked them in. Out-of-date stacks stay hidden so an
-    // old path is never selectable.
-    const currentStacks = resources.map(getCurrentStack)
+    // Map over the listed ids rather than the ancestry responses, which come
+    // back in no particular order, to keep the order the search ranked them in.
+    const stacksInListOrder = searchResultIdPages
+      ? resourceIdChunks.flatMap((ids, index) => {
+          const stacksById = new Map(
+            (ancestryQueries[index]?.data ?? []).map((stack) => [
+              lastResourceItemInAncestryStack(stack)?.id,
+              stack,
+            ]),
+          )
+          return ids.map((id) => stacksById.get(id))
+        })
+      : allBrowseIds.map((id) => ancestryCacheRef.current.get(id))
 
     if (!isFetchingAncestry) {
-      return currentStacks.filter(isStack)
+      return stacksInListOrder.filter(isStack)
     }
 
     // While a later page's ancestry loads, keep the rows above it on screen
-    const firstUnresolvedIndex = currentStacks.findIndex((stack) => !stack)
-    const resolvedLeadingStacks = currentStacks
+    const firstUnresolvedIndex = stacksInListOrder.findIndex((stack) => !stack)
+    const resolvedLeadingStacks = stacksInListOrder
       .slice(0, firstUnresolvedIndex === -1 ? undefined : firstUnresolvedIndex)
       .filter(isStack)
     return resolvedLeadingStacks.length > 0 ? resolvedLeadingStacks : undefined
