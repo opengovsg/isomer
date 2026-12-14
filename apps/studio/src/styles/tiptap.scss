@@ -43,14 +43,24 @@ $max-depth: 13;
 }
 
 // The gap cursor shows where you can type when no paragraph is there yet,
-// such as below a table at the end of a field. Its default is a short
-// horizontal line, which doesn't read as a text cursor. Draw it as a
-// vertical caret instead; it keeps the default blink. `top` matches the
-// `> * + *` spacing below, so the caret sits where the typed line will go.
-// Only for the gap after the last block: above or between blocks there is no
-// room for a full-height caret, so those keep the default line.
-.tiptap > .ProseMirror-gapcursor:last-child:after {
-  top: 0.75em;
+// such as below, above or between tables. Its default is a short horizontal
+// line that takes no space, which doesn't read as a text cursor. Instead, it
+// opens up one line (like the paragraph that typing will create) and draws a
+// vertical caret in it; it keeps the default blink. It only takes space while
+// the editor is focused, as the default stylesheet hides it otherwise.
+.tiptap > .ProseMirror-gapcursor {
+  position: relative;
+  height: 1.5em;
+}
+
+// Same spacing as `> * + *` gives a paragraph, which the widget doesn't pick
+// up on its own.
+.tiptap > * + .ProseMirror-gapcursor {
+  margin-top: 0.75em;
+}
+
+.tiptap > .ProseMirror-gapcursor:after {
+  top: 0;
   width: 0;
   height: 1.5em;
   border-top: none;
