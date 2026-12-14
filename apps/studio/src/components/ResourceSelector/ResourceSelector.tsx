@@ -2,7 +2,7 @@ import type { ResourceItemContent } from "~/schemas/resource"
 import type { SearchResultResource } from "~/server/modules/resource/resource.types"
 import { Box, Flex, Skeleton, Text, VStack } from "@chakra-ui/react"
 import { Button } from "@opengovsg/design-system-react"
-import { Suspense, useCallback, useEffect, useMemo, useState } from "react"
+import { Suspense, useCallback, useMemo, useState } from "react"
 import { useSearchQuery } from "~/hooks/useSearchQuery"
 import { ResourceType } from "~prisma/generated/generatedEnums"
 
@@ -76,18 +76,10 @@ const SuspensableResourceSelector = ({
     query: string
     folderId: string
   }>()
-  // Set by Back to results; the folder is reselected once results refresh.
-  const [pendingReselect, setPendingReselect] = useState<{
-    query: string
-    folderId: string
-  }>()
   // Reset during render, not in an effect, so the old folder never renders
   // for a frame under a new search.
   if (openedFromSearch && openedFromSearch.query !== searchQuery) {
     setOpenedFromSearch(undefined)
-  }
-  if (pendingReselect && pendingReselect.query !== searchQuery) {
-    setPendingReselect(undefined)
   }
 
   const isBrowsing = isSearchQueryEmpty || !!openedFromSearch
@@ -159,53 +151,12 @@ const SuspensableResourceSelector = ({
   const isBackToResults =
     !!openedFromSearch && shownFolder?.id === openedFromSearch.folderId
 
+  // Opening a folder never changed the selection, so Back only restores the
+  // folder's highlight. Reselecting would fetch and could override newer input.
   const handleClickBackToResults = useCallback(() => {
-    setPendingReselect(openedFromSearch)
+    setIsResourceHighlighted(true)
     setOpenedFromSearch(undefined)
-  }, [openedFromSearch])
-
-  // The editor's own pick wins over a reselect still waiting on results.
-  const handleClickResultItem = useCallback(
-    (resourceItemWithAncestryStack: ResourceItemContent[]) => {
-      setPendingReselect(undefined)
-      handleClickResourceItem(resourceItemWithAncestryStack)
-    },
-    [handleClickResourceItem],
-  )
-
-  // The folder may have moved or been deleted since it was opened, so take
-  // its path from the refreshed results, not from when it was opened.
-  useEffect(() => {
-    if (
-      !pendingReselect ||
-      !resourceItemsWithAncestryStack ||
-      isRetryingAncestry
-    ) {
-      return
-    }
-
-    setPendingReselect(undefined)
-    const folderStack = resourceItemsWithAncestryStack.find(
-      (stack) =>
-        lastResourceItemInAncestryStack(stack)?.id === pendingReselect.folderId,
-    )
-    if (folderStack) {
-      handleClickResourceItem(folderStack)
-      return
-    }
-
-    setResourceStack([])
-    setIsResourceHighlighted(false)
-    onChange(null, "")
-  }, [
-    pendingReselect,
-    resourceItemsWithAncestryStack,
-    isRetryingAncestry,
-    handleClickResourceItem,
-    setResourceStack,
-    setIsResourceHighlighted,
-    onChange,
-  ])
+  }, [setIsResourceHighlighted])
 
   const renderedHeader = useMemo(() => {
     return (
@@ -264,7 +215,7 @@ const SuspensableResourceSelector = ({
           isResourceIdHighlighted={isResourceIdHighlighted}
           isResourceItemDisabled={isResourceItemDisabled}
           hasAdditionalLeftPadding={hasAdditionalLeftPadding}
-          handleClickResourceItem={handleClickResultItem}
+          handleClickResourceItem={handleClickResourceItem}
           isBrowsing={isBrowsing}
           searchQuery={searchQuery}
           clearSearchValue={clearSearchValue}
@@ -280,7 +231,7 @@ const SuspensableResourceSelector = ({
     isResourceIdHighlighted,
     isResourceItemDisabled,
     hasAdditionalLeftPadding,
-    handleClickResultItem,
+    handleClickResourceItem,
     isBrowsing,
     searchQuery,
     clearSearchValue,
