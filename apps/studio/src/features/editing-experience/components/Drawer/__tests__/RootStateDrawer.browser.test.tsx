@@ -127,7 +127,10 @@ function InsertFlow() {
   )
 }
 
-const renderInsertFlow = (pageState: IsomerSchema, type = ResourceType.Page) =>
+const renderInsertFlow = (
+  pageState: IsomerSchema,
+  type: ResourceType = ResourceType.Page,
+) =>
   render(
     <ThemeProvider theme={theme}>
       <EditorDrawerProvider
@@ -249,7 +252,6 @@ describe("RootStateDrawer", () => {
     expect(
       screen.queryByRole("button", {
         name: /Add block (before|after)/,
-        hidden: true,
       }),
     ).toBeNull()
     expect(screen.getByRole("button", { name: "Add block" })).toBeTruthy()
@@ -263,7 +265,6 @@ describe("RootStateDrawer", () => {
     fireEvent.click(
       screen.getByRole("button", {
         name: "Add block after First action",
-        hidden: true,
       }),
     )
     expect(screen.getByText("Add a new block")).toBeTruthy()
@@ -281,9 +282,7 @@ describe("RootStateDrawer", () => {
     renderInsertFlow(TWO_BUTTONS_PAGE)
 
     // Act
-    fireEvent.click(
-      screen.getByRole("button", { name: "Add block", exact: true }),
-    )
+    fireEvent.click(screen.getByRole("button", { name: "Add block" }))
     pickButtonBlock()
 
     // Assert
@@ -307,7 +306,6 @@ describe("RootStateDrawer", () => {
     fireEvent.click(
       screen.getByRole("button", {
         name: "Add block after First action",
-        hidden: true,
       }),
     )
     pickButtonBlock()
@@ -326,7 +324,12 @@ describe("RootStateDrawer", () => {
         layout: "homepage",
         version: "0.1.0",
         content: [
-          { type: "hero", variant: "block", title: "Welcome" },
+          {
+            type: "hero",
+            variant: "block",
+            title: "Welcome",
+            backgroundUrl: "/placeholder_no_image.png",
+          },
           buttonBlock("First action"),
         ],
       },
@@ -337,7 +340,6 @@ describe("RootStateDrawer", () => {
     fireEvent.click(
       screen.getByRole("button", {
         name: "Add block before First action",
-        hidden: true,
       }),
     )
     fireEvent.click(

@@ -97,7 +97,7 @@ export const Wordbreak: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const button = await canvas.findByRole("button", {
-      name: /This is a prose block/i,
+      name: /^This is a prose block/i,
     })
     await userEvent.click(button)
 
@@ -133,7 +133,7 @@ export const SaveToast: Story = {
 export const AddBlock: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    const button = await canvas.findByRole("button", { name: /add block/i })
+    const button = await canvas.findByRole("button", { name: /^add block$/i })
     await userEvent.click(button)
   },
 }
