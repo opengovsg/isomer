@@ -2,7 +2,12 @@ import type { Node } from "@tiptap/pm/model"
 import type { EditorState, Transaction } from "@tiptap/pm/state"
 import type { EditorView } from "@tiptap/pm/view"
 import type { Editor } from "@tiptap/react"
-import { CellSelection, selectedRect, TableMap } from "@tiptap/pm/tables"
+import {
+  CellSelection,
+  removeRow,
+  selectedRect,
+  TableMap,
+} from "@tiptap/pm/tables"
 import {
   hasHeaderColumn,
   hasHeaderRow,
@@ -61,57 +66,6 @@ interface MergeSelectionRect {
   table: Node
 }
 
-const cellRectIntersectsSelection = (
-  cell: { top: number; bottom: number; left: number; right: number },
-  selection: Pick<MergeSelectionRect, "top" | "bottom" | "left" | "right">,
-): boolean =>
-  cell.top < selection.bottom &&
-  cell.bottom > selection.top &&
-  cell.left < selection.right &&
-  cell.right > selection.left
-
-// Merging removes every selected cell except the anchor; rows below the anchor
-// lose all direct children when each child intersects the selection.
-const mergeWouldLeaveEmptyRow = (rect: MergeSelectionRect): boolean => {
-  const { table, map, top, bottom, left, right } = rect
-  if (top + 1 >= bottom) return false
-
-  const selection = { top, bottom, left, right }
-  const cellRectByOffset = new Map<number, ReturnType<TableMap["findCell"]>>()
-  for (const offset of new Set(map.map)) {
-    cellRectByOffset.set(offset, map.findCell(offset))
-  }
-
-  let rowOffset = 0
-  for (let r = 0; r < top + 1; r++) {
-    rowOffset += table.child(r).nodeSize
-  }
-
-  for (let row = top + 1; row < bottom; row++) {
-    const rowNode = table.child(row)
-    if (rowNode.childCount === 0) {
-      rowOffset += rowNode.nodeSize
-      continue
-    }
-
-    let allChildrenInSelection = true
-    let cellOffset = rowOffset + 1
-    for (let cellIndex = 0; cellIndex < rowNode.childCount; cellIndex++) {
-      const cellRect = cellRectByOffset.get(cellOffset)
-      if (!cellRect || !cellRectIntersectsSelection(cellRect, selection)) {
-        allChildrenInSelection = false
-        break
-      }
-      cellOffset += rowNode.child(cellIndex).nodeSize
-    }
-
-    if (allChildrenInSelection) return true
-    rowOffset += rowNode.nodeSize
-  }
-
-  return false
-}
-
 // TipTap can omit row `content` when a row has no cells, which breaks publish layout.
 export const canMergeCellSelection = (rect: MergeSelectionRect): boolean => {
   const coversMultipleWholeRows =
@@ -123,8 +77,36 @@ export const canMergeCellSelection = (rect: MergeSelectionRect): boolean => {
     rect.bottom === rect.map.height &&
     rect.bottom - rect.top > 1 &&
     rect.right - rect.left > 1
-  if (coversMultipleWholeRows || coversMultipleWholeColumns) return false
-  return !mergeWouldLeaveEmptyRow(rect)
+  return !(coversMultipleWholeRows || coversMultipleWholeColumns)
+}
+
+// Merging can absorb every cell of a row, e.g. a row beside a taller merged
+// cell. Saved tables need at least one cell per row, so drop those rows and
+// shrink the cells that ran through them.
+export const removeRowsEmptiedByMerge = (
+  tr: Transaction,
+  tablePos: number,
+  { top, bottom }: { top: number; bottom: number },
+) => {
+  for (let row = bottom - 1; row > top; row--) {
+    const table = tr.doc.nodeAt(tablePos)
+    if (!table || table.child(row).childCount > 0) continue
+    const map = TableMap.get(table)
+    const tableStart = tablePos + 1
+    removeRow(
+      tr,
+      {
+        map,
+        table,
+        tableStart,
+        top: row,
+        bottom: row + 1,
+        left: 0,
+        right: map.width,
+      },
+      row,
+    )
+  }
 }
 
 export const getTableSelectionKind = ({
