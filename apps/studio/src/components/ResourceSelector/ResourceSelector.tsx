@@ -2,7 +2,7 @@ import type { ResourceItemContent } from "~/schemas/resource"
 import type { SearchResultResource } from "~/server/modules/resource/resource.types"
 import { Box, Flex, Skeleton, Text, VStack } from "@chakra-ui/react"
 import { Button } from "@opengovsg/design-system-react"
-import { Suspense, useCallback, useMemo, useState } from "react"
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react"
 import { useSearchQuery } from "~/hooks/useSearchQuery"
 import { ResourceType } from "~prisma/generated/generatedEnums"
 
@@ -74,8 +74,10 @@ const SuspensableResourceSelector = ({
   // The folder opened from the search results, so Back can return to them.
   const [openedFromSearch, setOpenedFromSearch] = useState<{
     query: string
-    stack: ResourceItemContent[]
+    folderId: string
   }>()
+  // Set by Back to results; the folder is reselected once results refresh.
+  const [folderIdToReselect, setFolderIdToReselect] = useState<string>()
   // A new search replaces the opened folder with its results.
   if (openedFromSearch && openedFromSearch.query !== searchQuery) {
     setOpenedFromSearch(undefined)
@@ -139,27 +141,55 @@ const SuspensableResourceSelector = ({
     removeFromStack,
     onChange,
     onOpenItem: (stack) => {
-      if (!isBrowsing) {
-        setOpenedFromSearch({ query: searchQuery, stack })
+      const folderId = lastResourceItemInAncestryStack(stack)?.id
+      if (!isBrowsing && folderId) {
+        setOpenedFromSearch({ query: searchQuery, folderId })
       }
     },
   })
 
   const shownFolder = isResourceHighlighted ? parentDest : moveDest
   const isBackToResults =
-    !!openedFromSearch &&
-    shownFolder?.id ===
-      lastResourceItemInAncestryStack(openedFromSearch.stack)?.id
+    !!openedFromSearch && shownFolder?.id === openedFromSearch.folderId
 
   const handleClickBackToResults = useCallback(() => {
-    if (!openedFromSearch) {
+    setFolderIdToReselect(openedFromSearch?.folderId)
+    setOpenedFromSearch(undefined)
+  }, [openedFromSearch])
+
+  // The folder may have moved or been deleted since it was opened, so take
+  // its path from the refreshed results, not from when it was opened.
+  useEffect(() => {
+    if (
+      !folderIdToReselect ||
+      !resourceItemsWithAncestryStack ||
+      isRetryingAncestry
+    ) {
       return
     }
 
-    // Reselects the opened folder, so the results highlight it again.
-    handleClickResourceItem(openedFromSearch.stack)
-    setOpenedFromSearch(undefined)
-  }, [handleClickResourceItem, openedFromSearch])
+    setFolderIdToReselect(undefined)
+    const folderStack = resourceItemsWithAncestryStack.find(
+      (stack) =>
+        lastResourceItemInAncestryStack(stack)?.id === folderIdToReselect,
+    )
+    if (folderStack) {
+      handleClickResourceItem(folderStack)
+      return
+    }
+
+    setResourceStack([])
+    setIsResourceHighlighted(false)
+    onChange(null, "")
+  }, [
+    folderIdToReselect,
+    resourceItemsWithAncestryStack,
+    isRetryingAncestry,
+    handleClickResourceItem,
+    setResourceStack,
+    setIsResourceHighlighted,
+    onChange,
+  ])
 
   const renderedHeader = useMemo(() => {
     return (

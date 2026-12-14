@@ -216,21 +216,26 @@ describe("ResourceSelector search", () => {
       : ResourceType.Folder,
   }))
 
-  const ancestryOf = (id: string): typeof resources => {
-    const resource = resources.find((r) => r.id === id)
+  const ancestryOf = (site: typeof resources, id: string): typeof resources => {
+    const resource = site.find((r) => r.id === id)
     if (!resource) {
       return []
     }
     return [
-      ...(resource.parentId ? ancestryOf(resource.parentId) : []),
+      ...(resource.parentId ? ancestryOf(site, resource.parentId) : []),
       resource,
     ]
   }
 
-  const renderSelector = (searchResultIds: Record<string, string[]>) => {
+  const renderSelector = (
+    searchResultIds: Record<string, string[]>,
+    { staleTime = Infinity }: { staleTime?: number } = {},
+  ) => {
+    // Per-render copy, so a test can move or delete resources mid-flow.
+    const site = resources.map((resource) => ({ ...resource }))
     const onChange = vi.fn()
     const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+      defaultOptions: { queries: { retry: false, staleTime } },
     })
     const client = trpc.createClient({
       links: [
@@ -252,7 +257,7 @@ describe("ResourceSelector search", () => {
                   const { query } = op.input as { query: string }
                   const ids = searchResultIds[query] ?? []
                   return respond({
-                    resources: resources.filter((r) => ids.includes(r.id)),
+                    resources: site.filter((r) => ids.includes(r.id)),
                     recentlyEdited: [],
                     totalCount: ids.length,
                     nextOffset: null,
@@ -261,7 +266,7 @@ describe("ResourceSelector search", () => {
                 case "resource.getChildrenOf": {
                   const { resourceId } = getChildrenSchema.parse(op.input)
                   return respond({
-                    items: resources.filter(
+                    items: site.filter(
                       (r) => r.parentId === (resourceId?.toString() ?? null),
                     ),
                     nextOffset: null,
@@ -271,7 +276,11 @@ describe("ResourceSelector search", () => {
                   const { resourceIds } = getBatchAncestryWithSelfSchema.parse(
                     op.input,
                   )
-                  return respond(resourceIds.map(ancestryOf))
+                  return respond(
+                    resourceIds
+                      .map((id) => ancestryOf(site, id))
+                      .filter((stack) => stack.length > 0),
+                  )
                 }
                 default:
                   observer.error(
@@ -300,7 +309,7 @@ describe("ResourceSelector search", () => {
     const search = (query: string) =>
       fireEvent.change(searchInput, { target: { value: query } })
 
-    return { onChange, searchInput, search }
+    return { onChange, searchInput, search, site }
   }
 
   it("shows the full path of same-titled results and selects in place", async () => {
@@ -374,5 +383,96 @@ describe("ResourceSelector search", () => {
     })
     expect(backToSchemes.hasAttribute("data-selected")).toBe(true)
     expect(onChange).toHaveBeenLastCalledWith("11", "grants/schemes")
+  })
+
+  const openSchemesFromSearch = async (search: (query: string) => void) => {
+    search("schemes")
+    const schemes = await screen.findByRole("button", {
+      name: "Schemes /grants/schemes",
+    })
+    fireEvent.click(schemes)
+    fireEvent.click(schemes)
+    await screen.findByRole("button", {
+      name: "Enterprise /grants/schemes/enterprise",
+    })
+  }
+
+  it("reselects a moved folder by its current path on Back", async () => {
+    const { onChange, search, site } = renderSelector(
+      { schemes: ["11"] },
+      { staleTime: 0 },
+    )
+    await openSchemesFromSearch(search)
+
+    // Another editor moves /grants/schemes to /new/schemes.
+    site.push({
+      id: "40",
+      title: "New",
+      permalink: "new",
+      parentId: null,
+      type: ResourceType.Folder,
+    })
+    const schemes = site.find((r) => r.id === "11")
+    if (schemes) {
+      schemes.parentId = "40"
+    }
+    fireEvent.click(
+      screen.getByRole("button", { name: 'Back to results for "schemes"' }),
+    )
+
+    const movedSchemes = await screen.findByRole("button", {
+      name: "Schemes /new/schemes",
+    })
+    await waitFor(() =>
+      expect(movedSchemes.hasAttribute("data-selected")).toBe(true),
+    )
+    expect(onChange).toHaveBeenLastCalledWith("11", "new/schemes")
+  })
+
+  it("clears the selection on Back when the opened folder is gone", async () => {
+    const { onChange, search, site } = renderSelector(
+      { schemes: ["11"] },
+      { staleTime: 0 },
+    )
+    await openSchemesFromSearch(search)
+
+    site.splice(
+      site.findIndex((r) => r.id === "11"),
+      1,
+    )
+    fireEvent.click(
+      screen.getByRole("button", { name: 'Back to results for "schemes"' }),
+    )
+
+    await waitFor(() => expect(onChange).toHaveBeenLastCalledWith(null, ""))
+  })
+
+  it("replaces an opened folder with new results and keeps the pick after clearing", async () => {
+    const { search } = renderSelector({
+      schemes: ["11"],
+      overview: ["13", "21"],
+    })
+    await openSchemesFromSearch(search)
+
+    search("overview")
+    const aboutUsOverview = await screen.findByRole("button", {
+      name: "Overview /about-us/overview",
+    })
+    expect(
+      screen.queryByRole("button", { name: /^Back to results/ }),
+    ).toBeNull()
+    expect(
+      screen.queryByRole("button", {
+        name: "Enterprise /grants/schemes/enterprise",
+      }),
+    ).toBeNull()
+    fireEvent.click(aboutUsOverview)
+
+    search("")
+    await screen.findByRole("button", { name: "Back to parent folder" })
+    const pickedOverview = await screen.findByRole("button", {
+      name: "Overview /about-us/overview",
+    })
+    expect(pickedOverview.hasAttribute("data-selected")).toBe(true)
   })
 })
