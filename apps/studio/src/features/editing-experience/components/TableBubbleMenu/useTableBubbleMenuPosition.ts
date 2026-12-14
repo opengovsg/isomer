@@ -107,22 +107,35 @@ const isCornerOutsideEditor = (
 /** Marks the editor's content area, table handles included. */
 export const EDITOR_CONTENT_AREA_ATTR = "data-editor-content-area"
 
-// A sticky toolbar can cover the corner while it is still inside the
+// A sticky toolbar can cover the pencil while its corner is still inside the
 // scrollport, so hide the pencil when something outside the editor's content
-// area is drawn on top of it. The table's own handles (column resize, drag)
-// live in that area, and the menu's portaled elements are skipped.
-const isCornerCovered = (
+// area is drawn over any part of it. The pencil is centred on the corner, so
+// sample its top edge as well as the corner itself. The table's own handles
+// (column resize, drag) live in the content area, and the menu's portaled
+// elements are skipped.
+const isPencilCovered = (
   view: EditorView,
   cellEl: HTMLElement,
   menuEl: HTMLElement,
+  width: number,
+  height: number,
 ): boolean => {
   const contentArea =
     view.dom.closest(`[${EDITOR_CONTENT_AREA_ATTR}]`) ?? view.dom
   const { right, bottom } = cellEl.getBoundingClientRect()
-  const topmost = cellEl.ownerDocument
-    .elementsFromPoint(right - 1, bottom - 1)
-    .find((element) => !menuEl.contains(element))
-  return topmost !== undefined && !contentArea.contains(topmost)
+  const top = bottom - height / 2 + 1
+  const points: [number, number][] = [
+    [right - 1, bottom - 1],
+    [right - width / 2 + 1, top],
+    [right, top],
+    [right + width / 2 - 1, top],
+  ]
+  return points.some(([x, y]) => {
+    const topmost = cellEl.ownerDocument
+      .elementsFromPoint(x, y)
+      .find((element) => !menuEl.contains(element))
+    return topmost !== undefined && !contentArea.contains(topmost)
+  })
 }
 
 interface TriggerPlacement extends TableBubbleMenuPosition {
@@ -142,12 +155,12 @@ const measureTrigger = (
   const cellEl = getBottomRightCell(view, state)
   if (!cellEl) return null
   if (isCornerOutsideEditor(view, cellEl)) return false
-  if (isCornerCovered(view, cellEl, menuEl)) return false
 
   const cell = cellEl.getBoundingClientRect()
   const width = triggerEl.offsetWidth
   const height = triggerEl.offsetHeight
   if (width === 0 || height === 0) return null
+  if (isPencilCovered(view, cellEl, menuEl, width, height)) return false
 
   return {
     x: Math.round(cell.right - width / 2),
