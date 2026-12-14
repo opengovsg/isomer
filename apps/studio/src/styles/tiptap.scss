@@ -42,6 +42,19 @@ $max-depth: 13;
   outline: none;
 }
 
+// The gap cursor shows where you can type when no paragraph is there yet,
+// such as below a table at the end of a field. Its default is a short
+// horizontal line, which doesn't read as a text cursor. Draw it as a
+// vertical caret instead; it keeps the default blink. `top` matches the
+// `> * + *` spacing below, so the caret sits where the typed line will go.
+.tiptap .ProseMirror-gapcursor:after {
+  top: 0.75em;
+  width: 0;
+  height: 1.5em;
+  border-top: none;
+  border-left: 1px solid currentColor;
+}
+
 .resize-cursor {
   cursor: ew-resize;
   cursor: col-resize;
