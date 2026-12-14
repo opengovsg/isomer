@@ -294,3 +294,131 @@ export const TableBubbleMenu: Story = {
     await expect(portals.getByText("Add row above")).toBeInTheDocument()
   },
 }
+
+// GSIB laptops are 1366×768 at about 110% zoom, which leaves roughly 600px of
+// viewport once the browser chrome is gone. Nested editors are judged here.
+const GSIB_SHORT_VIEWPORT = {
+  viewport: {
+    viewports: {
+      lg: {
+        name: "GSIB (short)",
+        styles: { width: "1240px", height: "600px" },
+      },
+    },
+    defaultViewport: "lg",
+  },
+} satisfies Story["parameters"]
+
+const paragraph = (text: string) => ({
+  type: "paragraph",
+  content: [{ type: "text", text }],
+})
+const tableRow = (cellType: "tableHeader" | "tableCell", cells: string[]) => ({
+  type: "tableRow",
+  content: cells.map((text) => ({
+    type: cellType,
+    content: [paragraph(text)],
+  })),
+})
+
+const LONG_ACCORDION_CONTENT = {
+  type: "prose",
+  content: [
+    paragraph(
+      "Applicants must meet all of the following criteria before the application can be reviewed. Officers will contact you if any supporting documents are missing.",
+    ),
+    {
+      type: "unorderedList",
+      content: [
+        "Be a Singapore Citizen or Permanent Resident aged 21 and above",
+        "Have lived in Singapore for at least 2 of the past 3 years",
+        "Not own any other residential property locally or overseas",
+        "Have a gross monthly household income within the published ceiling",
+      ].map((text) => ({ type: "listItem", content: [paragraph(text)] })),
+    },
+    paragraph(
+      "Supporting documents should be uploaded in PDF format. Each file must be under 5MB.",
+    ),
+    {
+      type: "table",
+      content: [
+        tableRow("tableHeader", [
+          "Household size",
+          "Income ceiling",
+          "Processing time",
+        ]),
+        tableRow("tableCell", ["1 person", "$7,000", "4 weeks"]),
+        tableRow("tableCell", ["2 persons", "$14,000", "4 weeks"]),
+        tableRow("tableCell", ["3 persons", "$16,000", "6 weeks"]),
+        tableRow("tableCell", ["4 or more", "$21,000", "6 weeks"]),
+      ],
+    },
+    paragraph(
+      "If your circumstances change while the application is being processed, update your details through the online form so the assessment reflects your latest situation.",
+    ),
+    paragraph(
+      "Appeals must be submitted within 14 days of the outcome letter.",
+    ),
+  ],
+}
+
+const openAccordionBlock = async (canvasElement: HTMLElement) => {
+  const canvas = within(canvasElement)
+  await userEvent.click(
+    await canvas.findByRole("button", { name: /This is an accordion block/i }),
+  )
+  await canvas.findByRole("button", { name: /Save changes/i })
+  await waitFor(() => getEditorFromCanvas(canvasElement))
+}
+
+/** The nearest ancestor that scrolls: the drawer's form area. */
+const getScrollParent = (element: HTMLElement): HTMLElement => {
+  let node = element.parentElement
+  while (node) {
+    const { overflowY } = getComputedStyle(node)
+    if (
+      (overflowY === "auto" || overflowY === "scroll") &&
+      node.scrollHeight > node.clientHeight
+    ) {
+      return node
+    }
+    node = node.parentElement
+  }
+  throw new Error("No scrolling ancestor found")
+}
+
+/** An empty nested editor keeps a 200px floor, toolbar included. */
+export const AccordionEmptyOnGsib: Story = {
+  parameters: GSIB_SHORT_VIEWPORT,
+  play: async ({ canvasElement }) => {
+    await openAccordionBlock(canvasElement)
+  },
+}
+
+/**
+ * Long content grows the editor instead of scrolling inside it, and the
+ * toolbar stays pinned to the top of the drawer as the form scrolls.
+ */
+export const AccordionLongContentOnGsib: Story = {
+  parameters: GSIB_SHORT_VIEWPORT,
+  play: async ({ canvasElement }) => {
+    await openAccordionBlock(canvasElement)
+    const editor = getEditorFromCanvas(canvasElement)
+    editor.commands.setContent(LONG_ACCORDION_CONTENT)
+
+    const scroller = getScrollParent(editor.view.dom)
+    scroller.scrollTop = 400
+
+    const toolbar = await within(canvasElement).findByRole("button", {
+      name: /^bold$/i,
+    })
+    await waitFor(() =>
+      expect(
+        Math.abs(
+          toolbar.getBoundingClientRect().top -
+            scroller.getBoundingClientRect().top,
+        ),
+      ).toBeLessThan(48),
+    )
+  },
+}

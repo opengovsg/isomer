@@ -24,16 +24,26 @@ import {
   subscribeTableEditorExpanded,
 } from "~/features/editing-experience/utils/expandTableEditor"
 
+/** Toolbar included, so an empty nested editor still reads as a text area. */
+const NESTED_EDITOR_MIN_HEIGHT = "12.5rem"
+
 const EditorContainer = ({
   children,
   isNested,
 }: PropsWithChildren<{ isNested?: boolean }>) => {
   const containerProps: Partial<BoxProps> = useMemo(() => {
     if (isNested) {
+      // Grows with its content: the drawer's form area scrolls instead, so a
+      // long accordion is never read through a fixed 360px window (ISOM-2170).
+      // `clip` keeps the rounded corners without making this a scroll
+      // container, which would stop the toolbar from sticking.
       return {
-        height: "22.5rem",
+        h: "auto",
+        minH: NESTED_EDITOR_MIN_HEIGHT,
+        display: "flex",
+        flexDirection: "column",
         borderRadius: "4px",
-        overflow: "hidden",
+        overflow: "clip",
         border: "1px solid",
         borderColor: "base.divider.strong",
         _groupFocusWithin: {
@@ -53,7 +63,13 @@ const EditorContainer = ({
       transitionDuration="normal"
       {...containerProps}
     >
-      <VStack h="100%" w="100%" gap="0" minH={0}>
+      <VStack
+        h="100%"
+        w="100%"
+        gap="0"
+        minH={0}
+        flex={isNested ? "1" : undefined}
+      >
         {children}
       </VStack>
     </Box>
@@ -169,7 +185,17 @@ export const Editor = ({ editor, menubar, isNested }: EditorProps) => {
       flexDirection="column"
     >
       <EditorContainer isNested={isNested && !editorInDialog}>
-        <ActiveMenuBar editor={editor} />
+        {isNested && !editorInDialog ? (
+          // Sticks to the top of the drawer's scrolling form while any part
+          // of this editor is on screen, so formatting stays in reach. Sticky
+          // offsets start inside the scroller's padding: -1rem cancels the
+          // drawers' py="1rem" so no text shows above the toolbar.
+          <Box position="sticky" top="-1rem" zIndex={1} w="100%" flexShrink={0}>
+            <ActiveMenuBar editor={editor} />
+          </Box>
+        ) : (
+          <ActiveMenuBar editor={editor} />
+        )}
         {isTableEditor && (
           <TableBubbleMenu
             editor={editor}
