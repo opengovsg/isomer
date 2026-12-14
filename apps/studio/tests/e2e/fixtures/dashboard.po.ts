@@ -361,6 +361,22 @@ export class DashboardPO {
     await resultLink.click()
   }
 
+  async clickShowInFolder(title: string) {
+    const dialog = this.page.getByRole("dialog")
+    await expect(dialog.getByText(/\d+ search result.*in title/i)).toBeVisible()
+    // Each search result wraps its row link and "Show in folder" link in a hover group.
+    const result = dialog
+      .locator("[data-group]")
+      .filter({ has: this.page.getByRole("link", { name: title }) })
+    await result.hover()
+    await result.getByRole("link", { name: "Show in folder" }).click()
+  }
+
+  async expectRowHighlighted(title: string) {
+    const row = this.page.getByRole("row").filter({ hasText: title })
+    await expect(row).toHaveAttribute("data-highlighted", "true")
+  }
+
   async sortCollectionBy(label: "Recently edited" | "Alphabetical" | "URL") {
     await this.page
       .getByRole("button", { name: /Recently edited|Alphabetical|URL/ })

@@ -35,6 +35,7 @@ const meta: Meta<typeof CollectionPage> = {
         collectionHandlers.getMetadata.default(),
         collectionHandlers.list.default(),
         folderHandlers.getIndexpage.default(),
+        resourceHandlers.getPositionInParent.default(),
       ],
     },
     nextjs: {
@@ -54,6 +55,20 @@ type Story = StoryObj<typeof meta>
 
 export const Default: Story = {
   args: {},
+}
+
+export const HighlightedRow: Story = {
+  parameters: {
+    nextjs: {
+      router: {
+        query: {
+          siteId: "1",
+          collectionId: "1",
+          highlight: "5",
+        },
+      },
+    },
+  },
 }
 
 export const PageResourceMenu: Story = {

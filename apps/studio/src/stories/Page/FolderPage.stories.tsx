@@ -30,6 +30,7 @@ const meta: Meta<typeof FolderPage> = {
         resourceHandlers.getChildrenOf.default(),
         resourceHandlers.getRolesFor.admin(),
         resourceHandlers.getParentOf.folder(),
+        resourceHandlers.getPositionInParent.default(),
       ],
     },
     nextjs: {
@@ -49,6 +50,20 @@ type Story = StoryObj<typeof meta>
 
 export const Default: Story = {
   args: {},
+}
+
+export const HighlightedRow: Story = {
+  parameters: {
+    nextjs: {
+      router: {
+        query: {
+          siteId: "1",
+          folderId: "1",
+          highlight: "4",
+        },
+      },
+    },
+  },
 }
 
 export const PageResourceMenu: Story = {
