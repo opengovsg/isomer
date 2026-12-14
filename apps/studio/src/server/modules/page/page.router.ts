@@ -61,7 +61,6 @@ import { bulkValidateUserPermissionsForResources } from "../permissions/permissi
 import { applyPermalinkChangeRedirects } from "../redirect/redirect.service"
 import {
   assertUnpublishableResourceType,
-  createResourceWithBlob,
   getBlobOfResource,
   getFooter,
   getFullPageById,
@@ -80,10 +79,11 @@ import { getSiteConfig } from "../site/site.service"
 import {
   cancelSchedulePublish,
   cancelScheduleUnpublish,
-  createDefaultPage,
   createFolderIndexPage,
+  createPage,
   schedulePublish,
   scheduleUnpublish,
+  updatePageDraft,
 } from "./page.service"
 
 const schemaValidator = ajv.compile<IsomerSchema>(schema)
@@ -468,35 +468,11 @@ export const pageRouter = router({
         userId: ctx.user.id,
       })
 
-      const resource = await getPageById(db, {
-        resourceId: input.pageId,
+      await updatePageDraft({
+        actor: ctx.user,
         siteId: input.siteId,
-      })
-
-      if (!resource) {
-        throw new TRPCError({
-          code: "NOT_FOUND",
-          message: "Resource not found",
-        })
-      }
-
-      await db.transaction().execute(async (tx) => {
-        const oldBlob = await getBlobOfResource({
-          db: tx,
-          resourceId: String(input.pageId),
-        })
-        const updatedBlob = await updateBlobById(tx, input)
-
-        await logResourceEvent(tx, {
-          siteId: input.siteId,
-          by: ctx.user,
-          delta: {
-            before: { blob: oldBlob, resource },
-            after: { blob: updatedBlob, resource },
-          },
-          eventType: AuditLogEvent.ResourceUpdate,
-        })
-        return updatedBlob
+        pageId: input.pageId,
+        content: input.content,
       })
 
       return input
@@ -516,47 +492,14 @@ export const pageRouter = router({
           resourceIds: [!!folderId ? String(folderId) : null],
         })
 
-        const newPage = createDefaultPage({ layout })
-
-        const resource = await db
-          .transaction()
-          .execute(async (tx) => {
-            const { resource: addedResource, blob } =
-              await createResourceWithBlob({
-                db: tx,
-                title,
-                permalink,
-                siteId,
-                parentId: folderId ? String(folderId) : null,
-                blobContent: newPage,
-                type: ResourceType.Page,
-              })
-
-            await logResourceEvent(tx, {
-              siteId,
-              by: ctx.user,
-              delta: { before: null, after: { blob, resource: addedResource } },
-              eventType: AuditLogEvent.ResourceCreate,
-            })
-
-            return addedResource
-          })
-          .catch((err) => {
-            if (get(err, "code") === PG_ERROR_CODES.uniqueViolation) {
-              throw new TRPCError({
-                code: "CONFLICT",
-                message: "A resource with the same permalink already exists",
-              })
-            }
-            // Foreign key violation error
-            if (get(err, "code") === "23503") {
-              throw new TRPCError({
-                code: "NOT_FOUND",
-                message: "Site not found",
-              })
-            }
-            throw err
-          })
+        const resource = await createPage({
+          actor: ctx.user,
+          siteId,
+          folderId,
+          title,
+          permalink,
+          layout,
+        })
 
         return { pageId: resource.id }
       },
