@@ -130,7 +130,11 @@ type GetFileKeyProps = Pick<
 export const getFileKey = ({ siteId, fileName }: GetFileKeyProps) => {
   // NOTE: We're using a random folder name to prevent collisions
   const folderName = randomUUID()
-  const sanitizedFileName = filenamify(fileName, { replacement: "-" })
+  // A page links to the raw key, so "#" or "?" would cut the URL short.
+  const sanitizedFileName = filenamify(fileName, { replacement: "-" }).replace(
+    /[#?]/g,
+    "-",
+  )
 
   return `${siteId}/${folderName}/${sanitizedFileName}`
 }
