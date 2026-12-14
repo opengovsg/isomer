@@ -218,8 +218,8 @@ catalogs:
     "@growthbook/growthbook": ^2.2.0
     "@growthbook/growthbook-react": ^2.2.0
   jsonforms:
-    "@jsonforms/core": ^3.8.0
-    "@jsonforms/react": ^3.8.0
+    "@jsonforms/core": ^3.9.0
+    "@jsonforms/react": ^3.9.0
   playwright:
     "@playwright/test": ^1.65.2
     playwright: ^1.65.2

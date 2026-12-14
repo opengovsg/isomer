@@ -527,11 +527,11 @@ catalogs:
       version: 2.2.0
   jsonforms:
     '@jsonforms/core':
-      specifier: ^3.8.0
-      version: 3.8.0
+      specifier: ^3.9.0
+      version: 3.9.0
     '@jsonforms/react':
-      specifier: ^3.8.0
-      version: 3.8.0
+      specifier: ^3.9.0
+      version: 3.9.0
   pg:
     '@types/pg':
       specifier: ^8.23.1
@@ -873,10 +873,10 @@ importers:
         version: link:../../packages/pgboss
       '@jsonforms/core':
         specifier: catalog:jsonforms
-        version: 3.8.0
+        version: 3.9.0
       '@jsonforms/react':
         specifier: catalog:jsonforms
-        version: 3.8.0(@jsonforms/core@3.8.0)(react@18.3.1)
+        version: 3.9.0(@jsonforms/core@3.9.0)(react@18.3.1)
       '@opengovsg/design-system-react':
         specifier: 'catalog:'
         version: 1.35.1(@chakra-ui/react@2.10.10(@emotion/react@11.14.0(@types/react@18.3.31)(react@18.3.1)(supports-color@8.1.1))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@18.3.31)(react@18.3.1)(supports-color@8.1.1))(@types/react@18.3.31)(react@18.3.1)(supports-color@8.1.1))(@types/react@18.3.31)(framer-motion@12.38.0(@emotion/is-prop-valid@1.4.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@types/react@18.3.31)(prop-types@15.8.1)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@8.1.1)
@@ -1920,7 +1920,7 @@ importers:
     dependencies:
       '@aws-sdk/client-cloudfront':
         specifier: catalog:aws-sdk
-        version: 3.1169.0
+        version: 3.1187.0
       '@aws-sdk/client-codebuild':
         specifier: catalog:aws-sdk
         version: 3.1187.0
@@ -4511,13 +4511,13 @@ packages:
   '@js-sdsl/ordered-map@4.4.2':
     resolution: {integrity: sha512-iUKgm52T8HOE/makSxjqoWhe95ZJA1/G1sYsGev2JDKUSS14KAgg1LHb+Ba+IPow0xflbnSkOsZcO08C7w1gYw==}
 
-  '@jsonforms/core@3.8.0':
-    resolution: {integrity: sha512-XSvaZuQSs/MceG5nDDcrE879onPHkGBy0xEuLeZMUkSM/M8wc1dEUrJtMOZVNSITocm9YXFY1qQ5gnsPP38zAg==}
+  '@jsonforms/core@3.9.0':
+    resolution: {integrity: sha512-zjarLpv85WiBVBowEFcNNxFFMsOGWDbn2d/WIxFGDIhmDCZoizyZqHbNkMrpYv5pQCzCeJd3xgRgWeMw4XMKfQ==}
 
-  '@jsonforms/react@3.8.0':
-    resolution: {integrity: sha512-k81+yWLpCQl+3XizS1bLjXoBwYhW1OAkjSXFA8W5qNtfPZjSOXDgtiuMOGYDv4b60tu2e9RB8h2P2O7QhfkhiA==}
+  '@jsonforms/react@3.9.0':
+    resolution: {integrity: sha512-erClhIwGguLvgAWuh1rGE3T1SoIa0Dg22fxIQfqn2VTedWAkb3hWxl3vPBtqAGJULDN7sOzWDPX8KXyoHtQTWA==}
     peerDependencies:
-      '@jsonforms/core': 3.8.0
+      '@jsonforms/core': 3.9.0
       react: ^16.12.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
 
   '@kobalte/core@0.13.14':
@@ -7046,9 +7046,6 @@ packages:
 
   '@types/node@26.6.5':
     resolution: {integrity: sha512-uMzsv9stDdofIZBx4UGh4Z9ZgXnGC9seRDscilBcTHAeOFk67MZg/k9bWVfO+bk4qZmG+l52hRnLwUiH2LnJTg==}
-
-  '@types/node@26.6.6':
-    resolution: {integrity: sha512-MzQj+8Kx3XI40OmUAE6Qoh58ZMNstNNMwn2nfd3qWsfe7nDNSqJNzes4njhz6AHwrSHOffSLwXU6yb474Q4aog==}
 
   '@types/papaparse@5.5.2':
     resolution: {integrity: sha512-gFnFp/JMzLHCwRf7tQHrNnfhN4eYBVYYI897CGX4MY1tzY9l2aLkVyx2IlKZ/SAqDbB3I1AOZW5gTMGGsqWliA==}
@@ -15301,16 +15298,16 @@ snapshots:
 
   '@js-sdsl/ordered-map@4.4.2': {}
 
-  '@jsonforms/core@3.8.0':
+  '@jsonforms/core@3.9.0':
     dependencies:
       '@types/json-schema': 7.0.15
       ajv: 8.20.0
       ajv-formats: 2.1.1(ajv@8.20.0)
       lodash: 4.18.1
 
-  '@jsonforms/react@3.8.0(@jsonforms/core@3.8.0)(react@18.3.1)':
+  '@jsonforms/react@3.9.0(@jsonforms/core@3.9.0)(react@18.3.1)':
     dependencies:
-      '@jsonforms/core': 3.8.0
+      '@jsonforms/core': 3.9.0
       lodash: 4.18.1
       react: 18.3.1
 
@@ -17358,10 +17355,6 @@ snapshots:
       undici-types: 8.9.0
     optional: true
 
-  '@types/node@26.6.6':
-    dependencies:
-      undici-types: 8.9.0
-
   '@types/papaparse@5.5.2':
     dependencies:
       '@types/node': 26.6.12
@@ -17443,7 +17436,7 @@ snapshots:
 
   '@types/ws@8.18.1':
     dependencies:
-      '@types/node': 26.6.6
+      '@types/node': 26.6.12
 
   '@typescript-eslint/project-service@8.71.2(supports-color@8.1.1)(typescript@6.0.3)':
     dependencies:
@@ -18386,7 +18379,7 @@ snapshots:
 
   buffer-image-size@0.6.4:
     dependencies:
-      '@types/node': 26.6.6
+      '@types/node': 26.6.12
 
   buffer@5.6.0:
     dependencies:
@@ -19681,7 +19674,7 @@ snapshots:
 
   happy-dom@21.0.4:
     dependencies:
-      '@types/node': 26.6.6
+      '@types/node': 26.6.12
       '@types/whatwg-mimetype': 3.0.2
       '@types/ws': 8.18.1
       buffer-image-size: 0.6.4
@@ -20023,7 +20016,7 @@ snapshots:
 
   jest-worker@27.5.1:
     dependencies:
-      '@types/node': 26.6.6
+      '@types/node': 26.6.12
       merge-stream: 2.0.0
       supports-color: 8.1.1
 
