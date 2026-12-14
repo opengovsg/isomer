@@ -1,10 +1,5 @@
-import { test } from "@playwright/test"
 import crypto from "crypto"
-import { roleTag, TEST_EMAILS } from "~e2e/fixtures/auth"
-import {
-  openCollectionIndexEditor,
-  openSeededPageEditor,
-} from "~e2e/fixtures/helpers"
+import { roleTag, TEST_EMAILS } from "~e2e/helpers/auth"
 import {
   seedArticlePage,
   seedCollection,
@@ -12,17 +7,18 @@ import {
   seedFolderIndexPage,
   seedHomepageHero,
   seedRootPage,
-} from "~e2e/fixtures/resource"
-import { provisionE2ESite } from "~e2e/fixtures/site"
-import { ensureUserOnboarded } from "~e2e/fixtures/user"
+} from "~e2e/helpers/resource.factory"
+import { provisionE2ESite } from "~e2e/helpers/site.factory"
+import { ensureUserOnboarded } from "~e2e/helpers/user.factory"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 // PAGE_EDITOR_E2E_SPEC.md item 3.2 — smoke-level check that each
 // resource-type's editor loads a field/control that doesn't appear on other
 // types. One test per row; Collection Page and Collection Link are
 // intentionally omitted (already covered by
-// `collection/edit-collection-page.test.ts` and
-// `collection/edit-collection-link.test.ts`).
+// `collection/edit-collection-page.e2e.ts` and
+// `collection/edit-collection-link.e2e.ts`).
 
 let siteId: number
 
@@ -37,7 +33,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("Standard/Content page's metadata drawer shows the Page summary field", async ({
-    page,
+    editor,
   }) => {
     // Arrange
     const { page: seededPage } = await seedRootPage({
@@ -46,7 +42,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     })
 
     // Act
-    const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+    await editor.open(siteId, seededPage.id)
     await editor.openMetaSettings()
 
     // Assert
@@ -54,7 +50,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("Article page's metadata drawer shows the Article summary field", async ({
-    page,
+    editor,
   }) => {
     // Arrange
     const { page: seededPage } = await seedArticlePage({
@@ -63,7 +59,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     })
 
     // Act
-    const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+    await editor.open(siteId, seededPage.id)
     await editor.openMetaSettings()
 
     // Assert
@@ -71,7 +67,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("Database page's Database block opens DatabaseEditorStateDrawer, distinct from the metadata drawer", async ({
-    page,
+    editor,
   }) => {
     // Arrange
     const { page: seededPage } = await seedDatabasePage({
@@ -80,7 +76,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     })
 
     // Act
-    const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+    await editor.open(siteId, seededPage.id)
     await editor.openBlockEditor("Database")
 
     // Assert
@@ -88,20 +84,20 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("Homepage shows the homepage-only Hero banner fixed block", async ({
-    page,
+    editor,
   }) => {
     // Arrange
     const { rootPageId } = await seedHomepageHero({ siteId })
 
     // Act
-    const editor = await openSeededPageEditor(page, siteId, rootPageId)
+    await editor.open(siteId, rootPageId)
 
     // Assert
     await editor.expectBlockPreview("Hero banner")
   })
 
   test("Folder Index page shows the Index-only siderail reorder control", async ({
-    page,
+    editor,
   }) => {
     // Arrange
     const { indexPage } = await seedFolderIndexPage({
@@ -110,14 +106,14 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     })
 
     // Act
-    const editor = await openSeededPageEditor(page, siteId, indexPage.id)
+    await editor.open(siteId, indexPage.id)
 
     // Assert
     await editor.expectReorderSiderailVisible()
   })
 
   test("Collection Index page's drawer shows only the Summary field", async ({
-    page,
+    collection,
   }) => {
     // Arrange
     const { indexPage } = await seedCollection({
@@ -126,11 +122,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     })
 
     // Act
-    const collection = await openCollectionIndexEditor(
-      page,
-      siteId,
-      indexPage.id,
-    )
+    await collection.gotoIndex(siteId, indexPage.id)
     await collection.openCollectionDisplay()
 
     // Assert

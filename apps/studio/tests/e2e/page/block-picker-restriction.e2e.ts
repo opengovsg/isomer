@@ -1,9 +1,11 @@
-import { test } from "@playwright/test"
-import { roleTag, TEST_EMAILS } from "~e2e/fixtures/auth"
-import { openSeededPageEditor } from "~e2e/fixtures/helpers"
-import { seedArticlePage, seedFolderWithPage } from "~e2e/fixtures/resource"
-import { provisionE2ESite } from "~e2e/fixtures/site"
-import { ensureUserOnboarded } from "~e2e/fixtures/user"
+import { roleTag, TEST_EMAILS } from "~e2e/helpers/auth"
+import {
+  seedArticlePage,
+  seedFolderWithPage,
+} from "~e2e/helpers/resource.factory"
+import { provisionE2ESite } from "~e2e/helpers/site.factory"
+import { ensureUserOnboarded } from "~e2e/helpers/user.factory"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 /**
@@ -44,11 +46,11 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("Article layout's block picker hides Content-only blocks and shows Article-allowed ones", async ({
-    page,
+    editor,
   }) => {
     // Arrange
     const { page: seededPage } = await seedArticlePage({ siteId })
-    const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+    await editor.open(siteId, seededPage.id)
 
     // Act
     await editor.openAddBlockPicker()
@@ -60,11 +62,11 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("Content layout's block picker shows every block allowed on Content", async ({
-    page,
+    editor,
   }) => {
     // Arrange
     const { page: seededPage } = await seedFolderWithPage({ siteId })
-    const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+    await editor.open(siteId, seededPage.id)
 
     // Act
     await editor.openAddBlockPicker()

@@ -1,14 +1,13 @@
-import type { PageEditorPO } from "~e2e/fixtures/po"
-import { test } from "@playwright/test"
+import type { PageEditorPO } from "~e2e/helpers/page-editor.po"
 import crypto from "crypto"
-import { roleTag, TEST_EMAILS } from "~e2e/fixtures/auth"
-import { openSeededPageEditor } from "~e2e/fixtures/helpers"
+import { roleTag, TEST_EMAILS } from "~e2e/helpers/auth"
 import {
   SEEDED_PROSE_BLOCK_LABEL,
   seedFolderWithPage,
-} from "~e2e/fixtures/resource"
-import { provisionE2ESite } from "~e2e/fixtures/site"
-import { ensureUserOnboarded } from "~e2e/fixtures/user"
+} from "~e2e/helpers/resource.factory"
+import { provisionE2ESite } from "~e2e/helpers/site.factory"
+import { ensureUserOnboarded } from "~e2e/helpers/user.factory"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 let siteId: number
@@ -41,7 +40,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("admin can add, reorder, edit, and delete blocks, each change persisting after reload", async ({
-    page,
+    editor,
   }) => {
     // Arrange
     const suffix = crypto.randomUUID().slice(0, 8)
@@ -50,7 +49,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     const sourceB = `E2E Block B source ${suffix}`
     const editedSourceB = `E2E Block B source edited ${suffix}`
     const { page: seededPage } = await seedFolderWithPage({ siteId })
-    const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+    await editor.open(siteId, seededPage.id)
 
     // Act: add block A (prose), then block B (blockquote) — both persist via
     // their own per-block save.
@@ -95,11 +94,11 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("canceling a block's delete confirmation leaves the block in place", async ({
-    page,
+    editor,
   }) => {
     // Arrange
     const { page: seededPage } = await seedFolderWithPage({ siteId })
-    const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+    await editor.open(siteId, seededPage.id)
     await editor.openBlockEditor(SEEDED_PROSE_BLOCK_LABEL)
     await editor.openDeleteBlockModal()
 

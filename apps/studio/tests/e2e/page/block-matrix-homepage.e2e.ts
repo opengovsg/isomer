@@ -1,19 +1,15 @@
-import { expect, test, type Page } from "@playwright/test"
+import type { PageEditorPO } from "~e2e/helpers/page-editor.po"
+import { expect } from "@playwright/test"
 import crypto from "crypto"
-import { IS_HOMEPAGE_ANTI_SCAM_BANNER_ENABLED_FEATURE_KEY } from "~/lib/growthbook"
-import { roleTag, TEST_EMAILS } from "~e2e/fixtures/auth"
-import { openSeededPageEditor } from "~e2e/fixtures/helpers"
-import {
-  enableGrowthBookFeature,
-  resetGrowthBookPage,
-} from "~e2e/fixtures/network"
-import { PageEditorPO } from "~e2e/fixtures/po"
+import { roleTag, TEST_EMAILS } from "~e2e/helpers/auth"
 import {
   seedCollectionWithPage,
   seedHomepageHero,
-} from "~e2e/fixtures/resource"
-import { provisionE2ESite } from "~e2e/fixtures/site"
-import { ensureUserOnboarded, getE2EUserId } from "~e2e/fixtures/user"
+} from "~e2e/helpers/resource.factory"
+import { provisionE2ESite } from "~e2e/helpers/site.factory"
+import { getE2EUserId } from "~e2e/helpers/user.db"
+import { ensureUserOnboarded } from "~e2e/helpers/user.factory"
+import { test } from "~e2e/test"
 import { ResourceState, RoleType } from "~prisma/generated/generatedEnums"
 
 /**
@@ -29,11 +25,11 @@ import { ResourceState, RoleType } from "~prisma/generated/generatedEnums"
  * mutable state.
  */
 
-const openHomepageEditor = async (page: Page) => {
+const openHomepageEditor = async (editor: PageEditorPO) => {
   const site = await provisionE2ESite({ roles: [RoleType.Admin] })
   const { rootPageId } = await seedHomepageHero({ siteId: site.siteId })
-  const editor = await openSeededPageEditor(page, site.siteId, rootPageId)
-  return { siteId: site.siteId, editor }
+  await editor.open(site.siteId, rootPageId)
+  return { siteId: site.siteId }
 }
 
 /**
@@ -82,10 +78,10 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     assertPreview,
   } of SIMPLE_HOMEPAGE_BLOCKS) {
     test(`${pickerLabel} block renders in the preview after save and reload`, async ({
-      page,
+      editor,
     }) => {
       // Arrange
-      const { editor } = await openHomepageEditor(page)
+      await openHomepageEditor(editor)
 
       // Act
       await editor.addBlockByLabel(pickerLabel)
@@ -117,13 +113,13 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
    * real published collection page's title.
    */
   test("collectionblock renders the selected collection's page after save and reload", async ({
-    page,
+    editor,
   }) => {
     // Arrange
     const suffix = crypto.randomUUID().slice(0, 8)
     const collectionTitle = `E2E Homepage Collection ${suffix}`
     const collectionPageTitle = `E2E Homepage Collection Page ${suffix}`
-    const { siteId, editor } = await openHomepageEditor(page)
+    const { siteId } = await openHomepageEditor(editor)
     const adminUserId = await getE2EUserId(TEST_EMAILS.admin)
     await seedCollectionWithPage({
       siteId,
@@ -150,32 +146,17 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   /**
-   * `antiscambanner` only appears in the block picker behind the
-   * `IS_HOMEPAGE_ANTI_SCAM_BANNER_ENABLED_FEATURE_KEY` GrowthBook feature —
-   * mirrors `fixtures/helpers.ts`'s `openCollectionIndexEditor` pattern
-   * (mock the feature on, reset the GrowthBook page cache, *then* navigate).
-   *
-   * It's also the one block type `ComplexEditorStateDrawer`'s Save button
+   * `antiscambanner` is the one block type `ComplexEditorStateDrawer`'s Save button
    * treats as non-editable after the fact (`isNonEditableBlock`) — Save is
    * only enabled in the single window right after it's added (while
    * `addedBlockIndex === currActiveIdx`), so this asserts that immediately,
    * with no intervening navigation, before saving.
    */
-  test("antiscambanner can be added and saved while feature-flagged on, and renders in preview", async ({
-    page,
+  test("antiscambanner can be added and saved, and renders in preview", async ({
+    editor,
   }) => {
     // Arrange
-    const site = await provisionE2ESite({ roles: [RoleType.Admin] })
-    const { rootPageId } = await seedHomepageHero({ siteId: site.siteId })
-    await enableGrowthBookFeature(
-      page,
-      IS_HOMEPAGE_ANTI_SCAM_BANNER_ENABLED_FEATURE_KEY,
-      true,
-    )
-    await resetGrowthBookPage(page)
-    const editor = new PageEditorPO(page)
-    await editor.gotoPage(site.siteId, rootPageId)
-    await editor.expectLoaded()
+    await openHomepageEditor(editor)
 
     // Act
     await editor.addBlockByLabel("Anti-scam disclaimer")

@@ -1,13 +1,12 @@
-import { test } from "@playwright/test"
 import crypto from "crypto"
-import { roleTag, TEST_EMAILS } from "~e2e/fixtures/auth"
-import { openSeededPageEditor } from "~e2e/fixtures/helpers"
+import { roleTag, TEST_EMAILS } from "~e2e/helpers/auth"
 import {
   SEEDED_PROSE_BLOCK_LABEL,
   seedFolderWithPage,
-} from "~e2e/fixtures/resource"
-import { provisionE2ESite } from "~e2e/fixtures/site"
-import { ensureUserOnboarded } from "~e2e/fixtures/user"
+} from "~e2e/helpers/resource.factory"
+import { provisionE2ESite } from "~e2e/helpers/site.factory"
+import { ensureUserOnboarded } from "~e2e/helpers/user.factory"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 let siteId: number
@@ -23,12 +22,12 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("clicking back with unsaved edits opens the discard-changes modal", async ({
-    page,
+    editor,
   }) => {
     // Arrange
     const unsavedText = `Unsaved ${crypto.randomUUID().slice(0, 8)}`
     const { page: seededPage } = await seedFolderWithPage({ siteId })
-    const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+    await editor.open(siteId, seededPage.id)
     await editor.fillBlock(SEEDED_PROSE_BLOCK_LABEL, unsavedText)
 
     // Act
@@ -39,12 +38,12 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("choosing to stay keeps the unsaved edit and the block sub-editor open", async ({
-    page,
+    editor,
   }) => {
     // Arrange
     const unsavedText = `Unsaved ${crypto.randomUUID().slice(0, 8)}`
     const { page: seededPage } = await seedFolderWithPage({ siteId })
-    const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+    await editor.open(siteId, seededPage.id)
     await editor.fillBlock(SEEDED_PROSE_BLOCK_LABEL, unsavedText)
     await editor.clickDrawerBack()
 
@@ -57,12 +56,12 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("choosing to discard reverts the edit and returns to the block list", async ({
-    page,
+    editor,
   }) => {
     // Arrange
     const unsavedText = `Unsaved ${crypto.randomUUID().slice(0, 8)}`
     const { page: seededPage } = await seedFolderWithPage({ siteId })
-    const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+    await editor.open(siteId, seededPage.id)
     await editor.fillBlock(SEEDED_PROSE_BLOCK_LABEL, unsavedText)
     await editor.clickDrawerBack()
 
@@ -77,11 +76,11 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("clicking back with no edits does not open the discard-changes modal", async ({
-    page,
+    editor,
   }) => {
     // Arrange
     const { page: seededPage } = await seedFolderWithPage({ siteId })
-    const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+    await editor.open(siteId, seededPage.id)
     await editor.openBlockEditor(SEEDED_PROSE_BLOCK_LABEL)
 
     // Act

@@ -1,13 +1,10 @@
-import { test } from "@playwright/test"
 import crypto from "crypto"
-import { roleTag, TEST_EMAILS } from "~e2e/fixtures/auth"
-import { openSeededPageEditor } from "~e2e/fixtures/helpers"
-import {
-  expectResourceDraftBlobContains,
-  seedFolderLegacyContentIndexPage,
-} from "~e2e/fixtures/resource"
-import { provisionE2ESite } from "~e2e/fixtures/site"
-import { ensureUserOnboarded } from "~e2e/fixtures/user"
+import { roleTag, TEST_EMAILS } from "~e2e/helpers/auth"
+import { expectResourceDraftBlobContains } from "~e2e/helpers/resource.expect"
+import { seedFolderLegacyContentIndexPage } from "~e2e/helpers/resource.factory"
+import { provisionE2ESite } from "~e2e/helpers/site.factory"
+import { ensureUserOnboarded } from "~e2e/helpers/user.factory"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 // PAGE_EDITOR_E2E_SPEC.md item 4.1 — legacy custom-content Index Page
@@ -30,14 +27,14 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("previewing the conversion shows the index-page layout without saving", async ({
-    page,
+    editor,
   }) => {
     // Arrange
     const { indexPage } = await seedFolderLegacyContentIndexPage({
       siteId,
       folderTitle: `E2E Legacy Index Preview ${crypto.randomUUID().slice(0, 8)}`,
     })
-    const editor = await openSeededPageEditor(page, siteId, indexPage.id)
+    await editor.open(siteId, indexPage.id)
     await editor.expectPreviewIndexPageConversionButtonVisible()
 
     // Act
@@ -51,14 +48,14 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("keep old version reverts the preview, still without saving", async ({
-    page,
+    editor,
   }) => {
     // Arrange
     const { indexPage } = await seedFolderLegacyContentIndexPage({
       siteId,
       folderTitle: `E2E Legacy Index Keep Old ${crypto.randomUUID().slice(0, 8)}`,
     })
-    const editor = await openSeededPageEditor(page, siteId, indexPage.id)
+    await editor.open(siteId, indexPage.id)
     await editor.clickPreviewIndexPageConversion()
     await editor.expectAcceptIndexPageConversionButtonVisible()
 
@@ -71,14 +68,14 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("cancelling the confirm modal retains the preview state, unlike keep old version", async ({
-    page,
+    editor,
   }) => {
     // Arrange
     const { indexPage } = await seedFolderLegacyContentIndexPage({
       siteId,
       folderTitle: `E2E Legacy Index Modal Cancel ${crypto.randomUUID().slice(0, 8)}`,
     })
-    const editor = await openSeededPageEditor(page, siteId, indexPage.id)
+    await editor.open(siteId, indexPage.id)
     await editor.clickPreviewIndexPageConversion()
     await editor.clickAcceptIndexPageConversion()
     await editor.expectConfirmConvertIndexPageModalVisible()
@@ -94,14 +91,14 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("accepting the confirm modal converts and persists the index-page layout", async ({
-    page,
+    editor,
   }) => {
     // Arrange
     const { indexPage } = await seedFolderLegacyContentIndexPage({
       siteId,
       folderTitle: `E2E Legacy Index Accept ${crypto.randomUUID().slice(0, 8)}`,
     })
-    const editor = await openSeededPageEditor(page, siteId, indexPage.id)
+    await editor.open(siteId, indexPage.id)
     await editor.clickPreviewIndexPageConversion()
     await editor.clickAcceptIndexPageConversion()
 

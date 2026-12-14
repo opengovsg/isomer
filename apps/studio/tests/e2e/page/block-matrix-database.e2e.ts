@@ -1,11 +1,10 @@
-import type { PageEditorPO } from "~e2e/fixtures/po"
-import { test } from "@playwright/test"
+import type { PageEditorPO } from "~e2e/helpers/page-editor.po"
 import crypto from "crypto"
-import { roleTag, TEST_EMAILS } from "~e2e/fixtures/auth"
-import { openSeededPageEditor } from "~e2e/fixtures/helpers"
-import { seedDatabasePage } from "~e2e/fixtures/resource"
-import { provisionE2ESite } from "~e2e/fixtures/site"
-import { ensureUserOnboarded } from "~e2e/fixtures/user"
+import { roleTag, TEST_EMAILS } from "~e2e/helpers/auth"
+import { seedDatabasePage } from "~e2e/helpers/resource.factory"
+import { provisionE2ESite } from "~e2e/helpers/site.factory"
+import { ensureUserOnboarded } from "~e2e/helpers/user.factory"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 /**
@@ -13,7 +12,7 @@ import { RoleType } from "~prisma/generated/generatedEnums"
  * `CONTENT_ALLOWED_BLOCKS` (`apps/studio/src/components/PageEditor/constants.ts`
  * ~507-508) — Database has no allow-list of its own, so the block-ADD/render
  * mechanics for every one of the 14 Content-allowed block types are identical
- * on a Database-layout page. `block-matrix-content.test.ts` already covers the
+ * on a Database-layout page. `block-matrix-content.e2e.ts` already covers the
  * full 14-block matrix; repeating it verbatim here would be pure duplication.
  *
  * This file instead covers a small, representative sample to prove the
@@ -26,7 +25,7 @@ import { RoleType } from "~prisma/generated/generatedEnums"
  * - `image`: complex block with a validated `alt` field
  *   (`AltTextSchema`/`ALT_TEXT_REGEX_PATTERN`, `Image.ts`) — filled manually
  *   to avoid depending on whether the seeded default alt text satisfies the
- *   pattern (see `block-validation.test.ts`, which treats a freshly-added
+ *   pattern (see `block-validation.e2e.ts`, which treats a freshly-added
  *   Image block as needing its alt text filled in).
  * - `infocards`: array-based complex block whose default `cards` are already
  *   schema-valid (`DEFAULT_BLOCKS.infocards`, constants.ts ~75-104) — zero
@@ -101,11 +100,11 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
 
   for (const { name, addAndSave, expectRendered } of BLOCK_MATRIX_CASES) {
     test(`admin can add a ${name} block on a Database page, save, reload, and see it rendered in the preview`, async ({
-      page,
+      editor,
     }) => {
       // Arrange
       const { page: seededPage } = await seedDatabasePage({ siteId })
-      const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+      await editor.open(siteId, seededPage.id)
 
       // Act
       await addAndSave(editor)

@@ -774,7 +774,7 @@ export class PageEditorPO {
   // --- Image / Image gallery blocks: upload, replace, remove ---
   // Both block types render `src`/`alt`/`caption` via the same
   // `JsonFormsImageControl`/`FileAttachment`/`AttachmentData` components used
-  // by Site Settings' logo/favicon upload (`fixtures/po/site-settings.ts`) —
+  // by Site Settings' logo/favicon upload (`site/site-settings.po.ts`) —
   // method shapes below mirror that PO. Add either block via the existing
   // `addBlockByLabel("Image")` / `addBlockByLabel("Image gallery")`.
 
@@ -1157,7 +1157,7 @@ export class PageEditorPO {
   // Only rendered when `isCustomContentIndexPage` (`RootStateDrawer.tsx`
   // ~366-369): `type === ResourceType.IndexPage && layout !== "index" &&
   // layout !== "collection"`. Seed via
-  // `seedFolderLegacyContentIndexPage` (`~e2e/fixtures/resource`).
+  // `seedFolderLegacyContentIndexPage` (`~e2e/helpers/resource.factory`).
 
   async clickPreviewIndexPageConversion() {
     await this.page

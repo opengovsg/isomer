@@ -1,13 +1,10 @@
-import { test } from "@playwright/test"
 import crypto from "crypto"
-import { E2E_LOGO_FILENAME, E2E_LOGO_FIXTURE } from "~e2e/fixtures/assets"
-import { roleTag, TEST_EMAILS } from "~e2e/fixtures/auth"
-import { openSeededPageEditor } from "~e2e/fixtures/helpers"
+import { fileURLToPath } from "url"
+import { roleTag, TEST_EMAILS } from "~e2e/helpers/auth"
 import {
   mockAssetUploadRoutes,
   mockPresignedPutUrl,
-} from "~e2e/fixtures/network"
-import { PageSeoSettingsPO } from "~e2e/fixtures/po"
+} from "~e2e/helpers/network"
 import {
   seedArticlePage,
   seedCollection,
@@ -15,13 +12,16 @@ import {
   seedFolderIndexPage,
   seedHomepageHero,
   seedRootPage,
-} from "~e2e/fixtures/resource"
-import { provisionE2ESite } from "~e2e/fixtures/site"
-import { ensureUserOnboarded } from "~e2e/fixtures/user"
+} from "~e2e/helpers/resource.factory"
+import { provisionE2ESite } from "~e2e/helpers/site.factory"
+import { ensureUserOnboarded } from "~e2e/helpers/user.factory"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
-const LOGO_FIXTURE = E2E_LOGO_FIXTURE
-const LOGO_FILENAME = E2E_LOGO_FILENAME
+const LOGO_FIXTURE = fileURLToPath(
+  new URL("../helpers/e2e-logo.png", import.meta.url),
+)
+const LOGO_FILENAME = "e2e-logo.png"
 
 let siteId: number
 
@@ -38,7 +38,8 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("Content layout: meta description, meta image, and noIndex persist after reload", async ({
-    page,
+    editor,
+    seoSettings,
   }) => {
     // Arrange
     const description = `E2E SEO description ${crypto.randomUUID().slice(0, 8)}`
@@ -46,25 +47,24 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
       siteId,
       pageTitle: `E2E SEO Content ${crypto.randomUUID().slice(0, 8)}`,
     })
-    const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+    await editor.open(siteId, seededPage.id)
     await editor.openSeoSettings()
-    const seo = new PageSeoSettingsPO(page)
-    await seo.expectLoaded()
+    await seoSettings.expectLoaded()
 
     // Act
-    await seo.fillMetaDescription(description)
-    await seo.uploadMetaImage(LOGO_FIXTURE)
-    await seo.expectMetaImageFilename(LOGO_FILENAME)
-    await seo.setNoIndex(true)
-    await seo.saveByBlur()
+    await seoSettings.fillMetaDescription(description)
+    await seoSettings.uploadMetaImage(LOGO_FIXTURE)
+    await seoSettings.expectMetaImageFilename(LOGO_FILENAME)
+    await seoSettings.setNoIndex(true)
+    await seoSettings.saveByBlur()
     await editor.reload()
     await editor.openSeoSettings()
-    await seo.expectLoaded()
+    await seoSettings.expectLoaded()
 
     // Assert
-    await seo.expectMetaDescription(description)
-    await seo.expectMetaImageFilename(LOGO_FILENAME)
-    await seo.expectNoIndex(true)
+    await seoSettings.expectMetaDescription(description)
+    await seoSettings.expectMetaImageFilename(LOGO_FILENAME)
+    await seoSettings.expectNoIndex(true)
   })
 
   const LAYOUT_CASES = [
@@ -119,25 +119,25 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
 
   for (const { name, seed } of LAYOUT_CASES) {
     test(`${name} layout: meta description persists after reload`, async ({
-      page,
+      editor,
+      seoSettings,
     }) => {
       // Arrange
       const description = `E2E SEO ${name} ${crypto.randomUUID().slice(0, 8)}`
       const pageId = await seed()
-      const editor = await openSeededPageEditor(page, siteId, pageId)
+      await editor.open(siteId, pageId)
       await editor.openSeoSettings()
-      const seo = new PageSeoSettingsPO(page)
-      await seo.expectLoaded()
+      await seoSettings.expectLoaded()
 
       // Act
-      await seo.fillMetaDescription(description)
-      await seo.saveByBlur()
+      await seoSettings.fillMetaDescription(description)
+      await seoSettings.saveByBlur()
       await editor.reload()
       await editor.openSeoSettings()
-      await seo.expectLoaded()
+      await seoSettings.expectLoaded()
 
       // Assert
-      await seo.expectMetaDescription(description)
+      await seoSettings.expectMetaDescription(description)
     })
   }
 })

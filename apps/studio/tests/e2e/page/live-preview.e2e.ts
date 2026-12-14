@@ -1,13 +1,12 @@
-import { test } from "@playwright/test"
 import crypto from "crypto"
-import { roleTag, TEST_EMAILS } from "~e2e/fixtures/auth"
-import { openSeededPageEditor } from "~e2e/fixtures/helpers"
+import { roleTag, TEST_EMAILS } from "~e2e/helpers/auth"
 import {
   SEEDED_PROSE_BLOCK_LABEL,
   seedFolderWithPage,
-} from "~e2e/fixtures/resource"
-import { provisionE2ESite } from "~e2e/fixtures/site"
-import { ensureUserOnboarded } from "~e2e/fixtures/user"
+} from "~e2e/helpers/resource.factory"
+import { provisionE2ESite } from "~e2e/helpers/site.factory"
+import { ensureUserOnboarded } from "~e2e/helpers/user.factory"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 let siteId: number
@@ -23,12 +22,12 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("editing a block without saving updates the preview immediately", async ({
-    page,
+    editor,
   }) => {
     // Arrange
     const unsavedText = `Unsaved ${crypto.randomUUID().slice(0, 8)}`
     const { page: seededPage } = await seedFolderWithPage({ siteId })
-    const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+    await editor.open(siteId, seededPage.id)
 
     // Act
     await editor.fillBlock(SEEDED_PROSE_BLOCK_LABEL, unsavedText)
@@ -38,12 +37,12 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("the preview still shows the saved text after save and reload", async ({
-    page,
+    editor,
   }) => {
     // Arrange
     const savedText = `Saved ${crypto.randomUUID().slice(0, 8)}`
     const { page: seededPage } = await seedFolderWithPage({ siteId })
-    const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+    await editor.open(siteId, seededPage.id)
     await editor.editProseBlock(SEEDED_PROSE_BLOCK_LABEL, savedText)
 
     // Act
@@ -55,13 +54,13 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("reloading without saving reverts the preview to the last-saved content, not the abandoned edit", async ({
-    page,
+    editor,
   }) => {
     // Arrange: establish a saved baseline, then make a second, unsaved edit.
     const savedText = `Saved ${crypto.randomUUID().slice(0, 8)}`
     const abandonedText = `Abandoned ${crypto.randomUUID().slice(0, 8)}`
     const { page: seededPage } = await seedFolderWithPage({ siteId })
-    const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+    await editor.open(siteId, seededPage.id)
     await editor.editProseBlock(SEEDED_PROSE_BLOCK_LABEL, savedText)
     await editor.fillBlock(savedText, abandonedText)
     await editor.expectPreviewContains(abandonedText)

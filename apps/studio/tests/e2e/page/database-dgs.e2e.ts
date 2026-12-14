@@ -1,11 +1,10 @@
-import { test } from "@playwright/test"
 import crypto from "crypto"
-import { roleTag, TEST_EMAILS } from "~e2e/fixtures/auth"
-import { openSeededPageEditor } from "~e2e/fixtures/helpers"
-import { E2E_DGS_DATASET_ID, mockDgsApis } from "~e2e/fixtures/network"
-import { seedDatabasePage } from "~e2e/fixtures/resource"
-import { provisionE2ESite } from "~e2e/fixtures/site"
-import { ensureUserOnboarded } from "~e2e/fixtures/user"
+import { roleTag, TEST_EMAILS } from "~e2e/helpers/auth"
+import { E2E_DGS_DATASET_ID, mockDgsApis } from "~e2e/helpers/network"
+import { seedDatabasePage } from "~e2e/helpers/resource.factory"
+import { provisionE2ESite } from "~e2e/helpers/site.factory"
+import { ensureUserOnboarded } from "~e2e/helpers/user.factory"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 const DGS_DATASET_URL = `https://data.gov.sg/datasets/${E2E_DGS_DATASET_ID}/view`
@@ -24,7 +23,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("admin can link a data.gov.sg dataset and set a table title, persisted after reload", async ({
-    page,
+    editor,
   }) => {
     // Arrange
     const tableTitle = `E2E Database table ${crypto.randomUUID().slice(0, 8)}`
@@ -32,7 +31,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
       siteId,
       pageTitle: `E2E Database DGS ${crypto.randomUUID().slice(0, 8)}`,
     })
-    const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+    await editor.open(siteId, seededPage.id)
 
     // Act
     await editor.openDatabaseEditor()

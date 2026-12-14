@@ -1,18 +1,20 @@
-import { expect, test } from "@playwright/test"
-import { E2E_LOGO_FILENAME, E2E_LOGO_FIXTURE } from "~e2e/fixtures/assets"
-import { roleTag, TEST_EMAILS } from "~e2e/fixtures/auth"
-import { openSeededPageEditor } from "~e2e/fixtures/helpers"
+import { expect } from "@playwright/test"
+import { fileURLToPath } from "url"
+import { roleTag, TEST_EMAILS } from "~e2e/helpers/auth"
 import {
   mockAssetUploadRoutes,
   mockPresignedPutUrl,
-} from "~e2e/fixtures/network"
-import { seedFolderWithPage } from "~e2e/fixtures/resource"
-import { provisionE2ESite } from "~e2e/fixtures/site"
-import { ensureUserOnboarded } from "~e2e/fixtures/user"
+} from "~e2e/helpers/network"
+import { seedFolderWithPage } from "~e2e/helpers/resource.factory"
+import { provisionE2ESite } from "~e2e/helpers/site.factory"
+import { ensureUserOnboarded } from "~e2e/helpers/user.factory"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
-const LOGO_FIXTURE = E2E_LOGO_FIXTURE
-const LOGO_FILENAME = E2E_LOGO_FILENAME
+const LOGO_FIXTURE = fileURLToPath(
+  new URL("../helpers/e2e-logo.png", import.meta.url),
+)
+const LOGO_FILENAME = "e2e-logo.png"
 
 const SECOND_IMAGE = {
   name: "second-image.png",
@@ -36,11 +38,11 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
 
   test.describe("image block", () => {
     test("admin can upload an image, set alt text and caption, and persist after reload", async ({
-      page,
+      editor,
     }) => {
       // Arrange
       const { page: seededPage } = await seedFolderWithPage({ siteId })
-      const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+      await editor.open(siteId, seededPage.id)
       const alt = "A view of the site's landing page from above"
       const caption = "Taken during the site launch review."
 
@@ -62,11 +64,11 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     })
 
     test("admin can replace an uploaded image with a different one", async ({
-      page,
+      editor,
     }) => {
       // Arrange
       const { page: seededPage } = await seedFolderWithPage({ siteId })
-      const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+      await editor.open(siteId, seededPage.id)
       const alt = "A view of the community garden in autumn"
       const caption = "Updated after the autumn planting."
       await editor.addBlockByLabel("Image")
@@ -91,11 +93,11 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     })
 
     test("removing the uploaded image resets the field to an empty dropzone and disables Save", async ({
-      page,
+      editor,
     }) => {
       // Arrange: a previously saved image block
       const { page: seededPage } = await seedFolderWithPage({ siteId })
-      const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+      await editor.open(siteId, seededPage.id)
       await editor.addBlockByLabel("Image")
       await editor.uploadImage(LOGO_FIXTURE)
       await expect(editor.imageFilenameText(LOGO_FILENAME)).toBeVisible()
@@ -122,11 +124,11 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
 
   test.describe("image gallery block", () => {
     test("admin can add multiple images with alt text and captions, persisted after reload", async ({
-      page,
+      editor,
     }) => {
       // Arrange
       const { page: seededPage } = await seedFolderWithPage({ siteId })
-      const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+      await editor.open(siteId, seededPage.id)
       const galleryImage2 = {
         name: "gallery-image-2.png",
         mimeType: "image/png",

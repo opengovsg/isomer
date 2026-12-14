@@ -1,10 +1,9 @@
-import { test } from "@playwright/test"
 import crypto from "crypto"
-import { roleTag, TEST_EMAILS } from "~e2e/fixtures/auth"
-import { openSeededPageEditor } from "~e2e/fixtures/helpers"
-import { seedHomepageHero } from "~e2e/fixtures/resource"
-import { provisionE2ESite } from "~e2e/fixtures/site"
-import { ensureUserOnboarded } from "~e2e/fixtures/user"
+import { roleTag, TEST_EMAILS } from "~e2e/helpers/auth"
+import { seedHomepageHero } from "~e2e/helpers/resource.factory"
+import { provisionE2ESite } from "~e2e/helpers/site.factory"
+import { ensureUserOnboarded } from "~e2e/helpers/user.factory"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 let siteId: number
@@ -20,7 +19,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("admin can edit homepage hero title, subtitle, CTA, and variant, persisted after reload", async ({
-    page,
+    editor,
   }) => {
     // Arrange
     const suffix = crypto.randomUUID().slice(0, 8)
@@ -34,7 +33,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
       variant: "gradient",
       subtitle: "Seeded subtitle",
     })
-    const editor = await openSeededPageEditor(page, siteId, rootPageId)
+    await editor.open(siteId, rootPageId)
 
     // Act
     await editor.openHeroEditor()

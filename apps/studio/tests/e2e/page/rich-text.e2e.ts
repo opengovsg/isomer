@@ -1,13 +1,12 @@
-import { test } from "@playwright/test"
 import crypto from "crypto"
-import { roleTag, TEST_EMAILS } from "~e2e/fixtures/auth"
-import { openSeededPageEditor } from "~e2e/fixtures/helpers"
+import { roleTag, TEST_EMAILS } from "~e2e/helpers/auth"
 import {
   SEEDED_PROSE_BLOCK_LABEL,
   seedFolderWithPage,
-} from "~e2e/fixtures/resource"
-import { provisionE2ESite } from "~e2e/fixtures/site"
-import { ensureUserOnboarded } from "~e2e/fixtures/user"
+} from "~e2e/helpers/resource.factory"
+import { provisionE2ESite } from "~e2e/helpers/site.factory"
+import { ensureUserOnboarded } from "~e2e/helpers/user.factory"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 let siteId: number
@@ -23,7 +22,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("admin can apply a heading and bold/italic/underline formatting in a prose block, persisting after reload", async ({
-    page,
+    editor,
   }) => {
     // Arrange
     const suffix = crypto.randomUUID().slice(0, 8)
@@ -32,7 +31,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     const { page: seededPage } = await seedFolderWithPage({ siteId })
 
     // Act
-    const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+    await editor.open(siteId, seededPage.id)
     await editor.openBlockEditor(SEEDED_PROSE_BLOCK_LABEL)
     await editor.clearProseContent()
     await editor.typeProseLine(headingText)
@@ -61,7 +60,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("admin can insert an external link and a bulleted list in a prose block, persisting after reload", async ({
-    page,
+    editor,
   }) => {
     // Arrange
     const suffix = crypto.randomUUID().slice(0, 8)
@@ -71,7 +70,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     const { page: seededPage } = await seedFolderWithPage({ siteId })
 
     // Act
-    const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+    await editor.open(siteId, seededPage.id)
     await editor.openBlockEditor(SEEDED_PROSE_BLOCK_LABEL)
     await editor.clearProseContent()
     await editor.typeProseLine(linkText)

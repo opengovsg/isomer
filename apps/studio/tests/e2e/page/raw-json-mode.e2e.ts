@@ -1,21 +1,23 @@
-import { expect, test } from "@playwright/test"
 import crypto from "crypto"
-import { roleTag, TEST_EMAILS } from "~e2e/fixtures/auth"
-import { openSeededPageEditor } from "~e2e/fixtures/helpers"
+import { roleTag, TEST_EMAILS } from "~e2e/helpers/auth"
 import {
-  getResourceDraftBlobContent,
+  expectResourceDraftBlobContains,
+  expectResourceDraftBlobUnchangedAfter,
+} from "~e2e/helpers/resource.expect"
+import {
   SEEDED_PROSE_BLOCK_LABEL,
   seedRootPage,
-} from "~e2e/fixtures/resource"
-import { provisionE2ESite } from "~e2e/fixtures/site"
-import { ensureUserOnboarded } from "~e2e/fixtures/user"
+} from "~e2e/helpers/resource.factory"
+import { provisionE2ESite } from "~e2e/helpers/site.factory"
+import { ensureUserOnboarded } from "~e2e/helpers/user.factory"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 /**
  * Raw JSON Editor Mode is gated on the `IsomerAdmin` table (`Core`/`Migrator`
  * roles), a blanket admin bypass entirely separate from site-level
  * `RoleType`/`ResourcePermission` rows (`permissions.service.ts`'s
- * `isActiveIsomerAdmin`). `TEST_EMAILS.core` (see `godmode/access.test.ts`)
+ * `isActiveIsomerAdmin`). `TEST_EMAILS.core` (see `godmode/access.e2e.ts`)
  * is pre-seeded as a real `IsomerAdmin` row and can open any freshly
  * provisioned site's page editor as a full admin, Raw JSON mode included —
  * no dedicated fixture/login helper is needed for it.
@@ -36,7 +38,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   // A site-level `RoleType.Admin` is not an `IsomerAdmin`-table Core/Migrator
   // user — this proves the gate checks the latter, not the former.
   test("site admin (not an Isomer admin) cannot activate Raw JSON mode via the combo", async ({
-    page,
+    editor,
   }) => {
     // Arrange
     const { page: seededPage } = await seedRootPage({
@@ -45,7 +47,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     })
 
     // Act
-    const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+    await editor.open(siteId, seededPage.id)
     await editor.pressRawJsonEditorCombo()
 
     // Assert
@@ -60,7 +62,7 @@ test.describe("core", { tag: roleTag("core") }, () => {
   })
 
   test("Core Isomer admin can activate Raw JSON mode via the combo", async ({
-    page,
+    editor,
   }) => {
     // Arrange
     const { page: seededPage } = await seedRootPage({
@@ -69,7 +71,7 @@ test.describe("core", { tag: roleTag("core") }, () => {
     })
 
     // Act
-    const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+    await editor.open(siteId, seededPage.id)
     await editor.pressRawJsonEditorCombo()
 
     // Assert
@@ -77,37 +79,36 @@ test.describe("core", { tag: roleTag("core") }, () => {
   })
 
   test("invalid JSON in Raw JSON mode disables Save and leaves the draft uncorrupted", async ({
-    page,
+    editor,
   }) => {
     // Arrange
     const { page: seededPage } = await seedRootPage({
       siteId,
       pageTitle: `E2E Raw JSON Invalid Page ${crypto.randomUUID().slice(0, 8)}`,
     })
-    const originalContent = await getResourceDraftBlobContent(seededPage.id)
 
-    // Act
-    const editor = await openSeededPageEditor(page, siteId, seededPage.id)
-    await editor.pressRawJsonEditorCombo()
-    await editor.expectRawJsonEditorVisible()
-    await editor.fillRawJsonEditor("{ not valid json")
+    // Assert: prior valid content is untouched in the DB after the Act below
+    await expectResourceDraftBlobUnchangedAfter(seededPage.id, async () => {
+      // Act
+      await editor.open(siteId, seededPage.id)
+      await editor.pressRawJsonEditorCombo()
+      await editor.expectRawJsonEditorVisible()
+      await editor.fillRawJsonEditor("{ not valid json")
 
-    // Assert
-    await editor.expectRawJsonEditorSaveDisabled()
+      // Assert
+      await editor.expectRawJsonEditorSaveDisabled()
 
-    // Act: reload without ever saving the invalid content
-    await editor.reload()
+      // Act: reload without ever saving the invalid content
+      await editor.reload()
+    })
 
-    // Assert: prior valid content is untouched, both in the DB and the UI
+    // Assert: prior valid content is untouched in the UI
     await editor.expectLoaded()
     await editor.expectBlockPreview(SEEDED_PROSE_BLOCK_LABEL)
-    expect(await getResourceDraftBlobContent(seededPage.id)).toBe(
-      originalContent,
-    )
   })
 
   test("valid JSON edits in Raw JSON mode enable Save and persist after reload", async ({
-    page,
+    editor,
   }) => {
     // Arrange
     const editedSummary = `Raw JSON summary ${crypto.randomUUID().slice(0, 8)}`
@@ -117,7 +118,7 @@ test.describe("core", { tag: roleTag("core") }, () => {
     })
 
     // Act
-    const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+    await editor.open(siteId, seededPage.id)
     await editor.pressRawJsonEditorCombo()
     await editor.expectRawJsonEditorVisible()
 
@@ -137,9 +138,7 @@ test.describe("core", { tag: roleTag("core") }, () => {
 
     // Assert
     await editor.expectLoaded()
-    await expect
-      .poll(() => getResourceDraftBlobContent(seededPage.id))
-      .toContain(editedSummary)
+    await expectResourceDraftBlobContains(seededPage.id, editedSummary)
     await editor.openMetaSettings()
     await editor.expectFormFieldValue("Page summary", editedSummary)
   })

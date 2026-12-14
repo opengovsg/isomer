@@ -1,16 +1,16 @@
-import { expect, test } from "@playwright/test"
-import { roleTag, TEST_EMAILS } from "~e2e/fixtures/auth"
-import { openSeededPageEditor } from "~e2e/fixtures/helpers"
+import { expect } from "@playwright/test"
+import { roleTag, TEST_EMAILS } from "~e2e/helpers/auth"
 import {
   mockAssetUploadRoutes,
   mockPresignedPutUrl,
-} from "~e2e/fixtures/network"
+} from "~e2e/helpers/network"
 import {
   SEEDED_PROSE_BLOCK_LABEL,
   seedFolderWithPage,
-} from "~e2e/fixtures/resource"
-import { provisionE2ESite } from "~e2e/fixtures/site"
-import { ensureUserOnboarded } from "~e2e/fixtures/user"
+} from "~e2e/helpers/resource.factory"
+import { provisionE2ESite } from "~e2e/helpers/site.factory"
+import { ensureUserOnboarded } from "~e2e/helpers/user.factory"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 // PAGE_EDITOR_E2E_SPEC.md 3.7 — rejected uploads (oversized, unsupported
@@ -18,7 +18,7 @@ import { RoleType } from "~prisma/generated/generatedEnums"
 // and file/link attachments. Ground-truth constants: `lib/fileUpload.ts`
 // (MAX_IMG_FILE_SIZE_BYTES = 5MB, MAX_FILE_SIZE_BYTES = 50MB,
 // RISKY_FILE_EXTENSIONS = .doc/.docx/.xls/.xlsx). In-memory buffer fixtures
-// only, no new files on disk — mirrors `site/settings-logo.test.ts`.
+// only, no new files on disk — mirrors `site/settings-logo.e2e.ts`.
 
 const OVERSIZED_IMAGE = {
   name: "oversized.png",
@@ -73,11 +73,11 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
 
   test.describe("image block", () => {
     test("an oversized image upload is rejected with an error", async ({
-      page,
+      editor,
     }) => {
       // Arrange
       const { page: seededPage } = await seedFolderWithPage({ siteId })
-      const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+      await editor.open(siteId, seededPage.id)
       await editor.addBlockByLabel("Image")
 
       // Act
@@ -88,11 +88,11 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     })
 
     test("an unsupported image file type is rejected with an error", async ({
-      page,
+      editor,
     }) => {
       // Arrange
       const { page: seededPage } = await seedFolderWithPage({ siteId })
-      const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+      await editor.open(siteId, seededPage.id)
       await editor.addBlockByLabel("Image")
 
       // Act
@@ -111,11 +111,11 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   // "Upload rejection + risky-file warning" section).
   test.describe("file / link attachment", () => {
     test("an oversized file attachment is rejected with an error", async ({
-      page,
+      editor,
     }) => {
       // Arrange
       const { page: seededPage } = await seedFolderWithPage({ siteId })
-      const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+      await editor.open(siteId, seededPage.id)
       await editor.openBlockEditor(SEEDED_PROSE_BLOCK_LABEL)
       await editor.openLinkFileAttachment()
 
@@ -127,11 +127,11 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     })
 
     test("an unsupported file attachment type is rejected with an error", async ({
-      page,
+      editor,
     }) => {
       // Arrange
       const { page: seededPage } = await seedFolderWithPage({ siteId })
-      const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+      await editor.open(siteId, seededPage.id)
       await editor.openBlockEditor(SEEDED_PROSE_BLOCK_LABEL)
       await editor.openLinkFileAttachment()
 
@@ -143,11 +143,11 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     })
 
     test("cancelling the risky-file-extension warning does not upload the file", async ({
-      page,
+      editor,
     }) => {
       // Arrange
       const { page: seededPage } = await seedFolderWithPage({ siteId })
-      const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+      await editor.open(siteId, seededPage.id)
       await editor.openBlockEditor(SEEDED_PROSE_BLOCK_LABEL)
       await editor.openLinkFileAttachment()
       await editor.uploadImage(RISKY_DOCX)
@@ -162,11 +162,11 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     })
 
     test("confirming the risky-file-extension warning uploads the file", async ({
-      page,
+      editor,
     }) => {
       // Arrange
       const { page: seededPage } = await seedFolderWithPage({ siteId })
-      const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+      await editor.open(siteId, seededPage.id)
       await editor.openBlockEditor(SEEDED_PROSE_BLOCK_LABEL)
       await editor.openLinkFileAttachment()
       await editor.uploadImage(RISKY_DOCX)
@@ -181,11 +181,11 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     })
 
     test("a failed file upload can be retried without reloading the page", async ({
-      page,
+      editor,
     }) => {
       // Arrange
       const { page: seededPage } = await seedFolderWithPage({ siteId })
-      const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+      await editor.open(siteId, seededPage.id)
       await editor.openBlockEditor(SEEDED_PROSE_BLOCK_LABEL)
       await editor.openLinkFileAttachment()
       await editor.uploadImage(UNSUPPORTED_FILE)

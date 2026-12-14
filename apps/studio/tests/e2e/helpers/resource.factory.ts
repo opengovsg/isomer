@@ -291,7 +291,7 @@ export const seedHomepageHero = async ({
 }: {
   siteId: number
   heroTitle?: string
-  variant?: "searchbar" | "gradient" | "block" | "largeImage" | "floating"
+  variant?: "searchbar" | "gradient"
   subtitle?: string
   backgroundUrl?: string
 }) => {
@@ -312,7 +312,7 @@ export const seedHomepageHero = async ({
         }
       : {
           type: "hero" as const,
-          variant,
+          variant: "gradient" as const,
           title: heroTitle,
           backgroundUrl: backgroundUrl ?? "/placeholder_no_image.png",
           ...(subtitle ? { subtitle } : {}),

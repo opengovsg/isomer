@@ -193,25 +193,6 @@ export const mockDgsApis = async (
   )
 }
 
-/**
- * Drop the in-memory GrowthBook singleton before the next app navigation, and
- * clear its localStorage feature cache ("gbFeaturesCache"). The GrowthBook JS
- * SDK reuses that cache instead of re-fetching when it isn't stale — and
- * Playwright's auth storage state bakes in whatever was cached during the
- * login flow in global-setup, so without this every test would silently see
- * the real (unpatched) feature set instead of a route-mocked one.
- */
-export const resetGrowthBookPage = async (page: Page) => {
-  await page.addInitScript(() => {
-    try {
-      window.localStorage.removeItem("gbFeaturesCache")
-    } catch {
-      // localStorage may be unavailable (e.g. on about:blank); ignore.
-    }
-  })
-  await page.goto("about:blank")
-}
-
 /** Fail `collection.countTagOptionsUsage` so delete warnings fall back to the undo copy. */
 export const failTagOptionsUsageCount = async (page: Page) => {
   await page.route("**/api/trpc/**", (route) => {

@@ -1,11 +1,10 @@
-import type { PageEditorPO } from "~e2e/fixtures/po"
-import { test } from "@playwright/test"
+import type { PageEditorPO } from "~e2e/helpers/page-editor.po"
 import crypto from "crypto"
-import { roleTag, TEST_EMAILS } from "~e2e/fixtures/auth"
-import { openSeededPageEditor } from "~e2e/fixtures/helpers"
-import { seedFolderWithPage } from "~e2e/fixtures/resource"
-import { provisionE2ESite } from "~e2e/fixtures/site"
-import { ensureUserOnboarded } from "~e2e/fixtures/user"
+import { roleTag, TEST_EMAILS } from "~e2e/helpers/auth"
+import { seedFolderWithPage } from "~e2e/helpers/resource.factory"
+import { provisionE2ESite } from "~e2e/helpers/site.factory"
+import { ensureUserOnboarded } from "~e2e/helpers/user.factory"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 /**
@@ -202,12 +201,12 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("prose block renders its own text in the preview after save and reload", async ({
-    page,
+    editor,
   }) => {
     // Arrange
     const text = `E2E Block Matrix Prose ${crypto.randomUUID().slice(0, 8)}`
     const { page: seededPage } = await seedFolderWithPage({ siteId })
-    const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+    await editor.open(siteId, seededPage.id)
 
     // Act
     await editor.addAndFillTextBlock(text)
@@ -220,12 +219,12 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
 
   for (const testCase of CONTENT_BLOCK_MATRIX_CASES) {
     test(`${testCase.name} block renders its default content in the preview after save and reload`, async ({
-      page,
+      editor,
     }) => {
       // Arrange
       const detailText = `E2E Block Matrix ${testCase.name} detail ${crypto.randomUUID().slice(0, 8)}`
       const { page: seededPage } = await seedFolderWithPage({ siteId })
-      const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+      await editor.open(siteId, seededPage.id)
 
       // Act
       await editor.addBlockByLabel(testCase.pickerLabel)

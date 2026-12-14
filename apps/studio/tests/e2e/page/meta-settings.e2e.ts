@@ -1,35 +1,34 @@
-import { expect, test } from "@playwright/test"
+import { expect } from "@playwright/test"
 import crypto from "crypto"
-import { E2E_LOGO_FILENAME, E2E_LOGO_FIXTURE } from "~e2e/fixtures/assets"
-import { roleTag, TEST_EMAILS } from "~e2e/fixtures/auth"
-import {
-  openCollectionIndexEditor,
-  openSeededPageEditor,
-} from "~e2e/fixtures/helpers"
+import { fileURLToPath } from "url"
+import { roleTag, TEST_EMAILS } from "~e2e/helpers/auth"
 import {
   mockAssetUploadRoutes,
   mockPresignedPutUrl,
-} from "~e2e/fixtures/network"
+} from "~e2e/helpers/network"
 import {
   seedArticlePage,
   seedCollection,
   seedDatabasePage,
   seedFolderIndexPage,
   seedRootPage,
-} from "~e2e/fixtures/resource"
-import { provisionE2ESite } from "~e2e/fixtures/site"
-import { ensureUserOnboarded } from "~e2e/fixtures/user"
+} from "~e2e/helpers/resource.factory"
+import { provisionE2ESite } from "~e2e/helpers/site.factory"
+import { ensureUserOnboarded } from "~e2e/helpers/user.factory"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
-const LOGO_FIXTURE = E2E_LOGO_FIXTURE
-const LOGO_FILENAME = E2E_LOGO_FILENAME
+const LOGO_FIXTURE = fileURLToPath(
+  new URL("../helpers/e2e-logo.png", import.meta.url),
+)
+const LOGO_FILENAME = "e2e-logo.png"
 
 // In-editor page-header drawer (`MetadataEditorStateDrawer`) via
 // `PageEditorPO.openMetaSettings()` — not the top-nav SEO route
-// (`seo-meta-settings.test.ts`) and not the dashboard PageSettingsModal.
+// (`seo-meta-settings.e2e.ts`) and not the dashboard PageSettingsModal.
 // Tagged filters on Article only render for Collection items (see
 // `JsonFormsTaggedControl`); that path is covered by
-// `collection/assign-tags.test.ts`.
+// `collection/assign-tags.e2e.ts`.
 
 let siteId: number
 
@@ -46,7 +45,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("Content layout: summary, button label, and button destination persist after reload", async ({
-    page,
+    editor,
   }) => {
     // Arrange
     const suffix = crypto.randomUUID().slice(0, 8)
@@ -59,7 +58,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     })
 
     // Act
-    const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+    await editor.open(siteId, seededPage.id)
     await editor.openMetaSettings()
     await editor.fillFormFieldByLabel("Page summary", summary)
     await editor.fillFormFieldByLabel("Button label", buttonLabel)
@@ -75,7 +74,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await editor.expectButtonDestinationHref(`https://${buttonUrl}`)
   })
 
-  test("Article layout: summary persists after reload", async ({ page }) => {
+  test("Article layout: summary persists after reload", async ({ editor }) => {
     // Arrange
     const suffix = crypto.randomUUID().slice(0, 8)
     const summary = `E2E article summary ${suffix}`
@@ -85,7 +84,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     })
 
     // Act
-    const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+    await editor.open(siteId, seededPage.id)
     await editor.openMetaSettings()
     await editor.fillFormFieldByLabel("Article summary", summary)
     await editor.saveMetaSettings()
@@ -97,7 +96,9 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     await editor.expectFormFieldValue("Article summary", summary)
   })
 
-  test("Collection layout: summary persists after reload", async ({ page }) => {
+  test("Collection layout: summary persists after reload", async ({
+    collection,
+  }) => {
     // Arrange
     const suffix = crypto.randomUUID().slice(0, 8)
     const summary = `E2E collection summary ${suffix}`
@@ -107,11 +108,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     })
 
     // Act
-    const collection = await openCollectionIndexEditor(
-      page,
-      siteId,
-      indexPage.id,
-    )
+    await collection.gotoIndex(siteId, indexPage.id)
     await collection.expectManageCollectionVisible()
     await collection.openCollectionDisplay()
     await collection.fillCollectionSummary(summary)
@@ -125,7 +122,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("Content layout: Save is disabled while the required summary is empty, re-enabled once refilled", async ({
-    page,
+    editor,
   }) => {
     // Arrange
     const suffix = crypto.randomUUID().slice(0, 8)
@@ -133,7 +130,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
       siteId,
       pageTitle: `E2E Meta Settings Disabled Save Page ${suffix}`,
     })
-    const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+    await editor.open(siteId, seededPage.id)
     await editor.openMetaSettings()
 
     // Act
@@ -153,7 +150,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("Content layout: page thumbnail persists after reload", async ({
-    page,
+    editor,
   }) => {
     // Arrange
     const alt = "A view of the site's landing page from above"
@@ -161,7 +158,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
       siteId,
       pageTitle: `E2E Thumbnail Content ${crypto.randomUUID().slice(0, 8)}`,
     })
-    const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+    await editor.open(siteId, seededPage.id)
 
     // Act
     await editor.openMetaSettings()
@@ -177,7 +174,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("Article layout: article date and thumbnail persist after reload", async ({
-    page,
+    editor,
   }) => {
     // Arrange
     const date = "21/08/2026"
@@ -186,7 +183,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
       siteId,
       pageTitle: `E2E Article Date ${crypto.randomUUID().slice(0, 8)}`,
     })
-    const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+    await editor.open(siteId, seededPage.id)
 
     // Act
     await editor.openMetaSettings()
@@ -204,7 +201,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("Index layout: summary, button label, and button destination persist after reload", async ({
-    page,
+    editor,
   }) => {
     // Arrange
     const suffix = crypto.randomUUID().slice(0, 8)
@@ -215,7 +212,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
       siteId,
       folderTitle: `E2E Index Header ${suffix}`,
     })
-    const editor = await openSeededPageEditor(page, siteId, indexPage.id)
+    await editor.open(siteId, indexPage.id)
 
     // Act
     await editor.openMetaSettings()
@@ -234,7 +231,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("Database layout: page-header summary, button label, and destination persist after reload", async ({
-    page,
+    editor,
   }) => {
     // Arrange
     const suffix = crypto.randomUUID().slice(0, 8)
@@ -245,7 +242,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
       siteId,
       pageTitle: `E2E Database Header ${suffix}`,
     })
-    const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+    await editor.open(siteId, seededPage.id)
 
     // Act
     await editor.openMetaSettings()

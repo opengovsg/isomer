@@ -1,11 +1,10 @@
-import type { PageEditorPO } from "~e2e/fixtures/po"
-import { test } from "@playwright/test"
+import type { PageEditorPO } from "~e2e/helpers/page-editor.po"
 import crypto from "crypto"
-import { roleTag, TEST_EMAILS } from "~e2e/fixtures/auth"
-import { openSeededPageEditor } from "~e2e/fixtures/helpers"
-import { seedArticlePage } from "~e2e/fixtures/resource"
-import { provisionE2ESite } from "~e2e/fixtures/site"
-import { ensureUserOnboarded } from "~e2e/fixtures/user"
+import { roleTag, TEST_EMAILS } from "~e2e/helpers/auth"
+import { seedArticlePage } from "~e2e/helpers/resource.factory"
+import { provisionE2ESite } from "~e2e/helpers/site.factory"
+import { ensureUserOnboarded } from "~e2e/helpers/user.factory"
+import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 /**
@@ -127,12 +126,12 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("adding a Text block, saving, and reloading renders it in the Article preview", async ({
-    page,
+    editor,
   }) => {
     // Arrange
     const text = `E2E article prose ${crypto.randomUUID().slice(0, 8)}`
     const { page: seededPage } = await seedArticlePage({ siteId })
-    const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+    await editor.open(siteId, seededPage.id)
 
     // Act
     await editor.addAndFillTextBlock(text)
@@ -145,11 +144,11 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
 
   for (const { label, addAndSave, expectRendered } of DEFAULT_BLOCK_CASES) {
     test(`adding a ${label} block with its default content, saving, and reloading renders it in the Article preview`, async ({
-      page,
+      editor,
     }) => {
       // Arrange
       const { page: seededPage } = await seedArticlePage({ siteId })
-      const editor = await openSeededPageEditor(page, siteId, seededPage.id)
+      await editor.open(siteId, seededPage.id)
 
       // Act
       await editor.addBlockByLabel(label)

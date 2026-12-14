@@ -1,18 +1,21 @@
-import type { PageEditorPO } from "~e2e/fixtures/po"
-import { test } from "@playwright/test"
+import type { PageEditorPO } from "~e2e/helpers/page-editor.po"
 import crypto from "crypto"
-import { roleTag, TEST_EMAILS } from "~e2e/fixtures/auth"
-import { openSeededPageEditor } from "~e2e/fixtures/helpers"
-import { seedFolderIndexPage, seedPageInFolder } from "~e2e/fixtures/resource"
-import { provisionE2ESite } from "~e2e/fixtures/site"
-import { ensureUserOnboarded, getE2EUserId } from "~e2e/fixtures/user"
+import { roleTag, TEST_EMAILS } from "~e2e/helpers/auth"
+import {
+  seedFolderIndexPage,
+  seedPageInFolder,
+} from "~e2e/helpers/resource.factory"
+import { provisionE2ESite } from "~e2e/helpers/site.factory"
+import { getE2EUserId } from "~e2e/helpers/user.db"
+import { ensureUserOnboarded } from "~e2e/helpers/user.factory"
+import { test } from "~e2e/test"
 import { ResourceState, RoleType } from "~prisma/generated/generatedEnums"
 
 /**
  * PAGE_EDITOR_E2E_SPEC.md item 5 (Index row of the block matrix). Index's
  * `INDEX_ALLOWED_BLOCKS` (`apps/studio/src/components/PageEditor/constants.ts`
  * ~502-505) is `childrenpages` plus a literal spread of `CONTENT_ALLOWED_BLOCKS`
- * — the same 14-block array `block-matrix-content.test.ts` already covers in
+ * — the same 14-block array `block-matrix-content.e2e.ts` already covers in
  * full against a Content-layout page. Repeating all 14 here would just be the
  * identical add/save/reload/preview mechanics against a differently-labeled
  * page — not additional coverage.
@@ -24,7 +27,7 @@ import { ResourceState, RoleType } from "~prisma/generated/generatedEnums"
  *   than the shared table below.
  *
  * ...plus a small spot check (not full coverage) that the shared add-block
- * mechanics — already proven per-block by `block-matrix-content.test.ts` —
+ * mechanics — already proven per-block by `block-matrix-content.e2e.ts` —
  * still work identically on an Index-layout page:
  * - `prose`: native TipTap editor, distinct save path from complex blocks.
  * - `callout`: complex block whose default content is already schema-valid
@@ -76,7 +79,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 
   test("admin can add a Child pages block that renders links to the folder's published child pages", async ({
-    page,
+    editor,
   }) => {
     // Arrange: an Index page seeded WITHOUT a pre-existing `childrenpages`
     // block — the picker disables "Child pages" once the page already has a
@@ -99,7 +102,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
       state: ResourceState.Published,
       userId: adminUserId,
     })
-    const editor = await openSeededPageEditor(page, siteId, indexPage.id)
+    await editor.open(siteId, indexPage.id)
 
     // Act: `DEFAULT_CHILDREN_PAGES_BLOCK` (variant "rows", showSummary true,
     // showThumbnail false, empty ordering) is already fully valid — nothing
@@ -116,11 +119,11 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
 
   for (const { name, addAndSave, expectRendered } of BLOCK_MATRIX_CASES) {
     test(`admin can add a ${name} block on an Index page, save, reload, and see it rendered in the preview`, async ({
-      page,
+      editor,
     }) => {
       // Arrange
       const { indexPage } = await seedFolderIndexPage({ siteId })
-      const editor = await openSeededPageEditor(page, siteId, indexPage.id)
+      await editor.open(siteId, indexPage.id)
 
       // Act
       await addAndSave(editor)
