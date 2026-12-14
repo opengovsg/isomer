@@ -61,6 +61,7 @@ const explainInactivityPermissionDeleteExists = async ({
 
 describe("listExpired AuditLog partial index", () => {
   it("should exist after migrations", async () => {
+    // Act
     const { rows } = await sql<{ indexname: string }>`
       SELECT indexname
       FROM pg_indexes
@@ -68,10 +69,12 @@ describe("listExpired AuditLog partial index", () => {
         AND indexname = ${INACTIVITY_PERMISSION_DELETE_INDEX}
     `.execute(db)
 
+    // Assert
     expect(rows).toEqual([{ indexname: INACTIVITY_PERMISSION_DELETE_INDEX }])
   })
 
   it("should plan inactivity permission-delete EXISTS with the partial index", async () => {
+    // Arrange
     await resetTables("AuditLog", "Site", "ResourcePermission", "User")
 
     const user = await setupUser({ email: "expired-index@agency.gov.sg" })
@@ -111,12 +114,14 @@ describe("listExpired AuditLog partial index", () => {
 
     await sql`ANALYZE "AuditLog"`.execute(db)
 
+    // Act
     const plan = await explainInactivityPermissionDeleteExists({
       permissionId,
       siteId: site.id,
       userId: user.id,
     })
 
+    // Assert
     expect(
       planJsonContainsIndex(plan, INACTIVITY_PERMISSION_DELETE_INDEX),
     ).toBe(true)
