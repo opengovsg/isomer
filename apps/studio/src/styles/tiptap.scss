@@ -47,7 +47,9 @@ $max-depth: 13;
 // horizontal line, which doesn't read as a text cursor. Draw it as a
 // vertical caret instead; it keeps the default blink. `top` matches the
 // `> * + *` spacing below, so the caret sits where the typed line will go.
-.tiptap .ProseMirror-gapcursor:after {
+// Only for the gap after the last block: above or between blocks there is no
+// room for a full-height caret, so those keep the default line.
+.tiptap > .ProseMirror-gapcursor:last-child:after {
   top: 0.75em;
   width: 0;
   height: 1.5em;
