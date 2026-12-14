@@ -75,7 +75,7 @@ export const getAdminSiteIds = async (userId: string): Promise<number[]> => {
   return sites.map((site) => site.id)
 }
 
-export type ExpiredSiteListConfig = {
+export interface ExpiredSiteListConfig {
   siteName: string
   logoUrl: string
 }
