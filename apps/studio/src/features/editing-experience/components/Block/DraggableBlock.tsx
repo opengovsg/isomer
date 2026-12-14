@@ -16,6 +16,7 @@ interface DraggableBlockProps extends Pick<
   draggableId: string
   index: number
   onClick: () => void
+  isDragDisabled?: boolean
 }
 
 export const DraggableBlock = ({
@@ -25,6 +26,7 @@ export const DraggableBlock = ({
   onClick,
   invalidProps,
   isHidden,
+  isDragDisabled = false,
 }: DraggableBlockProps): JSX.Element => {
   const icon = TYPE_TO_ICON[block.type]
   const blockComponentName = blockTypeLabel(block.type)
@@ -35,6 +37,7 @@ export const DraggableBlock = ({
       disableInteractiveElementBlocking
       draggableId={draggableId}
       index={index}
+      isDragDisabled={isDragDisabled}
     >
       {(provided, snapshot) => {
         const isDragging = snapshot.isDragging || snapshot.isDropAnimating
