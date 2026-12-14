@@ -197,8 +197,12 @@ export const LinkModalSortMenu: Story = {
     await userEvent.click(
       await screen.findByRole("button", { name: /recently edited/i }),
     )
-    await screen.findByRole("menuitem", { name: /alphabetical/i })
     await screen.findByRole("menuitem", { name: /^url$/i })
+    await userEvent.click(
+      await screen.findByRole("menuitem", { name: /alphabetical/i }),
+    )
+
+    await screen.findByRole("button", { name: /alphabetical/i })
   },
 }
 

@@ -93,6 +93,7 @@ export const lastEditedAt = sql<Date>`GREATEST(
     WHERE "indexPage"."siteId" = "Resource"."siteId"
       AND "indexPage"."parentId" = "Resource"."id"
       AND "indexPage"."type" = ${ResourceType.IndexPage}
+      AND "Resource"."type" IN (${ResourceType.Folder}, ${ResourceType.Collection})
   )
 )`
 
@@ -123,8 +124,7 @@ export const applyResourceOrderBy = <O>(
   }
 }
 
-// Fetches one extra row to tell whether another page exists. The window count
-// is 0 on an out-of-range page, so callers read it off the first page.
+// Fetches one extra row to tell whether another page exists
 export const paginateChildren = async <O>(
   query: SelectQueryBuilder<DB, "Resource", O>,
   { offset, limit }: { offset: number; limit: number },
@@ -153,8 +153,24 @@ export const paginateChildren = async <O>(
         parentId,
       })),
     nextOffset: rows.length > limit ? offset + limit : null,
-    totalCount: Number(rows[0]?.totalCount ?? 0),
+    totalCount: await countChildren(query, rows[0]?.totalCount),
   }
+}
+
+// The window count rides on returned rows, so an out-of-range page needs its own count
+const countChildren = async <O>(
+  query: SelectQueryBuilder<DB, "Resource", O>,
+  windowCount: string | undefined,
+) => {
+  if (windowCount !== undefined) {
+    return Number(windowCount)
+  }
+
+  const result = await query
+    .clearOrderBy()
+    .select((eb) => eb.fn.countAll<string>().as("totalCount"))
+    .executeTakeFirst()
+  return Number(result?.totalCount ?? 0)
 }
 
 // Correlated subquery for the "last published on" tooltip. Deliberately not

@@ -1298,6 +1298,33 @@ describe("resource.router", async () => {
       expect(lastPage.items).toHaveLength(1)
     })
 
+    it("should return the true total count when cursor is past the end", async () => {
+      // Arrange
+      const { site } = await setupSite()
+      await setupEditorPermissions({ siteId: site.id, userId: session.userId })
+      for (const permalink of ["a", "b"]) {
+        await setupPageResource({
+          siteId: site.id,
+          resourceType: "Page",
+          permalink,
+        })
+      }
+
+      // Act
+      const result = await caller.getChildrenOf({
+        siteId: String(site.id),
+        resourceId: null,
+        cursor: 100,
+      })
+
+      // Assert
+      expect(result).toMatchObject({
+        items: [],
+        nextOffset: null,
+        totalCount: 2,
+      })
+    })
+
     it.skip("should throw 403 if user does not have read access to resource", async () => {})
   })
 
