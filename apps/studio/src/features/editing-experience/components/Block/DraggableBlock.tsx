@@ -3,10 +3,10 @@ import { VStack } from "@chakra-ui/react"
 import { Draggable } from "@hello-pangea/dnd"
 import { renderComponentPreviewText } from "@opengovsg/isomer-components"
 import { useAtom } from "jotai"
-import { useEffect, useMemo } from "react"
+import { useEffect } from "react"
+import { BLOCK_TO_META } from "~/components/PageEditor/constants"
 import { hoveredBlockIndexAtom } from "~/features/editing-experience/atoms"
 import { useShowPreviewBlockHighlight } from "~/features/editing-experience/hooks/useShowPreviewBlockHighlight"
-import { getBlockLabel } from "~/features/editing-experience/utils/getBlockLabel"
 
 import type { BaseBlockProps } from "./BaseBlock"
 import { TYPE_TO_ICON } from "../../constants"
@@ -43,7 +43,7 @@ export const DraggableBlock = ({
 
   const icon = TYPE_TO_ICON[block.type]
 
-  const blockComponentName = useMemo(() => getBlockLabel(block), [block])
+  const blockComponentName = BLOCK_TO_META[block.type].label
 
   const previewText: string = renderComponentPreviewText({
     component: block,

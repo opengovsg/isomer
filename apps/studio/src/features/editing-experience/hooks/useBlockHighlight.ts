@@ -1,11 +1,11 @@
 import type { IsomerSchema } from "@opengovsg/isomer-components"
 import type { BlockHighlightRect } from "~/features/editing-experience/utils/getBlockElement"
 import { useEffect, useState } from "react"
+import { BLOCK_TO_META } from "~/components/PageEditor/constants"
 import {
   getBlockElements,
   getBlockHighlightRect,
 } from "~/features/editing-experience/utils/getBlockElement"
-import { getBlockLabel } from "~/features/editing-experience/utils/getBlockLabel"
 
 interface UseBlockHighlightParams {
   iframeDocument: Document | null
@@ -57,7 +57,7 @@ export const useBlockHighlight = ({
   const block =
     hoveredBlockIndex !== null ? content[hoveredBlockIndex] : undefined
 
-  const label = block ? getBlockLabel(block) : undefined
+  const label = block ? BLOCK_TO_META[block.type].label : undefined
 
   return { rect, label }
 }
