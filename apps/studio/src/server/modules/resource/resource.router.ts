@@ -634,22 +634,10 @@ export const resourceRouter = router({
       }
 
       // TODO(perf): If too slow, consider caching this count, but 4-5 million rows should be fine
-      let query = db
-        .selectFrom("Resource")
-        .where("Resource.siteId", "=", siteId)
-        .where("Resource.type", "!=", ResourceType.RootPage)
-        .where("Resource.type", "!=", ResourceType.FolderMeta)
-        .where("Resource.type", "!=", ResourceType.CollectionMeta)
-        .where("Resource.type", "!=", ResourceType.IndexPage)
-        .select((eb) => [eb.fn.countAll().as("totalCount")])
-
-      if (resourceId) {
-        query = query.where("Resource.parentId", "=", String(resourceId))
-      } else {
-        query = query
-          .where("Resource.parentId", "is", null)
-          .where("Resource.permalink", "!=", SEARCH_PAGE_PERMALINK)
-      }
+      let query = selectListableChildren({
+        siteId,
+        parentId: resourceId ? String(resourceId) : null,
+      }).select((eb) => [eb.fn.countAll().as("totalCount")])
 
       if (statusFilter.length > 0) {
         // Every tag needs the container-id sets — a Folder/Collection's own

@@ -18,6 +18,12 @@ import { ResourceType } from "~prisma/generated/generatedEnums"
 
 const SHOW_IN_FOLDER_LABEL = "Show in folder"
 
+const SHOW_IN_FOLDER_TYPES: ResourceType[] = [
+  ResourceType.Page,
+  ResourceType.CollectionPage,
+  ResourceType.CollectionLink,
+]
+
 export interface SearchResultProps {
   siteId: string
   item: SearchResultResource
@@ -85,11 +91,9 @@ export const SearchResult = ({
   const shouldShowLastEditedText: boolean =
     !shouldHideLastEditedText && isAllowedToHaveLastEditedText(type)
 
-  // Folders and collections already open their own table when clicked
+  // Only types listed as rows in their parent's table can be highlighted there
   const shouldShowInFolder: boolean =
-    !isLoading &&
-    type !== ResourceType.Folder &&
-    type !== ResourceType.Collection
+    !isLoading && SHOW_IN_FOLDER_TYPES.includes(type)
 
   const renderTitleContent = () => {
     if (isLoading) {

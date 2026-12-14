@@ -22,10 +22,20 @@ export const useHighlightedRow = ({
     return typeof resourceId === "string" ? { resourceId, parentId } : null
   })
 
-  // The table component stays mounted across folders, so drop the highlight
-  // once the editor leaves the folder it was opened in
+  // The table stays mounted across folders, so leaving the folder consumes
+  // the highlight; returning to it later shouldn't show it again
+  useEffect(() => {
+    setHighlight((current) => (current?.parentId === parentId ? current : null))
+  }, [parentId])
+
   const highlightedId =
     highlight && highlight.parentId === parentId ? highlight.resourceId : null
+
+  const { data: position, isLoading: isLocating } =
+    trpc.resource.getPositionInParent.useQuery(
+      { siteId, parentId, resourceId: highlightedId ?? "" },
+      { enabled: !!highlightedId },
+    )
 
   // Strip the param so a refresh doesn't highlight the row again
   useEffect(() => {
@@ -39,21 +49,16 @@ export const useHighlightedRow = ({
     })
   }, [router])
 
+  // Wait for the lookup: clearing earlier would cancel it and open page 1
   useEffect(() => {
-    if (!highlightedId) {
+    if (!highlightedId || isLocating) {
       return
     }
 
     const clearHighlight = () => setHighlight(null)
     document.addEventListener("pointerdown", clearHighlight, { once: true })
     return () => document.removeEventListener("pointerdown", clearHighlight)
-  }, [highlightedId])
-
-  const { data: position, isLoading: isLocating } =
-    trpc.resource.getPositionInParent.useQuery(
-      { siteId, parentId, resourceId: highlightedId ?? "" },
-      { enabled: !!highlightedId },
-    )
+  }, [highlightedId, isLocating])
 
   return {
     highlightedId,
