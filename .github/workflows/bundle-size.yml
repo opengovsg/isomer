@@ -113,21 +113,34 @@ jobs:
       # re-checks-out and runs its own trusted copy of the comment script. See
       # post-bundle-size-comment.yml for why.
       - name: Save bundle size metadata
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_FRAMEWORK: ${{ steps.pr.outputs.framework }}
+          PR_VENDOR: ${{ steps.pr.outputs.vendor }}
+          PR_PAGE: ${{ steps.pr.outputs.page }}
+          PR_CSS: ${{ steps.pr.outputs.css }}
+          PR_TOTAL: ${{ steps.pr.outputs.total }}
+          BASE_FRAMEWORK: ${{ steps.base.outputs.framework }}
+          BASE_VENDOR: ${{ steps.base.outputs.vendor }}
+          BASE_PAGE: ${{ steps.base.outputs.page }}
+          BASE_CSS: ${{ steps.base.outputs.css }}
+          BASE_TOTAL: ${{ steps.base.outputs.total }}
         run: |
+          set -euo pipefail
           mkdir -p /tmp/bundle-size-metadata
-          cat > /tmp/bundle-size-metadata/values.env <<'ENVEOF'
-          PR_NUMBER=${{ github.event.pull_request.number }}
-          PR_FRAMEWORK=${{ steps.pr.outputs.framework }}
-          PR_VENDOR=${{ steps.pr.outputs.vendor }}
-          PR_PAGE=${{ steps.pr.outputs.page }}
-          PR_CSS=${{ steps.pr.outputs.css }}
-          PR_TOTAL=${{ steps.pr.outputs.total }}
-          BASE_FRAMEWORK=${{ steps.base.outputs.framework }}
-          BASE_VENDOR=${{ steps.base.outputs.vendor }}
-          BASE_PAGE=${{ steps.base.outputs.page }}
-          BASE_CSS=${{ steps.base.outputs.css }}
-          BASE_TOTAL=${{ steps.base.outputs.total }}
-          ENVEOF
+          {
+            printf 'PR_NUMBER=%s\n' "$PR_NUMBER"
+            printf 'PR_FRAMEWORK=%s\n' "$PR_FRAMEWORK"
+            printf 'PR_VENDOR=%s\n' "$PR_VENDOR"
+            printf 'PR_PAGE=%s\n' "$PR_PAGE"
+            printf 'PR_CSS=%s\n' "$PR_CSS"
+            printf 'PR_TOTAL=%s\n' "$PR_TOTAL"
+            printf 'BASE_FRAMEWORK=%s\n' "$BASE_FRAMEWORK"
+            printf 'BASE_VENDOR=%s\n' "$BASE_VENDOR"
+            printf 'BASE_PAGE=%s\n' "$BASE_PAGE"
+            printf 'BASE_CSS=%s\n' "$BASE_CSS"
+            printf 'BASE_TOTAL=%s\n' "$BASE_TOTAL"
+          } > /tmp/bundle-size-metadata/values.env
 
       - name: Upload bundle size metadata
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

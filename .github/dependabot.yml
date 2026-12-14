@@ -158,10 +158,17 @@ updates:
     open-pull-requests-limit: 5
     cooldown:
       default-days: 7 # to mitigate supply chain attacks
-  - package-ecosystem: docker
+  - package-ecosystem: docker-compose
+    directory: "/apps/studio"
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
+  - package-ecosystem: docker-compose
     directory: "/packages/pgboss"
     schedule:
       interval: monthly
     open-pull-requests-limit: 5
     cooldown:
-      default-days: 7 # to mitigate supply chain attacks
+      default-days: 7

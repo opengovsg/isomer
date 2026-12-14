@@ -2,28 +2,3 @@ rules:
   # `$/` self-repository syntax is newer than jactionlint; revisit once it parses it.
   self-repository:
     disable: true
-  # Trusted workflow_run handlers (see jactionlint ignore=dangerous-triggers in each file).
-  dangerous-triggers:
-    ignore:
-      - post-bundle-size-comment.yml:33
-      - post-pr-comment.yml:20
-      - update-pr-description.yml:25
-  # workflow_run context fields in a hardened follow-up workflow (not fork-controlled PR code).
-  template-injection:
-    ignore:
-      - post-pr-comment.yml:87
-      - ci.yml:479
-      - update-pr-description.yml:131
-      - update-pr-description.yml:156
-      # Heredoc exports step outputs for a trusted follow-up workflow; not shell-expanded.
-      - bundle-size.yml:119
-      - bundle-size.yml:120
-      - bundle-size.yml:121
-      - bundle-size.yml:122
-      - bundle-size.yml:123
-      - bundle-size.yml:124
-      - bundle-size.yml:125
-      - bundle-size.yml:126
-      - bundle-size.yml:127
-      - bundle-size.yml:128
-      - bundle-size.yml:129
