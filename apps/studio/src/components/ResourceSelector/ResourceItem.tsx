@@ -73,7 +73,12 @@ export const ResourceItem = ({
   const shortenedPath = shortenPath(path)
 
   return (
-    <Tooltip label={path} isDisabled={shortenedPath === path}>
+    <Tooltip
+      label={path}
+      isDisabled={shortenedPath === path}
+      // Slugs can be one long unbroken word.
+      overflowWrap="anywhere"
+    >
       <ResourceItemContainer
         data-selected={dataAttr(isHighlighted)}
         _selected={{

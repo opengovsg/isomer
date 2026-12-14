@@ -78,7 +78,8 @@ const SuspensableResourceSelector = ({
   }>()
   // Set by Back to results; the folder is reselected once results refresh.
   const [folderIdToReselect, setFolderIdToReselect] = useState<string>()
-  // A new search replaces the opened folder with its results.
+  // Reset during render, not in an effect, so the old folder never renders
+  // for a frame under a new search.
   if (openedFromSearch && openedFromSearch.query !== searchQuery) {
     setOpenedFromSearch(undefined)
   }
