@@ -31,6 +31,7 @@ Follows [opengovsg/starter-kit](https://github.com/opengovsg/starter-kit/tree/ma
 
 - Import via `~e2e/…`; only same-folder imports are relative (`./sign-in.po`). No barrel files.
 - Import `test` from `~e2e/test` (page-object fixtures) and `expect` from `@playwright/test`.
+- A topic folder (e.g. `dashboard/`) is allowed in place of `<feature>/` when a set of tests spans multiple resource types around one user-facing area (nav, search, sidebar) — don't force those into an existing resource-type folder.
 - Do not add a file that fits none of the rows above (e.g. a `utils.ts` or a flows file) — put flows on the PO for the screen they start on.
 
 ### Network mocks
