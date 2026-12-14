@@ -1,0 +1,14 @@
+rules:
+  # `$/` self-repository syntax is newer than jactionlint; revisit once it parses it.
+  self-repository:
+    disable: true
+  # Trusted workflow_run handlers (see jactionlint ignore=dangerous-triggers in each file).
+  dangerous-triggers:
+    ignore:
+      - post-bundle-size-comment.yml:33
+      - post-pr-comment.yml:20
+      - update-pr-description.yml:25
+  # workflow_run context fields in a hardened follow-up workflow (not fork-controlled PR code).
+  template-injection:
+    ignore:
+      - post-pr-comment.yml:87
