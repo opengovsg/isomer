@@ -132,7 +132,7 @@ const SuspendableEditPagePreview = (): JSX.Element => {
       onDiscardChangesModalOpen()
       return
     }
-    selectBlock(hoveredBlockIndex, nextDrawerState)
+    selectBlock(hoveredBlockIndex, nextDrawerState, { scrollIntoView: false })
   }, [
     hoveredBlockIndex,
     previewPageState,
@@ -162,7 +162,9 @@ const SuspendableEditPagePreview = (): JSX.Element => {
       if (idx !== -1) {
         const restoredBlock = savedPageState.content[idx]
         if (restoredBlock) {
-          selectBlock(idx, getDrawerStateForBlock(restoredBlock))
+          selectBlock(idx, getDrawerStateForBlock(restoredBlock), {
+            scrollIntoView: false,
+          })
         }
       }
       setPendingBlockSelection(null)
