@@ -199,6 +199,39 @@ const WIDE_MERGED_CONTENT: JSONContent = {
   ],
 }
 
+// "A" spans two columns, so a selection from "B" down to "F" has a left edge
+// that cuts through "A". The table library refuses to merge it.
+const CLIPPED_MERGE_CONTENT: JSONContent = {
+  type: "prose",
+  content: [
+    {
+      type: "table",
+      attrs: { caption: "Selection cuts a merged cell" },
+      content: [
+        {
+          type: "tableRow",
+          content: ["1", "2", "3"].map((text) =>
+            textCell(text, undefined, "tableHeader"),
+          ),
+        },
+        {
+          type: "tableRow",
+          content: [spanCell("A", { colspan: 2 }), spanCell("B")],
+        },
+        {
+          type: "tableRow",
+          content: [
+            spanCell("C", { rowspan: 2 }),
+            spanCell("D"),
+            spanCell("E"),
+          ],
+        },
+        { type: "tableRow", content: [spanCell("F", { colspan: 2 })] },
+      ],
+    },
+  ],
+}
+
 // Cell start position for CellSelection.create (must resolve to tableRow, not cell content).
 const nthCellPos = (editor: Editor, index: number): number => {
   let seen = 0
@@ -784,6 +817,21 @@ describe("TableBubbleMenu", () => {
       ),
     ).toEqual([1, 1, 1, 1, 1])
     expect(rowTextsAt(editor, 2)).toEqual(["E", "F", "G", "H", "IJ"])
+  })
+
+  it("hides Merge cells when the selection cuts through a merged cell", async () => {
+    // Arrange
+    const { editor, findByText, findByRole, queryByText } = await renderHarness(
+      CLIPPED_MERGE_CONTENT,
+    )
+    selectCells(editor, 4, 8) // "B" down to "F"; the left edge cuts "A"
+
+    // Act
+    await activateTableBubbleMenu(findByRole)
+
+    // Assert
+    expect(await findByText("Clear contents")).toBeTruthy()
+    expect(queryByText("Merge cells")).toBeNull()
   })
 
   it("splits a cell created by merging a full row", async () => {
