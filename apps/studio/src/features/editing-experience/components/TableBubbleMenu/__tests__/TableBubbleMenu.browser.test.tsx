@@ -679,9 +679,11 @@ describe("TableBubbleMenu", () => {
     const rows = (editor.getJSON().content?.[0]?.content ?? []) as JSONContent[]
     expect(rows).toHaveLength(4)
     expect(rows[1]?.content?.[0]?.attrs?.rowspan).toBe(2)
-    expect(rows[2]?.content?.map((cell) => cell.attrs?.rowspan ?? 1)).toEqual([
-      1, 1, 1,
-    ])
+    expect(
+      rows[2]?.content?.map(
+        (cell) => (cell.attrs?.rowspan as number | undefined) ?? 1,
+      ),
+    ).toEqual([1, 1, 1])
     expect(rowTextsAt(editor, 2)).toEqual([
       "Form teacher 2",
       "Teacher 2",
