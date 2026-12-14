@@ -79,6 +79,70 @@ const TWO_TABLES_CONTENT: JSONContent = {
   ],
 }
 
+const textCell = (
+  text: string,
+  attrs?: { rowspan: number },
+  type: "tableCell" | "tableHeader" = "tableCell",
+): JSONContent => ({
+  type,
+  ...(attrs ? { attrs } : {}),
+  content: [
+    { type: "paragraph", content: text ? [{ type: "text", text }] : [] },
+  ],
+})
+
+// ISOM-2892: a staff table where the "Class" cell is merged down three rows
+// and the third row of the class is a stray row the officer wants gone.
+// Reading order: header 0-3, row 1 is 4-7 (4 is "1A"), row 2 is 8-10,
+// stray row 3 is 11-13, row 4 is 14-17.
+const MERGED_CLASS_CONTENT: JSONContent = {
+  type: "prose",
+  content: [
+    {
+      type: "table",
+      attrs: { caption: "Teaching staff" },
+      content: [
+        {
+          type: "tableRow",
+          content: ["Class", "Subject", "Name", "Email"].map((text) =>
+            textCell(text, undefined, "tableHeader"),
+          ),
+        },
+        {
+          type: "tableRow",
+          content: [
+            textCell("1A", { rowspan: 3 }),
+            textCell("Form teacher 1"),
+            textCell("Teacher 1"),
+            textCell("Email 1"),
+          ],
+        },
+        {
+          type: "tableRow",
+          content: [
+            textCell("Form teacher 2"),
+            textCell("Teacher 2"),
+            textCell("Email 2"),
+          ],
+        },
+        {
+          type: "tableRow",
+          content: [textCell(""), textCell(""), textCell("")],
+        },
+        {
+          type: "tableRow",
+          content: [
+            textCell("1B"),
+            textCell("Form teacher 3"),
+            textCell("Teacher 3"),
+            textCell("Email 3"),
+          ],
+        },
+      ],
+    },
+  ],
+}
+
 // Cell start position for CellSelection.create (must resolve to tableRow, not cell content).
 const nthCellPos = (editor: Editor, index: number): number => {
   let seen = 0
@@ -564,6 +628,34 @@ describe("TableBubbleMenu", () => {
     expect(await findByText("Delete column")).toBeTruthy()
     expect(await findByText("Merge cells")).toBeTruthy()
     expect(queryByText("Split cell")).toBeNull()
+  })
+
+  it("merges a stray row into the row above beside a taller merged cell (ISOM-2892)", async () => {
+    // Arrange
+    const { editor, findByText, findByRole } =
+      await renderHarness(MERGED_CLASS_CONTENT)
+    selectCells(editor, 8, 13) // row 2 and the stray row, beside "1A"
+
+    // Act
+    await activateTableBubbleMenu(findByRole)
+    const merge = await findByText("Merge cells")
+    act(() => {
+      merge.click()
+    })
+
+    // Assert: the stray row is gone, "1A" now spans the two rows left, and
+    // no row is saved without cells.
+    const json = editor.getJSON()
+    const rows = (json.content?.[0]?.content ?? []) as JSONContent[]
+    expect(rows).toHaveLength(4)
+    expect(rows.every((row) => (row.content?.length ?? 0) > 0)).toBe(true)
+    expect(rows[1]?.content?.[0]?.attrs?.rowspan).toBe(2)
+    expect(rowTextsAt(editor, 3)).toEqual([
+      "1B",
+      "Form teacher 3",
+      "Teacher 3",
+      "Email 3",
+    ])
   })
 
   it("splits a cell created by merging a full row", async () => {
