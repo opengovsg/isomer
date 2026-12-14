@@ -233,7 +233,13 @@ export const Editor = ({ editor, menubar, isNested }: EditorProps) => {
   }, [hasStickyToolbar])
 
   useEffect(() => {
-    if (stickyToolbarTop === null || stickyToolbarHeight === 0) return
+    // Off in the expanded table: it has no pinned toolbar to clear.
+    if (
+      !hasStickyToolbar ||
+      stickyToolbarTop === null ||
+      stickyToolbarHeight === 0
+    )
+      return
     const previous = editor.options.editorProps
     const clearance = stickyToolbarHeight + CARET_GAP_BELOW_TOOLBAR
     // The pinned toolbar covers the top of the drawer, so keep the caret
@@ -256,7 +262,7 @@ export const Editor = ({ editor, menubar, isNested }: EditorProps) => {
         },
       })
     }
-  }, [editor, stickyToolbarTop, stickyToolbarHeight])
+  }, [editor, hasStickyToolbar, stickyToolbarTop, stickyToolbarHeight])
 
   useEffect(() => {
     if (!editorInDialog) return

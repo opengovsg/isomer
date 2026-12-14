@@ -579,3 +579,36 @@ export const AccordionCaretClearsStickyToolbar: Story = {
     )
   },
 }
+
+/**
+ * The expanded table has no pinned toolbar, so the caret clearance turns off
+ * there and comes back on return to the drawer.
+ */
+export const AccordionCaretClearanceOffInExpandedTable: Story = {
+  parameters: SHORT_VIEWPORT,
+  play: async ({ canvasElement }) => {
+    await openAccordionBlock(canvasElement)
+    const editor = getEditorFromCanvas(canvasElement)
+    editor.commands.setContent(LONG_ACCORDION_CONTENT)
+    const caretClearance = () => {
+      const margin = editor.view.someProp("scrollMargin")
+      return typeof margin === "number" ? margin : (margin?.top ?? 0)
+    }
+    await waitFor(() => expect(caretClearance()).toBeGreaterThan(0))
+
+    await userEvent.click(
+      await within(canvasElement).findByRole("button", {
+        name: "Expand table",
+      }),
+    )
+    const dialog = await withinPortals(canvasElement).findByRole("dialog", {
+      name: "Expanded table",
+    })
+    await waitFor(() => expect(caretClearance()).toBe(0))
+
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Back to editing" }),
+    )
+    await waitFor(() => expect(caretClearance()).toBeGreaterThan(0))
+  },
+}
