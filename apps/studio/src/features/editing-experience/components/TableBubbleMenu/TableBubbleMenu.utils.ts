@@ -2,7 +2,12 @@ import type { Node } from "@tiptap/pm/model"
 import type { EditorState, Transaction } from "@tiptap/pm/state"
 import type { EditorView } from "@tiptap/pm/view"
 import type { Editor } from "@tiptap/react"
-import { CellSelection, selectedRect, TableMap } from "@tiptap/pm/tables"
+import {
+  CellSelection,
+  mergeCells,
+  selectedRect,
+  TableMap,
+} from "@tiptap/pm/tables"
 import {
   hasHeaderColumn,
   hasHeaderRow,
@@ -293,7 +298,9 @@ export const canMergeCells = (state: EditorState): boolean => {
   const { selection } = state
   if (!(selection instanceof CellSelection)) return false
   if (isSingleCellSelection(selection)) return false
-  return canMergeCellSelection(selectedRect(state))
+  // The library refuses a selection whose edge cuts through a merged cell; a
+  // dry run (no dispatch) keeps the menu from offering a merge that won't run.
+  return canMergeCellSelection(selectedRect(state)) && mergeCells(state)
 }
 
 export const canSplitCell = (state: EditorState): boolean => {
