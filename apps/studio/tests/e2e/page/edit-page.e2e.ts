@@ -1,0 +1,68 @@
+import crypto from "crypto"
+import { roleTag, TEST_EMAILS } from "~e2e/helpers/auth"
+import { expectResourceDraftBlobContains } from "~e2e/helpers/resource.expect"
+import {
+  SEEDED_PROSE_BLOCK_LABEL,
+  seedFolderWithPage,
+} from "~e2e/helpers/resource.factory"
+import { provisionE2ESite } from "~e2e/helpers/site.factory"
+import { ensureUserOnboarded } from "~e2e/helpers/user.factory"
+import { test } from "~e2e/test"
+import { RoleType } from "~prisma/generated/generatedEnums"
+
+let siteId: number
+
+test.beforeAll(async () => {
+  const site = await provisionE2ESite({
+    roles: [RoleType.Admin, RoleType.Editor],
+  })
+  siteId = site.siteId
+})
+
+test.describe("admin", { tag: roleTag("admin") }, () => {
+  test.beforeEach(async () => {
+    await ensureUserOnboarded(TEST_EMAILS.admin)
+  })
+
+  test("admin can edit a page inside a folder and persist changes after reload", async ({
+    editor,
+  }) => {
+    // Arrange
+    const editedText = `Edited ${crypto.randomUUID().slice(0, 8)}`
+    const { page: seededPage } = await seedFolderWithPage({ siteId })
+
+    // Act
+    await editor.open(siteId, seededPage.id)
+    await editor.editProseBlock(SEEDED_PROSE_BLOCK_LABEL, editedText)
+    await expectResourceDraftBlobContains(seededPage.id, editedText)
+    await editor.reload()
+
+    // Assert
+    await editor.expectLoaded()
+    await editor.expectBlockPreview(editedText)
+  })
+})
+
+test.describe("editor", { tag: roleTag("editor") }, () => {
+  test.beforeEach(async () => {
+    await ensureUserOnboarded(TEST_EMAILS.editor)
+  })
+
+  test("editor can edit a page inside a folder and persist changes after reload", async ({
+    editor,
+  }) => {
+    // Arrange
+    const editedText = `Editor edit ${crypto.randomUUID().slice(0, 8)}`
+    const { page: seededPage } = await seedFolderWithPage({ siteId })
+
+    // Act
+    await editor.open(siteId, seededPage.id)
+    await editor.editProseBlock(SEEDED_PROSE_BLOCK_LABEL, editedText)
+    await expectResourceDraftBlobContains(seededPage.id, editedText)
+    await editor.reload()
+
+    // Assert
+    await editor.expectLoaded()
+    await editor.expectBlockPreview(editedText)
+  })
+})

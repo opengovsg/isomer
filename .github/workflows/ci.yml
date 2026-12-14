@@ -276,18 +276,15 @@ jobs:
     strategy:
       fail-fast: false # so all shards run and one shard failing doesn't cancel the rest
       matrix:
-        # One job per tests/e2e/<feature> directory, except smoke/singpass
-        # (grouped as "root" since neither is role-tagged). `paths` are
-        # passed straight to `playwright test <paths>`; role/project grep
-        # filtering still applies on top. When you add a new
-        # tests/e2e/<feature> directory, add an entry for it here — the
-        # "declares every tests/e2e path" test in
-        # apps/studio/scripts/e2eCiCoverage.test.ts fails if you forget.
         include:
           - feature: site
             paths: tests/e2e/site
           - feature: resource
             paths: tests/e2e/resource
+          - feature: page
+            paths: tests/e2e/page
+          - feature: folder
+            paths: tests/e2e/folder
           - feature: collection
             paths: tests/e2e/collection
           - feature: user
@@ -295,7 +292,7 @@ jobs:
           - feature: godmode
             paths: tests/e2e/godmode
           - feature: root
-            paths: tests/e2e/smoke.test.ts tests/e2e/singpass.test.ts tests/e2e/login-flow.test.ts
+            paths: tests/e2e/auth tests/e2e/public
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Setup
