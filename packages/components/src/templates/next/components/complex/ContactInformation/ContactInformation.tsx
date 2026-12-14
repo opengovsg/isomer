@@ -1,6 +1,5 @@
 import type { ContactInformationProps } from "~/interfaces"
-import { omit } from "lodash-es"
-import { DATA_SOURCE_TYPE } from "~/interfaces/integration"
+import { DATA_SOURCE_TYPE } from "~/interfaces/integration/dataSource"
 import { getReferenceLinkHref } from "~/utils/getReferenceLinkHref"
 
 import { type ContentBlockIndexProps } from "../../../render/contentBlockIndex"
@@ -12,12 +11,16 @@ export const ContactInformation = ({
   contentBlockIndex,
   ...rest
 }: ContactInformationProps & ContentBlockIndexProps) => {
+  const { url, site, ...uiRest } = rest as Omit<
+    ContactInformationProps,
+    "dataSource"
+  >
   const uiProps = {
-    ...omit(rest, ["url", "site"]),
+    ...uiRest,
     referenceLinkHref: getReferenceLinkHref(
-      rest.url,
-      rest.site.siteMapArray,
-      rest.site.assetsBaseUrl,
+      url,
+      site.siteMapArray,
+      site.assetsBaseUrl,
     ),
   }
 

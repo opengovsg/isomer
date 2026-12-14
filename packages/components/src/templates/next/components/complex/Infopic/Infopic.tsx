@@ -1,4 +1,4 @@
-import { InfopicVariants } from "~/interfaces/complex/Infopic"
+import { InfopicVariants } from "~/interfaces/complex/Infopic/constants"
 
 import type { InfopicProps } from "./types"
 import { type ContentBlockIndexProps } from "../../../render/contentBlockIndex"

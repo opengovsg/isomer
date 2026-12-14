@@ -40,7 +40,6 @@ const config: StorybookConfig = {
 
   typescript: {
     check: false,
-    reactDocgen: "react-docgen-typescript",
   },
 
   // The Vite builder only exposes STORYBOOK_-prefixed `env` values to the

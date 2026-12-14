@@ -7,11 +7,10 @@ import {
 } from "~/lib/fileUpload"
 
 import {
-  deleteAssetsSchema,
   fileNameAndSizeSchema,
   getPresignedPutUrlForBakeSchema,
   getPresignedPutUrlSchema,
-  MAX_DELETE_FILE_KEYS,
+  uploadSvgSchema,
 } from "../asset"
 
 describe("getPresignedPutUrlSchema", () => {
@@ -335,45 +334,6 @@ describe("fileNameAndSizeSchema", () => {
   })
 })
 
-describe("deleteAssetsSchema", () => {
-  const validBaseData = {
-    siteId: 1,
-    resourceId: "test-resource-id",
-  }
-
-  const makeFileKeys = (count: number) =>
-    Array.from({ length: count }, (_, i) => `1/uuid-${i}/file-${i}.png`)
-
-  it(`should accept exactly ${MAX_DELETE_FILE_KEYS} file keys`, () => {
-    const result = deleteAssetsSchema.safeParse({
-      ...validBaseData,
-      fileKeys: makeFileKeys(MAX_DELETE_FILE_KEYS),
-    })
-    expect(result.success).toBe(true)
-  })
-
-  it("should accept an empty file keys array", () => {
-    const result = deleteAssetsSchema.safeParse({
-      ...validBaseData,
-      fileKeys: [],
-    })
-    expect(result.success).toBe(true)
-  })
-
-  it(`should reject more than ${MAX_DELETE_FILE_KEYS} file keys`, () => {
-    const result = deleteAssetsSchema.safeParse({
-      ...validBaseData,
-      fileKeys: makeFileKeys(MAX_DELETE_FILE_KEYS + 1),
-    })
-    expect(result.success).toBe(false)
-    if (!result.success) {
-      expect(result.error.issues[0]?.message).toBe(
-        `You can only delete up to ${MAX_DELETE_FILE_KEYS} assets at a time`,
-      )
-    }
-  })
-})
-
 describe("getPresignedPutUrlForBakeSchema", () => {
   const baseInput = {
     siteId: 1,
@@ -406,5 +366,73 @@ describe("getPresignedPutUrlForBakeSchema", () => {
       fileSize: 1000,
     })
     expect(result.success).toBe(false)
+  })
+})
+
+describe("upload link target", () => {
+  const presignBase = { siteId: 1, fileName: "logo.png", fileSize: 1 }
+  const svgBase = { siteId: 1, fileName: "logo.svg", content: "<svg />" }
+
+  it("should accept a site-wide source without a resourceId", () => {
+    // Arrange / Act
+    const presign = getPresignedPutUrlSchema.safeParse({
+      ...presignBase,
+      source: "NAVBAR",
+    })
+    const svg = uploadSvgSchema.safeParse({ ...svgBase, source: "FOOTER" })
+
+    // Assert
+    expect(presign.success).toBe(true)
+    expect(svg.success).toBe(true)
+  })
+
+  it("should reject an empty resourceId", () => {
+    // Arrange / Act
+    const presign = getPresignedPutUrlSchema.safeParse({
+      ...presignBase,
+      resourceId: "",
+    })
+    const svg = uploadSvgSchema.safeParse({ ...svgBase, resourceId: "" })
+
+    // Assert
+    expect(presign.success).toBe(false)
+    expect(svg.success).toBe(false)
+  })
+
+  it("should reject a source together with a resourceId", () => {
+    // Arrange / Act
+    const presign = getPresignedPutUrlSchema.safeParse({
+      ...presignBase,
+      resourceId: "1",
+      source: "SITE_CONFIG",
+    })
+    const svg = uploadSvgSchema.safeParse({
+      ...svgBase,
+      resourceId: "1",
+      source: "SITE_CONFIG",
+    })
+
+    // Assert
+    expect(presign.success).toBe(false)
+    expect(svg.success).toBe(false)
+  })
+
+  it("should reject RESOURCE as a source, since page uploads pass resourceId", () => {
+    // Arrange / Act
+    const result = getPresignedPutUrlSchema.safeParse({
+      ...presignBase,
+      source: "RESOURCE",
+    })
+
+    // Assert
+    expect(result.success).toBe(false)
+  })
+
+  it("should accept neither a resourceId nor a source", () => {
+    // Arrange / Act
+    const result = getPresignedPutUrlSchema.safeParse(presignBase)
+
+    // Assert
+    expect(result.success).toBe(true)
   })
 })

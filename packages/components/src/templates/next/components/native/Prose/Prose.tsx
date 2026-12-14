@@ -13,12 +13,11 @@ import { UnorderedList } from "../UnorderedList"
 const ProseComponent = ({
   component,
   site,
-  shouldStripContentHtmlTags,
   headingLevel,
   contentBlockIndex,
 }: {
   component: NonNullable<ProseProps["content"]>[number]
-} & Pick<ProseProps, "site" | "shouldStripContentHtmlTags" | "headingLevel"> &
+} & Pick<ProseProps, "site" | "headingLevel"> &
   ContentBlockIndexProps): JSX.Element => {
   switch (component.type) {
     case "divider":
@@ -44,11 +43,7 @@ const ProseComponent = ({
       return (
         <BaseParagraph
           contentBlockIndex={contentBlockIndex}
-          content={getTextAsHtml({
-            site,
-            content: component.content,
-            shouldStripContentHtmlTags: shouldStripContentHtmlTags,
-          })}
+          content={getTextAsHtml({ site, content: component.content })}
           className="prose-body-base text-base-content"
           attrs={component.attrs}
         />
@@ -75,7 +70,6 @@ const ProseComponent = ({
 export const Prose = ({
   content,
   site,
-  shouldStripContentHtmlTags = false,
   headingLevel,
   contentBlockIndex,
 }: ProseProps & ContentBlockIndexProps) => {
@@ -90,7 +84,6 @@ export const Prose = ({
           component={component}
           key={index}
           site={site}
-          shouldStripContentHtmlTags={shouldStripContentHtmlTags}
           headingLevel={headingLevel}
           contentBlockIndex={contentBlockIndex}
         />

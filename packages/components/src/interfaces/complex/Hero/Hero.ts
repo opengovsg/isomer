@@ -2,7 +2,6 @@ import type { Static } from "@sinclair/typebox"
 import type { Simplify } from "type-fest"
 import type { IsomerSiteProps } from "~/types"
 import { Type } from "@sinclair/typebox"
-import { omit } from "lodash-es"
 import { IMAGE_ACCEPTED_MIME_TYPE_MAPPING } from "~/constants/image"
 import { LINK_HREF_PATTERN, NON_EMPTY_STRING_REGEX } from "~/utils/validation"
 
@@ -13,72 +12,20 @@ import {
   HERO_CAROUSEL_FORMAT,
   HERO_CAROUSEL_SLIDES_FORMAT,
   HERO_QUICK_LINKS_FORMAT,
-} from "../format"
-import { IconPicker } from "../primitives/IconPicker"
-import { IsomerString } from "../primitives/IsomerString"
-import { generateAdjustableImageFields, generateImageSrcSchema } from "./Image"
-
-export const HERO_STYLE = {
-  gradient: { key: "gradient", title: "Gradient (Default)" },
-  block: { key: "block", title: "Block" },
-  largeImage: { key: "largeImage", title: "Large image" },
-  floating: { key: "floating", title: "Floating" },
-  searchbar: { key: "searchbar", title: "Search bar" },
-  carousel: { key: "carousel", title: "Carousel" },
-} as const
-
-export const HERO_CAROUSEL_LAYOUT = {
-  block: "block",
-  gradient: "gradient",
-} as const
-
-export type HeroCarouselLayout =
-  (typeof HERO_CAROUSEL_LAYOUT)[keyof typeof HERO_CAROUSEL_LAYOUT]
-
-export const HERO_CAROUSEL_CONTENT_ALIGNMENT = {
-  left: "left",
-  center: "center",
-} as const
-
-export type HeroCarouselContentAlignment =
-  (typeof HERO_CAROUSEL_CONTENT_ALIGNMENT)[keyof typeof HERO_CAROUSEL_CONTENT_ALIGNMENT]
-
-export const HERO_GRADIENT_ACTION_LAYOUT = {
-  buttons: "buttons",
-  quickLinks: "quickLinks",
-} as const
-
-export type HeroGradientActionLayout =
-  (typeof HERO_GRADIENT_ACTION_LAYOUT)[keyof typeof HERO_GRADIENT_ACTION_LAYOUT]
-
-export const HERO_QUICK_LINKS_LIMITS = {
-  minItems: 2,
-  maxItems: 4,
-} as const
-
-export const HERO_BLOCK_IMAGE_POSITION = {
-  left: "left",
-  right: "right",
-} as const
-
-export type HeroCarouselImagePosition =
-  (typeof HERO_BLOCK_IMAGE_POSITION)[keyof typeof HERO_BLOCK_IMAGE_POSITION]
-
-export const HERO_BLOCK_IMAGE_EDGE = {
-  straight: "straight",
-  curved: "curved",
-} as const
-
-export type HeroStyleVariant =
-  (typeof HERO_STYLE)[keyof typeof HERO_STYLE]["key"]
-
-export function getHeroStyleVariantForBranchTitle(
-  branchTitle: string,
-): HeroStyleVariant | undefined {
-  return Object.values(HERO_STYLE).find(
-    (branch) => branch.title === branchTitle,
-  )?.key
-}
+} from "../../format"
+import { IconPicker } from "../../primitives/IconPicker"
+import { IsomerString } from "../../primitives/IsomerString"
+import { generateAdjustableImageFields, generateImageSrcSchema } from "../Image"
+import {
+  HERO_BLOCK_IMAGE_EDGE,
+  HERO_BLOCK_IMAGE_POSITION,
+  HERO_CAROUSEL_CONTENT_ALIGNMENT,
+  HERO_CAROUSEL_LAYOUT,
+  HERO_CAROUSEL_SLIDE_LIMITS,
+  HERO_GRADIENT_ACTION_LAYOUT,
+  HERO_QUICK_LINKS_LIMITS,
+  HERO_STYLE,
+} from "./constants"
 
 function heroContentFields(descriptions: { title: string; subtitle: string }) {
   return {
@@ -143,9 +90,10 @@ const CallToActionsSchema = Type.Object({
   ),
 })
 
-const BACKGROUND_IMAGE_UPLOAD_ACCEPTED_MIME_TYPE_MAPPING = omit(
-  IMAGE_ACCEPTED_MIME_TYPE_MAPPING,
-  ".gif",
+const BACKGROUND_IMAGE_UPLOAD_ACCEPTED_MIME_TYPE_MAPPING = Object.fromEntries(
+  Object.entries(IMAGE_ACCEPTED_MIME_TYPE_MAPPING).filter(
+    ([extension]) => extension !== ".gif",
+  ),
 )
 
 const BACKGROUND_IMAGE_OPTS = {
@@ -410,11 +358,6 @@ export const HeroCarouselSlideSchema = Type.Composite(
     ],
   },
 )
-
-export const HERO_CAROUSEL_SLIDE_LIMITS = {
-  minItems: 2,
-  maxItems: 4,
-} as const
 
 const HeroCarouselSchema = Type.Object(
   {

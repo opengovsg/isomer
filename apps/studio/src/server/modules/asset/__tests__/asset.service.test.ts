@@ -1,11 +1,12 @@
 import { TRPCError } from "@trpc/server"
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { deleteFile } from "~/lib/s3"
+import { deleteFile, listObjectKeys } from "~/lib/s3"
 
 import {
   deleteAssetsByUrl,
   deriveBakeKey,
   doAllFileKeysBelongToSite,
+  getAssetFolder,
   getContentDispositionForKey,
   getContentTypeFromKey,
   getFileKey,
@@ -17,6 +18,7 @@ import {
 vi.mock("~/lib/s3", () => ({
   deleteFile: vi.fn().mockResolvedValue(undefined),
   isNotFoundError: vi.fn().mockReturnValue(false),
+  listObjectKeys: vi.fn().mockResolvedValue([]),
 }))
 
 describe("asset.service", () => {
@@ -395,9 +397,36 @@ describe("asset.service", () => {
     })
   })
 
+  describe("getAssetFolder", () => {
+    it("should return the folder of an asset key", () => {
+      // Arrange / Act
+      const folder = getAssetFolder(
+        "36/11111111-1111-1111-1111-111111111111/a.png",
+      )
+
+      // Assert
+      expect(folder).toBe("36/11111111-1111-1111-1111-111111111111/")
+    })
+
+    it("should refuse a key without a folder, which would list the whole bucket", () => {
+      // Arrange / Act / Assert
+      expect(() => getAssetFolder("a.png")).toThrow("Not an asset key")
+    })
+
+    it("should refuse a key whose folder is not an asset folder", () => {
+      // Arrange / Act / Assert
+      expect(() => getAssetFolder("36/not-a-uuid/a.png")).toThrow(
+        "Not an asset key",
+      )
+    })
+  })
+
   describe("deleteAssetsByUrl", () => {
     beforeEach(() => {
       vi.clearAllMocks()
+      vi.mocked(listObjectKeys).mockImplementation(({ Prefix }) =>
+        Promise.resolve([`${Prefix}original.png`]),
+      )
     })
 
     // Matches NEXT_PUBLIC_S3_ASSETS_DOMAIN_NAME in .env.test.
@@ -420,9 +449,74 @@ describe("asset.service", () => {
         { url: urls[0], key: `36/${UUID_1}/a.png`, success: true },
         { url: urls[1], key: `37/${UUID_2}/b.png`, success: true },
       ])
-      // .png is an optimizable format, so each key also deletes its .webp
-      // and .avif derivatives alongside the original: 3 calls per key.
-      expect(deleteFile).toHaveBeenCalledTimes(6)
+      expect(deleteFile).toHaveBeenCalledTimes(2)
+    })
+
+    it("should mark every object in the asset's folder as deleted, whatever its extension's case", async () => {
+      // Arrange
+      vi.mocked(listObjectKeys).mockResolvedValueOnce([
+        `36/${UUID_1}/Photo.JPG`,
+        `36/${UUID_1}/Photo.webp`,
+        `36/${UUID_1}/Photo.avif`,
+      ])
+
+      // Act
+      await deleteAssetsByUrl([
+        `https://${ASSET_DOMAIN}/36/${UUID_1}/Photo.JPG`,
+      ])
+
+      // Assert
+      expect(listObjectKeys).toHaveBeenCalledWith(
+        expect.objectContaining({ Prefix: `36/${UUID_1}/` }),
+      )
+      expect(vi.mocked(deleteFile).mock.calls.map(([{ Key }]) => Key)).toEqual(
+        expect.arrayContaining([
+          `36/${UUID_1}/Photo.JPG`,
+          `36/${UUID_1}/Photo.webp`,
+          `36/${UUID_1}/Photo.avif`,
+        ]),
+      )
+      expect(deleteFile).toHaveBeenCalledTimes(3)
+    })
+
+    it("should succeed when the original is already gone but its renditions remain", async () => {
+      // Arrange
+      vi.mocked(listObjectKeys).mockResolvedValueOnce([
+        `36/${UUID_1}/a.webp`,
+        `36/${UUID_1}/a.avif`,
+      ])
+
+      // Act
+      const results = await deleteAssetsByUrl([
+        `https://${ASSET_DOMAIN}/36/${UUID_1}/a.png`,
+      ])
+
+      // Assert
+      expect(results[0]).toMatchObject({ success: true })
+      expect(vi.mocked(deleteFile).mock.calls.map(([{ Key }]) => Key)).toEqual([
+        `36/${UUID_1}/a.webp`,
+        `36/${UUID_1}/a.avif`,
+      ])
+    })
+
+    it("should report the asset as not found when its folder is empty", async () => {
+      // Arrange
+      vi.mocked(listObjectKeys).mockResolvedValueOnce([])
+      const url = `https://${ASSET_DOMAIN}/36/${UUID_1}/a.png`
+
+      // Act
+      const results = await deleteAssetsByUrl([url])
+
+      // Assert
+      expect(results).toEqual([
+        {
+          url,
+          key: `36/${UUID_1}/a.png`,
+          success: false,
+          error: "Asset not found",
+        },
+      ])
+      expect(deleteFile).not.toHaveBeenCalled()
     })
 
     it("should report failure for an invalid URL without calling deleteFile", async () => {

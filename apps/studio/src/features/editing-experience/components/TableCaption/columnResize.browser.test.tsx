@@ -138,13 +138,9 @@ describe("column resize", () => {
   it("restores the original widths when a drag is cancelled", async () => {
     // Arrange
     let editor: TiptapEditor | undefined
-    let changes = 0
     render(
       <ThemeProvider theme={theme}>
         <Harness
-          onChange={() => {
-            changes += 1
-          }}
           onEditorReady={(next) => {
             editor = next
           }}

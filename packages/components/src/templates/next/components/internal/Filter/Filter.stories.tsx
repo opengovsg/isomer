@@ -36,10 +36,10 @@ const meta: Meta<typeof Filter> = {
       />
     )
   },
+  globals: {
+    viewport: "reset",
+  },
   parameters: {
-    viewport: {
-      defaultViewport: "reset",
-    },
     themes: {
       themeOverride: "Isomer Next",
     },

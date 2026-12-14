@@ -124,12 +124,6 @@ export const siteRouter = router({
         action: "update",
       })
 
-      const user = await db
-        .selectFrom("User")
-        .where("id", "=", ctx.user.id)
-        .selectAll()
-        .executeTakeFirstOrThrow()
-
       const site = await db
         .selectFrom("Site")
         .where("id", "=", siteId)
@@ -160,7 +154,7 @@ export const siteRouter = router({
         await logConfigEvent(tx, {
           eventType: AuditLogEvent.SiteConfigUpdate,
           delta: { before: site, after: updatedSite },
-          by: user,
+          by: ctx.user,
           siteId,
         })
 
@@ -197,11 +191,6 @@ export const siteRouter = router({
         userId: ctx.user.id,
         action: "update",
       })
-      const user = await db
-        .selectFrom("User")
-        .where("id", "=", ctx.user.id)
-        .selectAll()
-        .executeTakeFirstOrThrow()
       const normalizedData = normalizeAskgovConfig(data)
 
       const result = await db.transaction().execute(async (tx) => {
@@ -242,7 +231,7 @@ export const siteRouter = router({
         await logConfigEvent(tx, {
           eventType: AuditLogEvent.SiteConfigUpdate,
           delta: { before: site, after: updatedSite },
-          by: user,
+          by: ctx.user,
           siteId,
         })
 
@@ -295,20 +284,6 @@ export const siteRouter = router({
       }
 
       const updatedSite = await db.transaction().execute(async (tx) => {
-        const user = await tx
-          .selectFrom("User")
-          .where("id", "=", ctx.user.id)
-          .selectAll()
-          .executeTakeFirst()
-
-        if (!user) {
-          // NOTE: This shouldn't happen as the user is already logged in
-          throw new TRPCError({
-            code: "NOT_FOUND",
-            message: "The user could not be found.",
-          })
-        }
-
         const newSite = await tx
           .updateTable("Site")
           .set({ theme: jsonb(theme) })
@@ -326,7 +301,7 @@ export const siteRouter = router({
           siteId,
           eventType: AuditLogEvent.SiteConfigUpdate,
           delta: { before: site, after: newSite },
-          by: user,
+          by: ctx.user,
         })
 
         return newSite
@@ -373,20 +348,6 @@ export const siteRouter = router({
       })
 
       const result = await db.transaction().execute(async (tx) => {
-        const user = await tx
-          .selectFrom("User")
-          .where("id", "=", ctx.user.id)
-          .selectAll()
-          .executeTakeFirst()
-
-        if (!user) {
-          // NOTE: This shouldn't happen as the user is already logged in
-          throw new TRPCError({
-            code: "NOT_FOUND",
-            message: "The user could not be found.",
-          })
-        }
-
         const site = await tx
           .selectFrom("Site")
           .where("id", "=", siteId)
@@ -437,7 +398,7 @@ export const siteRouter = router({
           siteId,
           eventType: AuditLogEvent.FooterUpdate,
           delta: { before: oldFooter, after: newFooter },
-          by: user,
+          by: ctx.user,
         })
 
         return { site, newFooter }
@@ -469,20 +430,6 @@ export const siteRouter = router({
       })
 
       const result = await db.transaction().execute(async (tx) => {
-        const user = await tx
-          .selectFrom("User")
-          .where("id", "=", ctx.user.id)
-          .selectAll()
-          .executeTakeFirst()
-
-        if (!user) {
-          // NOTE: This shouldn't happen as the user is already logged in
-          throw new TRPCError({
-            code: "NOT_FOUND",
-            message: "The user could not be found.",
-          })
-        }
-
         const site = await tx
           .selectFrom("Site")
           .where("id", "=", siteId)
@@ -532,7 +479,7 @@ export const siteRouter = router({
           siteId,
           eventType: AuditLogEvent.NavbarUpdate,
           delta: { before: oldNavbar, after: newNavbar },
-          by: user,
+          by: ctx.user,
         })
 
         return { site, newNavbar }
@@ -603,20 +550,6 @@ export const siteRouter = router({
         })
 
         const result = await db.transaction().execute(async (tx) => {
-          const user = await tx
-            .selectFrom("User")
-            .where("id", "=", ctx.user.id)
-            .selectAll()
-            .executeTakeFirst()
-
-          if (!user) {
-            // NOTE: This shouldn't happen as the user is already logged in
-            throw new TRPCError({
-              code: "NOT_FOUND",
-              message: "The user could not be found.",
-            })
-          }
-
           // Update site-level configuration
           const oldSite = await tx
             .selectFrom("Site")
@@ -652,7 +585,7 @@ export const siteRouter = router({
             siteId,
             eventType: AuditLogEvent.SiteConfigUpdate,
             delta: { before: oldSite, after: newSite },
-            by: user,
+            by: ctx.user,
           })
 
           // Update Navbar contents
@@ -693,7 +626,7 @@ export const siteRouter = router({
             siteId,
             eventType: AuditLogEvent.NavbarUpdate,
             delta: { before: oldNavbar, after: newNavbar },
-            by: user,
+            by: ctx.user,
           })
 
           // Update Footer contents
@@ -734,7 +667,7 @@ export const siteRouter = router({
             siteId,
             eventType: AuditLogEvent.FooterUpdate,
             delta: { before: oldFooter, after: newFooter },
-            by: user,
+            by: ctx.user,
           })
 
           return { newSite, newNavbar, newFooter }
@@ -769,21 +702,9 @@ export const siteRouter = router({
         roles: [IsomerAdminRole.Core],
       })
 
-      const byUser = await db
-        .selectFrom("User")
-        .selectAll()
-        .where("id", "=", ctx.user.id)
-        .executeTakeFirstOrThrow(
-          () =>
-            new TRPCError({
-              code: "NOT_FOUND",
-              message: "The user could not be found.",
-            }),
-        )
-
       await db.transaction().execute(async (tx) => {
         await logPublishEvent(tx, {
-          by: byUser,
+          by: ctx.user,
           eventType: AuditLogEvent.Publish,
           delta: { before: null, after: null },
           metadata: {},

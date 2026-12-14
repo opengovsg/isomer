@@ -226,7 +226,6 @@ export const renderComponent = ({
           {...component}
           {...rest}
           contentBlockIndex={contentIndex}
-          shouldStripContentHtmlTags
         />
       )
     case "audio":

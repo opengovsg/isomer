@@ -6,7 +6,7 @@ import {
   HERO_BLOCK_IMAGE_POSITION,
   HERO_CAROUSEL_CONTENT_ALIGNMENT,
   HERO_CAROUSEL_LAYOUT,
-} from "~/interfaces/complex/Hero"
+} from "~/interfaces/complex/Hero/constants"
 import { generateSiteConfig } from "~/stories/helpers"
 
 import { HERO_CAROUSEL_ROTATION_INTERVAL_MS } from "./constants"

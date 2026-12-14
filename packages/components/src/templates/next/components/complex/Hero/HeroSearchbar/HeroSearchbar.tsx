@@ -1,4 +1,4 @@
-import type { HeroSearchbarProps } from "~/interfaces/complex/Hero"
+import type { HeroSearchbarProps } from "~/interfaces/complex/Hero/Hero"
 
 import {
   contentBlockIndexAttr,

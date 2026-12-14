@@ -14,14 +14,12 @@ import { timingSafeEqual } from "node:crypto"
 import { APP_VERSION_HEADER_KEY } from "~/constants/version"
 import { env } from "~/env.mjs"
 import { createBaseLogger } from "~/lib/logger"
-import { redactLogInput } from "~/lib/redact-log-input"
+import { getLoggableInput } from "~/lib/redact-log-input"
 
 import type { RateLimitMetaOptions } from "./modules/rate-limit/types"
 import { type Context } from "./context"
-import { db } from "./modules/database"
-import { defaultUserSelect } from "./modules/me/me.select"
+import { getActiveSessionUser } from "./modules/auth/sessionUser.service"
 import { checkRateLimit } from "./modules/rate-limit/rate-limit.service"
-import { isEmailWhitelisted } from "./modules/whitelist/whitelist.service"
 import { safeSuperjson } from "./safeTransformer"
 import { flattenZodErrorForTrpcClient } from "./trpcZodError"
 
@@ -62,7 +60,7 @@ const loggerMiddleware = t.middleware(
       path,
       req: ctx.req,
     })
-    const rawInput = redactLogInput(await getRawInput())
+    const rawInput = getLoggableInput(path, await getRawInput())
 
     const result = await next({
       ctx: { logger },
@@ -152,22 +150,8 @@ const authMiddleware = t.middleware(async ({ next, ctx }) => {
     throw new TRPCError({ code: "UNAUTHORIZED" })
   }
 
-  // with addition of soft deletes, we need to now check for deletedAt
-  // this check is required in case of an already ongoing session to logout the user
-  const user = await db
-    .selectFrom("User")
-    .select(defaultUserSelect)
-    .where("id", "=", ctx.session.userId)
-    .where("deletedAt", "is", null)
-    .executeTakeFirst()
-
+  const user = await getActiveSessionUser(ctx.session.userId)
   if (!user) {
-    throw new TRPCError({ code: "UNAUTHORIZED" })
-  }
-
-  // Ensure that the user is whitelisted to use the app
-  const isWhitelisted = await isEmailWhitelisted(user.email)
-  if (!isWhitelisted) {
     throw new TRPCError({ code: "UNAUTHORIZED" })
   }
 

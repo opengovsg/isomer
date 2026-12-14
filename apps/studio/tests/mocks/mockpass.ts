@@ -13,11 +13,9 @@ if (!container) {
   throw new Error("Cannot find mockpass container")
 }
 
-const { host, ports } = container
+const { ports } = container
 const port = ports.get(5156)
 
 if (!port) {
   throw new Error("Cannot find mapped port for mockpass")
 }
-
-process.env.SINGPASS_ISSUER_ENDPOINT = `http://${host}:${port}/singpass/v2`

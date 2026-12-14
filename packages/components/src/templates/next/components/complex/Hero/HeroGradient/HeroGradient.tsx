@@ -1,5 +1,5 @@
-import type { HeroGradientProps } from "~/interfaces/complex/Hero"
-import { HERO_GRADIENT_ACTION_LAYOUT } from "~/interfaces/complex/Hero"
+import type { HeroGradientProps } from "~/interfaces/complex/Hero/Hero"
+import { HERO_GRADIENT_ACTION_LAYOUT } from "~/interfaces/complex/Hero/constants"
 
 import { type ContentBlockIndexProps } from "../../../../render/contentBlockIndex"
 import { HeroGradientButtons } from "./HeroGradientButtons"

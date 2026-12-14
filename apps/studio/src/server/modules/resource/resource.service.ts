@@ -53,7 +53,6 @@ import { logPublishEvent, logRedirectEvent } from "../audit/audit.service"
 import { publishSite } from "../aws/codebuild.service"
 import { db, jsonb, ResourceState, ResourceType, sql } from "../database"
 import { PG_ERROR_CODES } from "../database/constants"
-import { getUserById } from "../user/user.service"
 import { incrementVersion } from "../version/version.service"
 import {
   AncestorScheduledUnpublishLockError,
@@ -2219,7 +2218,6 @@ export const publishPageResource = async ({
         // create of the reference one — the destination change isn't otherwise
         // captured, and there's no dedicated RedirectUpdate event.
         if (backfilled.length > 0) {
-          const byUser = await getUserById(userId)
           for (const rewritten of backfilled) {
             const literalBefore: Redirect = {
               ...rewritten,
@@ -2233,13 +2231,13 @@ export const publishPageResource = async ({
             }
             await logRedirectEvent(tx, {
               siteId,
-              by: byUser,
+              by: { id: userId },
               eventType: AuditLogEvent.RedirectDelete,
               delta: { before: literalBefore, after: literalAfter },
             })
             await logRedirectEvent(tx, {
               siteId,
-              by: byUser,
+              by: { id: userId },
               eventType: AuditLogEvent.RedirectCreate,
               delta: { before: null, after: rewritten },
             })
@@ -2252,7 +2250,7 @@ export const publishPageResource = async ({
 
     await logPublishEvent(tx, {
       siteId,
-      by: await getUserById(userId),
+      by: { id: userId },
       delta: {
         before: previousVersion
           ? {
@@ -2451,7 +2449,7 @@ export const unpublishPageResource = async ({
 
     await logPublishEvent(tx, {
       siteId,
-      by: await getUserById(userId),
+      by: { id: userId },
       delta: {
         before: {
           versionId: previousVersion.id,
@@ -2492,22 +2490,10 @@ export const publishResource = async (
   resource: Resource,
   logger: Logger<string>,
 ) => {
-  const byUser = await db
-    .selectFrom("User")
-    .selectAll()
-    .where("id", "=", by)
-    .executeTakeFirstOrThrow(
-      () =>
-        new TRPCError({
-          code: "BAD_REQUEST",
-          message: "Please ensure that you are logged in!",
-        }),
-    )
-
   await db.transaction().execute(async (tx) => {
     await logPublishEvent(tx, {
       siteId: resource.siteId,
-      by: byUser,
+      by: { id: by },
       delta: { before: null, after: null },
       eventType: AuditLogEvent.Publish,
       metadata: resource,
@@ -2525,22 +2511,10 @@ export const publishSiteConfig = async (
   }: { site: Site } | { site: Site; footer: Footer; navbar: Navbar },
   logger: Logger<string>,
 ) => {
-  const byUser = await db
-    .selectFrom("User")
-    .selectAll()
-    .where("id", "=", by)
-    .executeTakeFirstOrThrow(
-      () =>
-        new TRPCError({
-          code: "BAD_REQUEST",
-          message: "Please ensure that you are logged in!",
-        }),
-    )
-
   await db.transaction().execute(async (tx) => {
     await logPublishEvent(tx, {
       siteId: site.id,
-      by: byUser,
+      by: { id: by },
       delta: { before: null, after: null },
       eventType: AuditLogEvent.Publish,
       metadata: { site, ...rest },
