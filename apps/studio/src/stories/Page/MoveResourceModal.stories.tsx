@@ -231,7 +231,7 @@ export const SearchLoadMoreError: Story = {
       handlers: [
         ...SHARED_HANDLERS,
         resourceHandlers.getBatchAncestryWithSelf.paginatedSearch(),
-        resourceHandlers.search.paginated({ failLoadMore: true }),
+        resourceHandlers.search.paginated({ failFirstLoadMore: true }),
       ],
     },
   },
@@ -247,7 +247,14 @@ export const SearchLoadMoreError: Story = {
       await body.findByText("We couldn't load more results. Try again."),
     ).toBeVisible()
     await expect(body.getByText("Search folder 1")).toBeVisible()
-    await expect(body.getByRole("button", { name: "Load more" })).toBeVisible()
+
+    await userEvent.click(body.getByRole("button", { name: "Load more" }))
+
+    await body.findByText("Search folder 15")
+    await expect(body.getByText("Search folder 1")).toBeVisible()
+    await expect(
+      body.queryByText("We couldn't load more results. Try again."),
+    ).not.toBeInTheDocument()
   },
 }
 

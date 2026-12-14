@@ -17,8 +17,8 @@ const makeResource = (id: string) => ({
   fullPermalink: id,
 })
 
-const makePage = (ids: string[]) => ({
-  totalCount: 3,
+const makePage = (ids: string[], totalCount = 3) => ({
+  totalCount,
   resources: ids.map(makeResource),
   recentlyEdited: [],
   nextOffset: null,
@@ -44,6 +44,23 @@ describe("useSearchQuery", () => {
       "2",
       "3",
     ])
+    expect(refetch).toHaveBeenCalledTimes(1)
+  })
+
+  it("refetches from the first page when a later page reports a different total", () => {
+    // Arrange - one of the first 10 of 11 matches was renamed away, so page 2
+    // skips past match 11 and comes back empty
+    const refetch = vi.fn()
+    const firstTenIds = Array.from({ length: 10 }, (_, i) => String(i + 1))
+    useInfiniteQuery.mockReturnValue({
+      data: { pages: [makePage(firstTenIds, 11), makePage([], 10)] },
+      refetch,
+    })
+
+    // Act
+    renderHook(() => useSearchQuery({ siteId: "1", resourceTypes: [] }))
+
+    // Assert
     expect(refetch).toHaveBeenCalledTimes(1)
   })
 

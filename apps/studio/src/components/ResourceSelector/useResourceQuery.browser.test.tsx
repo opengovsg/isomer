@@ -15,7 +15,12 @@ const batchAncestryInputsSpy = vi.hoisted(() =>
 
 const childrenState = vi.hoisted<{
   pages: {
-    items: { id: string; title: string; permalink: string }[]
+    items: {
+      id: string
+      title: string
+      permalink: string
+      parentId: string | null
+    }[]
     nextOffset: number | null
   }[]
 }>(() => ({ pages: [] }))
@@ -86,7 +91,12 @@ vi.mock("~/utils/trpc", () => {
               ancestryPendingState.pendingIds.has(id),
             )
           ) {
-            return { isLoading: true, isError: false, data: undefined }
+            return {
+              isLoading: true,
+              isFetching: true,
+              isError: false,
+              data: undefined,
+            }
           }
           const ids = ancestryOrderState.reverse
             ? query.input.resourceIds.toReversed()
@@ -120,7 +130,7 @@ vi.mock("~/utils/trpc", () => {
 const makePage = (start: number, count: number, nextOffset: number | null) => ({
   items: Array.from({ length: count }, (_, index) => {
     const id = String(start + index)
-    return { id, title: id, permalink: id }
+    return { id, title: id, permalink: id, parentId: `root-of-${id}` }
   }),
   nextOffset,
 })
@@ -303,5 +313,32 @@ describe("useResourceQuery", () => {
     // Assert
     expect(result.current.resourceItemsWithAncestryStack).toHaveLength(10)
     expect(result.current.isFetchingAncestry).toBe(true)
+  })
+
+  it("refetches a cached ancestry stack once browsing lists the resource under a new parent", () => {
+    // Arrange - ancestry for "1" cached from a search, under "root-of-1"
+    const { rerender } = renderHook<
+      ReturnType<typeof useResourceQuery>,
+      { searchResults: ReturnType<typeof makeSearchResults> | undefined }
+    >(
+      ({ searchResults }) =>
+        useResourceQuery({ ...defaultProps, searchResults }),
+      { initialProps: { searchResults: makeSearchResults(["1"]) } },
+    )
+    batchAncestryInputsSpy.mockClear()
+
+    // Act - search cleared; another editor moved "1" into the folder browsed
+    childrenState.pages = [
+      {
+        items: [{ id: "1", title: "1", permalink: "1", parentId: "other" }],
+        nextOffset: null,
+      },
+    ]
+    rerender({ searchResults: undefined })
+
+    // Assert
+    expect(batchAncestryInputsSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ resourceIds: ["1"] }),
+    )
   })
 })

@@ -43,25 +43,28 @@ export const useSearchQuery = ({
     }
   }, [data, onSearchSuccess])
 
-  const { matchedResources, hasOverlappingPages } = useMemo(() => {
-    const pagedResources = data?.pages.flatMap((page) => page.resources) ?? []
+  const { matchedResources, hasInconsistentPages } = useMemo(() => {
+    const pages = data?.pages ?? []
+    const pagedResources = pages.flatMap((page) => page.resources)
     const uniqueResources: SearchResultResource[] = uniqBy(pagedResources, "id")
     return {
       matchedResources: uniqueResources,
-      hasOverlappingPages: uniqueResources.length < pagedResources.length,
+      hasInconsistentPages:
+        uniqueResources.length < pagedResources.length ||
+        pages.some((page) => page.totalCount !== pages[0]?.totalCount),
     }
   }, [data])
 
-  // Offset pages shift when a match is edited between Load mores, repeating
-  // one row and skipping another; refetching every page from the first
+  // Offset pages shift when matches are edited, added or removed between Load
+  // mores, repeating or skipping rows; refetching every page from the first
   // re-reads one consistent ranking.
   // ponytail: an edit during the refetch can still shift rows; move to keyset
   // pagination if this recurs.
   useEffect(() => {
-    if (hasOverlappingPages) {
+    if (hasInconsistentPages) {
       void refetch()
     }
-  }, [hasOverlappingPages, refetch])
+  }, [hasInconsistentPages, refetch])
 
   const totalResultsCount = useMemo(() => {
     // Every page carries the same total, so summing them overcounts

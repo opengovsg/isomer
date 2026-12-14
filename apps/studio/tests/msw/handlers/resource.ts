@@ -443,12 +443,17 @@ export const resourceHandlers = {
         })
       })
     },
-    paginated: ({ failLoadMore = false } = {}) => {
+    paginated: ({ failFirstLoadMore = false } = {}) => {
+      let hasFailedLoadMore = false
       return trpcMsw.resource.search.query(({ input }) => {
         // Apply the schema's paging defaults, as the real procedure would
         const { cursor: offset, limit } =
           infiniteOffsetPaginationSchema.parse(input)
-        if (failLoadMore && offset > 0) {
+        // Each new search re-arms the failure, so revisiting the story fails again
+        if (offset === 0) {
+          hasFailedLoadMore = false
+        } else if (failFirstLoadMore && !hasFailedLoadMore) {
+          hasFailedLoadMore = true
           throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" })
         }
         const totalCount = PAGINATED_SEARCH_FOLDERS.length

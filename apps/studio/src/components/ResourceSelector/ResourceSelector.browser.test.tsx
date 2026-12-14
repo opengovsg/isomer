@@ -177,3 +177,113 @@ describe("ResourceSelector ancestry recovery", () => {
     },
   )
 })
+
+describe("ResourceSelector search freshness", () => {
+  afterEach(cleanup)
+
+  it("selects a resource's current path after it moves, even when its old ancestry is cached", async () => {
+    // Arrange - "Report" starts in folder A; the query cache never goes stale
+    const folderA = {
+      id: "a",
+      title: "A",
+      permalink: "a",
+      type: ResourceType.Folder,
+      parentId: null,
+    }
+    const folderB = { ...folderA, id: "b", title: "B", permalink: "b" }
+    let reportParent = folderA
+    const getReport = () => ({
+      id: "1",
+      title: "Report",
+      permalink: "report",
+      type: ResourceType.Page,
+      parentId: reportParent.id,
+    })
+    const onChange = vi.fn()
+    let ancestryRequestCount = 0
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+    })
+    const client = trpc.createClient({
+      links: [
+        () =>
+          ({ op }) =>
+            observable((observer) => {
+              const respond = (data: unknown) => {
+                observer.next({ result: { data } })
+                observer.complete()
+              }
+              switch (op.path) {
+                case "page.getRootPage":
+                  respond({ id: "root" })
+                  break
+                case "resource.getAncestryStack":
+                  respond([])
+                  break
+                case "resource.getNestedFolderChildrenOf":
+                case "resource.getChildrenOf":
+                  respond({ items: [], nextOffset: null })
+                  break
+                case "resource.search":
+                  respond({
+                    resources: [
+                      {
+                        ...getReport(),
+                        lastUpdatedAt: null,
+                        fullPermalink: `${reportParent.permalink}/report`,
+                      },
+                    ],
+                    recentlyEdited: [],
+                    totalCount: 1,
+                    nextOffset: null,
+                  })
+                  break
+                case "resource.getBatchAncestryWithSelf":
+                  ancestryRequestCount++
+                  respond([[reportParent, getReport()]])
+                  break
+                default:
+                  observer.error(
+                    new TRPCClientError(`Unexpected query: ${op.path}`),
+                  )
+              }
+            }),
+      ],
+    })
+    const { unmount } = render(
+      <QueryClientProvider client={queryClient}>
+        <trpc.Provider client={client} queryClient={queryClient}>
+          <ThemeProvider theme={theme}>
+            <ResourceSelector
+              siteId={1}
+              interactionType="link"
+              onChange={onChange}
+            />
+          </ThemeProvider>
+        </trpc.Provider>
+      </QueryClientProvider>,
+    )
+    const searchInput = screen.getByPlaceholderText(/^Search pages/)
+    fireEvent.change(searchInput, { target: { value: "report" } })
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Report /report" }),
+    )
+    expect(onChange).toHaveBeenLastCalledWith("1", "a/report")
+
+    // Act - another editor moves "Report" into folder B, then a new search.
+    // The old "report" results linger until the debounced "rep" search lands,
+    // so wait for it to trigger the ancestry refetch before clicking.
+    reportParent = folderB
+    fireEvent.change(searchInput, { target: { value: "rep" } })
+    await waitFor(() => expect(ancestryRequestCount).toBe(2))
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Report /report" }),
+    )
+
+    // Assert
+    expect(onChange).toHaveBeenLastCalledWith("1", "b/report")
+
+    unmount()
+    queryClient.clear()
+  })
+})

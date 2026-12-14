@@ -17,7 +17,7 @@ interface UseResourceQueryProps {
 }
 
 type ListedResource =
-  | Pick<ResourceItemContent, "id" | "title" | "permalink">
+  | Pick<ResourceItemContent, "id" | "title" | "permalink" | "parentId">
   | Pick<SearchResultResource, "id" | "title" | "fullPermalink">
 
 const isStack = (
@@ -36,7 +36,8 @@ const isStackCurrent = (
   return "fullPermalink" in resource
     ? stack.map(({ permalink }) => permalink).join("/") ===
         resource.fullPermalink
-    : self.permalink === resource.permalink
+    : self.permalink === resource.permalink &&
+        self.parentId === resource.parentId
 }
 
 export const useResourceQuery = ({
@@ -99,12 +100,17 @@ export const useResourceQuery = ({
         },
         {
           enabled: !isLoadingChildren,
+          // Ids are only requested again when their cached stack is out of
+          // date, so a response cached under the same key is too
+          staleTime: 0,
         },
       ),
     ),
   )
 
-  const isFetchingAncestry = ancestryQueries.some((query) => query.isLoading)
+  // isFetching, not isLoading: a refetch can first serve the out-of-date
+  // response cached under the same key
+  const isFetchingAncestry = ancestryQueries.some((query) => query.isFetching)
   // Keep failed chunks out of the combined result and expose the error so
   // the picker can offer a retry instead of displaying partial results.
   const hasAncestryError = ancestryQueries.some((query) => query.isError)
@@ -123,21 +129,18 @@ export const useResourceQuery = ({
     }
   }
 
-  // Map over the listing rather than the ancestry responses to keep the order
-  // the search ranked them in.
-  const currentStacks = resources.map(getCurrentStack)
-
   const getResourceItemsWithAncestryStack = () => {
     if (isLoadingChildren || hasAncestryError) {
       return undefined
     }
 
+    // Map over the listing rather than the ancestry responses to keep the
+    // order the search ranked them in. Out-of-date stacks stay hidden so an
+    // old path is never selectable.
+    const currentStacks = resources.map(getCurrentStack)
+
     if (!isFetchingAncestry) {
-      // Fall back to the cache when the server's ancestry still disagrees
-      // with the listing, rather than hiding the resource.
-      return resources
-        .map(({ id }) => ancestryCacheRef.current.get(id))
-        .filter(isStack)
+      return currentStacks.filter(isStack)
     }
 
     // While a later page's ancestry loads, keep the rows above it on screen
