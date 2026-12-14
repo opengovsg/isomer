@@ -1,22 +1,20 @@
-import type { IsomerSchema } from "@opengovsg/isomer-components"
+import { CONTENT_BLOCK_INDEX_ATTR } from "@opengovsg/isomer-components"
 import { useEffect } from "react"
-import { CONTENT_BLOCKS_SELECTOR } from "~/features/editing-experience/constants"
 import { getContentIndexFromElement } from "~/features/editing-experience/utils/getBlockElement"
 
 export const usePreviewHoverDetection = (
   iframeDocument: Document | null,
-  content: IsomerSchema["content"],
   setHoveredBlockIndex: (index: number | null) => void,
   enabled = true,
 ): void => {
   useEffect(() => {
-    if (!iframeDocument || !enabled) return
-
-    let container = iframeDocument.querySelector(CONTENT_BLOCKS_SELECTOR)
+    if (!enabled) {
+      setHoveredBlockIndex(null)
+      return
+    }
+    if (!iframeDocument) return
 
     const handleMouseOver = (event: MouseEvent) => {
-      container ??= iframeDocument.querySelector(CONTENT_BLOCKS_SELECTOR)
-
       const contentIndex = getContentIndexFromElement(
         event.target as Element | null,
       )
@@ -24,18 +22,20 @@ export const usePreviewHoverDetection = (
     }
 
     const handleMouseOut = (event: MouseEvent) => {
-      container ??= iframeDocument.querySelector(CONTENT_BLOCKS_SELECTOR)
-      if (!container) return
-
       const related = event.relatedTarget as Node | null
       if (related) {
-        const fromIndex = getContentIndexFromElement(
-          event.target as Element | null,
+        const fromMarked = (event.target as Element | null)?.closest?.(
+          `[${CONTENT_BLOCK_INDEX_ATTR}]`,
         )
         const toIndex = getContentIndexFromElement(related as Element | null)
 
-        if (fromIndex !== null && fromIndex === toIndex) return
-        if (container.contains(related)) return
+        if (toIndex !== null) return
+        // Moving into the margin gap between sibling blocks (or Prose
+        // paragraphs) targets their shared parent — keep the current highlight
+        // to avoid flicker.
+        if (fromMarked?.parentElement && related === fromMarked.parentElement) {
+          return
+        }
 
         // The edit toolbar is portaled outside the content container; treat
         // moving onto it as staying within the hovered block.
@@ -56,5 +56,5 @@ export const usePreviewHoverDetection = (
       iframeDocument.removeEventListener("mouseover", handleMouseOver)
       iframeDocument.removeEventListener("mouseout", handleMouseOut)
     }
-  }, [iframeDocument, content, setHoveredBlockIndex, enabled])
+  }, [iframeDocument, setHoveredBlockIndex, enabled])
 }

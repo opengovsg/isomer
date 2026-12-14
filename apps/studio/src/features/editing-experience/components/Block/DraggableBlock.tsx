@@ -1,14 +1,12 @@
 import type { IsomerSchema } from "@opengovsg/isomer-components"
 import { VStack } from "@chakra-ui/react"
 import { Draggable } from "@hello-pangea/dnd"
-import {
-  getComponentSchema,
-  renderComponentPreviewText,
-} from "@opengovsg/isomer-components"
+import { renderComponentPreviewText } from "@opengovsg/isomer-components"
+import { useAtom } from "jotai"
 import { useEffect, useMemo } from "react"
-import { PROSE_COMPONENT_NAME } from "~/constants/formBuilder"
-import { useEditorDrawerContext } from "~/contexts/useEditorDrawerContext"
+import { hoveredBlockIndexAtom } from "~/features/editing-experience/atoms"
 import { useShowPreviewBlockHighlight } from "~/features/editing-experience/hooks/useShowPreviewBlockHighlight"
+import { getBlockLabel } from "~/features/editing-experience/utils/getBlockLabel"
 
 import type { BaseBlockProps } from "./BaseBlock"
 import { TYPE_TO_ICON } from "../../constants"
@@ -32,7 +30,9 @@ export const DraggableBlock = ({
   invalidProps,
   isHidden,
 }: DraggableBlockProps): JSX.Element => {
-  const { hoveredBlockIndex, setHoveredBlockIndex } = useEditorDrawerContext()
+  const [hoveredBlockIndex, setHoveredBlockIndex] = useAtom(
+    hoveredBlockIndexAtom,
+  )
   const showPreviewBlockHighlight = useShowPreviewBlockHighlight()
 
   useEffect(() => {
@@ -46,13 +46,7 @@ export const DraggableBlock = ({
 
   const icon = TYPE_TO_ICON[block.type]
 
-  const blockComponentName = useMemo(() => {
-    // NOTE: Because we use `Type.Ref` for prose,
-    // this gets a `$Ref` only and not the concrete values
-    return block.type === "prose"
-      ? PROSE_COMPONENT_NAME
-      : (getComponentSchema({ component: block.type }).title ?? "Unknown")
-  }, [block.type])
+  const blockComponentName = useMemo(() => getBlockLabel(block), [block])
 
   const previewText: string = renderComponentPreviewText({
     component: block,

@@ -2,10 +2,16 @@ import type { IsomerSchema } from "@opengovsg/isomer-components"
 import type { IframeCallbackFnProps } from "~/types/dom"
 import { Box, useDisclosure } from "@chakra-ui/react"
 import { HERO_STYLE } from "@opengovsg/isomer-components"
+import { useAtom } from "jotai"
 import { isEqual, merge } from "lodash-es"
-import { useCallback, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { createPortal } from "react-dom"
 import { useEditorDrawerContext } from "~/contexts/useEditorDrawerContext"
+import {
+  flashBlockIndexAtom,
+  hoveredBlockIndexAtom,
+  previewIframeDocumentAtom,
+} from "~/features/editing-experience/atoms"
 import { useBlockFlashHighlight } from "~/features/editing-experience/hooks/useBlockFlashHighlight"
 import { useBlockHighlight } from "~/features/editing-experience/hooks/useBlockHighlight"
 import { usePreviewHoverDetection } from "~/features/editing-experience/hooks/usePreviewHoverDetection"
@@ -15,7 +21,6 @@ import { getDrawerStateForBlock } from "~/features/editing-experience/utils/getD
 import { withSuspense } from "~/hocs/withSuspense"
 import { trpc } from "~/utils/trpc"
 
-import type { ViewportOptions } from "./IframeToolbar"
 import { DiscardChangesModal } from "../DiscardChangesModal"
 import { BlockHighlightOverlay } from "./BlockHighlightOverlay"
 import { CarouselPreviewNotice } from "./CarouselPreviewNotice"
@@ -47,7 +52,6 @@ const LoadingState = (): JSX.Element => {
 }
 
 const SuspendableEditPagePreview = (): JSX.Element => {
-  const { viewport } = useViewport()
   const {
     previewPageState,
     setPreviewPageState,
@@ -58,20 +62,12 @@ const SuspendableEditPagePreview = (): JSX.Element => {
     siteId,
     permalink,
     title,
-    hoveredBlockIndex,
-    setHoveredBlockIndex,
-    flashBlockIndex,
-    setFlashBlockIndex,
-    iframeDocument,
-    setIframeDocument,
   } = useEditorDrawerContext()
-
-  const showCarouselNotice =
-    viewport !== "fullscreen" &&
-    previewPageState.content.some(
-      (block) =>
-        block.type === "hero" && block.variant === HERO_STYLE.carousel.key,
-    )
+  const [hoveredBlockIndex, setHoveredBlockIndex] = useAtom(
+    hoveredBlockIndexAtom,
+  )
+  const [flashBlockIndex, setFlashBlockIndex] = useAtom(flashBlockIndexAtom)
+  const [iframeDocument, setIframeDocument] = useAtom(previewIframeDocumentAtom)
 
   const {
     isOpen: isDiscardChangesModalOpen,
@@ -80,7 +76,15 @@ const SuspendableEditPagePreview = (): JSX.Element => {
   } = useDisclosure()
   const [pendingBlockSelection, setPendingBlockSelection] =
     useState<PendingBlockSelection | null>(null)
+  const { viewport } = useViewport()
   const showPreviewBlockHighlight = useShowPreviewBlockHighlight()
+
+  const showCarouselNotice =
+    viewport !== "fullscreen" &&
+    previewPageState.content.some(
+      (block) =>
+        block.type === "hero" && block.variant === HERO_STYLE.carousel.key,
+    )
 
   const [siteMap] = trpc.site.getLocalisedSitemap.useSuspenseQuery({
     siteId,
@@ -94,9 +98,16 @@ const SuspendableEditPagePreview = (): JSX.Element => {
     [setIframeDocument],
   )
 
+  useEffect(() => {
+    return () => {
+      setHoveredBlockIndex(null)
+      setFlashBlockIndex(null)
+      setIframeDocument(null)
+    }
+  }, [setHoveredBlockIndex, setFlashBlockIndex, setIframeDocument])
+
   usePreviewHoverDetection(
     iframeDocument,
-    previewPageState.content,
     setHoveredBlockIndex,
     showPreviewBlockHighlight,
   )
@@ -141,12 +152,12 @@ const SuspendableEditPagePreview = (): JSX.Element => {
     onDiscardChangesModalClose()
     if (pendingBlockSelection) {
       const { block, index } = pendingBlockSelection
-      let idx = savedPageState.content.findIndex((b) => isEqual(b, block))
-      if (idx === -1) {
-        const savedBlock = savedPageState.content[index]
-        if (savedBlock?.type === block.type) {
-          idx = index
-        }
+      const savedAtIndex = savedPageState.content[index]
+      let idx = isEqual(savedAtIndex, block)
+        ? index
+        : savedPageState.content.findIndex((b) => isEqual(b, block))
+      if (idx === -1 && savedAtIndex?.type === block.type) {
+        idx = index
       }
       if (idx !== -1) {
         const restoredBlock = savedPageState.content[idx]
