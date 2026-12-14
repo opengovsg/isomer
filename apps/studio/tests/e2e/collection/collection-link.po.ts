@@ -20,7 +20,6 @@ export class CollectionLinkPO {
     await this.summaryField().fill(summary)
   }
 
-  // BaseLinkControl has showLinkText: false. Dialog has URL only.
   async addExternalLink(url: string) {
     await this.page.getByRole("button", { name: "Link something..." }).click()
     const dialog = this.page.getByRole("dialog")

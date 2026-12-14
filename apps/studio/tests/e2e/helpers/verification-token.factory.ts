@@ -1,7 +1,6 @@
 import { scryptSync } from "crypto"
 import { db } from "~/server/modules/database"
 
-/** Overwrite the OTP the login mutation issued for `email`, and return it. */
 export async function setKnownOtp(email: string) {
   const identifier = email
   const token = "123456"

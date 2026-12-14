@@ -17,8 +17,6 @@ export class FolderSettingsPO {
   }
 
   async closeWithoutSaving() {
-    // Icon Close and footer Close share the same accessible name.
-    // filter({ hasText: "Close" }) picks the footer.
     await this.page
       .getByRole("button", { name: "Close" })
       .filter({ hasText: "Close" })

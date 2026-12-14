@@ -63,7 +63,6 @@ export const expectResourceScheduledAt = (resourceId: string) =>
 export const expectResourceScheduledBy = (resourceId: string) =>
   expect.poll(() => getResourceScheduledBy(resourceId))
 
-/** Capture scheduledAt after it is set, run `action`, then assert it changed. */
 export const expectResourceScheduledAtChangesAfter = async (
   resourceId: string,
   action: () => Promise<void>,

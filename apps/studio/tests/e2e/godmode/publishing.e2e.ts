@@ -39,10 +39,10 @@ test.describe("core", { tag: roleTag("core") }, () => {
   })
 
   test("core admin can publish a site from godmode", async ({ godmode }) => {
-    // Arrange — gotoPublishing waits for listAllSites to include this site.
+    // Arrange
     await godmode.gotoPublishing(siteId)
 
-    // Act — clear CodeBuild id after the button renders so publishSite skips AWS
+    // Act
     await clearSiteCodeBuildId(siteId)
     await godmode.clickPublishForSite(siteId)
 

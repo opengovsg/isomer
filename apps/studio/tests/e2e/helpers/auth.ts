@@ -23,7 +23,6 @@ export const TEST_EMAILS: Record<Role, string> = {
   migrator: "migrator-e2e@open.gov.sg",
 }
 
-/** Playwright tag for a role project (`grep: /@role:admin\b/`). Typed so typos fail at compile time. */
 export const roleTag = <R extends Role>(role: R): `@role:${R}` =>
   `@role:${role}`
 
@@ -32,7 +31,6 @@ const STORAGE_DIR = fileURLToPath(new URL("../storage-state", import.meta.url))
 export const storageStateFor = (role: Role): string =>
   path.join(STORAGE_DIR, `${role}.json`)
 
-/** Cross-role flows: open the page editor under a different role's session. */
 export const openSeededPageEditorAsRole = async (
   browser: Browser,
   role: Role,
@@ -48,10 +46,6 @@ export const openSeededPageEditorAsRole = async (
   return { context, page, editor }
 }
 
-/**
- * Cross-role page-editor flows. Opens the editor under `role`'s session, runs
- * `fn`, then closes the context — use for editor-then-publisher handoffs.
- */
 export const withSeededPageEditorAsRole = async <T>(
   browser: Browser,
   role: Role,

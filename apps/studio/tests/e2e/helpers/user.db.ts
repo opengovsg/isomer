@@ -21,7 +21,6 @@ export const getUserRoleOnSite = async (siteId: number, email: string) => {
   return row?.role ?? null
 }
 
-/** Sitewide permission row, if any. */
 export const getActiveUserPermissionOnSite = async (
   siteId: number,
   email: string,

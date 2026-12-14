@@ -4,8 +4,6 @@ import { db } from "~/server/modules/database"
 import { TEST_EMAILS } from "~e2e/helpers/auth"
 import { IsomerAdminRole, RoleType } from "~prisma/generated/generatedEnums"
 
-/** Idempotent user + sitewide permission. ON CONFLICT on
- *  (userId, siteId, resourceId, deletedAt). */
 const ensureUserWithRole = async (
   email: string,
   role: (typeof RoleType)[keyof typeof RoleType] | null,
@@ -28,7 +26,6 @@ const ensureUserWithRole = async (
     .executeTakeFirstOrThrow()
 
   if (role === null) {
-    // nomember must stay permissionless. Strip stray grants from prior runs.
     await db
       .deleteFrom("ResourcePermission")
       .where("userId", "=", user.id)
@@ -45,7 +42,6 @@ const ensureUserWithRole = async (
       resourceId: null,
     })
     .onConflict((oc) =>
-      // Active row exists; update role to match.
       oc
         .columns(["userId", "siteId", "resourceId", "deletedAt"])
         .doUpdateSet({ role }),
@@ -72,7 +68,6 @@ const ensureGodModeAdmin = async (
 }
 
 export const seedRolesForE2E = async () => {
-  // tRPC auth checks email whitelist. Seed @open.gov.sg for all TEST_EMAILS users.
   await setUpWhitelist({ email: "@open.gov.sg" })
 
   const { site } = await setupSite()

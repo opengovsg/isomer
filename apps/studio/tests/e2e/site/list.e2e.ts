@@ -19,10 +19,7 @@ test.describe("editor", { tag: roleTag("editor") }, () => {
   test("editor sees their provisioned site on the dashboard", async ({
     sitesList,
   }) => {
-    // Arrange
-    // (site provisioned in beforeAll)
-
-    // Act
+    // Arrange / Act
     await sitesList.goto()
 
     // Assert
@@ -37,10 +34,7 @@ test.describe("nomember", { tag: roleTag("nomember") }, () => {
   })
 
   test("user with no permissions sees empty state", async ({ sitesList }) => {
-    // Arrange
-    // (user has no site access)
-
-    // Act
+    // Arrange / Act
     await sitesList.goto()
 
     // Assert

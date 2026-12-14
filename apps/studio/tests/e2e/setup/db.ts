@@ -1,12 +1,6 @@
 import { env } from "~/env.mjs"
 import { db, sql } from "~/server/modules/database"
 
-// The e2e suite's DATABASE_URL points at a `test` database that has no
-// purpose other than e2e fixtures (a separate logical database from local
-// dev's `app` database, inside the same docker-compose Postgres container),
-// so wiping it completely at the start of every run is safe. The table list
-// is derived dynamically from information_schema so this doesn't silently
-// go stale as the schema evolves.
 const E2E_DATABASE_NAME = "test"
 
 export const resetE2EDatabase = async (): Promise<void> => {

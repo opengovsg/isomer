@@ -50,9 +50,6 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
   })
 })
 
-// Core/Migrator are seeded with IsomerAdmin only — no site ResourcePermission
-// (see ensureGodModeAdmin in setup/seed.ts). They still get implicit site
-// Admin via getResourcePermission, so Filters must remain available.
 for (const role of ["core", "migrator"] as const) {
   test.describe(
     `isomer admin (${role}) without site permission`,

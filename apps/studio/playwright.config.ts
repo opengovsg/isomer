@@ -29,7 +29,6 @@ export default defineConfig({
   workers: process.env.CI ? 2 : undefined, // 2 workers on CI, auto locally
   globalSetup: "./tests/e2e/global-setup.ts",
   projects: [
-    // Untagged tests run signed out.
     { name: "unauthenticated", grepInvert: /@role:/, use: { ...baseUse } },
     ...ROLES.flatMap((role) => {
       // `@role:admin`, not a bare `@admin`, so a role filter cannot collide

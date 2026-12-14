@@ -66,7 +66,6 @@ export class SignInPO {
     await this.page.goto("/sign-in")
   }
 
-  /** Datadog RUM init config, or undefined when RUM never started. */
   async getDatadogRumConfig() {
     return this.page.evaluate(() =>
       (

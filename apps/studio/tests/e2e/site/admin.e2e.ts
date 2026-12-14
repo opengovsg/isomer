@@ -5,7 +5,6 @@ import { ensureUserOnboarded } from "~e2e/helpers/user.factory"
 import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
-/** Exhaustive over `Role` — adding a ROLES entry fails typecheck until classified. */
 const siteAdminAccessByRole = {
   core: "allowed",
   migrator: "allowed",
@@ -32,10 +31,7 @@ for (const role of ROLES) {
       })
 
       test("can view the site admin config page", async ({ siteAdmin }) => {
-        // Arrange
-        // (site provisioned in beforeAll)
-
-        // Act
+        // Arrange / Act
         await siteAdmin.goto(siteId)
 
         // Assert
@@ -51,10 +47,7 @@ for (const role of ROLES) {
       test("is redirected away from the site admin config page", async ({
         siteAdmin,
       }) => {
-        // Arrange
-        // (user lacks site admin access)
-
-        // Act
+        // Arrange / Act
         const adminResponse =
           await siteAdmin.gotoAndAwaitNavigationResponse(siteId)
 

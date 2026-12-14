@@ -4,17 +4,6 @@ import { ensureUserOnboarded } from "~e2e/helpers/user.factory"
 import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
-/**
- * Permission gates for the collaborators page — who cannot manage users.
- *
- * `userManageAccessByRole` classifies every Playwright role for exhaustiveness,
- * but this file only implements denied cases (read-only UI or no site access).
- * Roles marked `"allowed"` exercise happy paths in sibling `user/*.e2e.ts` files
- * (e.g. `invite-user.e2e.ts` for agency admin invite flows).
- *
- * Godmode (`core` / `migrator`) manage-users coverage is deferred to a follow-up
- * outside this PR.
- */
 /** Exhaustive over `Role` — adding a ROLES entry fails typecheck until classified. */
 const userManageAccessByRole = {
   core: "allowed",

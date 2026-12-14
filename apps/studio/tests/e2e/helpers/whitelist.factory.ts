@@ -14,7 +14,6 @@ export const whitelistVendorEmail = async (email: string) => {
     .execute()
 }
 
-/** Tear down vendor whitelist rows created during godmode E2E tests. */
 export const deleteWhitelistedVendorEmails = async (...emails: string[]) => {
   if (emails.length === 0) return
   await db

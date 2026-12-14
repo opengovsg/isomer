@@ -82,8 +82,6 @@ export default defineConfig({
               ],
               exclude: [
                 ...configDefaults.exclude,
-                // Playwright specs under tests/e2e/ are not in include; only
-                // tests/e2e/setup/**/*.test.ts is allow-listed for Vitest.
                 "tests/load/**",
                 BROWSER_TEST_PATTERN,
               ],

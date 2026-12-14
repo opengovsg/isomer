@@ -91,7 +91,6 @@ export const insertUserWithoutSites = (email: string) =>
 const E2E_USER_NAME = "test-e2e"
 const E2E_USER_PHONE = "82345678"
 
-/** Exact emails only. LIKE e2e-invitee-% can delete another parallel test's user. */
 export const deleteUsersByEmail = async (...emails: (string | undefined)[]) => {
   const list = emails.filter((email): email is string => !!email)
   if (list.length === 0) return
@@ -109,7 +108,6 @@ export const deleteUsersByEmail = async (...emails: (string | undefined)[]) => {
   await db.deleteFrom("User").where("id", "in", ids).execute()
 }
 
-/** Set name + phone so the welcome modal does not block tests. */
 export const ensureUserOnboarded = (email: string) =>
   db
     .updateTable("User")
@@ -117,7 +115,6 @@ export const ensureUserOnboarded = (email: string) =>
     .where("email", "=", email)
     .execute()
 
-/** Reset singpass first-login state for one user. */
 export const resetUserSingpassState = (email: string) =>
   db
     .updateTable("User")

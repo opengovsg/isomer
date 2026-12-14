@@ -27,14 +27,6 @@ interface PageObjects {
   users: UsersPO
 }
 
-/**
- * The `test` every e2e file imports: Playwright's, plus one fixture per page
- * object (`async ({ dashboard }) => …`). Register a new page object here.
- * `SignInPO` is deliberately absent; only the `auth/` specs drive the login
- * UI, so they extend this locally.
- *
- * @see https://playwright.dev/docs/test-fixtures
- */
 export const test = base.extend<PageObjects>({
   collection: async ({ page }, provide) => {
     await provide(new CollectionPO(page))

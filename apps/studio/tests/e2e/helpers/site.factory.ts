@@ -48,14 +48,12 @@ const SETUP_PERMISSIONS_BY_ROLE: Record<
   [RoleType.Publisher]: setupPublisherPermissions,
 }
 
-// Root page owner, in order of preference, when multiple roles are requested.
 const ROOT_PAGE_ROLE_PRIORITY: Role[] = [
   RoleType.Admin,
   RoleType.Editor,
   RoleType.Publisher,
 ]
 
-// One TEST_EMAILS user per role on this site. Tests swap storageState on the same site.
 export const provisionE2ESite = async (opts: {
   roles: [Role, ...Role[]]
 }): Promise<ProvisionedSite> => {
@@ -97,7 +95,6 @@ export const provisionE2ESite = async (opts: {
 export const e2eCodeBuildIdForSite = (siteId: number) =>
   `e2e-codebuild-${siteId}`
 
-/** Fake CodeBuild id so godmode publishing shows a Publish button. */
 export const setSiteCodeBuildId = async (
   siteId: number,
   codeBuildId: string,
@@ -109,7 +106,6 @@ export const setSiteCodeBuildId = async (
     .execute()
 }
 
-/** Null codeBuildId so publishSite skips AWS. Call after the Publish button renders. */
 export const clearSiteCodeBuildId = async (siteId: number): Promise<void> => {
   await db
     .updateTable("Site")
@@ -237,7 +233,6 @@ export const resetSiteNavbar = (siteId: number) =>
     .where("siteId", "=", siteId)
     .execute()
 
-/** Seed the navbar with 8 top-level links (the schema's maxItems) for max-limit tests. */
 export const resetSiteNavbarAtMaxItems = (siteId: number) =>
   db
     .updateTable("Navbar")
