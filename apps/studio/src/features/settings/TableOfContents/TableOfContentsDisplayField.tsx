@@ -2,6 +2,7 @@ import type { TableOfContentsDisplay } from "@opengovsg/isomer-components"
 import { Box, FormControl, Text, VStack } from "@chakra-ui/react"
 import { FormLabel, Radio } from "@opengovsg/design-system-react"
 import { TABLE_OF_CONTENTS_DISPLAY_OPTIONS } from "@opengovsg/isomer-components"
+import { NewFeatureBadge } from "~/features/editing-experience/components/shared/NewFeatureBadge"
 
 import { TableOfContentsBarIcon } from "./TableOfContentsBarIcon"
 import { TableOfContentsBoxIcon } from "./TableOfContentsBoxIcon"
@@ -47,6 +48,8 @@ export const TableOfContentsDisplayField = ({
             size="sm"
           >
             Bar
+            {/* Inline so it sits on the caption's line, as on new block options. */}
+            <NewFeatureBadge ml="0.5rem" verticalAlign="middle" />
             <Box mt="0.625rem">
               <TableOfContentsBarIcon />
             </Box>
