@@ -458,7 +458,8 @@ describe("Table caption", () => {
     })
 
     // Assert
-    expect(html).toMatch(/<caption id="[^"]+" class="sr-only"/)
-    expect(html).toContain("Fees for 2026 intake")
+    const caption = /<caption id="[^"]+">(.*?)<\/caption>/.exec(html)
+    expect(caption?.[1]).toMatch(/<p class="[^"]*\bsr-only\b[^"]*">/)
+    expect(caption?.[1]).toContain("Fees for 2026 intake")
   })
 })

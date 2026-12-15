@@ -27,11 +27,17 @@ const tableStyles = tv({
   },
 })
 
+// sr-only goes on the text: an sr-only <caption> still takes 1px in Chrome,
+// which splits the table's collapsed top border into two lines.
 const captionStyles = tv({
+  slots: {
+    base: "",
+    text: "prose-label-md-regular text-base-content-subtle [&:not(:last-child)]:mb-0",
+  },
   variants: {
     isVisible: {
-      true: "sticky left-0 w-[100cqw] pb-4 text-left",
-      false: "sr-only",
+      true: { base: "sticky left-0 w-[100cqw] pb-4 text-left" },
+      false: { text: "sr-only" },
     },
   },
 })
@@ -57,6 +63,7 @@ export const Table = ({
   const captionId = useId()
   const layout = resolveTableLayout(content, columnWidths)
   const authorWidth = layout.kind === "author"
+  const captionClasses = captionStyles({ isVisible: showCaption })
 
   return (
     <div className="[&:not(:first-child)]:mt-7">
@@ -75,13 +82,10 @@ export const Table = ({
             layout.kind === "author" ? { width: layout.tableWidth } : undefined
           }
         >
-          <caption
-            id={captionId}
-            className={captionStyles({ isVisible: showCaption })}
-          >
+          <caption id={captionId} className={captionClasses.base()}>
             <BaseParagraph
               content={caption}
-              className="prose-label-md-regular text-base-content-subtle [&:not(:last-child)]:mb-0"
+              className={captionClasses.text()}
             />
           </caption>
           {layout.kind !== "auto" && (
