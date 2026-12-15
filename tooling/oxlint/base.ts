@@ -1,5 +1,8 @@
 import { defineConfig } from "oxlint"
 
+// Oxlint does not inherit `ignorePatterns` through `extends`. Each root config spreads this.
+export const baseIgnorePatterns = ["dist", "**/*.config.*"]
+
 export default defineConfig({
   plugins: [],
   categories: {
@@ -11,7 +14,7 @@ export default defineConfig({
   env: {
     builtin: true,
   },
-  ignorePatterns: ["dist", "**/*.config.*"],
+  ignorePatterns: baseIgnorePatterns,
   overrides: [
     {
       files: ["**/*.js"],

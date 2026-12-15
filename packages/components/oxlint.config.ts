@@ -1,10 +1,10 @@
 import { defineConfig } from "oxlint"
 
-import baseConfig from "@isomer/oxlint-config/base"
+import baseConfig, { baseIgnorePatterns } from "@isomer/oxlint-config/base"
 
 export default defineConfig({
   extends: [baseConfig],
-  ignorePatterns: ["dist", "**/*.config.*", "!.storybook"],
+  ignorePatterns: [...baseIgnorePatterns, "!.storybook"],
   overrides: [
     {
       files: ["**/*.ts", "**/*.tsx"],
