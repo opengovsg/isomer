@@ -18,11 +18,10 @@ const CLOSE_ON_SCROLL_PX = 8
 
 const barStyles = tv({
   slots: {
-    // `relative` anchors the open menu, which overlays the page instead of
-    // pushing it down.
+    // The sticky wrapper anchors the open menu, which spans its full width.
     wrapper:
       "sticky top-0 z-30 border-b border-base-divider-subtle bg-base-canvas print:hidden",
-    container: "relative mx-auto max-w-screen-xl px-6 md:px-10",
+    container: "mx-auto max-w-screen-xl px-6 md:px-10",
     // Label copied from the Siderail section label.
     label:
       "prose-label-sm-medium shrink-0 whitespace-nowrap text-base-content-light",
@@ -46,14 +45,16 @@ const barStyles = tv({
     // Chevron copied from the Navbar item: BiChevronDown, rotates when open.
     chevron:
       "shrink-0 text-base text-base-content-strong transition-transform duration-300 ease-in-out motion-reduce:transition-none",
-    // The open menu is the bar itself grown into a card: the toggle stays
-    // where it was and the list opens below a divider, inside one rounded-lg
-    // (the table of contents box radius) card that overlays the page. Inset
-    // so the toggle and link text stay lined up with the page content
-    // (15px + 1px border + 24px padding = the container's 40px). Full width
-    // and square on phones. The card is out of flow, so the bar keeps its
-    // height (min-h-12 on the nav) and the page does not move.
+    // As in the design, the open menu is the bar itself grown taller: full
+    // width, the same background, the toggle where it was, and the list below
+    // a divider that spans the content width, closed off by the bar's own
+    // bottom divider. It overlays the page (positioned against the sticky
+    // wrapper) so the bar keeps its height (min-h-12 on the nav) and the page
+    // does not move.
     menu: "",
+    menuPanel: "mx-auto max-w-screen-xl px-6 md:px-10",
+    // Link text lines up with the toggle; equal space above the first and
+    // below the last link.
     menuList:
       "-mx-3 grid max-h-[60vh] grid-cols-1 overflow-y-auto overscroll-contain py-3 md:grid-cols-2 lg:grid-cols-3",
     skipLink:
@@ -65,8 +66,8 @@ const barStyles = tv({
         menuLine: "[@media(hover:hover)]:group-hover:border-brand-interaction",
       },
       true: {
-        menu: "absolute inset-x-0 top-0 border-y border-base-divider-subtle bg-base-canvas px-6 shadow-md md:left-[15px] md:right-[15px] md:rounded-lg md:border-x",
-        menuSummary: "border-b border-base-divider-subtle",
+        menu: "absolute inset-x-0 top-0 border-b border-base-divider-subtle bg-base-canvas",
+        menuSummary: "mx-auto max-w-screen-xl px-6 md:px-10",
         chevron: "-rotate-180",
       },
     },
@@ -103,6 +104,7 @@ const {
   row,
   rowList,
   menu,
+  menuPanel,
   menuSummary,
   menuLine,
   menuToggle,
@@ -383,24 +385,28 @@ export const TableOfContentsBar = ({ items }: TableOfContentsProps) => {
                   )}
                 </span>
               </summary>
-              <ul className={menuList({ isOpen })}>
-                {items.map((item, index) => (
-                  <li key={item.anchorLink}>
-                    <a
-                      href={item.anchorLink}
-                      aria-current={
-                        index === currentIndex ? "location" : undefined
-                      }
-                      className={menuLinkStyles({
-                        isCurrent: index === currentIndex,
-                      })}
-                      onClick={(event) => goToSection(event, item)}
-                    >
-                      {item.content}
-                    </a>
-                  </li>
-                ))}
-              </ul>
+              <div className={menuPanel()}>
+                <div className="border-t border-base-divider-subtle">
+                  <ul className={menuList({ isOpen })}>
+                    {items.map((item, index) => (
+                      <li key={item.anchorLink}>
+                        <a
+                          href={item.anchorLink}
+                          aria-current={
+                            index === currentIndex ? "location" : undefined
+                          }
+                          className={menuLinkStyles({
+                            isCurrent: index === currentIndex,
+                          })}
+                          onClick={(event) => goToSection(event, item)}
+                        >
+                          {item.content}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
             </details>
           )}
         </nav>
