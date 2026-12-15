@@ -76,6 +76,10 @@ Custom rules use `@oxlint/plugins` (`defineRule`, `eslintCompatPlugin`) and `EST
 
 Any TypeScript file may export at most one custom React hook (identifiers matching `use[A-Z0-9]…`, the same shape as Rules of Hooks, so `useFoo` and `use2FA` count and `userId` does not), except barrel files that only re-export hooks via `export { … } from "…"`. Type-only exports are ignored, and `export { useFoo as default }` counts `useFoo`.
 
+### `isomer/test-arrange-act-assert`
+
+In `*.test.ts` / `*.test.tsx`, each `it` / `test` callback with more than `minStatements` body statements (default **2**) must include at least one `// Arrange`, `// Act`, or `// Assert` marker (combined lines such as `// Arrange / Act` count). Markers must appear in Arrange → Act → Assert order across the test body. `it.each` / `test.each` callbacks are included; Storybook `play` functions are not.
+
 ```bash
 pnpm --filter @isomer/oxlint-config test
 pnpm --filter @isomer/oxlint-config typecheck
