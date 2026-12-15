@@ -7,6 +7,7 @@ import {
 
 describe("isEmptyTableCaption", () => {
   it("treats only blank captions as empty", () => {
+    // Arrange / Act / Assert
     expect(isEmptyTableCaption("")).toBe(true)
     expect(isEmptyTableCaption("   ")).toBe(true)
     expect(isEmptyTableCaption(LEGACY_REQUIRED_TABLE_CAPTION)).toBe(false)

@@ -435,8 +435,10 @@ describe("Table caption", () => {
     )
 
   it("renders a visible native caption that labels the scroll region", () => {
+    // Arrange / Act
     const html = renderTable({ caption: "Fees for 2026 intake" })
 
+    // Assert
     const captionId = /<caption id="([^"]+)" class="([^"]*)"/.exec(html)
     expect(captionId).not.toBeNull()
     expect(captionId?.[2]).not.toContain("sr-only")
@@ -449,11 +451,13 @@ describe("Table caption", () => {
   })
 
   it("visually hides the caption when showCaption is false", () => {
+    // Arrange / Act
     const html = renderTable({
       caption: "Fees for 2026 intake",
       showCaption: false,
     })
 
+    // Assert
     expect(html).toMatch(/<caption id="[^"]+" class="sr-only"/)
     expect(html).toContain("Fees for 2026 intake")
   })

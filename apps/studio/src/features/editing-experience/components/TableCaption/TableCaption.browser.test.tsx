@@ -188,9 +188,11 @@ const getTableAttrs = (editor: TiptapEditor): Record<string, unknown>[] => {
 
 describe("TableCaption", () => {
   it("renders an empty caption line with a placeholder and Show caption on", async () => {
+    // Arrange / Act
     renderHarness({ type: "prose", content: [tableContent("")] })
-
     const textarea = await getCaptionTextarea()
+
+    // Assert
     expect(textarea).toHaveValue("")
     expect(textarea).toHaveAttribute("placeholder", TABLE_CAPTION_PLACEHOLDER)
     expect(screen.getByRole("checkbox", { name: "Show caption" })).toBeChecked()
@@ -242,6 +244,7 @@ describe("TableCaption", () => {
   })
 
   it("shows the placeholder for legacy and current default placeholder captions", async () => {
+    // Arrange / Act
     renderHarness({
       type: "prose",
       content: [
@@ -257,6 +260,8 @@ describe("TableCaption", () => {
     const textareas = await screen.findAllByRole("textbox", {
       name: "Table caption",
     })
+
+    // Assert
     expect(textareas).toHaveLength(2)
     for (const textarea of textareas) {
       expect(textarea).toHaveValue("")
@@ -264,28 +269,34 @@ describe("TableCaption", () => {
   })
 
   it("writes the caption on every keystroke", async () => {
+    // Arrange
     const { getEditor } = renderHarness({
       type: "prose",
       content: [tableContent("")],
     })
-
     const textarea = await getCaptionTextarea()
+
+    // Act
     await userEvent.type(textarea, "Fees")
 
+    // Assert
     expect(getTableCaptions(getEditor()!)).toEqual(["Fees"])
     expect(textarea).toHaveValue("Fees")
   })
 
   it("moves the caret into the first cell on Enter without adding a newline", async () => {
+    // Arrange
     const { getEditor } = renderHarness({
       type: "prose",
       content: [tableContent("Fees")],
     })
-
     const textarea = await getCaptionTextarea()
+
+    // Act
     await userEvent.click(textarea)
     await userEvent.keyboard("{Enter}")
 
+    // Assert
     expect(getTableCaptions(getEditor()!)).toEqual(["Fees"])
     await waitFor(() => {
       expect(getEditor()!.isFocused).toBe(true)
@@ -296,28 +307,35 @@ describe("TableCaption", () => {
   })
 
   it("accepts a long caption without a length limit", async () => {
+    // Arrange
     const longCaption = "Fees for the 2026 intake ".repeat(20).trim()
+
+    // Act
     const { getEditor } = renderHarness({
       type: "prose",
       content: [tableContent(longCaption)],
     })
 
+    // Assert
     expect(await getCaptionTextarea()).toHaveValue(longCaption)
     expect(getTableCaptions(getEditor()!)).toEqual([longCaption])
   })
 
   it("gives newly inserted tables an empty, shown caption", async () => {
+    // Arrange
     const { getEditor } = renderHarness({ type: "prose", content: [] })
-
     await waitFor(() => {
       expect(getEditor()).toBeDefined()
     })
+
+    // Act
     getEditor()!
       .chain()
       .focus()
       .insertTable({ rows: 2, cols: 2, withHeaderRow: true })
       .run()
 
+    // Assert
     expect(await getCaptionTextarea()).toHaveValue("")
     expect(getTableAttrs(getEditor()!)).toMatchObject([
       { caption: "", showCaption: true },
@@ -325,13 +343,16 @@ describe("TableCaption", () => {
   })
 
   it("hides the caption from the site but keeps it in the editor when Show caption is off", async () => {
+    // Arrange
     const { getEditor } = renderHarness({
       type: "prose",
       content: [tableContent("Fees")],
     })
 
+    // Act
     await userEvent.click(await screen.findByText("Show caption"))
 
+    // Assert
     await waitFor(() => {
       expect(getTableAttrs(getEditor()!)).toMatchObject([
         { caption: "Fees", showCaption: false },
@@ -341,45 +362,59 @@ describe("TableCaption", () => {
   })
 
   it("reads a pasted hidden caption back as a boolean", async () => {
+    // Arrange
     const { getEditor } = renderHarness({ type: "prose", content: [] })
     await waitFor(() => {
       expect(getEditor()).toBeDefined()
     })
     const table = document.createElement("table")
     table.setAttribute("data-show-caption", "false")
-
     const parseRule = getEditor()!.schema.nodes.table!.spec.parseDOM![0]!
 
-    expect(parseRule.getAttrs?.(table)).toMatchObject({ showCaption: false })
+    // Act
+    const attrs = parseRule.getAttrs?.(table)
+
+    // Assert
+    expect(attrs).toMatchObject({ showCaption: false })
   })
 
   it("flags an empty caption when the caption field loses focus", async () => {
+    // Arrange
     renderHarness({ type: "prose", content: [tableContent("")] })
     const textarea = await getCaptionTextarea()
-
     await userEvent.click(textarea)
     expect(screen.queryByText(TABLE_CAPTION_ERROR)).not.toBeInTheDocument()
+
+    // Act
     await userEvent.tab()
 
+    // Assert
     expect(await screen.findByText(TABLE_CAPTION_ERROR)).toBeInTheDocument()
     expect(textarea).toHaveAttribute("aria-invalid", "true")
 
+    // Act
     await userEvent.type(textarea, "Fees")
+
+    // Assert
     await waitFor(() => {
       expect(screen.queryByText(TABLE_CAPTION_ERROR)).not.toBeInTheDocument()
     })
   })
 
   it("flags the caption as soon as the author clears it", async () => {
+    // Arrange
     renderHarness({ type: "prose", content: [tableContent("Fees")] })
     const textarea = await getCaptionTextarea()
 
+    // Act
     await userEvent.clear(textarea)
 
+    // Assert
     expect(await screen.findByText(TABLE_CAPTION_ERROR)).toBeInTheDocument()
   })
 
   it("flags only empty captions on save and focuses the first", async () => {
+    // Arrange
     renderHarness({
       type: "prose",
       content: [
@@ -394,11 +429,13 @@ describe("TableCaption", () => {
       name: "Table caption",
     })
 
+    // Act
     let blocked = false
     act(() => {
       blocked = revealEmptyTableCaptions()
     })
 
+    // Assert
     expect(blocked).toBe(true)
     expect(await screen.findAllByText(TABLE_CAPTION_ERROR)).toHaveLength(1)
     expect(textareas[1]).toHaveFocus()
@@ -406,6 +443,7 @@ describe("TableCaption", () => {
   })
 
   it("lets save through with legacy default captions", async () => {
+    // Arrange
     renderHarness({
       type: "prose",
       content: [
@@ -416,19 +454,29 @@ describe("TableCaption", () => {
     })
     await screen.findAllByRole("textbox", { name: "Table caption" })
 
-    expect(revealEmptyTableCaptions()).toBe(false)
+    // Act
+    const blocked = revealEmptyTableCaptions()
+
+    // Assert
+    expect(blocked).toBe(false)
     expect(screen.queryByText(TABLE_CAPTION_ERROR)).not.toBeInTheDocument()
   })
 
   it("lets save through when every caption is filled", async () => {
+    // Arrange
     renderHarness({ type: "prose", content: [tableContent("Fees")] })
     await getCaptionTextarea()
 
-    expect(revealEmptyTableCaptions()).toBe(false)
+    // Act
+    const blocked = revealEmptyTableCaptions()
+
+    // Assert
+    expect(blocked).toBe(false)
     expect(screen.queryByText(TABLE_CAPTION_ERROR)).not.toBeInTheDocument()
   })
 
   it("scopes caption edits to the correct table instance", async () => {
+    // Arrange
     const { getEditor } = renderHarness({
       type: "prose",
       content: [
@@ -444,8 +492,11 @@ describe("TableCaption", () => {
     const textareas = await screen.findAllByRole("textbox", {
       name: "Table caption",
     })
+
+    // Act
     await userEvent.type(textareas[1]!, "Second table caption")
 
+    // Assert
     expect(getTableCaptions(getEditor()!)).toEqual([
       "First table caption",
       "Second table caption",
