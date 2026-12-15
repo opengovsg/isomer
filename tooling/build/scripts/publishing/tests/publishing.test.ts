@@ -9,7 +9,13 @@ import {
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
-import { schema } from "@opengovsg/isomer-components"
+import {
+  FooterSchema,
+  LAYOUT_PAGE_MAP,
+  NavbarSchema,
+  schema,
+  SiteConfigSchema,
+} from "@opengovsg/isomer-components"
 import Ajv from "ajv"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
@@ -122,6 +128,8 @@ describe("sitemap.json", () => {
       "/about",
       "/dangling",
       "/search",
+      "/blocks",
+      "/more-blocks",
     ])
   })
 
@@ -305,7 +313,7 @@ describe("schema files", () => {
   })
 })
 
-describe("Studio page schema contract", () => {
+describe("Studio schema contract", () => {
   // shortcut: copies the options in apps/studio/src/utils/ajv.ts (minus ajv-errors, which only rewrites messages); update both together
   const ajv = new Ajv({
     useDefaults: true,
@@ -317,23 +325,125 @@ describe("Studio page schema contract", () => {
   })
   const validatePage = ajv.compile(schema)
 
-  it("writes only page files that Studio's page validator accepts", () => {
-    // Arrange
-    const pageFiles = readdirSync(join(outputDir, "schema"), {
+  // The seed can't cover these; any other block or layout the schema adds
+  // fails the coverage tests until the seed uses it
+  const UNSEEDED_BLOCKS: Record<string, string> = {
+    dynamiccomponentlist: "fetches data.gov.sg rows at view time",
+  }
+  const UNSEEDED_LAYOUTS: Record<string, string> = {
+    database: "fetches a data.gov.sg dataset at view time",
+    notfound: "publisher.sh writes not-found.json from the homepage",
+  }
+
+  const readPages = () =>
+    readdirSync(join(outputDir, "schema"), {
       recursive: true,
       encoding: "utf-8",
-    }).filter((file) => file.endsWith(".json"))
+    })
+      .filter((file) => file.endsWith(".json"))
+      .map((file) => ({ file, page: readOutput("schema", file) }))
+
+  // Names every schema value the seed neither uses nor lists as unseeded,
+  // and every unseeded entry that is now used or no longer exists
+  const coverageGaps = (
+    defined: string[],
+    used: Set<string>,
+    unseeded: Record<string, string>,
+  ) => [
+    ...defined
+      .filter((value) => !used.has(value) && !(value in unseeded))
+      .map((value) => `not seeded: ${value}`),
+    ...Object.keys(unseeded)
+      .filter((value) => used.has(value) || !defined.includes(value))
+      .map((value) => `stale unseeded entry: ${value}`),
+  ]
+
+  it("writes only page files that Studio's page validator accepts", () => {
+    // Arrange
+    const pages = readPages()
 
     // Act
-    const rejected = pageFiles.flatMap((file) =>
-      validatePage(readOutput("schema", file))
+    const rejected = pages.flatMap(({ file, page }) =>
+      validatePage(page)
         ? []
         : [`${file}: ${ajv.errorsText(validatePage.errors)}`],
     )
 
     // Assert
-    expect(pageFiles.length).toBeGreaterThan(0)
+    expect(pages.length).toBeGreaterThan(0)
     expect(rejected).toEqual([])
+  })
+
+  for (const [file, dataSchema, select] of [
+    ["navbar.json", NavbarSchema, (data: object) => data],
+    ["footer.json", FooterSchema, (data: object) => data],
+    ["config.json", SiteConfigSchema, (data: { site: object }) => data.site],
+  ] as const) {
+    it(`writes a ${file} that its component schema accepts`, () => {
+      // Arrange
+      const validate = ajv.compile(dataSchema)
+
+      // Act
+      const valid = validate(select(readOutput("data", file)))
+
+      // Assert
+      expect(ajv.errorsText(validate.errors)).toBe("No errors")
+      expect(valid).toBe(true)
+    })
+  }
+
+  it("seeds every block type the page schema defines", () => {
+    // Arrange
+    const definedBlocks = Object.keys(
+      (schema as unknown as { components: { complex: object } }).components
+        .complex,
+    )
+
+    // Act
+    const usedBlocks = new Set(
+      readPages().flatMap(({ page }) =>
+        (page.content as { type: string }[]).map((block) => block.type),
+      ),
+    )
+
+    // Assert
+    expect(coverageGaps(definedBlocks, usedBlocks, UNSEEDED_BLOCKS)).toEqual([])
+  })
+
+  it("seeds every rich-text element the page schema defines", () => {
+    // Arrange
+    interface Node {
+      type: string
+      content?: Node[]
+    }
+    const nodeTypes = (nodes: Node[]): string[] =>
+      nodes.flatMap((node) => [node.type, ...nodeTypes(node.content ?? [])])
+    const definedElements = Object.keys(
+      (schema as unknown as { components: { native: object } }).components
+        .native,
+    )
+
+    // Act
+    const usedElements = new Set(
+      readPages().flatMap(({ page }) =>
+        nodeTypes(
+          (page.content as Node[]).filter((block) => block.type === "prose"),
+        ),
+      ),
+    )
+
+    // Assert
+    expect(coverageGaps(definedElements, usedElements, {})).toEqual([])
+  })
+
+  it("seeds every page layout the schema defines", () => {
+    // Arrange / Act
+    const usedLayouts = new Set(readPages().map(({ page }) => page.layout))
+
+    // Assert
+    expect(
+      coverageGaps(Object.keys(LAYOUT_PAGE_MAP), usedLayouts, UNSEEDED_LAYOUTS),
+    ).toEqual([])
   })
 })
 

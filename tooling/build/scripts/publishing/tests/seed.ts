@@ -1,5 +1,101 @@
 import { createDb, ResourceState, ResourceType } from "@isomer/db"
 
+// Studio's own defaults, so the seed holds the blocks editors actually insert
+// and picks up new ones without edits here.
+// shortcut: imports apps/studio source by path, breaks if those files gain ~/ imports; move the defaults into @opengovsg/isomer-components then
+import {
+  ARTICLE_ALLOWED_BLOCKS,
+  CONTENT_ALLOWED_BLOCKS,
+  DEFAULT_BLOCKS,
+  HOMEPAGE_ALLOWED_BLOCKS,
+  INDEX_ALLOWED_BLOCKS,
+} from "../../../../../apps/studio/src/components/PageEditor/constants"
+import { PAGE_BLOB } from "../../../../../apps/studio/src/server/modules/site/constants"
+
+const paragraph = (text: string) => ({
+  type: "paragraph",
+  content: [{ type: "text", text }],
+})
+
+// Studio's default prose is one empty paragraph, so every other rich-text
+// element an editor can add is seeded here
+const RICH_TEXT_BLOCK = {
+  type: "prose",
+  content: [
+    {
+      type: "heading",
+      attrs: { level: 2 },
+      content: [{ type: "text", text: "Rich text" }],
+    },
+    paragraph("A paragraph"),
+    {
+      type: "orderedList",
+      attrs: { start: 1 },
+      content: [{ type: "listItem", content: [paragraph("First step")] }],
+    },
+    {
+      type: "unorderedList",
+      content: [{ type: "listItem", content: [paragraph("A point")] }],
+    },
+    { type: "divider" },
+    {
+      type: "table",
+      attrs: { caption: "A table" },
+      content: [
+        {
+          type: "tableRow",
+          content: [{ type: "tableHeader", content: [paragraph("Header")] }],
+        },
+        {
+          type: "tableRow",
+          content: [{ type: "tableCell", content: [paragraph("Cell")] }],
+        },
+      ],
+    },
+  ],
+}
+
+// Studio inserts this as a placeholder an editor must fill before Studio will
+// save the page (collectionblock is filled per site, in seedPublishingSite)
+const FILLED_BLOCKS: Record<string, object> = {
+  accordion: {
+    ...DEFAULT_BLOCKS.accordion,
+    details: { type: "prose", content: [paragraph("Details")] },
+  },
+}
+
+// The blocks Studio's picker offers on a layout, as Studio inserts them
+const pickerBlocks = (
+  sections: { types: string[] }[],
+  filled: Record<string, object> = {},
+) =>
+  sections
+    .flatMap((section) => section.types)
+    .map(
+      (type) =>
+        filled[type] ??
+        FILLED_BLOCKS[type] ??
+        DEFAULT_BLOCKS[type as keyof typeof DEFAULT_BLOCKS],
+    )
+
+// Blocks with a Studio default that no picker offers reach pages another way
+// (raw JSON, database pages). Not seeded: hero (comes from PAGE_BLOB) and
+// dynamiccomponentlist (fetches data.gov.sg at view time).
+const PICKER_TYPES = new Set<string>(
+  [
+    HOMEPAGE_ALLOWED_BLOCKS,
+    CONTENT_ALLOWED_BLOCKS,
+    ARTICLE_ALLOWED_BLOCKS,
+    INDEX_ALLOWED_BLOCKS,
+  ].flatMap((sections) => sections.flatMap((section) => section.types)),
+)
+const UNPICKED_BLOCKS = Object.entries(DEFAULT_BLOCKS)
+  .filter(
+    ([type, block]) =>
+      block && !PICKER_TYPES.has(type) && type !== "dynamiccomponentlist",
+  )
+  .map(([type, block]) => FILLED_BLOCKS[type] ?? block)
+
 const DB_HOST = process.env.TEST_DB_HOST ?? ""
 const DB_PORT = process.env.TEST_DB_PORT ?? ""
 const DB_USERNAME = process.env.TEST_DB_USERNAME ?? ""
@@ -19,13 +115,16 @@ export const NAVBAR_CONTENT = {
 }
 export const FOOTER_CONTENT = {
   siteNavItems: [{ title: "Who we are", url: "/about" }],
-  // Must be a seeded page: the full build fails on links to missing pages
+  // Must be seeded pages: the full build fails on links to missing pages
   contactUsLink: "/about",
+  privacyStatementLink: "/about",
+  termsOfUseLink: "/about",
 }
 export const SITE_CONFIG = {
   siteName: "E2E Test Site",
   url: "https://e2e.example.com",
   isGovernment: true,
+  logoUrl: "/images/logo.svg",
 }
 // The site-theme Tailwind preset reads colors.brand.{canvas,interaction} at
 // template build time, so the seeded theme must be structurally valid
@@ -197,26 +296,15 @@ export const seedPublishingSite = async () => {
     .values({ siteId, content: FOOTER_CONTENT })
     .execute()
 
-  const rootPageId = await seedPage({
-    siteId,
-    type: ResourceType.RootPage,
-    title: "Home",
-    permalink: "",
-    content: {
-      version: "0.1.0",
-      layout: "homepage",
-      page: { description: "The official E2E test site" },
-      content: [],
-    },
-  })
-
   // Orders the root-level children; "_meta" must also be stripped from permalinks
   await seedPage({
     siteId,
     type: ResourceType.FolderMeta,
     title: "Root meta",
     permalink: "_meta",
-    content: { order: ["news", "about", "dangling", "search"] },
+    content: {
+      order: ["news", "about", "dangling", "search", "blocks", "more-blocks"],
+    },
   })
 
   // Every Studio site has one (SEARCH_PAGE_BLOB); the 404 page links to it
@@ -250,7 +338,7 @@ export const seedPublishingSite = async () => {
       version: "0.1.0",
       layout: "index",
       page: { contentPageHeader: { summary: "All about us" } },
-      content: [],
+      content: pickerBlocks(INDEX_ALLOWED_BLOCKS),
     },
   })
   const ourTeamPageId = await seedPage({
@@ -310,7 +398,7 @@ export const seedPublishingSite = async () => {
         articlePageHeader: { summary: "Zebra article summary" },
         image: { src: "/images/zebra.png", alt: "A zebra" },
       },
-      content: [],
+      content: pickerBlocks(ARTICLE_ALLOWED_BLOCKS),
     },
   })
   await seedPage({
@@ -329,6 +417,55 @@ export const seedPublishingSite = async () => {
         description: "An external link",
       },
       content: [],
+    },
+  })
+
+  // Seeded after the collection its collectionblock points at
+  const rootPageId = await seedPage({
+    siteId,
+    type: ResourceType.RootPage,
+    title: "Home",
+    permalink: "",
+    content: {
+      version: "0.1.0",
+      layout: "homepage",
+      page: { description: "The official E2E test site" },
+      content: [
+        // Every new Studio site starts with this hero; the picker can't add one
+        ...PAGE_BLOB.content.filter((block) => block.type === "hero"),
+        ...pickerBlocks(HOMEPAGE_ALLOWED_BLOCKS, {
+          collectionblock: {
+            ...DEFAULT_BLOCKS.collectionblock,
+            collectionReferenceLink: `[resource:${siteId}:${newsCollectionId}]`,
+          },
+        }),
+      ],
+    },
+  })
+
+  await seedPage({
+    siteId,
+    type: ResourceType.Page,
+    title: "Content blocks",
+    permalink: "blocks",
+    content: {
+      version: "0.1.0",
+      layout: "content",
+      page: { contentPageHeader: { summary: "Every content page block" } },
+      content: [...pickerBlocks(CONTENT_ALLOWED_BLOCKS), RICH_TEXT_BLOCK],
+    },
+  })
+
+  await seedPage({
+    siteId,
+    type: ResourceType.Page,
+    title: "More blocks",
+    permalink: "more-blocks",
+    content: {
+      version: "0.1.0",
+      layout: "content",
+      page: { contentPageHeader: { summary: "Blocks no picker offers" } },
+      content: UNPICKED_BLOCKS,
     },
   })
 

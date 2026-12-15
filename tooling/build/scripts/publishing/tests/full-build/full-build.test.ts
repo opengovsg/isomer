@@ -49,6 +49,15 @@ const PAGE_URLS = [
   "/news/",
   "/news/zebra-article/",
   "/search/",
+  "/blocks/",
+  "/more-blocks/",
+]
+
+// Logged by design when a request fails: missing seed images 404, and the
+// dynamic data banner catches its blocked fetch and shows its fallback
+const EXPECTED_CONSOLE_ERRORS = [
+  "Failed to load resource",
+  "Error fetching data:",
 ]
 
 // Content types the browser enforces: CSS is ignored without text/css
@@ -80,14 +89,18 @@ const resolveBuiltFile = (urlPath: string) => {
 
 const openPage = async (url: string) => {
   const page = await browser!.newPage()
+  // Third-party embeds (maps, video, FormSG) must not decide the result
+  await page.route(
+    (url) => !url.href.startsWith(baseUrl),
+    (route) => route.abort(),
+  )
   const clientErrors: string[] = []
   page.on("pageerror", (error) => clientErrors.push(error.message))
   page.on("console", (message) => {
-    // Missing seed images 404; that is not a rendering failure
     const text = message.text()
     if (
       message.type() === "error" &&
-      !text.startsWith("Failed to load resource")
+      !EXPECTED_CONSOLE_ERRORS.some((prefix) => text.startsWith(prefix))
     ) {
       clientErrors.push(text)
     }
@@ -312,5 +325,24 @@ describe("generated public site in a browser", () => {
       await page.getByRole("heading", { level: 1, name: "Our team" }).count(),
     ).toBe(1)
     expect(await page.getByRole("img", { name: "The team" }).count()).toBe(1)
+  })
+
+  it("lists the referenced collection's articles in the homepage collection block", async () => {
+    // Arrange / Act
+    const { page } = await openPage("/")
+
+    // Assert
+    expect(
+      await page.getByRole("link", { name: /Zebra article/ }).count(),
+    ).toBeGreaterThan(0)
+  })
+
+  it("shows each child page's summary in a folder index page's children pages block", async () => {
+    // Arrange / Act
+    const { page } = await openPage("/about/")
+
+    // Assert: the siderail also links the child, but only this block shows
+    // its summary (from the sitemap, where array summaries are joined)
+    expect(await page.getByText("Meet the team").count()).toBeGreaterThan(0)
   })
 })
