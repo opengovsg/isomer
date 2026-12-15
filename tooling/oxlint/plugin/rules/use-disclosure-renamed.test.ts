@@ -102,6 +102,20 @@ tester.run("isomer/use-disclosure-renamed", useDisclosureRenamedRule, {
         return inner({ isOpen: disclosure.isOpen })
       }
     `,
+    `
+      function Component() {
+        function useDisclosure() {
+          return { isOpen: false }
+        }
+        const { isOpen } = useDisclosure()
+        return isOpen
+      }
+    `,
+    `
+      import { useDisclosure } from "@chakra-ui/react"
+      const disclosure = useDisclosure() as UseDisclosureReturn
+      const title = disclosure.isOpen ? "Open" : "Closed"
+    `,
   ],
   invalid: [
     {
@@ -235,6 +249,84 @@ tester.run("isomer/use-disclosure-renamed", useDisclosureRenamedRule, {
           }
           return inner()
         }
+      `,
+      errors: [{ messageId: "renameOnDestructure", data: { name: "isOpen" } }],
+    },
+    {
+      code: `
+        import { useDisclosure } from "@chakra-ui/react"
+        const { isOpen } = useDisclosure() as UseDisclosureReturn
+      `,
+      errors: [{ messageId: "renameOnDestructure", data: { name: "isOpen" } }],
+    },
+    {
+      code: `
+        import { useDisclosure } from "@chakra-ui/react"
+        const { onOpen } = useDisclosure()!
+      `,
+      errors: [{ messageId: "renameOnDestructure", data: { name: "onOpen" } }],
+    },
+    {
+      code: `
+        import { useDisclosure } from "@chakra-ui/react"
+        const { onClose } = useDisclosure() satisfies Record<string, unknown>
+      `,
+      errors: [{ messageId: "renameOnDestructure", data: { name: "onClose" } }],
+    },
+    {
+      code: `
+        import { useDisclosure } from "@chakra-ui/react"
+        const disclosure = useDisclosure() as UseDisclosureReturn
+        const { isOpen } = disclosure
+      `,
+      errors: [{ messageId: "renameOnDestructure", data: { name: "isOpen" } }],
+    },
+    {
+      code: `
+        const { isOpen } = useD()
+        import { useDisclosure as useD } from "@chakra-ui/react"
+      `,
+      errors: [{ messageId: "renameOnDestructure", data: { name: "isOpen" } }],
+    },
+    {
+      code: `
+        import { useDisclosure } from "@chakra-ui/react"
+        function Helper() {
+          const { isOpen } = disclosure
+          return isOpen
+        }
+        const disclosure = useDisclosure()
+      `,
+      errors: [{ messageId: "renameOnDestructure", data: { name: "isOpen" } }],
+    },
+    {
+      code: `
+        import { useDisclosure } from "@chakra-ui/react"
+        let isOpen, onOpen
+        ;({ isOpen, onOpen } = useDisclosure())
+      `,
+      errors: [
+        { messageId: "renameOnDestructure", data: { name: "isOpen" } },
+        { messageId: "renameOnDestructure", data: { name: "onOpen" } },
+      ],
+    },
+    {
+      code: `
+        import { useDisclosure } from "@chakra-ui/react"
+        let disclosure
+        disclosure = useDisclosure()
+        const { onToggle } = disclosure
+      `,
+      errors: [
+        { messageId: "renameOnDestructure", data: { name: "onToggle" } },
+      ],
+    },
+    {
+      code: `
+        import { useDisclosure } from "@chakra-ui/react"
+        const disclosure = useDisclosure()
+        let isOpen
+        ;({ isOpen } = disclosure)
       `,
       errors: [{ messageId: "renameOnDestructure", data: { name: "isOpen" } }],
     },

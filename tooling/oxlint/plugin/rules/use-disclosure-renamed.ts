@@ -12,6 +12,23 @@ const DISCLOSURE_RETURN_KEYS = new Set([
   "getDisclosureProps",
 ])
 
+interface PatternLike {
+  properties: readonly { type: string }[]
+}
+
+interface PropertyLike {
+  type: "Property"
+  key: ESTree.BindingProperty["key"]
+  computed: boolean
+  value: ESTree.Node
+}
+
+function isPropertyLike(property: { type: string }): property is PropertyLike {
+  return (
+    property.type === "Property" && "key" in property && "value" in property
+  )
+}
+
 function propertyKeyName(
   key: ESTree.BindingProperty["key"],
   computed: boolean,
@@ -31,9 +48,7 @@ function propertyKeyName(
   return null
 }
 
-function localNameFromBindingPattern(
-  value: ESTree.BindingPattern,
-): string | null {
+function localNameFromValue(value: ESTree.Node): string | null {
   if (value.type === "Identifier") {
     return value.name
   }
@@ -45,12 +60,11 @@ function localNameFromBindingPattern(
   return null
 }
 
-function forEachBareDisclosureProperty(
-  pattern: ESTree.ObjectPattern,
-  onMatch: (property: ESTree.BindingProperty, keyName: string) => void,
-): void {
+function bareDisclosureKeys(pattern: PatternLike): string[] {
+  const bare: string[] = []
+
   for (const property of pattern.properties) {
-    if (property.type !== "Property") {
+    if (!isPropertyLike(property)) {
       continue
     }
 
@@ -59,39 +73,12 @@ function forEachBareDisclosureProperty(
       continue
     }
 
-    const localName = localNameFromBindingPattern(property.value)
-    if (localName === null || localName !== keyName) {
-      continue
+    if (localNameFromValue(property.value) === keyName) {
+      bare.push(keyName)
     }
-
-    onMatch(property, keyName)
-  }
-}
-
-function isUseDisclosureCallee(
-  callee: ESTree.Expression | ESTree.Super,
-  useDisclosureLocalNames: ReadonlySet<string>,
-): boolean {
-  if (callee.type === "Identifier") {
-    return useDisclosureLocalNames.has(callee.name)
   }
 
-  if (callee.type === "MemberExpression" && !callee.computed) {
-    const { property } = callee
-    return property.type === "Identifier" && property.name === "useDisclosure"
-  }
-
-  return false
-}
-
-function isUseDisclosureCall(
-  node: ESTree.Expression | null | undefined,
-  useDisclosureLocalNames: ReadonlySet<string>,
-): node is ESTree.CallExpression {
-  return (
-    node?.type === "CallExpression" &&
-    isUseDisclosureCallee(node.callee, useDisclosureLocalNames)
-  )
+  return bare
 }
 
 function importedBindingName(imported: ESTree.ModuleExportName): string | null {
@@ -102,6 +89,19 @@ function importedBindingName(imported: ESTree.ModuleExportName): string | null {
     return imported.value
   }
   return null
+}
+
+function unwrapTypeWrappers(node: ESTree.Expression): ESTree.Expression {
+  let current = node
+  while (
+    current.type === "TSAsExpression" ||
+    current.type === "TSNonNullExpression" ||
+    current.type === "TSSatisfiesExpression" ||
+    current.type === "TSTypeAssertion"
+  ) {
+    current = current.expression
+  }
+  return current
 }
 
 export const useDisclosureRenamedRule = defineRule({
@@ -118,12 +118,20 @@ export const useDisclosureRenamedRule = defineRule({
     },
   },
   create(context) {
-    const useDisclosureLocalNames = new Set<string>(["useDisclosure"])
-    type ScopeType = ReturnType<typeof context.sourceCode.getScope>
+    const { sourceCode } = context
+    type ScopeType = ReturnType<typeof sourceCode.getScope>
     type VariableType = ReturnType<
-      typeof context.sourceCode.getDeclaredVariables
+      typeof sourceCode.getDeclaredVariables
     >[number]
+
+    const importedUseDisclosureNames = new Set<string>(["useDisclosure"])
     const disclosureVariables = new Set<VariableType>()
+    const deferredIdentifierSources: {
+      pattern: PatternLike
+      reportNode: ESTree.Node
+      name: string
+      scope: ScopeType
+    }[] = []
 
     function resolveVariable(
       scope: ScopeType,
@@ -140,68 +148,155 @@ export const useDisclosureRenamedRule = defineRule({
       return null
     }
 
-    function reportBareProperties(pattern: ESTree.ObjectPattern): void {
-      forEachBareDisclosureProperty(pattern, (property, keyName) => {
+    function isUseDisclosureCallee(
+      callee: ESTree.Expression | ESTree.Super,
+    ): boolean {
+      if (callee.type === "Identifier") {
+        const variable = resolveVariable(
+          sourceCode.getScope(callee),
+          callee.name,
+        )
+        const shadowedByLocal =
+          variable !== null &&
+          variable.defs.some(
+            (definition) => definition.type !== "ImportBinding",
+          )
+        if (shadowedByLocal) {
+          return false
+        }
+        return importedUseDisclosureNames.has(callee.name)
+      }
+
+      if (callee.type === "MemberExpression" && !callee.computed) {
+        const { property } = callee
+        return (
+          property.type === "Identifier" && property.name === "useDisclosure"
+        )
+      }
+
+      return false
+    }
+
+    function isUseDisclosureCall(node: ESTree.Expression): boolean {
+      const expression = unwrapTypeWrappers(node)
+      return (
+        expression.type === "CallExpression" &&
+        isUseDisclosureCallee(expression.callee)
+      )
+    }
+
+    function reportBareProperties(
+      pattern: PatternLike,
+      reportNode: ESTree.Node,
+    ): void {
+      for (const keyName of bareDisclosureKeys(pattern)) {
         context.report({
-          node: property,
+          node: reportNode,
           messageId: "renameOnDestructure",
           data: { name: keyName },
         })
+      }
+    }
+
+    function deferIdentifierSource(
+      pattern: PatternLike,
+      reportNode: ESTree.Node,
+      source: ESTree.Expression,
+    ): void {
+      const expression = unwrapTypeWrappers(source)
+      if (expression.type !== "Identifier") {
+        return
+      }
+      deferredIdentifierSources.push({
+        pattern,
+        reportNode,
+        name: expression.name,
+        scope: sourceCode.getScope(expression),
       })
     }
 
-    function inspectVariableDeclarator(node: ESTree.VariableDeclarator): void {
-      const { init, id } = node
-
-      if (!init) {
-        return
-      }
-
-      if (
-        isUseDisclosureCall(init, useDisclosureLocalNames) &&
-        id.type === "Identifier"
-      ) {
-        for (const variable of context.sourceCode.getDeclaredVariables(node)) {
-          disclosureVariables.add(variable)
-        }
-        return
-      }
-
-      if (id.type !== "ObjectPattern") {
-        return
-      }
-
-      if (isUseDisclosureCall(init, useDisclosureLocalNames)) {
-        reportBareProperties(id)
-        return
-      }
-
-      if (init.type === "Identifier") {
-        const resolved = resolveVariable(
-          context.sourceCode.getScope(init),
-          init.name,
-        )
-        if (resolved && disclosureVariables.has(resolved)) {
-          reportBareProperties(id)
-        }
-      }
-    }
-
     return {
-      ImportDeclaration(node) {
-        for (const specifier of node.specifiers) {
-          if (specifier.type !== "ImportSpecifier") {
+      Program(node) {
+        for (const statement of node.body) {
+          if (statement.type !== "ImportDeclaration") {
             continue
           }
-
-          const importedName = importedBindingName(specifier.imported)
-          if (importedName === "useDisclosure") {
-            useDisclosureLocalNames.add(specifier.local.name)
+          for (const specifier of statement.specifiers) {
+            if (specifier.type !== "ImportSpecifier") {
+              continue
+            }
+            if (importedBindingName(specifier.imported) === "useDisclosure") {
+              importedUseDisclosureNames.add(specifier.local.name)
+            }
           }
         }
       },
 
-      VariableDeclarator: inspectVariableDeclarator,
+      VariableDeclarator(node) {
+        const { init, id } = node
+        if (!init) {
+          return
+        }
+
+        if (id.type === "Identifier") {
+          if (isUseDisclosureCall(init)) {
+            for (const variable of sourceCode.getDeclaredVariables(node)) {
+              disclosureVariables.add(variable)
+            }
+          }
+          return
+        }
+
+        if (id.type !== "ObjectPattern") {
+          return
+        }
+
+        if (isUseDisclosureCall(init)) {
+          reportBareProperties(id, node)
+          return
+        }
+
+        deferIdentifierSource(id, node, init)
+      },
+
+      AssignmentExpression(node) {
+        if (node.operator !== "=") {
+          return
+        }
+
+        if (node.left.type === "Identifier") {
+          if (isUseDisclosureCall(node.right)) {
+            const variable = resolveVariable(
+              sourceCode.getScope(node.left),
+              node.left.name,
+            )
+            if (variable) {
+              disclosureVariables.add(variable)
+            }
+          }
+          return
+        }
+
+        if (node.left.type !== "ObjectPattern") {
+          return
+        }
+
+        if (isUseDisclosureCall(node.right)) {
+          reportBareProperties(node.left, node)
+          return
+        }
+
+        deferIdentifierSource(node.left, node, node.right)
+      },
+
+      "Program:exit"() {
+        for (const source of deferredIdentifierSources) {
+          const variable = resolveVariable(source.scope, source.name)
+          if (variable && disclosureVariables.has(variable)) {
+            reportBareProperties(source.pattern, source.reportNode)
+          }
+        }
+      },
     }
   },
 })
