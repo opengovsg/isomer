@@ -11,7 +11,7 @@ import {
   IsomerTableHeader,
   PROSE_EXTENSIONS,
 } from "../constants"
-import { normalisePastedHtml } from "../pasteWordLists"
+import { rebuildWordLists } from "../pasteWordLists"
 
 // Synthetic until replaced with real captures from a GSIB laptop.
 const FIXTURES = import.meta.glob<string>("./fixtures/paste/*.html", {
@@ -112,6 +112,17 @@ const MIXED = [
   "Bring the originals.",
 ]
 
+// Word desktop paragraphs: [level, marker, text, list id].
+const wordDesktop = (...lines: [number, string, string, string?][]): string =>
+  '<html xmlns:o="urn:schemas-microsoft-com:office:office"><body>' +
+  lines
+    .map(
+      ([level, marker, text, id = "l0"]) =>
+        `<p style='mso-list:${id} level${level} lfo1'><![if !supportLists]><span style='mso-list:Ignore'>${marker}</span><![endif]>${text}</p>`,
+    )
+    .join("") +
+  "</body></html>"
+
 describe("pasting lists from Word", () => {
   let editors: Editor[] = []
   const track = (editor: Editor) => {
@@ -155,7 +166,7 @@ describe("pasting lists from Word", () => {
     const html = fixture(name)
 
     // Act
-    const result = normalisePastedHtml(html)
+    const result = rebuildWordLists(html)
 
     // Assert
     expect(result).toBe(html)
@@ -191,7 +202,131 @@ describe("pasting lists from Word", () => {
     expect(list?.attrs).not.toHaveProperty("type")
   })
 
-  it("never builds pasted Word markup on the live page", () => {
+  it("keeps siblings as siblings after a level jump", () => {
+    // Arrange
+    const editor = track(createEditor())
+
+    // Act
+    pasteHtml(
+      editor,
+      wordDesktop([1, "·", "A"], [3, "§", "B"], [3, "§", "C"], [2, "o", "D"]),
+    )
+
+    // Assert
+    expect(pastedShape(editor)).toEqual([
+      { ul: [{ A: [{ ul: ["B", "C", "D"] }] }] },
+    ])
+  })
+
+  it("keeps a paste that starts mid-list at level 2 flat, then nests deeper", () => {
+    // Arrange
+    const editor = track(createEditor())
+
+    // Act
+    pasteHtml(
+      editor,
+      wordDesktop([2, "o", "X"], [2, "o", "Y"], [1, "·", "Z"], [2, "o", "W"]),
+    )
+
+    // Assert
+    expect(pastedShape(editor)).toEqual([
+      { ul: ["X", "Y", { Z: [{ ul: ["W"] }] }] },
+    ])
+  })
+
+  it("nests a sub-level that Word gave a different list id", () => {
+    // Arrange
+    const editor = track(createEditor())
+
+    // Act
+    pasteHtml(
+      editor,
+      wordDesktop([1, "1.", "One"], [2, "a.", "Sub", "l1"], [1, "2.", "Two"]),
+    )
+
+    // Assert
+    expect(pastedShape(editor)).toEqual([
+      { ol: [{ One: [{ ol: ["Sub"] }] }, "Two"] },
+    ])
+  })
+
+  it.each([
+    ["(a)", "(b)"],
+    ["(i)", "(ii)"],
+  ])("keeps %s and %s numbering numbered", (first, second) => {
+    // Arrange
+    const editor = track(createEditor())
+
+    // Act
+    pasteHtml(editor, wordDesktop([1, first, "Alpha"], [1, second, "Beta"]))
+
+    // Assert
+    expect(pastedShape(editor)).toEqual([{ ol: ["Alpha", "Beta"] }])
+  })
+
+  it("removes Word's drawn number from a numbered heading", () => {
+    // Act
+    const result = rebuildWordLists(
+      '<html xmlns:o="urn:schemas-microsoft-com:office:office"><body>' +
+        "<h2 style='mso-list:l0 level1 lfo1'><![if !supportLists]><span style='mso-list:Ignore'>1.</span><![endif]>Introduction</h2>" +
+        "<p style='mso-list:l1 level1 lfo2'><![if !supportLists]><span style='mso-list:Ignore'>·</span><![endif]>Item</p>" +
+        "</body></html>",
+    )
+
+    // Assert
+    expect(result).toContain("<h2")
+    expect(result).not.toContain("1.")
+    expect(result).toContain("Introduction")
+  })
+
+  it("reads markers from mso-list:Ignore when there are no conditional comments", () => {
+    // Act
+    const result = rebuildWordLists(
+      '<html xmlns:o="urn:schemas-microsoft-com:office:office"><body>' +
+        "<p style='mso-list:l0 level1 lfo1'><span style='mso-list:Ignore'>1.</span>One</p>" +
+        "<p style='mso-list:l0 level1 lfo1'><span style='mso-list:Ignore'>2.</span>Two</p>" +
+        "</body></html>",
+    )
+
+    // Assert
+    expect(result).toContain("<ol><li>One</li><li>Two</li></ol>")
+  })
+
+  it.each([
+    [
+      "two items in one list",
+      '<div class="ListContainerWrapper"><ul><li data-aria-level="1" data-listid="1">A</li><li data-aria-level="1" data-listid="1">B</li></ul></div>',
+      ["A", "B"],
+    ],
+    [
+      "a list straight in the body, with paragraphs around it",
+      '<p>Intro</p><ul><li data-aria-level="1" data-listid="1">A</li><li data-aria-level="1" data-listid="1">B</li></ul><p>Outro</p>',
+      ["Intro", "A", "B", "Outro"],
+    ],
+    [
+      "a list in a table cell",
+      '<table><tbody><tr><td><p>Cell text</p><ul><li data-aria-level="1" data-listid="1">A</li></ul></td></tr></tbody></table>',
+      ["Cell text", "A"],
+    ],
+    [
+      "two lists in one wrapper",
+      '<div class="ListContainerWrapper"><ul><li data-aria-level="1" data-listid="1">A</li></ul><ul><li data-aria-level="1" data-listid="1">B</li></ul></div>',
+      ["A", "B"],
+    ],
+  ])("keeps all content from Word Online: %s", (_, body, texts) => {
+    // Act
+    const result = rebuildWordLists(body)
+
+    // Assert
+    const doc = new DOMParser().parseFromString(result, "text/html")
+    for (const text of texts) expect(doc.body.textContent).toContain(text)
+    if (body.includes("<td>")) expect(doc.querySelector("td")).not.toBeNull()
+    expect(doc.querySelectorAll("li")).toHaveLength(
+      texts.filter((text) => text.length === 1).length,
+    )
+  })
+
+  it("never builds pasted Word markup on the live page", async () => {
     // Arrange
     const html =
       '<html xmlns:o="urn:schemas-microsoft-com:office:office"><body>' +
@@ -199,15 +334,23 @@ describe("pasting lists from Word", () => {
       '<img src="missing-image.png" onerror="window.__pwned = true">Apples</p>' +
       "<p style='mso-list:l0 level1 lfo1'><![if !supportLists]><span style='mso-list:Ignore'>·</span><![endif]>Bananas</p>" +
       "</body></html>"
-    const createElement = vi.spyOn(document, "createElement")
-    const setInnerHtml = vi.spyOn(Element.prototype, "innerHTML", "set")
+    const spies = [
+      vi.spyOn(document, "createElement"),
+      vi.spyOn(Element.prototype, "innerHTML", "set"),
+      vi.spyOn(Element.prototype, "outerHTML", "set"),
+      vi.spyOn(Element.prototype, "insertAdjacentHTML"),
+      vi.spyOn(Range.prototype, "createContextualFragment"),
+      vi.spyOn(document, "adoptNode"),
+      vi.spyOn(document, "importNode"),
+    ]
 
     // Act
-    const result = normalisePastedHtml(html)
+    const result = rebuildWordLists(html)
+    // onerror only fires after the image load fails, so give it time.
+    await new Promise((resolve) => setTimeout(resolve, 200))
 
     // Assert
-    expect(createElement).not.toHaveBeenCalled()
-    expect(setInnerHtml).not.toHaveBeenCalled()
+    for (const spy of spies) expect(spy).not.toHaveBeenCalled()
     expect(result).toContain("<ul><li>")
     expect((window as { __pwned?: boolean }).__pwned).toBeUndefined()
   })

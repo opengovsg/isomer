@@ -29,35 +29,80 @@ import { Plugin, PluginKey } from "@tiptap/pm/state"
  * SOFTWARE.
  */
 
+// Word's clipboard HTML is undocumented. The shapes handled here follow the
+// paste-from-Office handling in CKEditor 5 (packages/ckeditor5-paste-from-office)
+// and Tiptap issues #3751 and #3756, and are checked against the fixtures in
+// __tests__/fixtures/paste/.
+
 type ListTag = "ul" | "ol"
 
+// Word desktop's "mso-list:l0 level2 lfo1": list id and level.
 const MSO_LIST = /mso-list:\s*(l\d+)\s+level(\d+)/i
-const ORDERED_MARKER = /^\s*(\d+|[a-z]+)[.)]/i
+// The marker Word drew for a numbered item: "1.", "a)", "(a)", "(iv)".
+// Anything else ("·", "o", "§") is a bullet.
+const WORD_NUMBERED_MARKER = /^\s*\(?(\d+|[a-z]+)[.)]/i
 
-// Rebuilds nested lists from items that arrive flat with a level number.
-// A jump of more than one level is clamped to the next level down.
-class ListBuilder {
-  private stack: HTMLElement[] = []
-  constructor(private doc: Document) {}
+interface WordItem {
+  item: HTMLElement
+  level: number
+  listId: string | null
+  tag: ListTag
+  // The element the rebuilt list replaces; lists continue across adjacent ones.
+  anchor: Element
+  // Removes what's left of the item's original markup once it has moved.
+  cleanUp: () => void
+}
 
-  get top() {
-    return this.stack[0]
-  }
+interface OpenList {
+  list: HTMLElement
+  level: number
+}
 
-  reset() {
-    this.stack = []
-  }
+// Rebuilds nested lists from items that arrive flat with a Word level. Each
+// open list keeps its real Word level, so a jump of more than one level
+// nests only one deeper and later items at that level stay siblings. Items
+// are read one at a time, after the previous one has moved and cleaned up.
+const nestItems = (doc: Document, items: (() => WordItem | null)[]) => {
+  let stack: OpenList[] = []
+  let listId: string | null = null
 
-  add(item: HTMLElement, level: number, tag: ListTag, before: Element) {
-    while (this.stack.length > Math.max(level, 1)) this.stack.pop()
-    if (this.stack.length < level || this.stack.length === 0) {
-      const list = this.doc.createElement(tag)
-      const parent = this.stack.at(-1)
-      if (parent) (parent.lastElementChild ?? parent).append(list)
-      else before.before(list)
-      this.stack.push(list)
+  for (const read of items) {
+    const next = read()
+    if (!next) continue
+    const { item, level, tag, anchor } = next
+    const root = stack[0]
+    const continues =
+      root !== undefined &&
+      anchor.previousElementSibling === root.list &&
+      (next.listId === listId || level > root.level)
+    // The root list's id: sub-levels may carry their own.
+    if (!continues) {
+      stack = []
+      listId = next.listId
     }
-    this.stack.at(-1)?.append(item)
+
+    while (stack.length > 1 && (stack.at(-1)?.level ?? 0) > level) stack.pop()
+    const [only] = stack
+    // A paste that started deeper (at level 2) widens to the shallower level.
+    if (stack.length === 1 && only && only.level > level) only.level = level
+    const top = stack.at(-1)
+    if (!top) {
+      const list = doc.createElement(tag)
+      anchor.before(list)
+      stack.push({ list, level })
+    } else if (level > top.level) {
+      const parent = top.list.lastElementChild
+      const previous = parent?.lastElementChild
+      const reuse =
+        previous?.tagName === "UL" || previous?.tagName === "OL"
+          ? (previous as HTMLElement)
+          : null
+      const list = reuse ?? doc.createElement(tag)
+      if (!reuse) parent?.append(list)
+      stack.push({ list, level })
+    }
+    stack.at(-1)?.list.append(item)
+    next.cleanUp()
   }
 }
 
@@ -91,72 +136,75 @@ const takeMarker = (paragraph: Element) => {
   return text
 }
 
-const rebuildWordDesktopLists = (doc: Document) => {
-  const lists = new ListBuilder(doc)
-  let listId: string | undefined
-
-  for (const paragraph of doc.querySelectorAll("p[style]")) {
+const desktopItems = (doc: Document): (() => WordItem | null)[] => {
+  // Numbered headings keep their heading; only Word's drawn number goes.
+  for (const heading of doc.querySelectorAll(
+    "h1[style], h2[style], h3[style], h4[style], h5[style], h6[style]",
+  )) {
+    if (MSO_LIST.test(heading.getAttribute("style") ?? "")) takeMarker(heading)
+  }
+  return [...doc.querySelectorAll("p[style]")].map((paragraph) => () => {
     const match = MSO_LIST.exec(paragraph.getAttribute("style") ?? "")
-    if (!match) continue
-    const [, id, levelText] = match
-    const level = Number(levelText)
-    const continuesList =
-      lists.top !== undefined &&
-      paragraph.previousElementSibling === lists.top &&
-      (id === listId || level > 1)
-    if (!continuesList) lists.reset()
-    listId = id
-
-    const tag: ListTag = ORDERED_MARKER.test(takeMarker(paragraph))
+    if (!match) return null
+    const [, id = null, levelText] = match
+    const tag: ListTag = WORD_NUMBERED_MARKER.test(takeMarker(paragraph))
       ? "ol"
       : "ul"
     const item = doc.createElement("li")
     item.append(...paragraph.childNodes)
-    lists.add(item, level, tag, paragraph)
-    paragraph.remove()
-  }
+    return {
+      item,
+      level: Number(levelText),
+      listId: id,
+      tag,
+      anchor: paragraph,
+      cleanUp: () => paragraph.remove(),
+    }
+  })
 }
 
-// Word Online sends each item as its own one-item list inside a wrapper div.
-const mergeWordOnlineLists = (doc: Document) => {
-  const lists = new ListBuilder(doc)
-  let listId: string | null = null
+const isEmpty = (element: Element) =>
+  element.children.length === 0 && !element.textContent?.trim()
 
-  for (const item of doc.querySelectorAll<HTMLElement>("li[data-aria-level]")) {
-    const list = item.parentElement
-    const wrapper = list?.parentElement
-    if (!list || !wrapper) continue
-    const level = Number(item.getAttribute("data-aria-level")) || 1
-    const id = item.getAttribute("data-listid")
-    const continuesList =
-      lists.top !== undefined &&
-      wrapper.previousElementSibling === lists.top &&
-      (id === listId || level > 1)
-    if (!continuesList) lists.reset()
-    listId = id
+// Word Online sends each item as its own one-item list, usually inside a
+// .ListContainerWrapper div. Only empty lists and empty wrappers are removed,
+// so other items and surrounding content always stay.
+const onlineItems = (doc: Document): (() => WordItem | null)[] =>
+  [...doc.querySelectorAll<HTMLElement>("li[data-aria-level]")].map(
+    (item) => () => {
+      const list = item.parentElement
+      if (!list) return null
+      const wrapper = list.parentElement?.closest(".ListContainerWrapper")
+      return {
+        item,
+        level: Number(item.getAttribute("data-aria-level")) || 1,
+        listId: item.getAttribute("data-listid"),
+        tag: list.tagName === "OL" ? "ol" : "ul",
+        anchor: wrapper ?? list,
+        cleanUp: () => {
+          if (isEmpty(list)) list.remove()
+          if (wrapper && isEmpty(wrapper)) wrapper.remove()
+        },
+      }
+    },
+  )
 
-    const tag: ListTag = list.tagName === "OL" ? "ol" : "ul"
-    lists.add(item, level, tag, wrapper)
-    wrapper.remove()
-  }
-  // Word Online ends every paragraph with a non-breaking space.
-  doc.querySelectorAll(".EOP").forEach((eop) => eop.remove())
-}
-
-export const normalisePastedHtml = (html: string): string => {
+export const rebuildWordLists = (html: string): string => {
   const isWordDesktop =
     /mso-list:/i.test(html) && /urn:schemas-microsoft-com/i.test(html)
   const isWordOnline = /data-aria-level=/i.test(html)
   if (!isWordDesktop && !isWordOnline) return html
 
   const doc = new DOMParser().parseFromString(html, "text/html")
-  if (isWordDesktop) rebuildWordDesktopLists(doc)
-  if (isWordOnline) mergeWordOnlineLists(doc)
+  if (isWordDesktop) nestItems(doc, desktopItems(doc))
+  else nestItems(doc, onlineItems(doc))
+  // Word Online ends every paragraph with a non-breaking space.
+  if (isWordOnline) doc.querySelectorAll(".EOP").forEach((eop) => eop.remove())
   return doc.documentElement.outerHTML
 }
 
 export const wordListPlugin = () =>
   new Plugin({
     key: new PluginKey("pasteWordLists"),
-    props: { transformPastedHTML: (html) => normalisePastedHtml(html) },
+    props: { transformPastedHTML: (html) => rebuildWordLists(html) },
   })
