@@ -31,7 +31,11 @@ const barStyles = tv({
     // line on the divider on hover and while open. The whole bar is the
     // click target.
     menuSummary:
-      "-mb-px flex min-h-12 cursor-pointer list-none items-center gap-3 border-b-2 border-transparent [&::-webkit-details-marker]:hidden [@media(hover:hover)]:hover:border-brand-interaction",
+      "group flex min-h-12 cursor-pointer list-none items-stretch [&::-webkit-details-marker]:hidden",
+    // Like the Navbar item, the brand line sits only under the toggle's own
+    // text, on the divider; hovering anywhere on the bar shows it.
+    menuLine:
+      "-mb-px flex min-w-0 items-center gap-3 border-b-2 border-transparent [@media(hover:hover)]:group-hover:border-brand-interaction",
     menuToggle: "flex min-w-0 items-center gap-0.5 py-3",
     menuToggleText:
       "prose-label-md-medium line-clamp-2 min-w-0 text-base-content-strong",
@@ -46,7 +50,7 @@ const barStyles = tv({
   variants: {
     isOpen: {
       true: {
-        menuSummary: "border-brand-interaction",
+        menuLine: "border-brand-interaction",
         chevron: "-rotate-180",
       },
     },
@@ -83,6 +87,7 @@ const {
   row,
   rowList,
   menuSummary,
+  menuLine,
   menuToggle,
   menuToggleText,
   chevron,
@@ -307,33 +312,35 @@ export const TableOfContentsBar = ({ items }: TableOfContentsProps) => {
             >
               <summary
                 ref={summaryRef}
-                className={`${menuSummary({ isOpen })} ${focusVisibleHighlight()}`}
+                className={`${menuSummary()} ${focusVisibleHighlight()}`}
               >
-                {current ? (
-                  <>
-                    <span className={label()}>On this page</span>
-                    <span className={menuToggle()}>
-                      <span className={menuToggleText()}>
-                        <span className="sr-only">, current section: </span>
-                        {current.content}
+                <span className={menuLine({ isOpen })}>
+                  {current ? (
+                    <>
+                      <span className={label()}>On this page</span>
+                      <span className={menuToggle()}>
+                        <span className={menuToggleText()}>
+                          <span className="sr-only">, current section: </span>
+                          {current.content}
+                        </span>
+                        <BiChevronDown
+                          aria-hidden
+                          className={chevron({ isOpen })}
+                        />
                       </span>
+                    </>
+                  ) : (
+                    // Before the first section there is no current section to
+                    // name, so the toggle itself reads "On this page".
+                    <span className={menuToggle()}>
+                      <span className={menuToggleText()}>On this page</span>
                       <BiChevronDown
                         aria-hidden
                         className={chevron({ isOpen })}
                       />
                     </span>
-                  </>
-                ) : (
-                  // Before the first section there is no current section to
-                  // name, so the toggle itself reads "On this page".
-                  <span className={menuToggle()}>
-                    <span className={menuToggleText()}>On this page</span>
-                    <BiChevronDown
-                      aria-hidden
-                      className={chevron({ isOpen })}
-                    />
-                  </span>
-                )}
+                  )}
+                </span>
               </summary>
               <ul className={menuList()}>
                 {items.map((item, index) => (
