@@ -1,4 +1,4 @@
-import { Flex, Link, Text } from "@chakra-ui/react"
+import { Link, Text } from "@chakra-ui/react"
 import NextLink from "next/link"
 import { NewFeatureBadge } from "~/features/editing-experience/components/shared/NewFeatureBadge"
 
@@ -14,11 +14,16 @@ const SettingsItemLabel = ({
   label,
   isNew,
 }: Pick<SettingsItemProps, "label" | "isNew">) =>
+  // The badge stays on the line with the label's last word, so a label that
+  // wraps never leaves the badge alone on a line or pushed to the far edge.
   isNew ? (
-    <Flex as="span" align="center">
-      {label}
-      <NewFeatureBadge ml="0.5rem" />
-    </Flex>
+    <>
+      {label.slice(0, label.lastIndexOf(" ") + 1)}
+      <Text as="span" whiteSpace="nowrap">
+        {label.slice(label.lastIndexOf(" ") + 1)}
+        <NewFeatureBadge ml="0.5rem" verticalAlign="middle" />
+      </Text>
+    </>
   ) : (
     <>{label}</>
   )
