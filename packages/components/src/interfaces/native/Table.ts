@@ -128,6 +128,14 @@ export const TableSchema = Type.Object(
         title: "Table caption",
         description: "The caption of the table",
       }),
+      showCaption: Type.Optional(
+        Type.Boolean({
+          title: "Show table caption",
+          description:
+            "Whether the caption is visible. Hidden captions are still read by screen readers.",
+          default: true,
+        }),
+      ),
       columnWidths: Type.Optional(
         Type.Union(
           [

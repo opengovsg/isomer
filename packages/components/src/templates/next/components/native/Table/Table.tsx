@@ -41,32 +41,45 @@ const tableCellStyles = tv({
 })
 
 export const Table = ({
-  attrs: { caption, columnWidths },
+  attrs: { caption, showCaption = true, columnWidths },
   content,
   site,
 }: TableProps) => {
-  const tableDescriptionId = useId()
+  const captionId = useId()
   const layout = resolveTableLayout(content, columnWidths)
   const authorWidth = layout.kind === "author"
 
   return (
-    <div className="flex flex-col gap-4 [&:not(:first-child)]:mt-7">
-      <BaseParagraph
-        id={tableDescriptionId}
-        content={caption}
-        className="prose-label-md-regular text-base-content-subtle [&:not(:last-child)]:mb-0"
-      />
-      <div className="overflow-x-auto" tabIndex={0}>
+    <div className="[&:not(:first-child)]:mt-7">
+      <div
+        className="overflow-x-auto [container-type:inline-size]"
+        role="region"
+        aria-labelledby={captionId}
+        tabIndex={0}
+      >
         <table
           className={tableStyles({
             isFixedLayout: layout.kind !== "auto",
             authorWidth,
           })}
-          aria-describedby={tableDescriptionId}
           style={
             layout.kind === "author" ? { width: layout.tableWidth } : undefined
           }
         >
+          <caption
+            id={captionId}
+            // Scrollport-wide and sticky so wide tables keep the caption in view.
+            className={
+              showCaption
+                ? "sticky left-0 w-[100cqw] pb-4 text-left"
+                : "sr-only"
+            }
+          >
+            <BaseParagraph
+              content={caption}
+              className="prose-label-md-regular text-base-content-subtle [&:not(:last-child)]:mb-0"
+            />
+          </caption>
           {layout.kind !== "auto" && (
             <colgroup>
               {layout.columnWidths.map((width, index) => (

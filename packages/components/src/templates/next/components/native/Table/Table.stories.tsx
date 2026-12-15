@@ -2743,3 +2743,24 @@ export const StaggeredMergesPhantomColumn: Story = {
     ],
   },
 }
+
+export const HiddenCaption: Story = {
+  args: {
+    ...Simple.args,
+    attrs: {
+      caption: "A table of IIA countries (2024)",
+      showCaption: false,
+    },
+  },
+}
+
+export const LongCaptionWideTable: Story = {
+  args: {
+    ...ColumnWidths.args,
+    attrs: {
+      caption:
+        "Fees payable by each category of applicant for the 2026 intake, including application, enrolment and miscellaneous fees, before any subsidies, bursaries or grants are applied to the final amount",
+      columnWidths: [400, 400, 400],
+    },
+  },
+}
