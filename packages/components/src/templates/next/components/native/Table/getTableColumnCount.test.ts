@@ -264,38 +264,42 @@ describe("getTableColumnCount", () => {
       type: "paragraph" as const,
       content: [{ type: "text" as const, text: "" }],
     }
+    const getRowContent = (rowIndex: number) => {
+      if (rowIndex === 0) {
+        return [
+          {
+            type: "tableCell" as const,
+            attrs: { colspan: 1, rowspan: 2 },
+            content: [paragraph],
+          },
+          {
+            type: "tableCell" as const,
+            content: [paragraph],
+          },
+        ]
+      }
+      if (rowIndex === 1) {
+        return [
+          {
+            type: "tableCell" as const,
+            content: [paragraph],
+          },
+        ]
+      }
+      return [
+        {
+          type: "tableCell" as const,
+          content: [paragraph],
+        },
+        {
+          type: "tableCell" as const,
+          content: [paragraph],
+        },
+      ]
+    }
     const rows = Array.from({ length: 200 }, (_, rowIndex) => ({
       type: "tableRow" as const,
-      content:
-        rowIndex === 0
-          ? [
-              {
-                type: "tableCell" as const,
-                attrs: { colspan: 1, rowspan: 2 },
-                content: [paragraph],
-              },
-              {
-                type: "tableCell" as const,
-                content: [paragraph],
-              },
-            ]
-          : rowIndex === 1
-            ? [
-                {
-                  type: "tableCell" as const,
-                  content: [paragraph],
-                },
-              ]
-            : [
-                {
-                  type: "tableCell" as const,
-                  content: [paragraph],
-                },
-                {
-                  type: "tableCell" as const,
-                  content: [paragraph],
-                },
-              ],
+      content: getRowContent(rowIndex),
     }))
 
     // Act / Assert

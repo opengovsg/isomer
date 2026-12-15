@@ -216,11 +216,10 @@ function CheckboxRenderer({
             isFocusVisible,
           })}
         >
-          {isIndeterminate ? (
-            <BiMinus aria-hidden className={iconStyles} />
-          ) : isSelected ? (
+          {isIndeterminate && <BiMinus aria-hidden className={iconStyles} />}
+          {!isIndeterminate && isSelected && (
             <BiCheck aria-hidden className={iconStyles} />
-          ) : null}
+          )}
         </div>
       </div>
       {children}

@@ -63,12 +63,12 @@ export function useResizableSplit(): UseResizableSplitResult {
   }, [])
 
   const onKeyDown = useCallback((event: KeyboardEvent) => {
-    const step =
-      event.key === "ArrowLeft"
-        ? -KEYBOARD_STEP_PERCENT
-        : event.key === "ArrowRight"
-          ? KEYBOARD_STEP_PERCENT
-          : 0
+    let step = 0
+    if (event.key === "ArrowLeft") {
+      step = -KEYBOARD_STEP_PERCENT
+    } else if (event.key === "ArrowRight") {
+      step = KEYBOARD_STEP_PERCENT
+    }
     if (!step) return
     event.preventDefault()
     setFirstPanePercent((percent) => clampPercent(percent + step))

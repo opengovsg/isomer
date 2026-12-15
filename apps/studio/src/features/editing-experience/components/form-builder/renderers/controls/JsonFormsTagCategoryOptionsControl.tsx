@@ -191,11 +191,12 @@ const JsonFormsTagCategoryOptionsArrayLayoutInner = (
                     const committedLabel = items?.[index]?.label ?? ""
                     const isEditing = editingIndex === index
                     const optionName = `Option ${index + 1}`
-                    const errorMessage = isDuplicate
-                      ? "An option with this name already exists."
-                      : isBlank
-                        ? "Option name cannot be empty."
-                        : undefined
+                    let errorMessage: string | undefined
+                    if (isDuplicate) {
+                      errorMessage = "An option with this name already exists."
+                    } else if (isBlank) {
+                      errorMessage = "Option name cannot be empty."
+                    }
 
                     return (
                       <Draggable

@@ -30,22 +30,26 @@ export const getYearFilter = (
     }))
     .sort((a, b) => parseInt(b.label) - parseInt(a.label))
 
+  let filterItems: typeof yearFilterItems
+  if (yearFilterItems.length === 0) {
+    filterItems = []
+  } else if (numberOfUndefinedDates === 0) {
+    filterItems = yearFilterItems
+  } else {
+    filterItems = [
+      ...yearFilterItems,
+      {
+        id: NO_SPECIFIED_YEAR_FILTER_ID,
+        label: "Not specified",
+        count: numberOfUndefinedDates,
+      },
+    ]
+  }
+
   return {
     id: FILTER_ID_YEAR,
     label: "Year",
     // do not show "not specified" option if all items have undefined dates
-    items:
-      yearFilterItems.length === 0
-        ? []
-        : numberOfUndefinedDates === 0
-          ? yearFilterItems
-          : [
-              ...yearFilterItems,
-              {
-                id: NO_SPECIFIED_YEAR_FILTER_ID,
-                label: "Not specified",
-                count: numberOfUndefinedDates,
-              },
-            ],
+    items: filterItems,
   }
 }

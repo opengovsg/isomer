@@ -158,115 +158,58 @@ const SuspendablePageMoreActionsButton = ({
               captureSiteEvent("unpublish_more_actions_opened", siteId)
             }
           >
-            {({ onClose }) => (
-              <>
-                <PopoverTrigger>
-                  <IconButton
-                    aria-label="More actions"
-                    icon={<BiDotsHorizontalRounded />}
-                    variant="outline"
-                    colorScheme={
-                      showHistory || (isAllowed && isPrimaryActionAvailable)
-                        ? "main"
-                        : "neutral"
-                    }
-                    // Stays clickable either way (the popover explains why
-                    // when blocked), so we can't rely on isDisabled for the
-                    // grayed-out look — match its colours by hand instead.
-                    sx={
-                      showHistory || (isAllowed && isPrimaryActionAvailable)
-                        ? undefined
-                        : {
-                            borderColor: "interaction.support.disabled-content",
-                            color: "interaction.support.disabled-content",
-                          }
-                    }
-                    size="sm"
-                  />
-                </PopoverTrigger>
-                <Portal>
-                  <PopoverContent w="fit-content">
-                    <PopoverBody>
-                      <VStack
-                        align="stretch"
-                        spacing="1.5rem"
-                        py="1rem"
-                        px="0.75rem"
-                      >
-                        <HStack
-                          justify="space-between"
+            {({ onClose }) => {
+              let unpublishHelperText: string
+              if (isScheduledToUnpublish) {
+                unpublishHelperText = "Cancel the schedule to make changes."
+              } else if (!isAllowed) {
+                unpublishHelperText =
+                  "You need to be a Publisher or Admin to unpublish."
+              } else {
+                unpublishHelperText =
+                  disabledReason ?? "Hide this page from the public."
+              }
+
+              return (
+                <>
+                  <PopoverTrigger>
+                    <IconButton
+                      aria-label="More actions"
+                      icon={<BiDotsHorizontalRounded />}
+                      variant="outline"
+                      colorScheme={
+                        showHistory || (isAllowed && isPrimaryActionAvailable)
+                          ? "main"
+                          : "neutral"
+                      }
+                      // Stays clickable either way (the popover explains why
+                      // when blocked), so we can't rely on isDisabled for the
+                      // grayed-out look — match its colours by hand instead.
+                      sx={
+                        showHistory || (isAllowed && isPrimaryActionAvailable)
+                          ? undefined
+                          : {
+                              borderColor:
+                                "interaction.support.disabled-content",
+                              color: "interaction.support.disabled-content",
+                            }
+                      }
+                      size="sm"
+                    />
+                  </PopoverTrigger>
+                  <Portal>
+                    <PopoverContent w="fit-content">
+                      <PopoverBody>
+                        <VStack
+                          align="stretch"
                           spacing="1.5rem"
-                          py="0.25rem"
+                          py="1rem"
+                          px="0.75rem"
                         >
-                          <VStack align="stretch" spacing="0.125rem">
-                            <Text
-                              textStyle="subhead-2"
-                              fontWeight={600}
-                              color="base.content.strong"
-                              whiteSpace="nowrap"
-                            >
-                              {isScheduledToUnpublish
-                                ? "Scheduled to unpublish"
-                                : title}
-                            </Text>
-                            <Text
-                              textStyle="body-2"
-                              color="base.content.default"
-                              whiteSpace="nowrap"
-                            >
-                              {isScheduledToUnpublish
-                                ? "Cancel the schedule to make changes."
-                                : !isAllowed
-                                  ? "You need to be a Publisher or Admin to unpublish."
-                                  : (disabledReason ??
-                                    "Hide this page from the public.")}
-                            </Text>
-                          </VStack>
-                          {isScheduledToUnpublish ? (
-                            <Button
-                              variant="outline"
-                              colorScheme="critical"
-                              isDisabled={!isAllowed}
-                              size="xs"
-                              flexShrink={0}
-                              onClick={() => {
-                                onClose()
-                                cancelScheduleDisclosure.onOpen()
-                              }}
-                            >
-                              Cancel schedule
-                            </Button>
-                          ) : (
-                            <Button
-                              variant="outline"
-                              size="xs"
-                              flexShrink={0}
-                              isDisabled={
-                                !isAllowed ||
-                                !!disabledReason ||
-                                isBlockInfoPending
-                              }
-                              isLoading={isBlockInfoLoading}
-                              leftIcon={<Icon as={BiHide} boxSize="1rem" />}
-                              onClick={() => {
-                                captureSiteEvent(
-                                  "unpublish_modal_opened",
-                                  siteId,
-                                )
-                                onClose()
-                                unpublishModalDisclosure.onOpen()
-                              }}
-                            >
-                              Unpublish page
-                            </Button>
-                          )}
-                        </HStack>
-                        {showHistory && <Divider />}
-                        {showHistory && (
                           <HStack
+                            justify="space-between"
                             spacing="1.5rem"
                             py="0.25rem"
-                            justify="space-between"
                           >
                             <VStack align="stretch" spacing="0.125rem">
                               <Text
@@ -275,47 +218,116 @@ const SuspendablePageMoreActionsButton = ({
                                 color="base.content.strong"
                                 whiteSpace="nowrap"
                               >
-                                Page history
+                                {isScheduledToUnpublish
+                                  ? "Scheduled to unpublish"
+                                  : title}
                               </Text>
                               <Text
                                 textStyle="body-2"
                                 color="base.content.default"
                                 whiteSpace="nowrap"
                               >
-                                View previously published versions of this page.
+                                {unpublishHelperText}
                               </Text>
                             </VStack>
-                            <Button
-                              variant="outline"
-                              size="xs"
-                              flexShrink={0}
-                              leftIcon={<Icon as={BiHistory} boxSize="1rem" />}
-                              onClick={() => {
-                                onClose()
-                                void router.push(
-                                  {
-                                    pathname: `/sites/${siteId}/pages/${pageId}`,
-                                    query: { history: "true" },
-                                  },
-                                  undefined,
-                                  {
-                                    shallow:
-                                      router.pathname ===
-                                      "/sites/[siteId]/pages/[pageId]",
-                                  },
-                                )
-                              }}
-                            >
-                              View history
-                            </Button>
+                            {isScheduledToUnpublish ? (
+                              <Button
+                                variant="outline"
+                                colorScheme="critical"
+                                isDisabled={!isAllowed}
+                                size="xs"
+                                flexShrink={0}
+                                onClick={() => {
+                                  onClose()
+                                  cancelScheduleDisclosure.onOpen()
+                                }}
+                              >
+                                Cancel schedule
+                              </Button>
+                            ) : (
+                              <Button
+                                variant="outline"
+                                size="xs"
+                                flexShrink={0}
+                                isDisabled={
+                                  !isAllowed ||
+                                  !!disabledReason ||
+                                  isBlockInfoPending
+                                }
+                                isLoading={isBlockInfoLoading}
+                                leftIcon={<Icon as={BiHide} boxSize="1rem" />}
+                                onClick={() => {
+                                  captureSiteEvent(
+                                    "unpublish_modal_opened",
+                                    siteId,
+                                  )
+                                  onClose()
+                                  unpublishModalDisclosure.onOpen()
+                                }}
+                              >
+                                Unpublish page
+                              </Button>
+                            )}
                           </HStack>
-                        )}
-                      </VStack>
-                    </PopoverBody>
-                  </PopoverContent>
-                </Portal>
-              </>
-            )}
+                          {showHistory && <Divider />}
+                          {showHistory && (
+                            <HStack
+                              spacing="1.5rem"
+                              py="0.25rem"
+                              justify="space-between"
+                            >
+                              <VStack align="stretch" spacing="0.125rem">
+                                <Text
+                                  textStyle="subhead-2"
+                                  fontWeight={600}
+                                  color="base.content.strong"
+                                  whiteSpace="nowrap"
+                                >
+                                  Page history
+                                </Text>
+                                <Text
+                                  textStyle="body-2"
+                                  color="base.content.default"
+                                  whiteSpace="nowrap"
+                                >
+                                  View previously published versions of this
+                                  page.
+                                </Text>
+                              </VStack>
+                              <Button
+                                variant="outline"
+                                size="xs"
+                                flexShrink={0}
+                                leftIcon={
+                                  <Icon as={BiHistory} boxSize="1rem" />
+                                }
+                                onClick={() => {
+                                  onClose()
+                                  void router.push(
+                                    {
+                                      pathname: `/sites/${siteId}/pages/${pageId}`,
+                                      query: { history: "true" },
+                                    },
+                                    undefined,
+                                    {
+                                      shallow:
+                                        router.pathname ===
+                                        "/sites/[siteId]/pages/[pageId]",
+                                    },
+                                  )
+                                }}
+                              >
+                                View history
+                              </Button>
+                            </HStack>
+                          )}
+                        </VStack>
+                      </PopoverBody>
+                    </PopoverContent>
+                  </Portal>
+                </>
+              )
+            }}
           </Popover>
         </>
       )}

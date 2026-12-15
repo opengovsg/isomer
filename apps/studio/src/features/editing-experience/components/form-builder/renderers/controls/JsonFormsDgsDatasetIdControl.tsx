@@ -115,13 +115,20 @@ const DgsDatasetIdModal = ({
       return
     }
 
+    let message: string
+    if (isDatasetTooLarge) {
+      message =
+        "This dataset exceeds the 4MB size limit and cannot be used. Please use a smaller dataset."
+    } else if (format) {
+      message =
+        "You can only link CSV datasets. Please check the dataset ID and try again."
+    } else {
+      message =
+        "This doesn’t look like a valid link from data.gov.sg. Check that you have the correct link and try again."
+    }
     setError("datasetId", {
       type: "manual",
-      message: isDatasetTooLarge
-        ? "This dataset exceeds the 4MB size limit and cannot be used. Please use a smaller dataset."
-        : format
-          ? "You can only link CSV datasets. Please check the dataset ID and try again."
-          : "This doesn’t look like a valid link from data.gov.sg. Check that you have the correct link and try again.",
+      message,
     })
   }, [
     datasetId,

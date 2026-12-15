@@ -55,11 +55,15 @@ export const ResourceTableMenu = ({
   const isContainer =
     resourceType === ResourceType.Folder ||
     resourceType === ResourceType.Collection
-  const deleteBlockedReason = isBlockedBySchedule
-    ? `${isContainer ? "This folder or collection has" : "This page has"} a pending schedule — cancel it before deleting`
-    : isBlockedByLiveStatus
-      ? `${isContainer ? "This folder or collection has" : "This page has"} live content — unpublish before deleting`
-      : undefined
+  let deleteBlockedReason: string | undefined
+  const resourceLabel = isContainer
+    ? "This folder or collection has"
+    : "This page has"
+  if (isBlockedBySchedule) {
+    deleteBlockedReason = `${resourceLabel} a pending schedule — cancel it before deleting`
+  } else if (isBlockedByLiveStatus) {
+    deleteBlockedReason = `${resourceLabel} live content — unpublish before deleting`
+  }
 
   return (
     <Menu isLazy size="sm">

@@ -41,12 +41,15 @@ export const CancelScheduleModal = ({
   ...rest
 }: CancelScheduleModalProps): JSX.Element => {
   const title = TITLE[action]
-  const description =
-    action === "unpublish"
-      ? "This page will remain published."
-      : isCurrentlyPublished
-        ? "The page will remain published and will not reflect the draft edits."
-        : "The page will remain unpublished."
+  let description: string
+  if (action === "unpublish") {
+    description = "This page will remain published."
+  } else if (isCurrentlyPublished) {
+    description =
+      "The page will remain published and will not reflect the draft edits."
+  } else {
+    description = "The page will remain unpublished."
+  }
   const utils = trpc.useUtils()
   const toast = useToast()
   const invalidateAfterAction = () =>

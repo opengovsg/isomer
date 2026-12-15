@@ -161,11 +161,12 @@ export function getScopedSchema<T extends ScopedSchemaLayout>({
     currentSchema = currentSchema.properties[part] as TSchema
   }
 
-  const fieldSet = include?.length
-    ? new Set(include)
-    : exclude?.length
-      ? new Set(exclude)
-      : null
+  let fieldSet: Set<string> | null = null
+  if (include?.length) {
+    fieldSet = new Set(include)
+  } else if (exclude?.length) {
+    fieldSet = new Set(exclude)
+  }
   const mode: FilterMode = include?.length ? "include" : "exclude"
 
   if (fieldSet) {

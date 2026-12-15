@@ -106,11 +106,14 @@ export const HomepageContactInformationUI = ({
   const TitleTag = isLoading ? "div" : getHeadingTag(headingLevel)
   const filteredMethods = filterContactMethods({ methods, whitelistedMethods })
 
-  const numberOfContactMethods: NumberOfContactMethods = isLoading
-    ? MAX_CONTACT_METHODS_FOR_HOMEPAGE
-    : filteredMethods.length >= MAX_CONTACT_METHODS_FOR_HOMEPAGE
-      ? MAX_CONTACT_METHODS_FOR_HOMEPAGE
-      : 2
+  let numberOfContactMethods: NumberOfContactMethods
+  if (isLoading) {
+    numberOfContactMethods = MAX_CONTACT_METHODS_FOR_HOMEPAGE
+  } else if (filteredMethods.length >= MAX_CONTACT_METHODS_FOR_HOMEPAGE) {
+    numberOfContactMethods = MAX_CONTACT_METHODS_FOR_HOMEPAGE
+  } else {
+    numberOfContactMethods = 2
+  }
 
   const compoundStyles = createHomepageContactInformationStyles({
     numberOfContactMethods,

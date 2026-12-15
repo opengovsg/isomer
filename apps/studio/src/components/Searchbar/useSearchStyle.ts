@@ -23,7 +23,12 @@ export const useSearchStyle = () => {
   }, [])
 
   const minWidth = "30rem"
-  const maxWidth = isDesktop ? "42.5rem" : isTablet ? "35rem" : "30rem"
+  let maxWidth = minWidth
+  if (isDesktop) {
+    maxWidth = "42.5rem"
+  } else if (isTablet) {
+    maxWidth = "35rem"
+  }
   const marginTop = `${bannerHeight + (isSmallerThanTablet ? 0 : topOffsetInPx)}px`
 
   return { minWidth, maxWidth, marginTop }

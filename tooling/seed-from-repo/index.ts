@@ -216,19 +216,26 @@ async function seedDatabase(client: Client, siteId: number, siteName: string) {
       const isPageOrder = page.name === "_meta.json";
 
       const blobId = await createBlob(client, content);
+      let resourceType:
+        | "RootPage"
+        | "CollectionLink"
+        | "CollectionPage"
+        | "FolderMeta"
+        | "Page";
+      if (isRootPage) {
+        resourceType = "RootPage";
+      } else if (isParentCollection) {
+        resourceType = isCollectionLink ? "CollectionLink" : "CollectionPage";
+      } else if (isPageOrder) {
+        resourceType = "FolderMeta";
+      } else {
+        resourceType = "Page";
+      }
       const resourceId = await createResource(client, {
         title,
         permalink,
         parentId,
-        type: isRootPage
-          ? "RootPage"
-          : isParentCollection
-            ? isCollectionLink
-              ? "CollectionLink"
-              : "CollectionPage"
-            : isPageOrder
-              ? "FolderMeta"
-              : "Page",
+        type: resourceType,
         siteId,
       });
       await createFirstVersion(client, resourceId, blobId);

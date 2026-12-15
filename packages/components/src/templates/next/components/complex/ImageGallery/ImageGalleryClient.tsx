@@ -275,11 +275,14 @@ export const ImageGalleryClient = ({
           // Given that current total image count is capped at 30, this has minimal performance impact (as they are basic DOM elements)
           // Visibility is CSS-driven to avoid hydration layout shift (see comment above).
           // sm/md shows 3 previews, lg shows 5 — items only in the lg set are hidden on smaller screens.
-          const visibility = previewIndicesForSmMd.includes(index)
-            ? "all"
-            : previewIndicesForLg.includes(index)
-              ? "lgOnly"
-              : "none"
+          let visibility: "all" | "lgOnly" | "none"
+          if (previewIndicesForSmMd.includes(index)) {
+            visibility = "all"
+          } else if (previewIndicesForLg.includes(index)) {
+            visibility = "lgOnly"
+          } else {
+            visibility = "none"
+          }
 
           return (
             <button

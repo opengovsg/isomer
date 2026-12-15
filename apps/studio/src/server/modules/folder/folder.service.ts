@@ -50,12 +50,14 @@ export const getFolderIndexPageInfo = async (
     siteId,
     resourceId,
   })
-  const liveStatus: "live" | "liveTemplate" | "notLive" =
-    indexPage.publishedVersionId !== null
-      ? "live"
-      : [...childLiveStatus.values()].some((s) => s.hasLiveDescendant)
-        ? "liveTemplate"
-        : "notLive"
+  let liveStatus: "live" | "liveTemplate" | "notLive"
+  if (indexPage.publishedVersionId !== null) {
+    liveStatus = "live"
+  } else if ([...childLiveStatus.values()].some((s) => s.hasLiveDescendant)) {
+    liveStatus = "liveTemplate"
+  } else {
+    liveStatus = "notLive"
+  }
 
   // Powers the "can't unpublish this landing page yet" guard in the page
   // editor — reusing this query (rather than a separate one) means

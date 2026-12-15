@@ -51,11 +51,13 @@ export const CollectionTableMenu = ({
   const isBlockedByLiveStatus = liveStatus !== "notLive"
   const isBlockedBySchedule = scheduledAt !== null
   const isDeleteBlocked = isBlockedByLiveStatus || isBlockedBySchedule
-  const deleteBlockedReason = isBlockedBySchedule
-    ? "This page has a pending schedule — cancel it before deleting"
-    : isBlockedByLiveStatus
-      ? "Unpublish this page before deleting it"
-      : undefined
+  let deleteBlockedReason: string | undefined
+  if (isBlockedBySchedule) {
+    deleteBlockedReason =
+      "This page has a pending schedule — cancel it before deleting"
+  } else if (isBlockedByLiveStatus) {
+    deleteBlockedReason = "Unpublish this page before deleting it"
+  }
 
   return (
     <Menu isLazy size="sm">

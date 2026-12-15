@@ -204,14 +204,17 @@ function JsonFormsImageControl({
       })
       onAdjustmentModalOpen()
     } else if (componentType) {
+      let unavailableReason: "animated" | "unsupported_format" | "other" =
+        "other"
+      if (showAnimatedFormatCallout) {
+        unavailableReason = "animated"
+      } else if (showUnsupportedFormatCallout) {
+        unavailableReason = "unsupported_format"
+      }
       captureSiteEvent("image_adjustment_unavailable", siteId, {
         resource_id: resourceId,
         component_type: componentType,
-        reason: showAnimatedFormatCallout
-          ? "animated"
-          : showUnsupportedFormatCallout
-            ? "unsupported_format"
-            : "other",
+        reason: unavailableReason,
         // The extension lookup only knows bakeable formats.
         file_type: uploadedOriginalRef.current?.file.type || assetMime,
       })
@@ -231,11 +234,10 @@ function JsonFormsImageControl({
   // InfoCards' cards and the collection thumbnail own a sibling `imageFit`
   // field. The modal's fit control writes back to it.
   const hasImageFitField = config?.ownsImageFitField ?? false
-  const initialImageFit = hasImageFitField
-    ? fieldHost?.imageFit === "contain"
-      ? "contain"
-      : "cover"
-    : undefined
+  let initialImageFit: "contain" | "cover" | undefined
+  if (hasImageFitField) {
+    initialImageFit = fieldHost?.imageFit === "contain" ? "contain" : "cover"
+  }
 
   const imageFitPath = [path.split(".").slice(0, -1).join("."), "imageFit"]
     .filter(Boolean)

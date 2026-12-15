@@ -167,17 +167,20 @@ const PageDiffContent = ({ row, onClose }: PageDiffContentProps) => {
   // Both panes stay mounted in either mode: the diff and its highlights need
   // both iframes' documents. Overlay mode stacks them and hides the one not
   // selected.
-  const getPaneLayout = (pane: Pane) =>
-    isOverlay
-      ? {
-          position: "absolute" as const,
-          inset: 0,
-          visibility:
-            overlayPane === pane ? ("visible" as const) : ("hidden" as const),
-        }
-      : pane === "before"
-        ? { flexBasis: `${firstPanePercent}%`, flexShrink: 0 }
-        : { flex: 1 }
+  const getPaneLayout = (pane: Pane) => {
+    if (isOverlay) {
+      return {
+        position: "absolute" as const,
+        inset: 0,
+        visibility:
+          overlayPane === pane ? ("visible" as const) : ("hidden" as const),
+      }
+    }
+    if (pane === "before") {
+      return { flexBasis: `${firstPanePercent}%`, flexShrink: 0 }
+    }
+    return { flex: 1 }
+  }
 
   // Shown in whichever pane header is visible in overlay mode. The hidden
   // pane's copy is `visibility: hidden`, so only one is ever reachable.

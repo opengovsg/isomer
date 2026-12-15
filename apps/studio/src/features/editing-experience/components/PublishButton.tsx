@@ -40,11 +40,13 @@ const SuspendablePublishButton = ({
   // publishPageResource blocks an immediate publish while a scheduled
   // unpublish is pending (opposite-direction conflict). Surface that here
   // instead of letting the user hit the error after submitting.
-  const disabledReason = isScheduledToUnpublish
-    ? "This page has a scheduled unpublish. Cancel it before publishing."
-    : !isChangesPendingPublish
-      ? "All changes have been published"
-      : undefined
+  let disabledReason: string | undefined
+  if (isScheduledToUnpublish) {
+    disabledReason =
+      "This page has a scheduled unpublish. Cancel it before publishing."
+  } else if (!isChangesPendingPublish) {
+    disabledReason = "All changes have been published"
+  }
 
   return (
     <Can do="publish" on="Resource" passThrough>

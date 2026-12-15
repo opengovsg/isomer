@@ -202,11 +202,14 @@ function JsonFormsTagCategoriesArrayLayoutInner(props: ArrayLayoutProps) {
                       tagCategory && isTextFilter(tagCategory)
                         ? tagCategory.options.length
                         : 0
-                    const subtitle = isDateFilterEntry
-                      ? "Date filter"
-                      : count === 1
-                        ? "1 option"
-                        : `${count} options`
+                    let subtitle: string
+                    if (isDateFilterEntry) {
+                      subtitle = "Date filter"
+                    } else if (count === 1) {
+                      subtitle = "1 option"
+                    } else {
+                      subtitle = `${count} options`
+                    }
 
                     return (
                       <Draggable

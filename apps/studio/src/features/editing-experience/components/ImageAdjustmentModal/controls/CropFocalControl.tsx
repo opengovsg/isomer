@@ -33,9 +33,21 @@ const handleLayout = (
   handle: HandlePosition,
 ): { left: string; top: string; cursor: string } => {
   const { movesLeft, movesRight, movesTop, movesBottom } = edgesMovedBy(handle)
+  let left = "50%"
+  if (movesLeft) {
+    left = "0%"
+  } else if (movesRight) {
+    left = "100%"
+  }
+  let top = "50%"
+  if (movesTop) {
+    top = "0%"
+  } else if (movesBottom) {
+    top = "100%"
+  }
   return {
-    left: movesLeft ? "0%" : movesRight ? "100%" : "50%",
-    top: movesTop ? "0%" : movesBottom ? "100%" : "50%",
+    left,
+    top,
     cursor: `${handle}-resize`,
   }
 }

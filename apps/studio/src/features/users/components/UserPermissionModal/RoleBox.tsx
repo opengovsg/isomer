@@ -24,6 +24,13 @@ export const RoleBox = ({
   onClick,
   permissionLabels,
 }: RoleBoxProps) => {
+  let accentColor: string | undefined
+  if (isDisabled) {
+    accentColor = "interaction.support.disabled-content"
+  } else if (isSelected) {
+    accentColor = "base.divider.brand"
+  }
+
   return (
     <Button
       variant="unstyled"
@@ -65,27 +72,8 @@ export const RoleBox = ({
       aria-label={`${value} role`}
     >
       <VStack gap={2} alignItems="flex-start">
-        <Icon
-          boxSize={5}
-          as={ROLES_ICONS[value]}
-          color={
-            isDisabled
-              ? "interaction.support.disabled-content"
-              : isSelected
-                ? "base.divider.brand"
-                : undefined
-          }
-        />
-        <Text
-          textStyle="subhead-1"
-          color={
-            isDisabled
-              ? "interaction.support.disabled-content"
-              : isSelected
-                ? "base.divider.brand"
-                : undefined
-          }
-        >
+        <Icon boxSize={5} as={ROLES_ICONS[value]} color={accentColor} />
+        <Text textStyle="subhead-1" color={accentColor}>
           {value}
         </Text>
         <VStack justifyContent="flex-start" align="center" gap={1} w="100%">

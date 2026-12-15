@@ -51,12 +51,12 @@ export const useValidateResourceMove = ({
     !!destinationResource &&
     isResourceMoveValid(source, destinationResource)
 
-  const errorMessage =
-    isValidMove instanceof Error
-      ? isValidMove.message
-      : !isValidMove
-        ? "Invalid resource move"
-        : undefined
+  let errorMessage: string | undefined
+  if (isValidMove instanceof Error) {
+    errorMessage = isValidMove.message
+  } else if (!isValidMove) {
+    errorMessage = "Invalid resource move"
+  }
 
   return {
     isLoading: isSourceLoading || isDestinationLoading || isRootPageLoading,

@@ -332,6 +332,14 @@ export const PublishOrUnpublishModal = ({
     ? parsedSchedule.data.scheduledAt
     : null
 
+  let submitButtonLabel: string
+  if (mode === "later") {
+    submitButtonLabel =
+      action === "publish" ? "Schedule publish" : "Schedule unpublish"
+  } else {
+    submitButtonLabel = action === "publish" ? "Publish now" : "Unpublish now"
+  }
+
   return (
     <Modal onClose={onClose} {...rest}>
       <ModalOverlay />
@@ -391,13 +399,7 @@ export const PublishOrUnpublishModal = ({
             isDisabled={!mode || isRedirectCheckPending}
             isLoading={isSubmitting}
           >
-            {mode === "later"
-              ? action === "publish"
-                ? "Schedule publish"
-                : "Schedule unpublish"
-              : action === "publish"
-                ? "Publish now"
-                : "Unpublish now"}
+            {submitButtonLabel}
           </Button>
         </ModalFooter>
       </ModalContent>

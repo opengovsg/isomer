@@ -50,11 +50,15 @@ const getConvertedPermalink = (fullPermalink: string) => {
   // and reflects what the users see.
   // Note that we can do an `endsWith` because
   // we prohibit users from using `_` as a character
-  const fullPermalinkWithoutIndex = fullPermalink.endsWith(INDEX_PAGE_PERMALINK)
-    ? fullPermalink.slice(0, -INDEX_PAGE_PERMALINK.length)
-    : fullPermalink.endsWith(META_PERMALINK)
-      ? fullPermalink.slice(0, -META_PERMALINK.length)
-      : fullPermalink
+  let fullPermalinkWithoutIndex = fullPermalink
+  if (fullPermalink.endsWith(INDEX_PAGE_PERMALINK)) {
+    fullPermalinkWithoutIndex = fullPermalink.slice(
+      0,
+      -INDEX_PAGE_PERMALINK.length,
+    )
+  } else if (fullPermalink.endsWith(META_PERMALINK)) {
+    fullPermalinkWithoutIndex = fullPermalink.slice(0, -META_PERMALINK.length)
+  }
 
   if (fullPermalinkWithoutIndex.endsWith("/")) {
     return fullPermalinkWithoutIndex.slice(0, -1)

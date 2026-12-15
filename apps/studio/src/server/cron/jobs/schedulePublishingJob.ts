@@ -192,7 +192,9 @@ export const publishScheduledResources = async (
     // BigInt rather than Number to avoid precision loss for very large ids.
     const aId = BigInt(a.resource.id)
     const bId = BigInt(b.resource.id)
-    return aId < bId ? -1 : aId > bId ? 1 : 0
+    if (aId < bId) return -1
+    if (aId > bId) return 1
+    return 0
   })
   const orderedResources = resourcesWithDepth.map(({ resource }) => resource)
 

@@ -221,12 +221,12 @@ const getMetaImage = (props: IsomerPageSchemaType) => {
       return props.meta?.image
     case ISOMER_PAGE_LAYOUTS.Homepage: {
       const hero = props.content.find((item) => item.type === "hero")
-      const heroBackgroundUrl =
-        hero?.variant === HERO_STYLE.carousel.key
-          ? hero.slides[0]?.backgroundUrl
-          : hero && "backgroundUrl" in hero
-            ? hero.backgroundUrl
-            : undefined
+      let heroBackgroundUrl: string | undefined
+      if (hero?.variant === HERO_STYLE.carousel.key) {
+        heroBackgroundUrl = hero.slides[0]?.backgroundUrl
+      } else if (hero && "backgroundUrl" in hero) {
+        heroBackgroundUrl = hero.backgroundUrl
+      }
 
       return props.meta?.image || heroBackgroundUrl
     }

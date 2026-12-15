@@ -774,13 +774,15 @@ export const resourceRouter = router({
           }
 
           const status = childLiveStatus.get(String(row.id))
+          let liveStatus: "live" | "liveTemplate" | "notLive" = "notLive"
+          if (status?.hasLiveIndexPage) {
+            liveStatus = "live"
+          } else if (status?.hasLiveDescendant) {
+            liveStatus = "liveTemplate"
+          }
           return {
             ...row,
-            liveStatus: status?.hasLiveIndexPage
-              ? "live"
-              : status?.hasLiveDescendant
-                ? "liveTemplate"
-                : "notLive",
+            liveStatus,
             // A Folder/Collection's draftBlobId/scheduledAt/scheduledAction
             // live on its child IndexPage instead, so the Status badges need
             // those substituted in.

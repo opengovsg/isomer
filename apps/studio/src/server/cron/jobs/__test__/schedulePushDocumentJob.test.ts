@@ -37,12 +37,11 @@ const FIXED_NOW = new Date("2024-01-01T00:00:00.000Z")
 
 // fetch's first argument can be string | URL | Request; URL has a
 // well-defined toString, but Request needs a property pull.
-const urlToString = (input: Parameters<typeof fetch>[0]): string =>
-  typeof input === "string"
-    ? input
-    : input instanceof URL
-      ? input.toString()
-      : input.url
+const urlToString = (input: Parameters<typeof fetch>[0]): string => {
+  if (typeof input === "string") return input
+  if (input instanceof URL) return input.toString()
+  return input.url
+}
 
 // Replace the document blob's content with a shape the worker accepts.
 // The worker's Zod parse inspects `page.ref`, `page.category`, and

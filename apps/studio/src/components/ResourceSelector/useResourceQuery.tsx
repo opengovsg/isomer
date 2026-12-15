@@ -96,16 +96,18 @@ export const useResourceQuery = ({
     }
   }
 
-  const resourceItemsWithAncestryStack =
-    isLoadingChildren || isFetchingAncestry || hasAncestryError
-      ? undefined
-      : useResourceIdsFromSearch
-        ? ancestryQueries.flatMap((query) => query.data ?? [])
-        : allBrowseIds
-            .map((id) => ancestryCacheRef.current.get(id))
-            .filter(
-              (stack): stack is ResourceItemContent[] => stack !== undefined,
-            )
+  let resourceItemsWithAncestryStack: ResourceItemContent[][] | undefined
+  if (isLoadingChildren || isFetchingAncestry || hasAncestryError) {
+    resourceItemsWithAncestryStack = undefined
+  } else if (useResourceIdsFromSearch) {
+    resourceItemsWithAncestryStack = ancestryQueries.flatMap(
+      (query) => query.data ?? [],
+    )
+  } else {
+    resourceItemsWithAncestryStack = allBrowseIds
+      .map((id) => ancestryCacheRef.current.get(id))
+      .filter((stack): stack is ResourceItemContent[] => stack !== undefined)
+  }
 
   return {
     resourceItemsWithAncestryStack,
