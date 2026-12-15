@@ -61,7 +61,7 @@ trustPolicyExclude:
   # match 7.9.0's SLSA predicate. Published by prismabot (bot-npm@prisma.io) like
   # prior releases — looks like a one-off CLI publish gap, not a compromise signal.
   - "prisma@7.10.1"
-  # @argos-ci/core → @vercel/detect-agent@1.2.7: 1.2.x publishes without npm provenance
+  # @argos-ci/cli → @vercel/detect-agent@1.2.7: 1.2.x publishes without npm provenance
   # (Vercel release automation); downgrade is vs older 0.x–1.1.x posture, not takeover.
   - "@vercel/detect-agent@1.2.7"
 
