@@ -21,6 +21,7 @@ import { DeleteBlockModal } from "../DeleteBlockModal"
 import { DiscardChangesModal } from "../DiscardChangesModal"
 import { ErrorProvider, useBuilderErrors } from "../form-builder/ErrorProvider"
 import FormBuilder from "../form-builder/FormBuilder"
+import { revealEmptyTableCaptions } from "../TableCaption/captionValidation"
 import { uploadModifiedAssets } from "../utils"
 import { DrawerHeader } from "./DrawerHeader"
 
@@ -166,6 +167,7 @@ export default function ComplexEditorStateDrawer(): JSX.Element {
   )
 
   const handleSave = useCallback(async () => {
+    if (revealEmptyTableCaptions()) return
     let newPageState = previewPageState
 
     if (modifiedAssets.length > 0) {
