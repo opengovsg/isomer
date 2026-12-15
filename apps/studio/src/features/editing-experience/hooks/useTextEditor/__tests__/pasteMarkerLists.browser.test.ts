@@ -70,13 +70,16 @@ const blocks = (editor: Editor) =>
     })
     .filter((block) => block !== "")
 
-const expectSaveable = (editor: Editor) => {
-  const page = {
+const pageWith = (prose: JSONContent) =>
+  ({
     version: "0.1.0",
     layout: "content",
     page: { contentPageHeader: { summary: "Paste", showThumbnail: false } },
-    content: [docOf(editor)],
-  } as IsomerSchema
+    content: [prose],
+  }) as IsomerSchema
+
+const expectSaveable = (editor: Editor) => {
+  const page = pageWith(docOf(editor))
   expect(
     pageSchemaValidator(page),
     JSON.stringify(pageSchemaValidator.errors),
@@ -471,6 +474,61 @@ describe("pasting marker lines", () => {
       { ul: ["Existing", { Apples: [{ ul: ["Red"] }] }, "Bananas"] },
     ])
     expectSaveable(editor)
+  })
+
+  // Each indent opens a level, so a staircase paste nests deeply. List item
+  // content is validated with a discriminator, so this stays fast; with an
+  // anyOf, Ajv's allErrors doubled the work per level (about 1.5s at depth 20).
+  it("D1 keeps a deeply nested paste saveable and quick to validate", () => {
+    // Arrange
+    const editor = track(createEditor())
+    const text = Array.from(
+      { length: 20 },
+      (_, i) => " ".repeat(i) + (i % 2 ? "1. x" : "- x"),
+    ).join("\n")
+    paste(editor, { text })
+    const page = pageWith(docOf(editor))
+    pageSchemaValidator(page)
+
+    // Act
+    const started = performance.now()
+    const valid = pageSchemaValidator(page)
+    const elapsed = performance.now() - started
+
+    // Assert
+    expect(valid, JSON.stringify(pageSchemaValidator.errors)).toBe(true)
+    expect(elapsed).toBeLessThan(50)
+  })
+
+  it("D2 still rejects a nested list item holding a node lists don't allow", () => {
+    // Arrange
+    const leaf: JSONContent = {
+      type: "listItem",
+      content: [{ type: "heading", attrs: { level: 2 }, content: [] }],
+    }
+    const prose: JSONContent = {
+      type: "prose",
+      content: [
+        {
+          type: "unorderedList",
+          content: [
+            {
+              type: "listItem",
+              content: [
+                { type: "paragraph", content: [{ type: "text", text: "a" }] },
+                { type: "orderedList", content: [leaf] },
+              ],
+            },
+          ],
+        },
+      ],
+    }
+
+    // Act
+    const valid = pageSchemaValidator(pageWith(prose))
+
+    // Assert
+    expect(valid).toBe(false)
   })
 
   it("T1 pastes a numbered list into a table cell", () => {
