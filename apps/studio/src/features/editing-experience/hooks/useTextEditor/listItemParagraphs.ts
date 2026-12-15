@@ -19,10 +19,22 @@ export const splitItemAtUnnumberedParagraph =
   (listType?: string) =>
   ({ tr, dispatch }: CommandProps): boolean => {
     const { $from, $to } = tr.selection
-    // A selection beyond this paragraph goes to the normal list toggle.
-    if (!isInUnnumberedParagraph($from) || !$from.sameParent($to)) return false
+    if (!isInUnnumberedParagraph($from)) return false
+    // A selection beyond this item goes to the normal list toggle.
+    const sameItem =
+      $to.depth === $from.depth && $to.start(-1) === $from.start(-1)
+    if (!sameItem) return false
     if (listType && $from.node(-2).type.name !== listType) return false
-    if (dispatch) tr.split($from.before(), 1)
+    if (dispatch) {
+      // Each selected paragraph becomes its own item, as in Word. Split from
+      // the last so earlier positions stay valid.
+      const item = $from.node(-1)
+      for (let i = $to.index(-1); i >= $from.index(-1); i--) {
+        let pos = $from.start(-1)
+        for (let j = 0; j < i; j++) pos += item.child(j).nodeSize
+        if (item.child(i).type.name === PARAGRAPH) tr.split(pos, 1)
+      }
+    }
     return true
   }
 
