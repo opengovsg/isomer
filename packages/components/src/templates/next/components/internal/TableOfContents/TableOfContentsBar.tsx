@@ -33,9 +33,11 @@ const barStyles = tv({
     menuSummary:
       "group flex min-h-12 cursor-pointer list-none items-stretch [&::-webkit-details-marker]:hidden",
     // Like the Navbar item, the brand line sits only under the toggle's own
-    // text, on the divider; hovering anywhere on the bar shows it.
+    // text, on the divider; hovering anywhere on the closed bar shows it.
+    // While open there is no line: it would sit on the edge of the dropdown,
+    // and the rotated chevron already shows the menu is open.
     menuLine:
-      "-mb-px flex min-w-0 items-center gap-3 border-b-2 border-transparent [@media(hover:hover)]:group-hover:border-brand-interaction",
+      "-mb-px flex min-w-0 items-center gap-3 border-b-2 border-transparent",
     menuToggle: "flex min-w-0 items-center gap-0.5 py-3",
     menuToggleText:
       "prose-label-md-medium line-clamp-2 min-w-0 text-base-content-strong",
@@ -49,8 +51,10 @@ const barStyles = tv({
   },
   variants: {
     isOpen: {
+      false: {
+        menuLine: "[@media(hover:hover)]:group-hover:border-brand-interaction",
+      },
       true: {
-        menuLine: "border-brand-interaction",
         chevron: "-rotate-180",
       },
     },
