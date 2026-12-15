@@ -20,7 +20,7 @@ const barStyles = tv({
   slots: {
     // The sticky wrapper anchors the open menu, which spans its full width.
     wrapper:
-      "sticky top-0 z-30 border-b border-base-divider-subtle bg-base-canvas print:hidden",
+      "sticky top-0 z-30 border-b border-base-divider-subtle bg-base-canvas print:hidden [&_a]:[scroll-margin-top:calc(-1*var(--toc-bar-scroll-padding,0px))] [&_summary]:[scroll-margin-top:calc(-1*var(--toc-bar-scroll-padding,0px))]",
     container: "mx-auto max-w-screen-xl px-6 md:px-10",
     // Label copied from the Siderail section label.
     label:
@@ -32,7 +32,7 @@ const barStyles = tv({
     // line on the divider on hover and while open. The whole bar is the
     // click target.
     menuSummary:
-      "group flex min-h-12 cursor-pointer select-none list-none items-stretch [&::-webkit-details-marker]:hidden",
+      "group mx-auto flex min-h-12 max-w-screen-xl cursor-pointer select-none list-none items-stretch px-6 md:px-10 [&::-webkit-details-marker]:hidden",
     // Like the Navbar item, the brand line sits only under the toggle's own
     // text, on the divider; hovering anywhere on the closed bar shows it.
     // While open there is no line: it would sit on the edge of the dropdown,
@@ -51,7 +51,11 @@ const barStyles = tv({
     // bottom divider. It overlays the page (positioned against the sticky
     // wrapper) so the bar keeps its height (min-h-12 on the nav) and the page
     // does not move.
-    menu: "",
+    // Always out of flow, open or closed. The browser opens <details> a frame
+    // before React restyles it, so a menu that only floated once open pushed
+    // the page down for that frame and scroll anchoring "kept the place" by
+    // jumping a section.
+    menu: "absolute inset-x-0 top-0",
     menuPanel: "mx-auto max-w-screen-xl px-6 md:px-10",
     // Link text lines up with the toggle; equal space above the first and
     // below the last link.
@@ -66,8 +70,7 @@ const barStyles = tv({
         menuLine: "[@media(hover:hover)]:group-hover:border-brand-interaction",
       },
       true: {
-        menu: "absolute inset-x-0 top-0 border-b border-base-divider-subtle bg-base-canvas",
-        menuSummary: "mx-auto max-w-screen-xl px-6 md:px-10",
+        menu: "border-b border-base-divider-subtle bg-base-canvas",
         chevron: "-rotate-180",
       },
     },
@@ -178,7 +181,12 @@ export const TableOfContentsBar = ({ items }: TableOfContentsProps) => {
     const root = document.documentElement
     const previous = root.style.scrollPaddingTop
     const update = () => {
-      root.style.scrollPaddingTop = `${wrapperEl.offsetHeight + SCROLL_GAP_PX}px`
+      const padding = `${wrapperEl.offsetHeight + SCROLL_GAP_PX}px`
+      root.style.scrollPaddingTop = padding
+      // The bar's own links and toggle sit inside that padding, so focusing
+      // one (a click or Tab) made the browser scroll the page to "reveal" it.
+      // A matching negative scroll margin on them cancels it.
+      wrapperEl.style.setProperty("--toc-bar-scroll-padding", padding)
     }
 
     update()
