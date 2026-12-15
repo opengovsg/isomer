@@ -211,7 +211,8 @@
         { "name": "isomer", "specifier": "@isomer/oxlint-config/plugin" }
       ],
       "rules": {
-        "isomer/one-hook-per-file": "error"
+        "isomer/one-hook-per-file": "error",
+        "isomer/use-disclosure-renamed": "error"
       }
     }
   ]

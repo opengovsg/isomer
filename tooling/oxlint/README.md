@@ -76,6 +76,10 @@ Custom rules use `@oxlint/plugins` (`defineRule`, `eslintCompatPlugin`) and `EST
 
 Any TypeScript file may export at most one custom React hook (identifiers matching `use[A-Z0-9]…`, the same shape as Rules of Hooks, so `useFoo` and `use2FA` count and `userId` does not), except barrel files that only re-export hooks via `export { … } from "…"`. Type-only exports are ignored, and `export { useFoo as default }` counts `useFoo`.
 
+### `isomer/use-disclosure-renamed`
+
+Destructuring the result of `useDisclosure()` must alias `isOpen`, `onOpen`, and `onClose` (for example `isOpen: isDeleteModalOpen`). Assigning the hook return value to a single variable, or only destructuring other fields such as `onToggle`, is allowed.
+
 ```bash
 pnpm --filter @isomer/oxlint-config test
 pnpm --filter @isomer/oxlint-config typecheck
