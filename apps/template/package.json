@@ -2,6 +2,7 @@
   "name": "isomer-base-template",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "build:template": "next build --webpack",
     "clean": "git clean -xdf .next .turbo node_modules out",
