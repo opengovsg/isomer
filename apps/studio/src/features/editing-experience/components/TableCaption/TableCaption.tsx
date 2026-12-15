@@ -23,7 +23,7 @@ import {
   isFilledTable,
   subscribeTableCaptionErrors,
 } from "./captionValidation"
-import { isPlaceholderTableCaption } from "./utils"
+import { isEmptyTableCaption, isPlaceholderTableCaption } from "./utils"
 
 export const TABLE_CAPTION_PLACEHOLDER =
   "Describe this table for screen readers"
@@ -45,16 +45,16 @@ const tableAt = (editor: Editor, pos: number | undefined) => {
   return node?.type.name === "table" ? node : null
 }
 
-// A node selection of the table itself counts as inside.
 const isSelectionInsideTable = (editor: Editor, pos: number | undefined) => {
   const table = tableAt(editor, pos)
   if (!table || typeof pos !== "number") return false
   const { from, to } = editor.state.selection
   const end = pos + table.nodeSize
-  return (from > pos && to < end) || (from === pos && to === end)
+  const isWithinTable = from > pos && to < end
+  const isTableSelected = from === pos && to === end
+  return isWithinTable || isTableSelected
 }
 
-/** Flags an empty caption once the selection leaves a filled table, or when the author clears it. */
 const useCaptionErrorFlag = (
   editor: Editor,
   getPos: () => number | undefined,
@@ -87,6 +87,30 @@ const useCaptionErrorFlag = (
   return [hasLeftEmpty, setHasLeftEmpty] as const
 }
 
+const useIsEditable = (editor: Editor) =>
+  useSyncExternalStore(
+    (listener) => {
+      editor.on("update", listener)
+      return () => {
+        editor.off("update", listener)
+      }
+    },
+    () => editor.isEditable,
+    () => false,
+  )
+
+const useUncontrolledAutosizeTextarea = (value: string) => {
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
+  useLayoutEffect(() => {
+    const textarea = textareaRef.current
+    if (!textarea) return
+    if (textarea.value !== value) textarea.value = value
+    textarea.style.height = "auto"
+    textarea.style.height = `${textarea.scrollHeight}px`
+  }, [value])
+  return textareaRef
+}
+
 export const TableCaption = ({
   caption,
   showCaption,
@@ -98,9 +122,10 @@ export const TableCaption = ({
 }: TableCaptionProps) => {
   const switchId = useId()
   const errorId = useId()
-  const textareaRef = useRef<HTMLTextAreaElement>(null)
   const isEmpty = isPlaceholderTableCaption(caption)
   const value = isEmpty ? "" : caption
+  const textareaRef = useUncontrolledAutosizeTextarea(value)
+  const isEditable = useIsEditable(editor)
 
   const expanded = useSyncExternalStore(
     (listener) => subscribeTableEditorExpanded(editor, listener),
@@ -113,16 +138,8 @@ export const TableCaption = ({
     () => false,
   )
   const [isFlagged, setIsFlagged] = useCaptionErrorFlag(editor, getPos)
-  const showError = isEmpty && (errorsRevealed || isFlagged)
-
-  useLayoutEffect(() => {
-    const textarea = textareaRef.current
-    if (!textarea) return
-    // Uncontrolled so typing mid-text keeps the caret; sync outside changes like undo.
-    if (textarea.value !== value) textarea.value = value
-    textarea.style.height = "auto"
-    textarea.style.height = `${textarea.scrollHeight}px`
-  }, [value])
+  const showError =
+    isEmptyTableCaption(caption) && (errorsRevealed || isFlagged)
 
   const moveIntoFirstCell = () => {
     const pos = getPos()
@@ -135,7 +152,7 @@ export const TableCaption = ({
   return (
     <Flex direction="column" gap="0.5rem" pb="0.75rem" w="100%">
       <Flex align="center" justify="space-between" gap="0.25rem" w="100%">
-        {editor.isEditable ? (
+        {isEditable ? (
           <chakra.textarea
             ref={textareaRef}
             flex="1"
@@ -157,7 +174,7 @@ export const TableCaption = ({
             defaultValue={value}
             onChange={(event) => {
               const nextCaption = event.target.value.replace(/\s*\n\s*/g, " ")
-              if (isPlaceholderTableCaption(nextCaption)) setIsFlagged(true)
+              if (isEmptyTableCaption(nextCaption)) setIsFlagged(true)
               onCaptionChange(nextCaption)
             }}
             onKeyDown={(event) => {
@@ -194,7 +211,7 @@ export const TableCaption = ({
               id={switchId}
               size="sm"
               isChecked={showCaption}
-              isDisabled={!editor.isEditable}
+              isDisabled={!isEditable}
               onChange={(event) => onShowCaptionChange(event.target.checked)}
             />
           </Flex>

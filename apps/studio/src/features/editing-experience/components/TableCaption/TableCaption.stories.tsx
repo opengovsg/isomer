@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite"
 import type { JSONContent } from "@tiptap/react"
 import { Box } from "@chakra-ui/react"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 import { TiptapProseEditor } from "~/features/editing-experience/components/form-builder/renderers/TipTapEditor"
 import { useTextEditor } from "~/features/editing-experience/hooks/useTextEditor"
@@ -105,10 +105,9 @@ const TableCaptionHarness = ({
     initialContent,
   )
   const editor = useTextEditor({ data: content, handleChange: setContent })
-  // Node views read editability when they mount, so set it before they render.
-  if (editor && editor.isEditable !== isEditable) {
-    editor.setEditable(isEditable, false)
-  }
+  useEffect(() => {
+    editor?.setEditable(isEditable)
+  }, [editor, isEditable])
 
   return (
     <Box p="3rem" maxW="48rem" mx="auto">

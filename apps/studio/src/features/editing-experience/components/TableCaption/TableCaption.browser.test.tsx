@@ -12,7 +12,10 @@ import { theme } from "~/theme"
 
 import { revealEmptyTableCaptions } from "./captionValidation"
 import { TABLE_CAPTION_ERROR, TABLE_CAPTION_PLACEHOLDER } from "./TableCaption"
-import { DEFAULT_TABLE_CAPTION, LEGACY_DEFAULT_TABLE_CAPTION } from "./utils"
+import {
+  LEGACY_REQUIRED_TABLE_CAPTION,
+  LEGACY_DEFAULT_TABLE_CAPTION,
+} from "./utils"
 
 const tableContent = (caption: string, columnWidths?: number[]) => ({
   type: "table",
@@ -247,7 +250,7 @@ describe("TableCaption", () => {
           type: "paragraph",
           content: [{ type: "text", text: "between tables" }],
         },
-        tableContent(DEFAULT_TABLE_CAPTION),
+        tableContent(LEGACY_REQUIRED_TABLE_CAPTION),
       ],
     })
 
@@ -404,7 +407,7 @@ describe("TableCaption", () => {
     expect(screen.queryByText(TABLE_CAPTION_ERROR)).not.toBeInTheDocument()
   })
 
-  it("flags every empty caption on save and focuses the first", async () => {
+  it("flags only empty captions on save and focuses the first", async () => {
     renderHarness({
       type: "prose",
       content: [
@@ -412,7 +415,7 @@ describe("TableCaption", () => {
         { type: "paragraph", content: [{ type: "text", text: "between" }] },
         tableContent(""),
         { type: "paragraph", content: [{ type: "text", text: "between" }] },
-        tableContent(DEFAULT_TABLE_CAPTION),
+        tableContent(LEGACY_REQUIRED_TABLE_CAPTION),
       ],
     })
     const textareas = await screen.findAllByRole("textbox", {
@@ -425,8 +428,24 @@ describe("TableCaption", () => {
     })
 
     expect(blocked).toBe(true)
-    expect(await screen.findAllByText(TABLE_CAPTION_ERROR)).toHaveLength(2)
+    expect(await screen.findAllByText(TABLE_CAPTION_ERROR)).toHaveLength(1)
     expect(textareas[1]).toHaveFocus()
+    expect(textareas[2]).not.toHaveAttribute("aria-invalid")
+  })
+
+  it("lets save through with legacy default captions", async () => {
+    renderHarness({
+      type: "prose",
+      content: [
+        tableContent(LEGACY_DEFAULT_TABLE_CAPTION),
+        { type: "paragraph", content: [{ type: "text", text: "between" }] },
+        tableContent(LEGACY_REQUIRED_TABLE_CAPTION),
+      ],
+    })
+    await screen.findAllByRole("textbox", { name: "Table caption" })
+
+    expect(revealEmptyTableCaptions()).toBe(false)
+    expect(screen.queryByText(TABLE_CAPTION_ERROR)).not.toBeInTheDocument()
   })
 
   it("lets save through when every caption is filled", async () => {
@@ -444,13 +463,8 @@ describe("TableCaption", () => {
     })
     await getCaptionTextarea()
 
-    // Node views read editability when they render, so re-render them.
     act(() => {
       getEditor()!.setEditable(false)
-      getEditor()!.commands.setContent({
-        type: "prose",
-        content: [tableContent("Fees")],
-      })
     })
 
     await waitFor(() => {

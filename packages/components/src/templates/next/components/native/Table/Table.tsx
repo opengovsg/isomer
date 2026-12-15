@@ -68,7 +68,6 @@ export const Table = ({
         >
           <caption
             id={captionId}
-            // Scrollport-wide and sticky so wide tables keep the caption in view.
             className={
               showCaption
                 ? "sticky left-0 w-[100cqw] pb-4 text-left"

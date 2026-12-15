@@ -186,7 +186,6 @@ export const IsomerTable = Table.extend({
       },
       showCaption: {
         default: true,
-        // Clipboard HTML stringifies attrs; read "false" back as a boolean.
         parseHTML: (element) =>
           element.getAttribute("data-show-caption") !== "false",
         renderHTML: (attributes) => ({

@@ -2,13 +2,12 @@ import type { Node as ProseMirrorNode } from "@tiptap/pm/model"
 import type { Editor } from "@tiptap/react"
 import { Plugin, PluginKey } from "@tiptap/pm/state"
 
-import { isPlaceholderTableCaption } from "./utils"
+import { isEmptyTableCaption } from "./utils"
 
 const captionErrorsRevealedKey = new PluginKey<boolean>(
   "tableCaptionErrorsRevealed",
 )
 
-/** Remembers that Save flagged empty captions, so their errors stay live until the editor closes. */
 export const tableCaptionErrorsPlugin = () =>
   new Plugin<boolean>({
     key: captionErrorsRevealedKey,
@@ -34,9 +33,8 @@ export const subscribeTableCaptionErrors = (
 }
 
 export const hasEmptyTableCaption = (table: ProseMirrorNode): boolean =>
-  isPlaceholderTableCaption(String(table.attrs.caption ?? ""))
+  isEmptyTableCaption(String(table.attrs.caption ?? ""))
 
-/** Some header text plus a non-header row with text. */
 export const isFilledTable = (table: ProseMirrorNode): boolean => {
   let hasHeaderText = false
   let hasBodyText = false
@@ -53,7 +51,6 @@ export const isFilledTable = (table: ProseMirrorNode): boolean => {
   return hasHeaderText && hasBodyText
 }
 
-// ponytail: module-wide set, assumes only the open drawer's editors are mounted.
 const tableEditors = new Set<Editor>()
 
 export const registerTableEditor = (editor: Editor) => {
@@ -64,17 +61,15 @@ export const unregisterTableEditor = (editor: Editor) => {
   tableEditors.delete(editor)
 }
 
-/**
- * Flags every empty table caption in the mounted editors and focuses the
- * first one. Returns true when the save should be blocked.
- */
+const isMounted = (editor: Editor) =>
+  !editor.isDestroyed && editor.view.dom.isConnected
+
 export const revealEmptyTableCaptions = (): boolean => {
   let hasEmptyCaption = false
   let firstTextarea: HTMLTextAreaElement | null = null
 
   for (const editor of tableEditors) {
-    // Unmounted editors are destroyed a tick later; skip them meanwhile.
-    if (editor.isDestroyed || !editor.view.dom.isConnected) continue
+    if (!isMounted(editor)) continue
     let firstPos: number | null = null
     editor.state.doc.descendants((node, pos) => {
       if (firstPos !== null) return false
