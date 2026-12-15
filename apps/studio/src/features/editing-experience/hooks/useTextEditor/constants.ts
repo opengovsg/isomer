@@ -1,5 +1,5 @@
 import type { Level } from "@tiptap/extension-heading"
-import type { Extensions } from "@tiptap/react"
+import type { Attributes, Extensions } from "@tiptap/react"
 import type { Editor } from "@tiptap/react"
 import {
   getTableCellBackgroundColorCss,
@@ -63,6 +63,17 @@ const HEADING_LEVELS: Level[] = [2, 3, 4, 5]
 
 export const BASE_EXTENSIONS: Extensions = [
   Link.extend({
+    // Pasted links (e.g. from the preview) carry target="_blank", rel and
+    // classes; fall back to the defaults so they match links made in Studio.
+    addAttributes() {
+      const parent: Attributes = this.parent?.() ?? {}
+      return {
+        ...parent,
+        target: { ...parent.target, parseHTML: () => null },
+        rel: { ...parent.rel, parseHTML: () => null },
+        class: { ...parent.class, parseHTML: () => null },
+      }
+    },
     addProseMirrorPlugins() {
       return [
         // NOTE: This plugin is used to transform links inside the HTML content
