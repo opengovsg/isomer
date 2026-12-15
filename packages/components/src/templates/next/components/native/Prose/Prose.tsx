@@ -27,7 +27,8 @@ const ProseComponent = ({
       return (
         <BaseParagraph
           content={getTextAsHtml({ site, content: component.content })}
-          className="prose-body-base text-base-content"
+          // Only top-level paragraphs indent; ps-11 lines up with list item text.
+          className={`prose-body-base text-base-content${component.attrs?.indent ? " ps-11" : ""}`}
           attrs={component.attrs}
         />
       )

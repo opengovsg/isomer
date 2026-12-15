@@ -11,12 +11,22 @@ $unorderedlist-styles: disc, circle, square;
 // Maximum depth of nested lists to support, the modulo of this should be 1 so
 // that we reset back to the first style after cycling through all of them
 $max-depth: 13;
+// Match the site's list spacing (listStyles `ps-9` on each list, `pl-2` on
+// each item in packages/components) so lists and indented paragraphs sit
+// where they will publish.
+$list-padding: 2.25rem;
+$list-item-padding: 0.5rem;
+$list-text-indent: $list-padding + $list-item-padding;
 
 // Recursive mixin to apply styles for nested ordered lists
 @mixin nested-orderedlist($level: 1) {
   $index: (($level - 1) % list.length($orderedlist-styles)) + 1;
   list-style-type: list.nth($orderedlist-styles, $index);
-  padding-inline-start: 1.25rem;
+  padding-inline-start: $list-padding;
+
+  > li {
+    padding-inline-start: $list-item-padding;
+  }
 
   @if $level < $max-depth {
     > li > ol {
@@ -29,7 +39,11 @@ $max-depth: 13;
 @mixin nested-unorderedlist($level: 1) {
   $index: (($level - 1) % list.length($unorderedlist-styles)) + 1;
   list-style-type: list.nth($unorderedlist-styles, $index);
-  padding-inline-start: 1.25rem;
+  padding-inline-start: $list-padding;
+
+  > li {
+    padding-inline-start: $list-item-padding;
+  }
 
   @if $level < $max-depth {
     > li > ul {
@@ -99,6 +113,11 @@ $max-depth: 13;
 
   > * + * {
     margin-top: 0.75em;
+  }
+
+  // Lines up with list item text, as the site's ps-11 does.
+  > p[data-indent="1"] {
+    padding-inline-start: $list-text-indent;
   }
 
   > p.is-empty::before {
@@ -186,9 +205,20 @@ $max-depth: 13;
     }
   }
 
-  ul,
-  ol {
-    padding-left: 1rem;
+  // Table cells match the site's tighter list spacing (Table.tsx: ps-5 on
+  // lists, pl-1 on items) at every depth. !important beats the recursive
+  // mixin selectors, whose specificity grows with nesting.
+  td,
+  th {
+    ul,
+    ol {
+      padding-inline-start: 1.25rem !important;
+    }
+
+    // Physical, like the site's pl-1.
+    li {
+      padding-left: 0.25rem !important;
+    }
   }
 
   code {

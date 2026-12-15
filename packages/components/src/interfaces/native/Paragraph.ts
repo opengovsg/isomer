@@ -12,6 +12,8 @@ export const ParagraphSchema = Type.Object(
     attrs: Type.Optional(
       Type.Object({
         dir: AttrsDirSchema,
+        // One step of indentation for a plain paragraph; TipTap saves unset as null.
+        indent: Type.Optional(Type.Union([Type.Literal(1), Type.Null()])),
       }),
     ),
     content: Type.Optional(
