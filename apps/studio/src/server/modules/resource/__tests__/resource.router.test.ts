@@ -6681,7 +6681,7 @@ describe("resource.router", async () => {
       })
 
       // Assert
-      await expect(result).rejects.toThrow()
+      await expect(result).rejects.toMatchObject({ code: "BAD_REQUEST" })
     })
 
     it("should resolve pages and folders by full permalink, and null for unknown paths", async () => {
