@@ -28,7 +28,11 @@ export const gazettePageSchema = z.object({
 
 const GazettesPage: NextPageWithLayout = () => {
   const { siteId } = useQueryParse(gazettePageSchema)
-  const { isOpen, onOpen, onClose } = useDisclosure()
+  const {
+    isOpen: isCreateGazetteModalOpen,
+    onOpen: onCreateGazetteModalOpen,
+    onClose: onCreateGazetteModalClose,
+  } = useDisclosure()
   const { me } = useMe()
   const router = useRouter()
   const { isAdmin: isIsomerAdmin, isLoading: isAdminCheckLoading } =
@@ -95,7 +99,7 @@ const GazettesPage: NextPageWithLayout = () => {
                 leftIcon={<BiPlus fontSize="1.25rem" />}
                 onClick={() => {
                   captureSiteEvent("gazette_create_modal_opened", siteId)
-                  onOpen()
+                  onCreateGazetteModalOpen()
                 }}
               >
                 Add a new Gazette
@@ -108,8 +112,8 @@ const GazettesPage: NextPageWithLayout = () => {
             />
           </DashboardLayout>
           <CreateGazetteModal
-            isOpen={isOpen}
-            onClose={onClose}
+            isOpen={isCreateGazetteModalOpen}
+            onClose={onCreateGazetteModalClose}
             siteId={siteId}
             collectionId={Number(egazette.gazettesCollectionId)}
           />
