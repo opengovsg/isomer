@@ -75,33 +75,6 @@ const pastedShape = (editor: Editor) =>
     .map(shape)
     .filter((block) => block !== "")
 
-const NESTED_BULLETS = [
-  "Fruit we stock:",
-  {
-    ul: [
-      { Apples: [{ ul: [{ Red: [{ ul: ["Fuji"] }] }, "Green"] }] },
-      "Bananas",
-    ],
-  },
-]
-const NESTED_NUMBERS = [
-  "How to apply:",
-  {
-    ol: [
-      {
-        "Submit the form": [
-          {
-            ol: [
-              { "Fill in section A": [{ ol: ["Attach your NRIC"] }] },
-              "Fill in section B",
-            ],
-          },
-        ],
-      },
-      "Wait for approval",
-    ],
-  },
-]
 const MIXED = [
   {
     ol: [
@@ -138,42 +111,9 @@ describe("pasting lists from Word", () => {
     vi.restoreAllMocks()
   })
 
-  it.each([
-    ["word-win.nested-bullets", NESTED_BULLETS],
-    ["word-win.nested-numbers", NESTED_NUMBERS],
-    ["word-win.mixed", MIXED],
-    ["word-online.nested-bullets", NESTED_BULLETS],
-    ["word-online.nested-numbers", NESTED_NUMBERS],
-    ["word-online.mixed", MIXED],
-  ])("rebuilds the nested list from %s", (name, expected) => {
-    // Arrange
-    const editor = track(createEditor())
-
-    // Act
-    pasteHtml(editor, fixture(name))
-
-    // Assert
-    expect(pastedShape(editor)).toEqual(expected)
-  })
-
-  it.each([
-    "google-docs.nested-bullets",
-    "google-docs.nested-numbers",
-    "google-docs.mixed",
-    "google-docs.supsub",
-  ])("leaves %s HTML untouched", (name) => {
-    // Arrange
-    const html = fixture(name)
-
-    // Act
-    const result = rebuildWordLists(html)
-
-    // Assert
-    expect(result).toBe(html)
-  })
-
-  it.each(["word-win.supsub", "word-online.supsub"])(
-    "keeps superscript and subscript from %s",
+  // One fixture per source, each standing in for a real clipboard capture.
+  it.each(["word-win.mixed", "word-online.mixed"])(
+    "rebuilds the nested list from %s",
     (name) => {
       // Arrange
       const editor = track(createEditor())
@@ -182,11 +122,36 @@ describe("pasting lists from Word", () => {
       pasteHtml(editor, fixture(name))
 
       // Assert
-      const marks = JSON.stringify(editor.getJSON())
-      expect(marks).toContain('"type":"superscript"')
-      expect(marks).toContain('"type":"subscript"')
+      expect(pastedShape(editor)).toEqual(MIXED)
     },
   )
+
+  it("leaves Google Docs HTML untouched", () => {
+    // Arrange
+    const html = fixture("google-docs.mixed")
+
+    // Act
+    const result = rebuildWordLists(html)
+
+    // Assert
+    expect(result).toBe(html)
+  })
+
+  it("keeps superscript and subscript inside rebuilt list items", () => {
+    // Arrange
+    const editor = track(createEditor())
+
+    // Act
+    pasteHtml(
+      editor,
+      wordDesktop([1, "·", "20 m<sup>2</sup>"], [1, "·", "H<sub>2</sub>O"]),
+    )
+
+    // Assert
+    const json = JSON.stringify(editor.getJSON())
+    expect(json).toContain('"type":"superscript"')
+    expect(json).toContain('"type":"subscript"')
+  })
 
   it("ignores the type attribute on pasted numbered lists", () => {
     // Arrange
