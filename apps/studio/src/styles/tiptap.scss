@@ -215,8 +215,9 @@ $list-text-indent: $list-padding + $list-item-padding;
       padding-inline-start: 1.25rem !important;
     }
 
+    // Physical, like the site's pl-1.
     li {
-      padding-inline-start: 0.25rem !important;
+      padding-left: 0.25rem !important;
     }
   }
 
