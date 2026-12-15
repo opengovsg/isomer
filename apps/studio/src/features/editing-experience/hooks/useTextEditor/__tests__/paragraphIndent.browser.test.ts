@@ -58,6 +58,7 @@ const caretAt = (e: Editor, text: string) => {
       found = pos + 1
     }
   })
+  if (found < 0) throw new Error(`No paragraph with text "${text}"`)
   e.commands.setTextSelection(found)
 }
 
@@ -91,6 +92,31 @@ describe("indenting plain paragraphs", () => {
     // Assert
     expect(blocked).toBe(true)
     expect(indents(e)).toEqual([null, 1])
+  })
+
+  it("K11 Tab indents from the middle of the line too", () => {
+    // Arrange
+    const e = createEditor(p("one two"))
+    caretAt(e, "one two")
+    e.commands.setTextSelection(e.state.selection.from + 3)
+
+    // Act
+    press(e, "Tab")
+
+    // Assert
+    expect(indents(e)).toEqual([1])
+  })
+
+  it("K11 Tab indents every selected paragraph", () => {
+    // Arrange
+    const e = createEditor(p("one"), p("two"), p("three"))
+    e.commands.setTextSelection({ from: 1, to: e.state.doc.content.size - 1 })
+
+    // Act
+    press(e, "Tab")
+
+    // Assert
+    expect(indents(e)).toEqual([1, 1, 1])
   })
 
   it("K12 Shift+Tab removes the indent", () => {
@@ -129,6 +155,7 @@ describe("indenting plain paragraphs", () => {
     // Assert
     const item = (e.getJSON() as JSONContent).content?.[0]?.content?.[0]
     expect(item?.content?.[1]?.type).toBe("orderedList")
+    expect(JSON.stringify(e.getJSON())).not.toContain("\"indent\":1")
   })
 
   it("clears the indent when the paragraph becomes a list item", () => {
@@ -145,7 +172,7 @@ describe("indenting plain paragraphs", () => {
     expect(paragraph?.attrs?.indent ?? null).toBeNull()
   })
 
-  it("clears the indent when the paragraph ends up in a table cell", () => {
+  it("clears an indent saved on a paragraph inside a table cell", () => {
     // Arrange
     const e = createEditor({
       type: "table",
