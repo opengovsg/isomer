@@ -1,5 +1,6 @@
 import type { ProcessedCollectionCardProps } from "~/interfaces"
 import type { CollectionPagePageProps } from "~/types"
+import { isEqual } from "lodash-es"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { useQueryParams } from "~/hooks/useQueryParams"
 
@@ -41,7 +42,7 @@ export const useCollection = ({
   useEffect(() => {
     setAvailableFilters((prev) => {
       const next = refreshDateFilterCounts({ filters, items, tagCategories })
-      return JSON.stringify(next) === JSON.stringify(prev) ? prev : next
+      return isEqual(next, prev) ? prev : next
     })
   }, [filters, items, tagCategories])
 

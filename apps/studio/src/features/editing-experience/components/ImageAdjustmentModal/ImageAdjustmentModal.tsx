@@ -31,6 +31,7 @@ import {
   useToast,
 } from "@opengovsg/design-system-react"
 import { isFocalApplicable } from "@opengovsg/isomer-components"
+import { isEqual } from "lodash-es"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { BiInfoCircle, BiRevision } from "react-icons/bi"
 import { captureSiteEvent } from "~/lib/posthogCapture"
@@ -243,7 +244,7 @@ export const ImageAdjustmentModal = ({
   const isSaving = saveMutation.isPending
 
   const isModified =
-    JSON.stringify(draft) !== JSON.stringify(value) ||
+    !isEqual(draft, value) ||
     (hasImageFitControl && imageFit !== (initialImageFit ?? "cover"))
 
   const lockedRatio =
