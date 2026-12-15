@@ -138,48 +138,94 @@ describe("JsonFormsCombinatorControl", () => {
     expect(document.body.textContent).not.toContain("Text filter options")
   })
 
-  it("preserves infocards cards and image fields across variant toggles", async () => {
-    // Arrange
+  describe("infocards variant toggles", () => {
     const infocardsVariantSchema = (
       InfoCardsDefaultSchema.allOf as JsonSchema[]
     ).find((subschema) => "oneOf" in subschema)
     if (!infocardsVariantSchema) {
       throw new Error("Expected oneOf branch in InfoCardsDefaultSchema")
     }
-    const cards = [
-      {
-        title: "Card 1",
-        description: "Desc 1",
-        url: "/a",
-        imageUrl: "/uploads/photo.png",
-        imageAlt: "Office building",
-        imageFit: "cover",
-      },
-    ]
-    const changes: unknown[] = []
-    renderForm(
-      infocardsVariantSchema,
-      {
+
+    const imageCard = {
+      title: "Card 1",
+      description: "Desc 1",
+      url: "/a",
+      imageUrl: "/uploads/photo.png",
+      imageAlt: "Office building",
+      imageFit: "cover",
+    }
+
+    const renderInfocards = (data: unknown) => {
+      const changes: unknown[] = []
+      renderForm(infocardsVariantSchema, data, ({ data: next }) => {
+        changes.push(next)
+      })
+      return changes
+    }
+
+    it("preserves cards and image fields across a no-image round trip", async () => {
+      // Arrange
+      const cards = [imageCard]
+      const changes = renderInfocards({
         variant: "cardsWithImages",
         cards,
-      },
-      ({ data }) => {
-        changes.push(data)
-      },
-    )
+      })
 
-    // Act
-    await userEvent.click(screen.getByText("Cards without images"))
-    await userEvent.click(screen.getByText("Cards with images"))
+      // Act
+      await userEvent.click(screen.getByText("Cards without images"))
+      await userEvent.click(screen.getByText("Cards with images"))
 
-    // Assert
-    await expect
-      .poll(() => changes)
-      .toContainEqual(
-        expect.objectContaining({ variant: "cardsWithoutImages", cards }),
-      )
-    await expect
-      .poll(() => changes.at(-1))
-      .toMatchObject({ variant: "cardsWithImages", cards })
+      // Assert
+      await expect
+        .poll(() => changes)
+        .toContainEqual(
+          expect.objectContaining({ variant: "cardsWithoutImages", cards }),
+        )
+      await expect
+        .poll(() => changes.at(-1))
+        .toMatchObject({ variant: "cardsWithImages", cards })
+    })
+
+    it("preserves cards, images, and description across a full-image round trip", async () => {
+      // Arrange
+      const cards = [imageCard]
+      const changes = renderInfocards({
+        variant: "cardsWithImages",
+        cards,
+      })
+
+      // Act
+      await userEvent.click(screen.getByText("Cards with full images"))
+      await userEvent.click(screen.getByText("Cards with images"))
+
+      // Assert
+      await expect
+        .poll(() => changes)
+        .toContainEqual(
+          expect.objectContaining({
+            variant: "cardsWithFullImages",
+            cards,
+          }),
+        )
+      await expect
+        .poll(() => changes.at(-1))
+        .toMatchObject({ variant: "cardsWithImages", cards })
+    })
+
+    it("leaves a block with no cards unset", async () => {
+      // Arrange
+      const changes = renderInfocards({ variant: "cardsWithImages" })
+
+      // Act
+      await userEvent.click(screen.getByText("Cards without images"))
+      await userEvent.click(screen.getByText("Cards with full images"))
+
+      // Assert
+      await expect
+        .poll(() => changes.at(-1))
+        .toEqual({
+          variant: "cardsWithFullImages",
+        })
+    })
   })
 })
