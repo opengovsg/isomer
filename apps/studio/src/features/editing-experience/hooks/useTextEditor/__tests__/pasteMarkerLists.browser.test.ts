@@ -866,6 +866,23 @@ describe("pasting marker lines", () => {
     expect(blocks(editor)).toEqual(["Apples", "Bananas"])
   })
 
+  it("W7 pastes paragraphs then a list into an item as items, with the list under the last", () => {
+    // Arrange
+    const editor = track(createEditor(bulletList("Existing")))
+    editor.commands.setTextSelection(editor.state.doc.content.size - 3)
+
+    // Act
+    paste(editor, {
+      html: "<p>Apples</p><p>Bananas</p><ul><li><p>Red</p></li></ul>",
+    })
+
+    // Assert
+    expect(nested(editor)).toEqual([
+      { ul: ["ExistingApples", { Bananas: [{ ul: ["Red"] }] }] },
+    ])
+    expectSaveable(editor)
+  })
+
   it("T1 pastes a numbered list into a table cell", () => {
     // Arrange
     const editor = track(
