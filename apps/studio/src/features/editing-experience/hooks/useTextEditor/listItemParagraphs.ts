@@ -27,9 +27,14 @@ export const splitItemAtUnnumberedParagraph =
 
 /** Enter in an unnumbered paragraph: another one, or a new item when empty. */
 export const enterInUnnumberedParagraph = (props: CommandProps): boolean => {
-  const { $from, empty } = props.tr.selection
-  if (!empty || !isInUnnumberedParagraph($from)) return false
-  if ($from.parent.content.size === 0) {
+  const { $from, $to, empty } = props.tr.selection
+  if (!isInUnnumberedParagraph($from)) return false
+  if (!empty) {
+    // As in Word, replace the selected text, then Enter as at a caret.
+    if (!$from.sameParent($to)) return false
+    props.tr.deleteSelection()
+  }
+  if (props.tr.selection.$from.parent.content.size === 0) {
     return splitItemAtUnnumberedParagraph()(props)
   }
   return props.commands.splitBlock()

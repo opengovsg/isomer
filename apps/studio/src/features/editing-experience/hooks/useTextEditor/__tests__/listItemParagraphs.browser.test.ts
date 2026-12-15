@@ -106,6 +106,20 @@ describe("unnumbered paragraphs in list items", () => {
     expect(doc(e)).toBe("orderedList[listItem[p(one), p(extra), p()]]")
   })
 
+  it("K6 Enter with text selected in an unnumbered paragraph replaces it and stays in the item", () => {
+    // Arrange
+    const e = createEditor(ol(li(p("one"), p("extra words"))))
+    caretIn(e, "extra words")
+    const start = e.state.selection.from
+    e.commands.setTextSelection({ from: start, to: start + "extra".length })
+
+    // Act
+    e.commands.keyboardShortcut("Enter")
+
+    // Assert
+    expect(doc(e)).toBe("orderedList[listItem[p(one), p(), p( words)]]")
+  })
+
   it("K7 Enter on an empty unnumbered paragraph starts the next numbered item", () => {
     // Arrange
     const e = createEditor(ol(li(p("one"), p("extra"), p()), li(p("two"))))
