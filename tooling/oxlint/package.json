@@ -7,7 +7,6 @@
   "exports": {
     ".": "./package.json",
     "./base": "./base.ts",
-    "./base.ts": "./base.ts",
     "./plugin": "./plugin/index.ts"
   },
   "scripts": {
