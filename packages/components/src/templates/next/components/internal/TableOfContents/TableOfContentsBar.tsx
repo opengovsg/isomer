@@ -44,13 +44,14 @@ const barStyles = tv({
     // Chevron copied from the Navbar item: BiChevronDown, rotates when open.
     chevron:
       "shrink-0 text-base text-base-content-strong transition-transform duration-300 ease-in-out motion-reduce:transition-none",
-    // A panel floating just under the bar, with the rounded-lg radius of the
-    // table of contents box. Inset so the link text lines up with the toggle
-    // and the page content (15px + 1px border + 24px padding = the container's
-    // padding). Equal space above the first and below the last link.
-    // Full width on phones.
+    // The open menu hangs from the bar's divider so it reads as the bar
+    // extending down: no top border of its own, rounded-lg (the table of
+    // contents box radius) on the bottom corners only. Inset so its link text
+    // lines up with the toggle and the page content (15px + 1px border + 24px
+    // padding = the container's 40px). Equal space above the first and below
+    // the last link. Full width on phones.
     menuList:
-      "absolute inset-x-0 top-full grid max-h-[60vh] grid-cols-1 overflow-y-auto overscroll-contain border-y border-base-divider-subtle bg-base-canvas p-3 shadow-md md:left-[15px] md:right-[15px] md:mt-2 md:grid-cols-2 md:rounded-lg md:border-x lg:grid-cols-3",
+      "absolute inset-x-0 top-[calc(100%+1px)] grid max-h-[60vh] grid-cols-1 overflow-y-auto overscroll-contain border-b border-base-divider-subtle bg-base-canvas p-3 shadow-md md:left-[15px] md:right-[15px] md:grid-cols-2 md:rounded-b-lg md:border-x lg:grid-cols-3",
     skipLink:
       "prose-label-md-medium sr-only self-center bg-utility-highlight px-2 py-1 text-base-content-strong shadow-focus-visible focus:not-sr-only focus:outline-0",
   },
