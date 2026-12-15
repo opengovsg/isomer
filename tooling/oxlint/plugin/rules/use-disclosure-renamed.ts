@@ -78,12 +78,7 @@ function isUseDisclosureCallee(
 
   if (callee.type === "MemberExpression" && !callee.computed) {
     const { property } = callee
-    if (property.type === "Identifier") {
-      return property.name === "useDisclosure"
-    }
-    if (property.type === "Literal" && property.value === "useDisclosure") {
-      return true
-    }
+    return property.type === "Identifier" && property.name === "useDisclosure"
   }
 
   return false
