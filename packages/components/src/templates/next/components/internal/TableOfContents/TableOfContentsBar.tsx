@@ -76,24 +76,24 @@ const barStyles = tv({
   },
 })
 
-// Hover in both the row and the menu is the site's thin text-link underline
-// (Breadcrumb, Footer): the text's own colour, 4px below. Only the current
-// section uses the brand colour, with a thicker line, so the two never look
-// alike.
-
 // Link type copied from the Navbar item (14px medium, content-strong). The
 // current section copies the Navbar's open state: brand line and brand text.
-// The line sits on the bar's divider (-mb-px over the wrapper's border).
+// Hover shows the same brand line with the text left dark, so the current
+// section (brand text) still stands out. The line sits on the bar's divider
+// (-mb-px over the wrapper's border).
 const rowLinkStyles = tv({
   extend: focusVisibleHighlight,
-  base: "prose-label-md-medium -mb-px flex items-center whitespace-nowrap border-b-2 border-transparent pb-3 pt-3.5 text-base-content-strong underline-offset-4 [@media(hover:hover)]:hover:underline",
+  base: "prose-label-md-medium -mb-px flex items-center whitespace-nowrap border-b-2 border-transparent pb-3 pt-3.5 text-base-content-strong [@media(hover:hover)]:hover:border-brand-interaction",
   variants: {
     isCurrent: {
-      true: "border-brand-interaction text-brand-interaction [@media(hover:hover)]:hover:no-underline",
+      true: "border-brand-interaction text-brand-interaction",
     },
   },
 })
 
+// Menu hover is the site's thin text-link underline (Breadcrumb, Footer): the
+// text's own colour, 4px below. Only the current section uses the brand colour
+// and the thicker line.
 const menuLinkStyles = tv({
   extend: focusVisibleHighlight,
   base: "prose-label-md-medium flex min-h-11 items-center px-3 py-2.5 !leading-normal text-base-content-strong underline-offset-4 [@media(hover:hover)]:hover:underline",
