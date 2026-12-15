@@ -201,9 +201,10 @@
       "rules": {
         "@typescript-eslint/no-unsafe-assignment": "off",
         "@typescript-eslint/no-non-null-assertion": "off",
-        "no-empty-function": "off"
+        "no-empty-function": "off",
+        "vitest/require-to-throw-message": "error"
       },
-      "plugins": ["typescript"]
+      "plugins": ["typescript", "vitest"]
     },
     {
       "files": ["**/*.ts", "**/*.tsx"],
