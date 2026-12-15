@@ -41,6 +41,15 @@ describe("tokenizeSearchQuery", () => {
     expect(tokenizeSearchQuery("24/7 hotline")).toEqual(["24/7", "hotline"])
   })
 
+  it("drops an unfinished URL instead of throwing", () => {
+    expect(tokenizeSearchQuery("https://")).toEqual([])
+    expect(tokenizeSearchQuery("//")).toEqual([])
+  })
+
+  it("keeps valid terms alongside an unfinished URL", () => {
+    expect(tokenizeSearchQuery("circular https://")).toEqual(["circular"])
+  })
+
   it("returns empty array for a path without segments", () => {
     expect(tokenizeSearchQuery("/")).toEqual([])
   })

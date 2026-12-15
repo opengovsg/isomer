@@ -98,14 +98,7 @@ export const SearchResult = ({
       />
       <Box display="flex" flexDir="column" gap="0.5rem">
         <VStack alignItems="flex-start" gap="0.25rem">
-          <Box
-            display="flex"
-            rowGap="0.125rem"
-            columnGap="0.25rem"
-            flexWrap="wrap"
-          >
-            {renderTitleContent()}
-          </Box>
+          {renderTitleContent()}
           {renderPermalink()}
         </VStack>
         {!!lastUpdatedAt && shouldShowLastEditedText && (

@@ -6,6 +6,19 @@ import { trpc } from "~/utils/trpc"
 
 import { lastResourceItemInAncestryStack } from "./utils"
 
+// The ancestry endpoint returns stacks in no particular order, but search results are ranked
+const orderStacksByIds = (
+  stacks: ResourceItemContent[][],
+  ids: ResourceItemContent["id"][],
+): ResourceItemContent[][] => {
+  const stackBySelfId = new Map(
+    stacks.map((stack) => [lastResourceItemInAncestryStack(stack)?.id, stack]),
+  )
+  return ids
+    .map((id) => stackBySelfId.get(id))
+    .filter((stack): stack is ResourceItemContent[] => stack !== undefined)
+}
+
 interface UseResourceQueryProps {
   siteId: number
   moveDest: ResourceItemContent | undefined
@@ -100,7 +113,10 @@ export const useResourceQuery = ({
     isLoadingChildren || isFetchingAncestry || hasAncestryError
       ? undefined
       : useResourceIdsFromSearch
-        ? ancestryQueries.flatMap((query) => query.data ?? [])
+        ? orderStacksByIds(
+            ancestryQueries.flatMap((query) => query.data ?? []),
+            resourceIds ?? [],
+          )
         : allBrowseIds
             .map((id) => ancestryCacheRef.current.get(id))
             .filter(
