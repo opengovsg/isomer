@@ -9,14 +9,13 @@ import type { ListTypes } from "./pasteLists"
 // Anchored with no nested repetition, so crafted input can't backtrack.
 const BULLET_MARKER = /^[ \t\u00a0]*[•◦▪·\-–*][ \t\u00a0]+/
 // Optional indentation, then a number of up to 3 digits (so "2023." is not a
-// marker) or a word of up to 6 letters ("a", "iv"), then "." or ")" and
-// whitespace. Group 1 is the number, group 2 the word; whether a word is a
-// letter or a roman numeral is decided later.
+// marker), one lowercase letter, or lowercase i/v/x (a roman numeral), then
+// "." or ")" and whitespace. Lowercase only, so "A. Lee", "I. Introduction"
+// and "Mix. Then stir" stay text. Group 1 is the number, group 2 the word.
 const ORDERED_MARKER =
-  /^[ \t\u00a0]*(?:(\d{1,3})|([a-z]{1,6}))[.)][ \t\u00a0]+/i
-// Canonical roman numerals up to 3999, so "iiv" or "vx" are not numerals.
-const ROMAN_NUMERAL =
-  /^m{0,3}(?:cm|cd|d?c{0,3})(?:xc|xl|l?x{0,3})(?:ix|iv|v?i{0,3})$/
+  /^[ \t\u00a0]*(?:(\d{1,3})|([a-z]|[ivx]{2,7}))[.)][ \t\u00a0]+/
+// Valid roman numerals from i to xxxix, so "iiv" or "vx" are not numerals.
+const ROMAN_NUMERAL = /^x{0,3}(?:ix|iv|v?i{0,3})$/
 
 type OrderedKind = "number" | "letter" | "roman"
 // Kinds a marker could still be, mapped to the [first, latest] value seen.
@@ -25,15 +24,7 @@ type Marker =
   | { kind: "bullet"; length: number }
   | { kind: "ordered"; values: Map<OrderedKind, number>; length: number }
 
-const ROMAN: Record<string, number> = {
-  i: 1,
-  v: 5,
-  x: 10,
-  l: 50,
-  c: 100,
-  d: 500,
-  m: 1000,
-}
+const ROMAN: Record<string, number> = { i: 1, v: 5, x: 10 }
 
 const romanValue = (token: string) => {
   const chars = [...token]
@@ -84,21 +75,6 @@ const narrowKinds = (kinds: Kinds, marker: Marker): Kinds | null => {
   return narrowed.size > 0 ? narrowed : null
 }
 
-// Letters and roman numerals look like ordinary text ("J. Tan", "Mix. Then
-// stir"), so they only count as markers in a run of 2+ adjacent lines that
-// go up by one (a, b or i, ii). Numbers and bullets count on their own.
-const keepWordMarkersInRuns = (markers: (Marker | null)[]) => {
-  const continuesInto = (i: number, j: number) => {
-    const a = markers[i]
-    const b = markers[j]
-    return !!a && !!b && narrowKinds(kindsOf(a), b) !== null
-  }
-  return markers.map((marker, i) => {
-    if (marker?.kind !== "ordered" || marker.values.has("number")) return marker
-    return continuesInto(i - 1, i) || continuesInto(i, i + 1) ? marker : null
-  })
-}
-
 // A list being built from pasted lines. Items can hold nested lists.
 interface ListDraft {
   // Empty for a bullet list.
@@ -128,9 +104,11 @@ const toListItem = (item: ItemDraft, types: ListTypes): PMNode =>
 const toList = (list: ListDraft, types: ListTypes): PMNode => {
   const items = list.items.map((item) => toListItem(item, types))
   if (!isOrdered(list)) return types.bullet.create(null, items)
-  // A lone "i." could be roman 1 or the letter i (9); prefer starting at 1.
-  const starts = [...list.kinds.values()].map(([start]) => start)
-  const start = starts.includes(1) ? 1 : (starts[0] ?? 1)
+  // A lone "i.", "v." or "x." could be a letter or a roman numeral; read it
+  // as roman. A run like h, i, j has already narrowed to letters.
+  const [start] = list.kinds.get("roman") ??
+    list.kinds.get("number") ??
+    list.kinds.get("letter") ?? [1]
   return types.ordered.create(start > 1 ? { start } : null, items)
 }
 
@@ -160,8 +138,8 @@ interface Level {
 // A break in a level's numbering starts a new list at that level.
 const buildBlocks = (nodes: readonly PMNode[], types: ListTypes) => {
   const isParagraph = (node: PMNode) => node.type === types.paragraph
-  const markers = keepWordMarkersInRuns(
-    nodes.map((node) => (isParagraph(node) ? readMarker(node) : null)),
+  const markers = nodes.map((node) =>
+    isParagraph(node) ? readMarker(node) : null,
   )
   const blocks: (PMNode | ListDraft)[] = []
   let stack: Level[] = []

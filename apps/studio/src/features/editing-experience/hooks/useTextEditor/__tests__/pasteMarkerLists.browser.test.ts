@@ -145,7 +145,7 @@ describe("pasting marker lines", () => {
     ],
     ["P11 roman", "i. One\nii. Two\niii. Three", [ol(["One", "Two", "Three"])]],
     ["P12 single roman stays text", "I. Introduction", ["I. Introduction"]],
-    ["P12b single letter stays text", "c. Third", ["c. Third"]],
+    ["P12b a single lowercase letter", "c. Third", [ol(["Third"], 3)]],
     [
       "P12c letters keep their start",
       "c. Third\nd. Fourth",
@@ -162,12 +162,13 @@ describe("pasting marker lines", () => {
       ["Mix. Then stir"],
     ],
     ["P12f an initial", "J. Tan, Director", ["J. Tan, Director"]],
-    ["P12g a single x", "x. Item", ["x. Item"]],
+    ["P12g a single x reads as roman", "x. Item", [ol(["Item"], 10)]],
+    ["P12j uppercase stays text", "A. Lee\nB. Tan", ["A. Lee", "B. Tan"]],
     ["P12h a large roman numeral", "mmm. Item", ["mmm. Item"]],
     [
       "P12i an invalid roman numeral",
       "iiv. One\niv. Two",
-      ["iiv. One", "iv. Two"],
+      ["iiv. One", ol(["Two"], 4)],
     ],
     [
       "P14 years",
@@ -249,6 +250,26 @@ describe("pasting marker lines", () => {
       "N6 still ends the list on an unindented line",
       "- Apples\nA note\n- Bananas",
       [{ ul: ["Apples"] }, "A note", { ul: ["Bananas"] }],
+    ],
+    [
+      "N8 letters with a nested roman list",
+      "a. Fruit\n  i. Apples\n  ii. Pears\nb. Veg",
+      [{ ol: [{ Fruit: [{ ol: ["Apples", "Pears"] }] }, "Veg"] }],
+    ],
+    [
+      "N9 numbers with a nested letter list",
+      "1. Fruit\n  a. Apples\n  b. Pears\n2. Veg",
+      [{ ol: [{ Fruit: [{ ol: ["Apples", "Pears"] }] }, "Veg"] }],
+    ],
+    [
+      "N10 letters with a nested bullet",
+      "a. Fruit\n  - Apples\nb. Veg",
+      [{ ol: [{ Fruit: [{ ul: ["Apples"] }] }, "Veg"] }],
+    ],
+    [
+      "N11 roman numerals with a single nested letter",
+      "i. One\n  a. Sub\nii. Two",
+      [{ ol: [{ One: [{ ol: ["Sub"] }] }, "Two"] }],
     ],
   ])("%s", (_, text, expected) => {
     // Arrange
