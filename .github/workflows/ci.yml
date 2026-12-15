@@ -79,7 +79,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
 
       - name: Build
         run: pnpm run build
@@ -94,7 +94,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
 
       - parallel:
           - name: Lint
@@ -116,7 +116,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
 
       - name: Format
         run: pnpm run format
@@ -151,7 +151,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
 
       - name: Verify registry signatures
         run: pnpm audit signatures
@@ -176,7 +176,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
 
       - name: Typecheck
         run: pnpm run typecheck
@@ -199,7 +199,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Setup
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
         with:
           job-index: ${{ matrix.shard }}
       - parallel:
@@ -237,7 +237,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Setup
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
       - parallel:
           - name: Install Playwright (Chromium)
             # Required by the vitest "browser" project (Vitest Browser Mode).
@@ -269,7 +269,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Setup
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
       - name: Configure Datadog Test Visibility
         uses: datadog/test-visibility-github-action@a54a0fcaa68eb12e11e47b5d379f3e9bd785e4a2 # v3.5.0
         with:
@@ -308,7 +308,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Setup
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
       - name: Configure Datadog Test Visibility
         uses: datadog/test-visibility-github-action@a54a0fcaa68eb12e11e47b5d379f3e9bd785e4a2 # v3.5.0
         with:
@@ -346,7 +346,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Setup
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
       - parallel:
           - name: Start test containers
             run: pnpm exec turbo run setup:test --filter=@isomer/pgboss
@@ -375,7 +375,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Setup
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
       - name: Configure Datadog Test Visibility
         uses: datadog/test-visibility-github-action@a54a0fcaa68eb12e11e47b5d379f3e9bd785e4a2 # v3.5.0
         with:
@@ -432,7 +432,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Setup
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
       - name: Load .env file
         uses: opengovsg/dotenv@eff1dce037c4c0143cc4180a810511024c2560c0 # v2
         with:

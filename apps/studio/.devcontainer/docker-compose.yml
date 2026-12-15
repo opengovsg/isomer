@@ -2,7 +2,10 @@ version: "3.8"
 
 services:
   app:
-    image: mcr.microsoft.com/devcontainers/javascript-node:0-24
+    # `0-24` is not a published tag (that scheme stopped at Node 20).
+    # Pin the current Node 24 release. The digest is the multi-arch index,
+    # the same manifest as the floating `24` tag.
+    image: mcr.microsoft.com/devcontainers/javascript-node:5.2.7-24@sha256:56a7d5570b644ed88c4ab3529f46bd662d656ebe9e73de06076af91a75fa8f3e
 
     volumes:
       - ../..:/workspaces:cached
