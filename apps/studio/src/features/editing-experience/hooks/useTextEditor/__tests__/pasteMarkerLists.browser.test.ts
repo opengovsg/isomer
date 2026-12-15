@@ -144,8 +144,31 @@ describe("pasting marker lines", () => {
       [ol(["Alpha", "Beta", "Gamma"])],
     ],
     ["P11 roman", "i. One\nii. Two\niii. Three", [ol(["One", "Two", "Three"])]],
-    ["P12 single roman starts at 1", "I. Introduction", [ol(["Introduction"])]],
-    ["P12b single letter", "c. Third", [ol(["Third"], 3)]],
+    ["P12 single roman stays text", "I. Introduction", ["I. Introduction"]],
+    ["P12b single letter stays text", "c. Third", ["c. Third"]],
+    [
+      "P12c letters keep their start",
+      "c. Third\nd. Fourth",
+      [ol(["Third", "Fourth"], 3)],
+    ],
+    [
+      "P12d h, i, j are letters",
+      "h. Eight\ni. Nine\nj. Ten",
+      [ol(["Eight", "Nine", "Ten"], 8)],
+    ],
+    [
+      "P12e a word that is a roman numeral",
+      "Mix. Then stir",
+      ["Mix. Then stir"],
+    ],
+    ["P12f an initial", "J. Tan, Director", ["J. Tan, Director"]],
+    ["P12g a single x", "x. Item", ["x. Item"]],
+    ["P12h a large roman numeral", "mmm. Item", ["mmm. Item"]],
+    [
+      "P12i an invalid roman numeral",
+      "iiv. One\niv. Two",
+      ["iiv. One", "iv. Two"],
+    ],
     [
       "P14 years",
       "2023. A big year\n2024. Another one",
@@ -278,6 +301,46 @@ describe("pasting marker lines", () => {
     expect(blocks(editor)).toEqual([ol(["foo"])])
   })
 
+  it.each([
+    [
+      "H3 a web page or Slack span",
+      '<meta charset="utf-8"><span style="color: rgb(0, 0, 0);">- A</span>',
+    ],
+    [
+      "H4 Google Docs",
+      '<meta charset="utf-8"><b style="font-weight:normal;" id="docs-internal-guid-1"><span>- A</span></b>',
+    ],
+    ["H5 bare text", '<meta charset="utf-8">- A'],
+  ])("%s: converts a single line copied as inline HTML", (_, html) => {
+    // Arrange
+    const editor = track(createEditor())
+
+    // Act
+    paste(editor, { html, text: "- A" })
+
+    // Assert
+    expect(blocks(editor)).toEqual([ul("A")])
+  })
+
+  it("H6 leaves ordinary inline HTML as text", () => {
+    // Arrange
+    const editor = track(
+      createEditor({
+        type: "prose",
+        content: [
+          { type: "paragraph", content: [{ type: "text", text: "Hello " }] },
+        ],
+      }),
+    )
+    editor.commands.focus("end")
+
+    // Act
+    paste(editor, { html: "<span>world</span>", text: "world" })
+
+    // Assert
+    expect(blocks(editor)).toEqual(["Hello world"])
+  })
+
   it("U1 undoes the whole paste in one step", () => {
     // Arrange
     const editor = track(createEditor())
@@ -344,9 +407,11 @@ describe("pasting marker lines", () => {
     // Act
     paste(editor, { text: "- Apples\na note" })
 
-    // Assert
-    expect(editor.getText()).toContain("- Apples")
-    expect(editor.getText()).toContain("a note")
+    // Assert: a line has no marker, so nothing converts and ProseMirror's
+    // default paste runs: the first line joins the item, the rest nests.
+    expect(nested(editor)).toEqual([
+      { ul: [{ "Existing- Apples": [{ ul: ["a note"] }] }] },
+    ])
     expectSaveable(editor)
   })
 
@@ -529,6 +594,136 @@ describe("pasting marker lines", () => {
 
     // Assert
     expect(valid).toBe(false)
+  })
+
+  it("L12 leaves the caret after the pasted items", () => {
+    // Arrange
+    const editor = track(createEditor(bulletList("One", "Two")))
+    editor.commands.setTextSelection(endOfItem(editor, 0))
+
+    // Act
+    paste(editor, { text: "- Apples\n- Bananas" })
+    editor.commands.insertContent("X")
+
+    // Assert
+    expect(blocks(editor)).toEqual([ul("One", "Apples", "BananasX", "Two")])
+  })
+
+  it("L13 leaves the caret after the pasted list when it splits", () => {
+    // Arrange
+    const editor = track(createEditor(numberedList("One", "Two", "Three")))
+    editor.commands.setTextSelection(endOfItem(editor, 0))
+
+    // Act
+    paste(editor, { text: "- Apples\n- Bananas" })
+    editor.commands.insertContent("X")
+
+    // Assert
+    expect(blocks(editor)).toEqual([
+      ol(["One"]),
+      ul("Apples", "BananasX"),
+      ol(["Two", "Three"], 2),
+    ])
+  })
+
+  it("L14 pastes in front of an item without leaving an empty bullet", () => {
+    // Arrange
+    const editor = track(createEditor(bulletList("One", "Two")))
+    editor.commands.setTextSelection(endOfItem(editor, 1) - "Two".length)
+
+    // Act
+    paste(editor, { text: "- A\n- B" })
+    editor.commands.insertContent("X")
+
+    // Assert
+    expect(blocks(editor)).toEqual([ul("One", "A", "BX", "Two")])
+  })
+
+  it("L15 splits in front of an item when the type differs", () => {
+    // Arrange
+    const editor = track(createEditor(numberedList("One", "Two")))
+    editor.commands.setTextSelection(endOfItem(editor, 1) - "Two".length)
+
+    // Act
+    paste(editor, { text: "- A\n- B" })
+
+    // Assert
+    expect(blocks(editor)).toEqual([ol(["One"]), ul("A", "B"), ol(["Two"], 2)])
+  })
+
+  it("L16 links URLs pasted into a list", () => {
+    // Arrange
+    const editor = track(createEditor(bulletList("One")))
+    editor.commands.setTextSelection(endOfItem(editor, 0))
+
+    // Act
+    paste(editor, { text: "- a\n- see https://www.gov.sg" })
+
+    // Assert
+    expect(JSON.stringify(docOf(editor))).toContain('"type":"link"')
+  })
+
+  it("L17 converts a single line copied as inline HTML into a list", () => {
+    // Arrange
+    const editor = track(createEditor(bulletList("One")))
+    editor.commands.setTextSelection(endOfItem(editor, 0))
+
+    // Act
+    paste(editor, { html: "<span>- A</span>", text: "- A" })
+
+    // Assert
+    expect(blocks(editor)).toEqual([ul("One", "A")])
+  })
+
+  it("C1 keeps marker lines as text where a list can't go", () => {
+    // Arrange
+    const editor = track(
+      createEditor({
+        type: "prose",
+        content: [
+          {
+            type: "table",
+            attrs: { caption: "Steps" },
+            content: [
+              {
+                type: "tableRow",
+                content: [
+                  { type: "tableHeader", content: [{ type: "paragraph" }] },
+                ],
+              },
+            ],
+          },
+        ],
+      }),
+    )
+    editor.commands.setTextSelection(4)
+
+    // Act
+    paste(editor, { text: "- a\n- b" })
+
+    // Assert
+    const doc = docOf(editor)
+    expect(doc.content?.map((node) => node.type)).toEqual(["table"])
+    expect(editor.getText()).toContain("- a")
+    expectSaveable(editor)
+  })
+
+  it("C2 covers every node that can hold a paragraph", () => {
+    // If this fails, a new container exists: add a paste test for it above.
+    const editor = track(createEditor())
+    const { schema } = editor
+    const paragraph = schema.nodes.paragraph
+    const containers = Object.values(schema.nodes)
+      .filter((type) => paragraph && type.contentMatch.matchType(paragraph))
+      .map((type) => type.name)
+      .sort()
+
+    expect(containers).toEqual([
+      "listItem",
+      "prose",
+      "tableCell",
+      "tableHeader",
+    ])
   })
 
   it("T1 pastes a numbered list into a table cell", () => {
