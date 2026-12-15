@@ -20,29 +20,30 @@ export const useResolvePastedLinks = (editor: Editor | null) => {
   const siteId = Number(query.siteId)
   const hasSiteId = Number.isInteger(siteId) && siteId > 0
   const utils = trpc.useUtils()
-  const { data: config } = trpc.site.getConfig.useQuery(
-    { id: siteId },
-    { enabled: hasSiteId },
-  )
-  const siteUrl = config?.url
 
   useEffect(() => {
     if (!editor || !hasSiteId) return
 
     const studioOrigin = window.location.origin
     const trackers = new Set<ReturnType<typeof trackPastedRange>>()
-    const onPaste = ({ slice }: { slice: Slice }) => {
+
+    const resolve = async (
+      hrefs: string[],
+      tracker: ReturnType<typeof trackPastedRange>,
+    ) => {
+      // Fetched on paste so a paste made before the site config loads still
+      // matches live-site links. Without it, Studio links still match.
+      const config = await utils.site.getConfig
+        .fetch({ id: siteId })
+        .catch(() => undefined)
       const pathByHref = new Map<string, string>()
-      for (const href of getLinkHrefs(slice)) {
-        const path = getOwnSitePath(href, { studioOrigin, siteUrl })
+      for (const href of hrefs) {
+        const path = getOwnSitePath(href, {
+          studioOrigin,
+          siteUrl: config?.url,
+        })
         if (path) pathByHref.set(href, path)
       }
-      if (pathByHref.size === 0) return
-
-      // Only links in this paste are swapped, not matching links already in
-      // the document.
-      const tracker = trackPastedRange(editor)
-      trackers.add(tracker)
 
       // The lookup caps each request at MAX_BATCH_RESOURCE_IDS, so a long
       // paste is split into several requests. Each chunk swaps its own links
@@ -73,7 +74,18 @@ export const useResolvePastedLinks = (editor: Editor | null) => {
             // A failed lookup leaves the links external, as they were before.
             .catch(() => undefined),
       )
-      void Promise.all(lookups).then(() => {
+      await Promise.all(lookups)
+    }
+
+    const onPaste = ({ slice }: { slice: Slice }) => {
+      const hrefs = getLinkHrefs(slice)
+      if (hrefs.length === 0) return
+
+      // Only links in this paste are swapped, not matching links already in
+      // the document.
+      const tracker = trackPastedRange(editor)
+      trackers.add(tracker)
+      void resolve(hrefs, tracker).finally(() => {
         tracker.stop()
         trackers.delete(tracker)
       })
@@ -85,5 +97,5 @@ export const useResolvePastedLinks = (editor: Editor | null) => {
       for (const tracker of trackers) tracker.stop()
       trackers.clear()
     }
-  }, [editor, hasSiteId, siteId, siteUrl, utils])
+  }, [editor, hasSiteId, siteId, utils])
 }

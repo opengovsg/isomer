@@ -8,6 +8,7 @@ import { Box, FormControl } from "@chakra-ui/react"
 import { and, rankWith, schemaMatches } from "@jsonforms/core"
 import { withJsonFormsControlProps } from "@jsonforms/react"
 import { FormErrorMessage, FormLabel } from "@opengovsg/design-system-react"
+import { isEqual } from "lodash-es"
 import { useCallback, useEffect, useMemo } from "react"
 import { JSON_FORMS_RANKING } from "~/constants/formBuilder"
 import { useResolvePastedLinks } from "~/features/editing-experience/hooks/useResolvePastedLinks"
@@ -103,6 +104,9 @@ function JsonFormsProseControl({
     if (data !== undefined) {
       const selection = editor?.state.selection
       if (!selection) return
+      // Skip the editor's own edits coming back as data: replacing the whole
+      // document would lose a pending pasted-link swap.
+      if (isEqual(data, editor.getJSON())) return
       // oxlint-disable-next-line @typescript-eslint/no-unsafe-argument
       editor.commands.setContent(data, { emitUpdate: false })
       editor.commands.setTextSelection(selection)

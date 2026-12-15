@@ -110,8 +110,10 @@ export const trackPastedRange = (editor: Editor) => {
   editor.on("transaction", onTransaction)
   return {
     getRange: () => range,
+    // A stopped tracker no longer follows edits, so it reports no range.
     stop: () => {
       editor.off("transaction", onTransaction)
+      range = null
     },
   }
 }

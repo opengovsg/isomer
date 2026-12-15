@@ -192,7 +192,7 @@ export const getIdsByPermalinksSchema = z.object({
     }),
 })
 
-// Permalink to resource id, or null when no page has that permalink.
+// Permalink to resource id, or null when no resource has that permalink.
 export const getIdsByPermalinksOutputSchema = z.record(
   z.string(),
   z.number().nullable(),

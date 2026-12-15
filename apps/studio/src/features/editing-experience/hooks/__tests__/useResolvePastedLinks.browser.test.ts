@@ -7,6 +7,12 @@ import { useResolvePastedLinks } from "../useResolvePastedLinks"
 import { BASE_EXTENSIONS, PROSE_EXTENSIONS } from "../useTextEditor/constants"
 
 const fetchIds = vi.hoisted(() => vi.fn())
+const fetchConfig = vi.hoisted(() => vi.fn())
+// tRPC's useUtils is memoised, so the mock returns the same object each render.
+const utils = vi.hoisted(() => ({
+  site: { getConfig: { fetch: fetchConfig } },
+  resource: { getIdsByPermalinks: { fetch: fetchIds } },
+}))
 
 vi.mock("next/router", () => ({
   useRouter: () => ({ query: { siteId: "1", pageId: "5" } }),
@@ -14,14 +20,7 @@ vi.mock("next/router", () => ({
 
 vi.mock("~/utils/trpc", () => ({
   trpc: {
-    site: {
-      getConfig: {
-        useQuery: () => ({ data: { url: "https://www.agency.gov.sg" } }),
-      },
-    },
-    useUtils: () => ({
-      resource: { getIdsByPermalinks: { fetch: fetchIds } },
-    }),
+    useUtils: () => utils,
   },
 }))
 
@@ -64,16 +63,19 @@ const flushPromises = () => new Promise((resolve) => setTimeout(resolve, 0))
 
 describe("useResolvePastedLinks", () => {
   let editor: Editor
+  let unmount: () => void
 
   beforeEach(() => {
+    fetchConfig.mockResolvedValue({ url: "https://www.agency.gov.sg" })
     editor = createEditor()
-    renderHook(() => useResolvePastedLinks(editor))
+    ;({ unmount } = renderHook(() => useResolvePastedLinks(editor)))
     editor.commands.focus()
   })
 
   afterEach(() => {
     editor.destroy()
     fetchIds.mockReset()
+    fetchConfig.mockReset()
     document.body.replaceChildren()
   })
 
@@ -244,9 +246,10 @@ describe("useResolvePastedLinks", () => {
     expect(linkHrefs(editor)).toEqual([])
   })
 
-  it("does not look up links to other sites", () => {
+  it("does not look up links to other sites", async () => {
     // Act
     paste(editor, '<p><a href="https://www.example.com/about-us">x</a></p>')
+    await flushPromises()
 
     // Assert
     expect(fetchIds).not.toHaveBeenCalled()
@@ -265,5 +268,55 @@ describe("useResolvePastedLinks", () => {
     // Assert
     expect(linkHrefs(editor)).toEqual([])
     expect(editor.getText()).toBe("")
+  })
+
+  it("converts a live-site link pasted before the site config loads", async () => {
+    // Arrange
+    let resolveConfig: (config: { url: string }) => void = () => undefined
+    fetchConfig.mockReturnValue(
+      new Promise((resolve) => {
+        resolveConfig = resolve
+      }),
+    )
+    fetchIds.mockResolvedValue({ "/about-us": 2 })
+    paste(editor, '<p><a href="https://www.agency.gov.sg/about-us">x</a></p>')
+
+    // Act
+    resolveConfig({ url: "https://www.agency.gov.sg" })
+
+    // Assert
+    await waitFor(() => expect(linkHrefs(editor)).toEqual(["[resource:1:2]"]))
+  })
+
+  it("still converts Studio links when the site config fails to load", async () => {
+    // Arrange
+    fetchConfig.mockRejectedValue(new Error("network"))
+    fetchIds.mockResolvedValue({ "/about-us": 2 })
+
+    // Act
+    paste(editor, `<p><a href="${window.location.origin}/about-us">x</a></p>`)
+
+    // Assert
+    await waitFor(() => expect(linkHrefs(editor)).toEqual(["[resource:1:2]"]))
+  })
+
+  it("swaps nothing when the hook is unmounted before the lookup returns", async () => {
+    // Arrange
+    let resolveIds: (ids: Record<string, number>) => void = () => undefined
+    fetchIds.mockReturnValue(
+      new Promise((resolve) => {
+        resolveIds = resolve
+      }),
+    )
+    paste(editor, '<p><a href="https://www.agency.gov.sg/about-us">x</a></p>')
+    await waitFor(() => expect(fetchIds).toHaveBeenCalled())
+
+    // Act
+    unmount()
+    resolveIds({ "/about-us": 2 })
+    await flushPromises()
+
+    // Assert
+    expect(linkHrefs(editor)).toEqual(["https://www.agency.gov.sg/about-us"])
   })
 })
