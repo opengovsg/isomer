@@ -32,7 +32,7 @@ const barStyles = tv({
     // line on the divider on hover and while open. The whole bar is the
     // click target.
     menuSummary:
-      "group flex min-h-12 cursor-pointer list-none items-stretch [&::-webkit-details-marker]:hidden",
+      "group flex min-h-12 cursor-pointer select-none list-none items-stretch [&::-webkit-details-marker]:hidden",
     // Like the Navbar item, the brand line sits only under the toggle's own
     // text, on the divider; hovering anywhere on the closed bar shows it.
     // While open there is no line: it would sit on the edge of the dropdown,
