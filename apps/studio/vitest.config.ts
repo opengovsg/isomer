@@ -100,6 +100,13 @@ export default defineConfig({
               include: [BROWSER_TEST_PATTERN],
               retry: 0,
               globals: true,
+              // The node project starts Postgres and Mockpass in globalSetup.
+              // Chromium aborts an in-flight localhost load with
+              // ERR_NETWORK_CHANGED while those interfaces are still settling,
+              // and that one failure drops the whole browser queue. Run the
+              // browser files only after the node group finishes, when Docker
+              // is idle. Vitest stops the containers after both groups.
+              sequence: { groupOrder: 1 },
               browser: {
                 enabled: true,
                 provider: playwright(),
