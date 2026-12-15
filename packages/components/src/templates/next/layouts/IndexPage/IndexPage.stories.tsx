@@ -442,3 +442,14 @@ export const BoxesWithImageAndDescriptionAndContent: Story = {
     ],
   }),
 }
+
+// Index pages follow the same site-wide "Bar" choice as Content pages.
+export const WithTableOfContentsBar: Story = {
+  args: {
+    ...WithTableOfContents.args,
+    site: {
+      ...WithTableOfContents.args!.site!,
+      tableOfContents: { display: "bar" },
+    },
+  },
+}

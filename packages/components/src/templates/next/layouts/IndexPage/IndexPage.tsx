@@ -6,7 +6,10 @@ import { getTableOfContents } from "~/utils/getTableOfContents"
 import { getTransformedPageContent } from "~/utils/getTransformedPageContent"
 
 import { ContentPageHeader } from "../../components/internal/ContentPageHeader"
-import { TableOfContents } from "../../components/internal/TableOfContents"
+import {
+  TableOfContents,
+  TableOfContentsBar,
+} from "../../components/internal/TableOfContents"
 import { renderPageContent } from "../../render"
 import { Skeleton } from "../Skeleton"
 
@@ -48,6 +51,10 @@ export const IndexPageLayout = ({
   // auto-inject ids for heading level 2 blocks if does not exist
   const transformedContent = getTransformedPageContent(pageContent)
   const tableOfContents = getTableOfContents(site, transformedContent)
+  const hasTableOfContents = tableOfContents.length > 1
+  // Site-wide choice: the box above the content, or the sticky bar under the
+  // page header (TableOfContentsSettingsSchema).
+  const isTableOfContentsBar = site.tableOfContents?.display === "bar"
 
   return (
     <Skeleton site={site} page={page} layout={layout}>
@@ -59,9 +66,12 @@ export const IndexPageLayout = ({
         site={site}
         lastUpdated={page.lastModified}
       />
+      {hasTableOfContents && isTableOfContentsBar && (
+        <TableOfContentsBar items={tableOfContents} />
+      )}
       <div className={compoundStyles.container()}>
         <div className={compoundStyles.content()}>
-          {tableOfContents.length > 1 && (
+          {hasTableOfContents && !isTableOfContentsBar && (
             <TableOfContents items={tableOfContents} />
           )}
           {renderPageContent({

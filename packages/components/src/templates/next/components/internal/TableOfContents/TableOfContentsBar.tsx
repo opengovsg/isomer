@@ -1,0 +1,339 @@
+"use client"
+
+import type { KeyboardEvent, MouseEvent } from "react"
+import type { TableOfContentsProps } from "~/interfaces"
+import type { HeadingLink } from "~/interfaces/internal/TableOfContents"
+import { useCallback, useEffect, useId, useRef, useState } from "react"
+import { BiChevronDown } from "react-icons/bi"
+import { tv } from "~/lib/tv"
+import { focusVisibleHighlight } from "~/utils/tailwind"
+
+// Under Tailwind's `sm` breakpoint the bar is always the menu.
+const SMALL_SCREEN_QUERY = "(max-width: 639px)"
+const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)"
+// Space kept between the bottom of the bar and a heading scrolled into view.
+const SCROLL_GAP_PX = 16
+
+const barStyles = tv({
+  slots: {
+    // `relative` anchors the open menu, which overlays the page instead of
+    // pushing it down.
+    wrapper:
+      "sticky top-0 z-30 border-b border-base-divider-subtle bg-base-canvas print:hidden",
+    container: "relative mx-auto max-w-screen-xl px-6 md:px-10",
+    // Label copied from the Siderail section label.
+    label:
+      "prose-label-sm-medium shrink-0 whitespace-nowrap text-base-content-light",
+    row: "flex items-stretch gap-6",
+    rowList: "flex gap-6",
+    menuSummary:
+      "flex min-h-12 cursor-pointer list-none items-center gap-3 [&::-webkit-details-marker]:hidden",
+    menuCurrent:
+      "prose-label-md-medium line-clamp-2 min-w-0 flex-1 py-3 text-base-content-strong",
+    // Chevron copied from Filter: BiChevronDown, rotates when open.
+    chevron:
+      "size-6 shrink-0 text-base-content-strong transition-transform duration-300 ease-in-out motion-reduce:transition-none",
+    menuList:
+      "absolute inset-x-0 top-full grid max-h-[60vh] grid-cols-1 overflow-y-auto overscroll-contain border-b border-t border-base-divider-subtle bg-base-canvas px-3 pb-2 pt-1 shadow-md md:grid-cols-2 md:px-7 lg:grid-cols-3",
+    skipLink:
+      "prose-label-md-medium sr-only self-center bg-utility-highlight px-2 py-1 text-base-content-strong shadow-focus-visible focus:not-sr-only focus:outline-0",
+  },
+  variants: {
+    isOpen: {
+      true: { chevron: "-rotate-180" },
+    },
+  },
+})
+
+// Link type copied from the Navbar item (14px medium, content-strong). The
+// current section copies the Navbar's open state: brand line and brand text.
+// The line sits on the bar's divider (-mb-px over the wrapper's border).
+const rowLinkStyles = tv({
+  extend: focusVisibleHighlight,
+  base: "prose-label-md-medium -mb-px flex items-center whitespace-nowrap border-b-2 border-transparent pb-3 pt-3.5 text-base-content-strong [@media(hover:hover)]:hover:border-brand-interaction",
+  variants: {
+    isCurrent: {
+      true: "border-brand-interaction text-brand-interaction",
+    },
+  },
+})
+
+const menuLinkStyles = tv({
+  extend: focusVisibleHighlight,
+  base: "prose-label-md-medium flex min-h-11 items-center px-3 py-2.5 !leading-normal text-base-content-strong decoration-brand-interaction decoration-2 underline-offset-[3px] [@media(hover:hover)]:hover:underline",
+  variants: {
+    isCurrent: {
+      true: "font-semibold text-brand-interaction underline",
+    },
+  },
+})
+
+const {
+  wrapper,
+  container,
+  label,
+  row,
+  rowList,
+  menuSummary,
+  menuCurrent,
+  chevron,
+  menuList,
+  skipLink,
+} = barStyles()
+
+const getTargetId = (anchorLink: string) => {
+  const hash = anchorLink.startsWith("#") ? anchorLink.slice(1) : anchorLink
+  try {
+    return decodeURIComponent(hash)
+  } catch {
+    return hash
+  }
+}
+
+const matches = (query: string) =>
+  typeof window !== "undefined" && window.matchMedia(query).matches
+
+export const TableOfContentsBar = ({ items }: TableOfContentsProps) => {
+  const skipTargetId = useId()
+  const wrapperRef = useRef<HTMLDivElement>(null)
+  const containerRef = useRef<HTMLDivElement>(null)
+  const measureRef = useRef<HTMLDivElement>(null)
+  const summaryRef = useRef<HTMLElement>(null)
+
+  // The page arrives as the menu. Once the browser can measure the real
+  // text, the bar becomes a row only if every link fits on one line. It
+  // checks again on resize and zoom, so long headings, translations and
+  // larger text never get cut off.
+  const [isRow, setIsRow] = useState(false)
+  const [isOpen, setIsOpen] = useState(false)
+  const [currentIndex, setCurrentIndex] = useState(-1)
+
+  // Row or menu
+  useEffect(() => {
+    const containerEl = containerRef.current
+    const measureEl = measureRef.current
+    if (!containerEl || !measureEl) return
+
+    const smallScreen = window.matchMedia(SMALL_SCREEN_QUERY)
+    const check = () => {
+      const styles = window.getComputedStyle(containerEl)
+      const available =
+        containerEl.clientWidth -
+        parseFloat(styles.paddingLeft) -
+        parseFloat(styles.paddingRight)
+      const needed = measureEl.scrollWidth
+      setIsRow(!smallScreen.matches && needed <= available)
+    }
+
+    check()
+    const observer = new ResizeObserver(check)
+    observer.observe(containerEl)
+    observer.observe(measureEl)
+    smallScreen.addEventListener("change", check)
+    return () => {
+      observer.disconnect()
+      smallScreen.removeEventListener("change", check)
+    }
+  }, [items])
+
+  // Headings scroll to just below the bar, wherever the jump comes from
+  // (this bar, a link elsewhere, or the browser's find).
+  useEffect(() => {
+    const wrapperEl = wrapperRef.current
+    if (!wrapperEl) return
+
+    const root = document.documentElement
+    const previous = root.style.scrollPaddingTop
+    const update = () => {
+      root.style.scrollPaddingTop = `${wrapperEl.offsetHeight + SCROLL_GAP_PX}px`
+    }
+
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(wrapperEl)
+    return () => {
+      observer.disconnect()
+      root.style.scrollPaddingTop = previous
+    }
+  }, [])
+
+  // Current section: the last heading that has scrolled up to the bar.
+  // Updated quietly, with no live announcement.
+  useEffect(() => {
+    let frame = 0
+    const update = () => {
+      frame = 0
+      const offset = (wrapperRef.current?.offsetHeight ?? 0) + SCROLL_GAP_PX + 1
+      let next = -1
+      items.forEach(({ anchorLink }, index) => {
+        const heading = document.getElementById(getTargetId(anchorLink))
+        if (heading && heading.getBoundingClientRect().top <= offset) {
+          next = index
+        }
+      })
+      setCurrentIndex(next)
+    }
+    const onScroll = () => {
+      if (!frame) frame = window.requestAnimationFrame(update)
+    }
+
+    update()
+    window.addEventListener("scroll", onScroll, { passive: true })
+    window.addEventListener("resize", onScroll)
+    return () => {
+      window.removeEventListener("scroll", onScroll)
+      window.removeEventListener("resize", onScroll)
+      if (frame) window.cancelAnimationFrame(frame)
+    }
+  }, [items])
+
+  // Scroll in JS rather than following the "#" link: inside Studio's preview
+  // iframe a hash link resolves against Studio itself (see BackToTopLink).
+  // Focus moves to the heading so keyboard and screen reader users continue
+  // from the section they picked.
+  const goToSection = useCallback(
+    (event: MouseEvent<HTMLAnchorElement>, { anchorLink }: HeadingLink) => {
+      const heading = document.getElementById(getTargetId(anchorLink))
+      if (!heading) return
+
+      event.preventDefault()
+      setIsOpen(false)
+      if (!heading.hasAttribute("tabindex")) {
+        heading.setAttribute("tabindex", "-1")
+      }
+      heading.scrollIntoView({
+        behavior: matches(REDUCED_MOTION_QUERY) ? "auto" : "smooth",
+        block: "start",
+      })
+      heading.focus({ preventScroll: true })
+      try {
+        window.history.replaceState(null, "", anchorLink)
+      } catch {
+        // Some embedded previews do not allow changing the URL.
+      }
+    },
+    [],
+  )
+
+  const skipSectionLinks = (event: MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault()
+    document.getElementById(skipTargetId)?.focus()
+  }
+
+  const onMenuKeyDown = (event: KeyboardEvent<HTMLDetailsElement>) => {
+    if (event.key === "Escape" && isOpen) {
+      event.preventDefault()
+      setIsOpen(false)
+      summaryRef.current?.focus()
+    }
+  }
+
+  const current = currentIndex >= 0 ? items[currentIndex] : undefined
+
+  return (
+    <div ref={wrapperRef} className={wrapper()}>
+      <div ref={containerRef} className={container()}>
+        {/* Hidden copy of the row, used only to measure whether it fits.
+            The zero-size clipping box stops it widening the page. */}
+        <div
+          aria-hidden
+          className="pointer-events-none invisible absolute left-0 top-0 h-0 w-0 overflow-hidden"
+        >
+          <div ref={measureRef} className="flex w-max gap-6">
+            <span className={label()}>On this page</span>
+            {items.map(({ anchorLink, content }) => (
+              <span
+                key={anchorLink}
+                className="prose-label-md-medium whitespace-nowrap"
+              >
+                {content}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        <nav aria-label="On this page" className={isRow ? row() : undefined}>
+          <a
+            href={`#${skipTargetId}`}
+            className={skipLink()}
+            onClick={skipSectionLinks}
+          >
+            Skip section links
+          </a>
+
+          {isRow ? (
+            <>
+              <span aria-hidden className={`${label()} self-center`}>
+                On this page
+              </span>
+              <ul className={rowList()}>
+                {items.map((item, index) => (
+                  <li key={item.anchorLink} className="flex">
+                    <a
+                      href={item.anchorLink}
+                      aria-current={
+                        index === currentIndex ? "location" : undefined
+                      }
+                      className={rowLinkStyles({
+                        isCurrent: index === currentIndex,
+                      })}
+                      onClick={(event) => goToSection(event, item)}
+                    >
+                      {item.content}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <details
+              open={isOpen}
+              onToggle={(event) => setIsOpen(event.currentTarget.open)}
+              onKeyDown={onMenuKeyDown}
+              onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget)) {
+                  setIsOpen(false)
+                }
+              }}
+            >
+              <summary
+                ref={summaryRef}
+                className={`${menuSummary()} ${focusVisibleHighlight()}`}
+              >
+                <span className={label()}>On this page</span>
+                <span className={menuCurrent()}>
+                  {current && (
+                    <>
+                      <span className="sr-only">, current section: </span>
+                      {current.content}
+                    </>
+                  )}
+                </span>
+                <BiChevronDown aria-hidden className={chevron({ isOpen })} />
+              </summary>
+              <ul className={menuList()}>
+                {items.map((item, index) => (
+                  <li key={item.anchorLink}>
+                    <a
+                      href={item.anchorLink}
+                      aria-current={
+                        index === currentIndex ? "location" : undefined
+                      }
+                      className={menuLinkStyles({
+                        isCurrent: index === currentIndex,
+                      })}
+                      onClick={(event) => goToSection(event, item)}
+                    >
+                      {item.content}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </nav>
+        <span id={skipTargetId} tabIndex={-1} />
+      </div>
+    </div>
+  )
+}

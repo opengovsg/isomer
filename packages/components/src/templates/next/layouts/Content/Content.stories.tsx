@@ -5345,3 +5345,15 @@ export const VideoEmbedStory: Story = {
     ],
   },
 }
+
+// The site-wide "Bar" choice: the table of contents becomes a sticky bar under
+// the page header (a row of links, or the "On this page" menu if they do not fit).
+export const WithTableOfContentsBar: Story = {
+  args: {
+    ...Default.args,
+    site: {
+      ...Default.args!.site!,
+      tableOfContents: { display: "bar" },
+    },
+  },
+}
