@@ -1,8 +1,16 @@
 import { spawnSync } from "node:child_process"
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs"
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+} from "node:fs"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
+import { schema } from "@opengovsg/isomer-components"
+import Ajv from "ajv"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
 import { ResourceType } from "@isomer/db"
@@ -113,6 +121,7 @@ describe("sitemap.json", () => {
       "/news",
       "/about",
       "/dangling",
+      "/search",
     ])
   })
 
@@ -293,6 +302,38 @@ describe("schema files", () => {
       },
       content: [],
     })
+  })
+})
+
+describe("Studio page schema contract", () => {
+  // shortcut: copies the options in apps/studio/src/utils/ajv.ts (minus ajv-errors, which only rewrites messages); update both together
+  const ajv = new Ajv({
+    useDefaults: true,
+    allErrors: true,
+    strict: false,
+    logger: false,
+    discriminator: true,
+    unicodeRegExp: false,
+  })
+  const validatePage = ajv.compile(schema)
+
+  it("writes only page files that Studio's page validator accepts", () => {
+    // Arrange
+    const pageFiles = readdirSync(join(outputDir, "schema"), {
+      recursive: true,
+      encoding: "utf-8",
+    }).filter((file) => file.endsWith(".json"))
+
+    // Act
+    const rejected = pageFiles.flatMap((file) =>
+      validatePage(readOutput("schema", file))
+        ? []
+        : [`${file}: ${ajv.errorsText(validatePage.errors)}`],
+    )
+
+    // Assert
+    expect(pageFiles.length).toBeGreaterThan(0)
+    expect(rejected).toEqual([])
   })
 })
 

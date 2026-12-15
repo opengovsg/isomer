@@ -29,6 +29,8 @@
     "@isomer/db": "workspace:*",
     "@types/node": "catalog:",
     "@types/pg": "catalog:pg",
+    "ajv": "catalog:",
+    "playwright": "catalog:playwright",
     "testcontainers": "catalog:",
     "vitest": "catalog:vitest"
   }

@@ -19,7 +19,8 @@ export const NAVBAR_CONTENT = {
 }
 export const FOOTER_CONTENT = {
   siteNavItems: [{ title: "Who we are", url: "/about" }],
-  contactUsLink: "/contact",
+  // Must be a seeded page: the full build fails on links to missing pages
+  contactUsLink: "/about",
 }
 export const SITE_CONFIG = {
   siteName: "E2E Test Site",
@@ -215,7 +216,21 @@ export const seedPublishingSite = async () => {
     type: ResourceType.FolderMeta,
     title: "Root meta",
     permalink: "_meta",
-    content: { order: ["news", "about", "dangling"] },
+    content: { order: ["news", "about", "dangling", "search"] },
+  })
+
+  // Every Studio site has one (SEARCH_PAGE_BLOB); the 404 page links to it
+  await seedPage({
+    siteId,
+    type: ResourceType.Page,
+    title: "Search",
+    permalink: "search",
+    content: {
+      version: "0.1.0",
+      layout: "search",
+      page: { description: "Search results" },
+      content: [],
+    },
   })
 
   // A folder with its own index page and a child page

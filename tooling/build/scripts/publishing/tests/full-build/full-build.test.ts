@@ -1,8 +1,20 @@
+import type { AddressInfo } from "node:net"
+import type { Browser } from "playwright"
 import { spawnSync } from "node:child_process"
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs"
+import {
+  cpSync,
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+} from "node:fs"
+import { createServer, type Server } from "node:http"
 import { tmpdir } from "node:os"
-import { dirname, join } from "node:path"
+import { dirname, extname, join } from "node:path"
 import { fileURLToPath } from "node:url"
+import { chromium } from "playwright"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
 import { db, seedPublishingSite, TEST_DATABASE_URL } from "../seed"
@@ -27,9 +39,64 @@ const NEXT_BIN = join(TEMPLATE_DIR, "node_modules", ".bin", "next")
 const OUT_DIR = join(TEMPLATE_DIR, "out")
 const SWAPPED_PATHS = ["schema", "data", "sitemap.json"]
 
+// Every published page in the seed, as the URL a visitor requests
+const PAGE_URLS = [
+  "/",
+  "/about/",
+  "/about/our-team/",
+  "/dangling/",
+  "/dangling/lonely-page/",
+  "/news/",
+  "/news/zebra-article/",
+  "/search/",
+]
+
+// Content types the browser enforces: CSS is ignored without text/css
+const CONTENT_TYPES: Record<string, string> = {
+  ".html": "text/html",
+  ".css": "text/css",
+  ".js": "text/javascript",
+  ".json": "application/json",
+  ".svg": "image/svg+xml",
+}
+
 let outputDir: string
 let backupDir: string | undefined
 let restored = false
+let server: Server | undefined
+let browser: Browser | undefined
+let baseUrl: string
+
+// Resolves a request path the way the static host does: directories serve
+// their index.html (the template builds with trailingSlash)
+const resolveBuiltFile = (urlPath: string) => {
+  const candidate = join(OUT_DIR, decodeURIComponent(urlPath))
+  const file =
+    existsSync(candidate) && statSync(candidate).isDirectory()
+      ? join(candidate, "index.html")
+      : candidate
+  return existsSync(file) ? file : undefined
+}
+
+const openPage = async (url: string) => {
+  const page = await browser!.newPage()
+  const clientErrors: string[] = []
+  page.on("pageerror", (error) => clientErrors.push(error.message))
+  page.on("console", (message) => {
+    // Missing seed images 404; that is not a rendering failure
+    const text = message.text()
+    if (
+      message.type() === "error" &&
+      !text.startsWith("Failed to load resource")
+    ) {
+      clientErrors.push(text)
+    }
+  })
+  const response = await page.goto(`${baseUrl}${url}`, {
+    waitUntil: "networkidle",
+  })
+  return { page, response, clientErrors }
+}
 
 // Idempotent so it can run both on beforeAll failure and in afterAll.
 // If the process is killed mid-build, `git checkout apps/template` restores
@@ -124,7 +191,24 @@ beforeAll(async () => {
   }
 })
 
+// Serve the export the way the static host does, then open it in a browser
+beforeAll(async () => {
+  server = createServer((request, response) => {
+    const { pathname } = new URL(request.url ?? "/", "http://localhost")
+    const file = resolveBuiltFile(pathname)
+    response.writeHead(file ? 200 : 404, {
+      "Content-Type": CONTENT_TYPES[extname(file ?? ".html")] ?? "",
+    })
+    response.end(readFileSync(file ?? join(OUT_DIR, "404.html")))
+  })
+  await new Promise<void>((resolve) => server!.listen(0, resolve))
+  baseUrl = `http://localhost:${(server.address() as AddressInfo).port}`
+  browser = await chromium.launch()
+})
+
 afterAll(async () => {
+  await browser?.close()
+  server?.close()
   restoreTemplate()
   await db.destroy()
   if (outputDir) {
@@ -138,17 +222,8 @@ afterAll(async () => {
 describe("full template build", () => {
   it("renders every published page to static HTML", () => {
     // Arrange / Act / Assert
-    const expectedPages = [
-      "index.html",
-      join("about", "index.html"),
-      join("about", "our-team", "index.html"),
-      join("dangling", "index.html"),
-      join("dangling", "lonely-page", "index.html"),
-      join("news", "index.html"),
-      join("news", "zebra-article", "index.html"),
-    ]
-    for (const page of expectedPages) {
-      expect(existsSync(join(OUT_DIR, page)), page).toBe(true)
+    for (const url of PAGE_URLS) {
+      expect(existsSync(join(OUT_DIR, url, "index.html")), url).toBe(true)
     }
   })
 
@@ -172,5 +247,70 @@ describe("full template build", () => {
     expect(existsSync(join(OUT_DIR, "404.html"))).toBe(true)
     expect(existsSync(join(OUT_DIR, "sitemap.xml"))).toBe(true)
     expect(existsSync(join(OUT_DIR, "robots.txt"))).toBe(true)
+  })
+
+  // Assets (favicon, images) come from the site's S3 bucket, not the build,
+  // so only extensionless page links are checked
+  it("links only to pages that exist in the build", () => {
+    // Arrange
+    // Root-relative href attributes, minus any query or fragment
+    const PAGE_HREF = /href="(\/[^"#?]*)/g
+    const htmlFiles = readdirSync(OUT_DIR, {
+      recursive: true,
+      encoding: "utf-8",
+    }).filter((file) => file.endsWith(".html"))
+
+    // Act
+    const brokenLinks = htmlFiles.flatMap((file) =>
+      [...readFileSync(join(OUT_DIR, file), "utf-8").matchAll(PAGE_HREF)]
+        .map(([, href]) => href!)
+        .filter((href) => !extname(href) && !resolveBuiltFile(href))
+        .map((href) => `${file} -> ${href}`),
+    )
+
+    // Assert
+    expect(brokenLinks).toEqual([])
+  })
+})
+
+describe("generated public site in a browser", () => {
+  // One test per page so a failure names the page
+  for (const url of PAGE_URLS) {
+    it(`loads ${url} without client-side errors`, async () => {
+      // Arrange / Act
+      const { response, clientErrors } = await openPage(url)
+
+      // Assert
+      expect(response?.status()).toBe(200)
+      expect(clientErrors).toEqual([])
+    })
+  }
+
+  it("takes a visitor from the homepage navbar to the folder page", async () => {
+    // Arrange
+    const { page } = await openPage("/")
+
+    // Act
+    await page
+      .getByRole("banner")
+      .getByRole("link", { name: "Who we are" })
+      .click()
+    await page.waitForURL(`${baseUrl}/about/`)
+
+    // Assert
+    expect(
+      await page.getByRole("heading", { level: 1, name: "Who we are" }).count(),
+    ).toBe(1)
+  })
+
+  it("renders the seeded blocks on a content page", async () => {
+    // Arrange / Act
+    const { page } = await openPage("/about/our-team/")
+
+    // Assert
+    expect(
+      await page.getByRole("heading", { level: 1, name: "Our team" }).count(),
+    ).toBe(1)
+    expect(await page.getByRole("img", { name: "The team" }).count()).toBe(1)
   })
 })
