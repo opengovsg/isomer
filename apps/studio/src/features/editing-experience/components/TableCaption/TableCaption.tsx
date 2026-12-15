@@ -87,18 +87,6 @@ const useCaptionErrorFlag = (
   return [hasLeftEmpty, setHasLeftEmpty] as const
 }
 
-const useIsEditable = (editor: Editor) =>
-  useSyncExternalStore(
-    (listener) => {
-      editor.on("update", listener)
-      return () => {
-        editor.off("update", listener)
-      }
-    },
-    () => editor.isEditable,
-    () => false,
-  )
-
 const useUncontrolledAutosizeTextarea = (value: string) => {
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   useLayoutEffect(() => {
@@ -122,10 +110,8 @@ export const TableCaption = ({
 }: TableCaptionProps) => {
   const switchId = useId()
   const errorId = useId()
-  const isEmpty = isPlaceholderTableCaption(caption)
-  const value = isEmpty ? "" : caption
+  const value = isPlaceholderTableCaption(caption) ? "" : caption
   const textareaRef = useUncontrolledAutosizeTextarea(value)
-  const isEditable = useIsEditable(editor)
 
   const expanded = useSyncExternalStore(
     (listener) => subscribeTableEditorExpanded(editor, listener),
@@ -152,51 +138,38 @@ export const TableCaption = ({
   return (
     <Flex direction="column" gap="0.5rem" pb="0.75rem" w="100%">
       <Flex align="center" justify="space-between" gap="0.25rem" w="100%">
-        {isEditable ? (
-          <chakra.textarea
-            ref={textareaRef}
-            flex="1"
-            minW={0}
-            rows={1}
-            resize="none"
-            overflow="hidden"
-            bg="transparent"
-            outline="none"
-            cursor="pointer"
-            _focus={{ cursor: "text" }}
-            textStyle="body-2"
-            color="base.content.default"
-            _placeholder={{ color: "base.content.medium" }}
-            aria-label="Table caption"
-            aria-invalid={showError || undefined}
-            aria-describedby={showError ? errorId : undefined}
-            placeholder={TABLE_CAPTION_PLACEHOLDER}
-            defaultValue={value}
-            onChange={(event) => {
-              const nextCaption = event.target.value.replace(/\s*\n\s*/g, " ")
-              if (isEmptyTableCaption(nextCaption)) setIsFlagged(true)
-              onCaptionChange(nextCaption)
-            }}
-            onKeyDown={(event) => {
-              if (event.key !== "Enter" || event.nativeEvent.isComposing) {
-                return
-              }
-              event.preventDefault()
-              moveIntoFirstCell()
-            }}
-          />
-        ) : (
-          <Text
-            flex="1"
-            minW={0}
-            textStyle="body-2"
-            color={isEmpty ? "base.content.medium" : "base.content.default"}
-            whiteSpace="normal"
-            wordBreak="break-word"
-          >
-            {value || TABLE_CAPTION_PLACEHOLDER}
-          </Text>
-        )}
+        <chakra.textarea
+          ref={textareaRef}
+          flex="1"
+          minW={0}
+          rows={1}
+          resize="none"
+          overflow="hidden"
+          bg="transparent"
+          outline="none"
+          cursor="pointer"
+          _focus={{ cursor: "text" }}
+          textStyle="body-2"
+          color="base.content.default"
+          _placeholder={{ color: "base.content.medium" }}
+          aria-label="Table caption"
+          aria-invalid={showError || undefined}
+          aria-describedby={showError ? errorId : undefined}
+          placeholder={TABLE_CAPTION_PLACEHOLDER}
+          defaultValue={value}
+          onChange={(event) => {
+            const nextCaption = event.target.value.replace(/\s*\n\s*/g, " ")
+            if (isEmptyTableCaption(nextCaption)) setIsFlagged(true)
+            onCaptionChange(nextCaption)
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== "Enter" || event.nativeEvent.isComposing) {
+              return
+            }
+            event.preventDefault()
+            moveIntoFirstCell()
+          }}
+        />
         <Flex align="center" gap="0.5rem" flexShrink={0}>
           <Flex align="center" gap="0.5rem" px="0.5rem">
             <Text
@@ -211,7 +184,6 @@ export const TableCaption = ({
               id={switchId}
               size="sm"
               isChecked={showCaption}
-              isDisabled={!isEditable}
               onChange={(event) => onShowCaptionChange(event.target.checked)}
             />
           </Flex>

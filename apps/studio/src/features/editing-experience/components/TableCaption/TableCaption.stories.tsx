@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite"
 import type { JSONContent } from "@tiptap/react"
 import { Box } from "@chakra-ui/react"
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 import { TiptapProseEditor } from "~/features/editing-experience/components/form-builder/renderers/TipTapEditor"
 import { useTextEditor } from "~/features/editing-experience/hooks/useTextEditor"
@@ -96,18 +96,13 @@ const WIDE_TABLE: JSONContent = {
 
 const TableCaptionHarness = ({
   initialContent,
-  isEditable = true,
 }: {
   initialContent: JSONContent
-  isEditable?: boolean
 }) => {
   const [content, setContent] = useState<JSONContent | undefined>(
     initialContent,
   )
   const editor = useTextEditor({ data: content, handleChange: setContent })
-  useEffect(() => {
-    editor?.setEditable(isEditable)
-  }, [editor, isEditable])
 
   return (
     <Box p="3rem" maxW="48rem" mx="auto">
@@ -201,20 +196,6 @@ export const ShowCaptionOff: Story = {
     await expect(
       canvas.getByRole("checkbox", { name: "Show caption" }),
     ).not.toBeChecked()
-  },
-}
-
-export const ReadOnly: Story = {
-  args: { initialContent: SINGLE_TABLE_WITH_CAPTION, isEditable: false },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-
-    await expect(
-      await canvas.findByText("Figure 1: Quarterly revenue by department"),
-    ).toBeInTheDocument()
-    await expect(
-      canvas.getByRole("checkbox", { name: "Show caption" }),
-    ).toBeDisabled()
   },
 }
 

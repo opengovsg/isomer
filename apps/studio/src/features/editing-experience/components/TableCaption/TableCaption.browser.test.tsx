@@ -456,28 +456,6 @@ describe("TableCaption", () => {
     expect(screen.queryByText(TABLE_CAPTION_ERROR)).not.toBeInTheDocument()
   })
 
-  it("shows plain caption text and a disabled switch when read-only", async () => {
-    const { getEditor } = renderHarness({
-      type: "prose",
-      content: [tableContent("Fees")],
-    })
-    await getCaptionTextarea()
-
-    act(() => {
-      getEditor()!.setEditable(false)
-    })
-
-    await waitFor(() => {
-      expect(screen.getByText("Fees")).toBeInTheDocument()
-      expect(
-        screen.queryByRole("textbox", { name: "Table caption" }),
-      ).not.toBeInTheDocument()
-      expect(
-        screen.getByRole("checkbox", { name: "Show caption" }),
-      ).toBeDisabled()
-    })
-  })
-
   it("scopes caption edits to the correct table instance", async () => {
     const { getEditor } = renderHarness({
       type: "prose",
