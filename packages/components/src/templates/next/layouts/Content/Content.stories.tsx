@@ -5351,8 +5351,8 @@ export const VideoEmbedStory: Story = {
 export const WithTableOfContentsBar: Story = {
   args: {
     ...Default.args,
-    site: {
-      ...Default.args!.site!,
+    site: Default.args?.site && {
+      ...Default.args.site,
       tableOfContents: { display: "bar" },
     },
   },

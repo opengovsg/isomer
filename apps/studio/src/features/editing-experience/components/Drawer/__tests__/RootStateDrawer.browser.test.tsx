@@ -23,6 +23,12 @@ vi.mock("next/router", () => ({
   useRouter: () => ({ query: { pageId: "1", siteId: "1" } }),
 }))
 
+// next/link reads `process.env` when it loads, which the browser runner does
+// not define. Give it an empty one before any import runs.
+vi.hoisted(() => {
+  ;(globalThis as { process?: unknown }).process ??= { env: {} }
+})
+
 vi.mock("posthog-js", () => ({ default: { capture: noop } }))
 
 vi.mock("~/hooks/useIsUserIsomerAdmin", () => ({
@@ -73,6 +79,20 @@ const CONTENT_PAGE: IsomerSchema = {
   content: [],
   version: "0.1.0",
 }
+
+const withSectionHeadings = (...headings: string[]): IsomerSchema => ({
+  ...CONTENT_PAGE,
+  content: [
+    {
+      type: "prose",
+      content: headings.map((text) => ({
+        type: "heading",
+        attrs: { level: 2, id: text },
+        content: [{ type: "text", text }],
+      })),
+    },
+  ],
+})
 
 const renderDrawer = ({
   pageState,
@@ -132,6 +152,40 @@ describe("RootStateDrawer", () => {
     // Assert
     expect(screen.queryByRole("button", { name: "Add block" })).not.toBeNull()
     expect(screen.queryByText("Custom blocks")).not.toBeNull()
+  })
+
+  it("links to the table of contents setting when the page has one", () => {
+    // Arrange / Act
+    renderDrawer({
+      pageState: withSectionHeadings("Who can apply", "How to apply"),
+      permalink: "about-us",
+      title: "About us",
+    })
+
+    // Assert
+    expect(
+      screen
+        .getByRole("link", {
+          name: "Change table of contents in Site settings",
+        })
+        .getAttribute("href"),
+    ).toBe("/sites/1/settings/table-of-contents")
+  })
+
+  it("hides the table of contents link when the page has fewer than 2 entries", () => {
+    // Arrange / Act
+    renderDrawer({
+      pageState: withSectionHeadings("Only one heading"),
+      permalink: "about-us",
+      title: "About us",
+    })
+
+    // Assert
+    expect(
+      screen.queryByRole("link", {
+        name: "Change table of contents in Site settings",
+      }),
+    ).toBeNull()
   })
 
   it("shows an error toast when saving the index-page conversion fails", () => {

@@ -447,8 +447,8 @@ export const BoxesWithImageAndDescriptionAndContent: Story = {
 export const WithTableOfContentsBar: Story = {
   args: {
     ...WithTableOfContents.args,
-    site: {
-      ...WithTableOfContents.args!.site!,
+    site: WithTableOfContents.args?.site && {
+      ...WithTableOfContents.args.site,
       tableOfContents: { display: "bar" },
     },
   },
