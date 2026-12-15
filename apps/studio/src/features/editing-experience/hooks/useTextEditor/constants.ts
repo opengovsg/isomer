@@ -53,6 +53,7 @@ import {
   wrapHeaderToggleCommand,
   type HeaderToggleCommand,
 } from "./clearTableCellBackgroundOnKindChange"
+import { createContinueNumberingPlugin } from "./continueNumbering"
 import { deleteEmptyTextblockBeforeTable } from "./deleteEmptyTextblockBeforeTable"
 import {
   enterInUnnumberedParagraph,
@@ -160,9 +161,22 @@ export const PROSE_EXTENSIONS: Extensions = [
           (parent?.toggleOrderedList?.()(props) ?? false),
       }
     },
-    // Drops Tiptap's plain-text numbered-list paste on purpose: it would
+    addAttributes() {
+      return {
+        ...this.parent?.(),
+        // "Continue from previous list": the plugin below keeps `start` in sync.
+        continuePrevious: {
+          default: null,
+          // Not carried through copy and paste: a pasted list keeps its start
+          // number but not the link, as lists in other blocks never link.
+          parseHTML: () => null,
+          renderHTML: () => ({}),
+        },
+      }
+    },
+    // Leaves out Tiptap's plain-text numbered-list paste on purpose: it would
     // replace PasteLists' nesting and convert lines PasteLists leaves as text.
-    addProseMirrorPlugins: () => [],
+    addProseMirrorPlugins: () => [createContinueNumberingPlugin()],
   }).configure({
     HTMLAttributes: {
       class: "list-decimal",

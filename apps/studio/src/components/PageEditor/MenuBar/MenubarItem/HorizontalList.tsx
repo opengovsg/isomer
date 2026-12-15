@@ -70,18 +70,20 @@ export const MenubarHorizontalList = ({
           <PopoverContent w="fit-content">
             <PopoverBody>
               <HStack>
-                {items.map((subItem, index) => (
-                  <MenuItem
-                    key={index}
-                    icon={subItem.icon}
-                    title={subItem.title}
-                    action={() => {
-                      subItem.action()
-                      onClose()
-                    }}
-                    isActive={subItem.isActive}
-                  />
-                ))}
+                {items
+                  .filter((subItem) => !subItem.isHidden?.())
+                  .map((subItem, index) => (
+                    <MenuItem
+                      key={index}
+                      icon={subItem.icon}
+                      title={subItem.title}
+                      action={() => {
+                        subItem.action()
+                        onClose()
+                      }}
+                      isActive={subItem.isActive}
+                    />
+                  ))}
               </HStack>
             </PopoverBody>
           </PopoverContent>
