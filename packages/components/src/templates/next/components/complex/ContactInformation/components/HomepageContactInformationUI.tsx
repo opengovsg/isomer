@@ -2,6 +2,10 @@ import type { ContactInformationUIProps } from "~/interfaces"
 import { tv } from "~/lib/tv"
 import { getHeadingTag } from "~/utils/getHeadingTag"
 
+import {
+  contentBlockIndexAttr,
+  type ContentBlockIndexProps,
+} from "../../../../render/contentBlockIndex"
 import { BaseParagraph } from "../../../internal/BaseParagraph"
 import { LinkButton } from "../../../internal/LinkButton"
 import {
@@ -101,7 +105,8 @@ export const HomepageContactInformationUI = ({
   isLoading,
   acceptHtmlTags = false,
   headingLevel,
-}: ContactInformationUIProps) => {
+  contentBlockIndex,
+}: ContactInformationUIProps & ContentBlockIndexProps) => {
   // The loading placeholder is empty, and screen readers announce empty headings.
   const TitleTag = isLoading ? "div" : getHeadingTag(headingLevel)
   const filteredMethods = filterContactMethods({ methods, whitelistedMethods })
@@ -148,7 +153,10 @@ export const HomepageContactInformationUI = ({
   const descriptionText = isLoading ? "" : (description ?? "")
 
   return (
-    <section className={compoundStyles.screenWideOuterContainer()}>
+    <section
+      className={compoundStyles.screenWideOuterContainer()}
+      {...contentBlockIndexAttr(contentBlockIndex)}
+    >
       <div className={compoundStyles.container()}>
         <div className={compoundStyles.titleAndDescriptionContainer()}>
           {(title || isLoading) && (

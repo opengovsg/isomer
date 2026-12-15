@@ -2,6 +2,7 @@ import type { JSX } from "react"
 import type { ProseProps } from "~/interfaces"
 import { getTextAsHtml } from "~/utils/getTextAsHtml"
 
+import { type ContentBlockIndexProps } from "../../../render/contentBlockIndex"
 import { BaseParagraph } from "../../internal/BaseParagraph"
 import { Divider } from "../Divider"
 import { Heading } from "../Heading"
@@ -13,32 +14,65 @@ const ProseComponent = ({
   component,
   site,
   headingLevel,
+  contentBlockIndex,
 }: {
   component: NonNullable<ProseProps["content"]>[number]
-} & Pick<ProseProps, "site" | "headingLevel">): JSX.Element => {
+} & Pick<ProseProps, "site" | "headingLevel"> &
+  ContentBlockIndexProps): JSX.Element => {
   switch (component.type) {
     case "divider":
-      return <Divider {...component} />
+      return <Divider {...component} contentBlockIndex={contentBlockIndex} />
     case "heading":
-      return <Heading {...component} site={site} headingLevel={headingLevel} />
+      return (
+        <Heading
+          {...component}
+          contentBlockIndex={contentBlockIndex}
+          site={site}
+          headingLevel={headingLevel}
+        />
+      )
     case "orderedList":
-      return <OrderedList {...component} site={site} />
+      return (
+        <OrderedList
+          {...component}
+          contentBlockIndex={contentBlockIndex}
+          site={site}
+        />
+      )
     case "paragraph":
       return (
         <BaseParagraph
+          contentBlockIndex={contentBlockIndex}
           content={getTextAsHtml({ site, content: component.content })}
           className="prose-body-base text-base-content"
           attrs={component.attrs}
         />
       )
     case "table":
-      return <Table {...component} site={site} />
+      return (
+        <Table
+          {...component}
+          contentBlockIndex={contentBlockIndex}
+          site={site}
+        />
+      )
     case "unorderedList":
-      return <UnorderedList {...component} site={site} />
+      return (
+        <UnorderedList
+          {...component}
+          contentBlockIndex={contentBlockIndex}
+          site={site}
+        />
+      )
   }
 }
 
-export const Prose = ({ content, site, headingLevel }: ProseProps) => {
+export const Prose = ({
+  content,
+  site,
+  headingLevel,
+  contentBlockIndex,
+}: ProseProps & ContentBlockIndexProps) => {
   if (!content) {
     return <></>
   }
@@ -51,6 +85,7 @@ export const Prose = ({ content, site, headingLevel }: ProseProps) => {
           key={index}
           site={site}
           headingLevel={headingLevel}
+          contentBlockIndex={contentBlockIndex}
         />
       ))}
     </>

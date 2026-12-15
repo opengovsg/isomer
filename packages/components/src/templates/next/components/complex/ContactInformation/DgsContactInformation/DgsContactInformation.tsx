@@ -10,12 +10,14 @@ import { useMemo } from "react"
 import { transformDgsField, useDgsData } from "~/hooks/useDgsData"
 import { safeJsonParse } from "~/utils/safeJsonParse"
 
+import { type ContentBlockIndexProps } from "../../../../render/contentBlockIndex"
 import { ContactInformationUI } from "../components"
 
 export const DgsContactInformation = ({
   dataSource: { resourceId, filters },
+  contentBlockIndex,
   ...rest
-}: DgsContactInformationProps) => {
+}: DgsContactInformationProps & ContentBlockIndexProps) => {
   const params = useMemo(
     () => ({
       resourceId,
@@ -40,6 +42,7 @@ export const DgsContactInformation = ({
         layout={rest.layout}
         headingLevel={rest.headingLevel}
         acceptHtmlTags
+        contentBlockIndex={contentBlockIndex}
       />
     )
   }
@@ -52,18 +55,25 @@ export const DgsContactInformation = ({
     return null
   }
 
-  return <DgsTransformedContactInformation {...rest} record={record} />
+  return (
+    <DgsTransformedContactInformation
+      {...rest}
+      record={record}
+      contentBlockIndex={contentBlockIndex}
+    />
+  )
 }
 
 export const DgsTransformedContactInformation = ({
   record,
   isLoading,
+  contentBlockIndex,
   title: titleTemplate,
   description: descriptionTemplate,
   methods: methodsTemplate,
   otherInformation: otherInformationTemplate,
   ...rest
-}: DgsTransformedContactInformationProps) => {
+}: DgsTransformedContactInformationProps & ContentBlockIndexProps) => {
   const title = transformDgsField(
     titleTemplate,
     record,
@@ -89,6 +99,7 @@ export const DgsTransformedContactInformation = ({
       description={description}
       methods={methods ?? []}
       otherInformation={otherInformation}
+      contentBlockIndex={contentBlockIndex}
       {...rest}
       acceptHtmlTags
     />

@@ -6,6 +6,12 @@ import { createContext, useCallback, useContext, useState } from "react"
 import { flushSync } from "react-dom"
 import { type DrawerState } from "~/types/editorDrawer"
 
+interface PreviewBlockCommit {
+  pageState: IsomerSchema
+  index: number
+  drawerState: DrawerState
+}
+
 interface DrawerContextType extends Pick<
   EditorDrawerProviderProps,
   "type" | "permalink" | "siteId" | "pageId" | "updatedAt" | "title"
@@ -18,6 +24,7 @@ interface DrawerContextType extends Pick<
   setSavedPageState: Dispatch<SetStateAction<IsomerSchema>>
   previewPageState: IsomerSchema
   setPreviewPageState: (nextState: SetStateAction<IsomerSchema>) => void
+  commitPreviewBlock: (next: PreviewBlockCommit) => void
   modifiedAssets: ModifiedAsset[]
   setModifiedAssets: Dispatch<SetStateAction<ModifiedAsset[]>>
   addedBlockIndex: number | null
@@ -75,6 +82,17 @@ export function EditorDrawerProvider({
     [],
   )
 
+  const commitPreviewBlock = useCallback(
+    ({ pageState, index, drawerState: nextDrawer }: PreviewBlockCommit) => {
+      flushSync(() => {
+        setCurrActiveIdx(index)
+        setDrawerState(nextDrawer)
+        _setPreviewPageState(pageState)
+      })
+    },
+    [],
+  )
+
   return (
     <EditorDrawerContext.Provider
       value={{
@@ -86,6 +104,7 @@ export function EditorDrawerProvider({
         setSavedPageState,
         previewPageState,
         setPreviewPageState,
+        commitPreviewBlock,
         modifiedAssets,
         setModifiedAssets,
         addedBlockIndex,

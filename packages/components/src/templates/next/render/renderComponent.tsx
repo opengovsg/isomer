@@ -4,6 +4,7 @@ import type {
   IsomerSiteProps,
 } from "~/types"
 
+import type { ContentBlockIndexProps } from "./contentBlockIndex"
 import { Accordion } from "../components/complex/Accordion"
 import { AntiScamDisclaimerBanner } from "../components/complex/AntiScamDisclaimerBanner"
 import { Audio } from "../components/complex/Audio"
@@ -32,7 +33,7 @@ import { Steps } from "../components/complex/Steps"
 import { Video } from "../components/complex/Video"
 import { Prose } from "../components/native/Prose"
 
-export interface RenderComponentProps {
+export interface RenderComponentProps extends ContentBlockIndexProps {
   elementKey?: number
   component: IsomerComponent
   layout: IsomerPageLayoutType
