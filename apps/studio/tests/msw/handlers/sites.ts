@@ -560,6 +560,61 @@ export const sitesHandlers = {
     },
   },
 
+  getTableOfContents: {
+    default: () => {
+      return trpcMsw.site.getTableOfContents.query(() => {
+        return {
+          display: "box",
+          pageCount: 214,
+          typicalPage: {
+            id: "3",
+            title: "Home Support Scheme",
+            entriesLength: 72,
+          },
+          longestPage: {
+            id: "4",
+            title: "Grant guidelines",
+            entriesLength: 268,
+          },
+        }
+      })
+    },
+    bar: () => {
+      return trpcMsw.site.getTableOfContents.query(() => {
+        return {
+          display: "bar",
+          pageCount: 214,
+          typicalPage: {
+            id: "3",
+            title: "Home Support Scheme",
+            entriesLength: 72,
+          },
+          longestPage: {
+            id: "4",
+            title: "Grant guidelines",
+            entriesLength: 268,
+          },
+        }
+      })
+    },
+    noPages: () => {
+      return trpcMsw.site.getTableOfContents.query(() => {
+        return {
+          display: "box",
+          pageCount: 0,
+          typicalPage: null,
+          longestPage: null,
+        }
+      })
+    },
+  },
+  setTableOfContents: {
+    default: () => {
+      return trpcMsw.site.setTableOfContents.mutation(({ input }) => {
+        return { display: input.display }
+      })
+    },
+  },
   getNotification: {
     default: () => {
       return trpcMsw.site.getNotification.query(() => {

@@ -26,6 +26,7 @@ interface SideNavItem {
   items: {
     label: string
     href: string
+    isNew?: boolean
   }[]
 }
 
@@ -82,6 +83,12 @@ export const SettingsSidenav = ({ onSidenavClose }: SettingsSidenavProps) => {
         {
           label: "Navigation bar",
           href: `/sites/${siteId}/settings/navbar`,
+        },
+        // Between Navigation bar and Footer, in the order they sit on a page.
+        {
+          label: "Table of contents",
+          href: `/sites/${siteId}/settings/table-of-contents`,
+          isNew: true,
         },
         {
           label: "Footer",

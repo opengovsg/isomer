@@ -24,6 +24,10 @@ export {
   getAskgovIdFromString,
   resolveCollectionSortOrder,
   getFocalObjectPosition,
+  // Studio counts which pages show a table of contents with the same rules
+  // the layouts use, so the count in Site settings matches the live site.
+  getTableOfContents,
+  getTransformedPageContent,
 } from "./utils"
 export * from "./schemas"
 export * from "./types"

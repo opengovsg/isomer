@@ -1,12 +1,34 @@
-import { Link, Text } from "@chakra-ui/react"
+import { Flex, Link, Text } from "@chakra-ui/react"
 import NextLink from "next/link"
+import { NewFeatureBadge } from "~/features/editing-experience/components/shared/NewFeatureBadge"
 
 interface SettingsItemProps {
   label: string
   href: string
   isActive?: boolean
+  // Shows the "New" badge beside the label, as on new block options.
+  isNew?: boolean
 }
-export const SettingsItem = ({ isActive, label, href }: SettingsItemProps) => {
+
+const SettingsItemLabel = ({
+  label,
+  isNew,
+}: Pick<SettingsItemProps, "label" | "isNew">) =>
+  isNew ? (
+    <Flex as="span" align="center">
+      {label}
+      <NewFeatureBadge ml="0.5rem" />
+    </Flex>
+  ) : (
+    <>{label}</>
+  )
+
+export const SettingsItem = ({
+  isActive,
+  label,
+  href,
+  isNew,
+}: SettingsItemProps) => {
   if (isActive) {
     return (
       <Text
@@ -17,7 +39,7 @@ export const SettingsItem = ({ isActive, label, href }: SettingsItemProps) => {
         py="0.25rem"
         w="100%"
       >
-        {label}
+        <SettingsItemLabel label={label} isNew={isNew} />
       </Text>
     )
   }
@@ -36,7 +58,7 @@ export const SettingsItem = ({ isActive, label, href }: SettingsItemProps) => {
       }}
     >
       <Text textStyle="subhead-2" textColor={"base.content.default"}>
-        {label}
+        <SettingsItemLabel label={label} isNew={isNew} />
       </Text>
     </Link>
   )
