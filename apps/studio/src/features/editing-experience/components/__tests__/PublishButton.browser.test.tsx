@@ -27,9 +27,12 @@ vi.mock("next/router", () => ({
 // directly at module scope — harmless under jsdom but a ReferenceError under
 // Browser Mode's real-browser runtime, where `process` doesn't exist. It's
 // unrelated to the permission gate under test, so stub it out.
-vi.mock("../../hooks/useContentEditSurvey", () => ({
-  useFireContentEditSurveyEvent: () => vi.fn(),
-}))
+vi.mock(
+  "../../hooks/useContentEditSurvey/useFireContentEditSurveyEvent",
+  () => ({
+    useFireContentEditSurveyEvent: () => vi.fn(),
+  }),
+)
 
 // PublishButton reads the current page (to decide the enabled/pending state) and
 // owns the publish mutation. Neither is what we are testing here — the regression
