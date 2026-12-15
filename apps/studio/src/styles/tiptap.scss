@@ -205,9 +205,13 @@ $list-text-indent: $list-padding + $list-item-padding;
     }
   }
 
-  ul,
-  ol {
-    padding-left: 1rem;
+  // Table cells keep their tighter list spacing; prose lists use the mixins.
+  td,
+  th {
+    ul,
+    ol {
+      padding-left: 1rem;
+    }
   }
 
   code {

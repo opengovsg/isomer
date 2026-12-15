@@ -56,8 +56,6 @@ export const BaseParagraph = ({
       }}
       className={twMerge(
         `[&:not(:first-child)]:mt-6 [&:not(:last-child)]:mb-6 [&_a]:text-link [&_a]:underline [&_a]:outline-none visited:[&_a]:text-link-visited hover:[&_a]:text-link-hover focus-visible:[&_a]:bg-utility-highlight focus-visible:[&_a]:text-base-content-strong focus-visible:[&_a]:decoration-transparent focus-visible:[&_a]:shadow-focus-visible focus-visible:[&_a]:transition-none`,
-        // Lines up with list item text (list ps-9 + item pl-2).
-        attrs?.indent && "ps-11",
         className,
       )}
       content={isContentEmpty ? "<br />" : content}

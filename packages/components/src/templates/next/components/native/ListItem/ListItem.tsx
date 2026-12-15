@@ -7,7 +7,7 @@ import { UnorderedList } from "../UnorderedList"
 export const ListItem = ({ content, level, site }: ListItemProps) => {
   return (
     // Only the first paragraph sits beside the marker; later ones are unnumbered paragraphs.
-    <li className="my-3 pl-2 [&_>_p:first-child]:inline [&_>_p:not(:first-child)]:mt-3">
+    <li className="my-3 pl-2 [&_>_p:first-of-type]:inline [&_>_p:not(:first-of-type)]:mt-3">
       {content.map((item, index) => {
         if (item.type === "paragraph") {
           return <Paragraph key={index} {...item} site={site} />

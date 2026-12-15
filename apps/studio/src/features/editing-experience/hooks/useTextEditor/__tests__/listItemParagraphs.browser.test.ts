@@ -170,6 +170,50 @@ describe("unnumbered paragraphs in list items", () => {
     expect(doc(e)).toBe("unorderedList[listItem[p(one)], listItem[p(extra)]]")
   })
 
+  it("K9 selected unnumbered paragraphs each become their own item", () => {
+    // Arrange
+    const e = createEditor(ol(li(p("one"), p("x"), p("y"))))
+    caretIn(e, "x")
+    const from = e.state.selection.from
+    caretIn(e, "y", { atEnd: true })
+    e.commands.setTextSelection({ from, to: e.state.selection.from })
+
+    // Act
+    e.chain().focus().toggleOrderedList().run()
+
+    // Assert
+    expect(doc(e)).toBe(
+      "orderedList[listItem[p(one)], listItem[p(x)], listItem[p(y)]]",
+    )
+  })
+
+  it("K6/K7 Enter works the same in a bullet list", () => {
+    // Arrange
+    const e = createEditor(ul(li(p("one"), p("extra"))))
+    caretIn(e, "extra", { atEnd: true })
+
+    // Act
+    e.commands.keyboardShortcut("Enter")
+    e.commands.keyboardShortcut("Enter")
+
+    // Assert
+    expect(doc(e)).toBe(
+      "unorderedList[listItem[p(one), p(extra)], listItem[p()]]",
+    )
+  })
+
+  it("K4 Backspace in an unnumbered paragraph of a bullet list joins it onto the line above", () => {
+    // Arrange
+    const e = createEditor(ul(li(p("one"), p("extra"))))
+    caretIn(e, "extra")
+
+    // Act
+    e.commands.keyboardShortcut("Backspace")
+
+    // Assert
+    expect(doc(e)).toBe("unorderedList[listItem[p(oneextra)]]")
+  })
+
   it("the numbered-list button on a numbered paragraph still removes it from the list", () => {
     // Arrange
     const e = createEditor(ol(li(p("one"))))
