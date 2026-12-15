@@ -20,7 +20,7 @@ const barStyles = tv({
   slots: {
     // The sticky wrapper anchors the open menu, which spans its full width.
     wrapper:
-      "sticky top-0 z-30 border-b border-base-divider-subtle bg-base-canvas print:hidden [&_a]:[scroll-margin-top:calc(-1*var(--toc-bar-scroll-padding,0px))] [&_summary]:[scroll-margin-top:calc(-1*var(--toc-bar-scroll-padding,0px))]",
+      "sticky top-0 z-30 border-b border-base-divider-medium bg-base-canvas print:hidden [&_a]:[scroll-margin-top:calc(-1*var(--toc-bar-scroll-padding,0px))] [&_summary]:[scroll-margin-top:calc(-1*var(--toc-bar-scroll-padding,0px))]",
     container: "mx-auto max-w-screen-xl px-6 md:px-10",
     // Label copied from the Siderail section label.
     label:
@@ -28,17 +28,12 @@ const barStyles = tv({
     row: "flex items-stretch gap-6",
     rowList: "flex gap-6",
     // The toggle copies the Navbar's dropdown item so it reads as something
-    // that opens: strong text with the chevron right beside it, and a brand
-    // line on the divider on hover and while open. The whole bar is the
-    // click target.
+    // that opens: strong text with the chevron right beside it. No hover
+    // line; the chevron and pointer say it opens. The whole bar is the click
+    // target.
     menuSummary:
-      "group mx-auto flex min-h-12 max-w-screen-xl cursor-pointer select-none list-none items-stretch px-6 md:px-10 [&::-webkit-details-marker]:hidden",
-    // Like the Navbar item, the brand line sits only under the toggle's own
-    // text, on the divider; hovering anywhere on the closed bar shows it.
-    // While open there is no line: it would sit on the edge of the dropdown,
-    // and the rotated chevron already shows the menu is open.
-    menuLine:
-      "-mb-px flex min-w-0 items-center gap-3 border-b-2 border-transparent",
+      "mx-auto flex min-h-12 max-w-screen-xl cursor-pointer select-none list-none items-stretch px-6 md:px-10 [&::-webkit-details-marker]:hidden",
+    menuLine: "flex min-w-0 items-center gap-3",
     menuToggle: "flex min-w-0 items-center gap-0.5 py-3",
     menuToggleText:
       "prose-label-md-medium line-clamp-2 min-w-0 text-base-content-strong",
@@ -66,11 +61,8 @@ const barStyles = tv({
   },
   variants: {
     isOpen: {
-      false: {
-        menuLine: "[@media(hover:hover)]:group-hover:border-brand-interaction",
-      },
       true: {
-        menu: "border-b border-base-divider-subtle bg-base-canvas",
+        menu: "border-b border-base-divider-medium bg-base-canvas",
         chevron: "-rotate-180",
       },
     },
