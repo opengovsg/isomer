@@ -1,6 +1,6 @@
 import type { Node as PMNode } from "@tiptap/pm/model"
 import type { Transaction } from "@tiptap/pm/state"
-import type { CommandProps } from "@tiptap/react"
+import type { Editor } from "@tiptap/react"
 import { Plugin, PluginKey } from "@tiptap/pm/state"
 
 const ORDERED_LIST = "orderedList"
@@ -45,23 +45,20 @@ export const createContinueNumberingPlugin = () =>
   })
 
 /** Turns "continue from previous list" on or off for the numbered list at the caret; off returns it to 1. */
-export const toggleContinueNumbering = ({
-  tr,
-  dispatch,
-}: CommandProps): boolean => {
-  const { $from } = tr.selection
-  for (let depth = $from.depth; depth > 0; depth--) {
-    const node = $from.node(depth)
-    if (node.type.name !== ORDERED_LIST) continue
-    if (dispatch) {
-      const continuePrevious = !node.attrs.continuePrevious
-      tr.setNodeMarkup($from.before(depth), undefined, {
-        ...node.attrs,
-        continuePrevious,
-        ...(!continuePrevious && { start: 1 }),
-      })
-    }
-    return true
-  }
-  return false
+export const toggleContinueNumbering = (editor: Editor): boolean => {
+  const isOn = editor.getAttributes(ORDERED_LIST).continuePrevious === true
+  return (
+    editor
+      .chain()
+      .focus()
+      // With a range, updateAttributes would change every list in it.
+      .setTextSelection(editor.state.selection.from)
+      .updateAttributes(
+        ORDERED_LIST,
+        isOn
+          ? { continuePrevious: null, start: 1 }
+          : { continuePrevious: true },
+      )
+      .run()
+  )
 }

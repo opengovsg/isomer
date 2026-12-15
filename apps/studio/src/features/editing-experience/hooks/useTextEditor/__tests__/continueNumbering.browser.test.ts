@@ -1,8 +1,15 @@
 import type { JSONContent } from "@tiptap/react"
+import { TableRow } from "@tiptap/extension-table-row"
 import { Editor } from "@tiptap/react"
 import { afterEach, describe, expect, it } from "vitest"
 
-import { BASE_EXTENSIONS, PROSE_EXTENSIONS } from "../constants"
+import {
+  BASE_EXTENSIONS,
+  IsomerTable,
+  IsomerTableCell,
+  IsomerTableHeader,
+  PROSE_EXTENSIONS,
+} from "../constants"
 import { toggleContinueNumbering } from "../continueNumbering"
 
 const p = (text: string): JSONContent => ({
@@ -27,7 +34,14 @@ afterEach(() => editor?.destroy())
 
 const createEditor = (...content: JSONContent[]) => {
   editor = new Editor({
-    extensions: [...BASE_EXTENSIONS, ...PROSE_EXTENSIONS],
+    extensions: [
+      ...BASE_EXTENSIONS,
+      ...PROSE_EXTENSIONS,
+      IsomerTable,
+      TableRow,
+      IsomerTableHeader,
+      IsomerTableCell,
+    ],
     content: { type: "prose", content },
   })
   return editor
@@ -45,7 +59,7 @@ const caretIn = (e: Editor, text: string) => {
 
 const toggle = (e: Editor, text: string) => {
   caretIn(e, text)
-  return e.chain().focus().command(toggleContinueNumbering).run()
+  return toggleContinueNumbering(e)
 }
 
 // Start number of every ordered list, in document order.
@@ -158,6 +172,74 @@ describe("continue numbering from the previous list", () => {
     // Assert
     expect(starts(e)).toEqual([1, 1])
     expect(e.isActive("orderedList", { continuePrevious: true })).toBe(false)
+    const flags: unknown[] = []
+    e.state.doc.descendants((node) => {
+      if (node.type.name === "orderedList")
+        flags.push(node.attrs.continuePrevious)
+    })
+    expect(flags).toEqual([null, null])
+  })
+
+  it("numbers lists per table cell", () => {
+    // Arrange
+    const cell = (...content: JSONContent[]): JSONContent => ({
+      type: "tableCell",
+      content,
+    })
+    const e = createEditor({
+      type: "table",
+      attrs: { caption: "Cells" },
+      content: [
+        {
+          type: "tableRow",
+          content: [
+            cell(ol([li("a1"), li("a2")]), p("x"), ol([li("a3")])),
+            cell(ol([li("b1"), li("b2")])),
+          ],
+        },
+      ],
+    })
+
+    // Act
+    toggle(e, "b1")
+    toggle(e, "a3")
+
+    // Assert
+    expect(starts(e)).toEqual([1, 3, 1])
+  })
+
+  it("undoes turning it on in one step", () => {
+    // Arrange
+    const e = createEditor(ol([li("a"), li("b")]), p("break"), ol([li("c")]))
+    toggle(e, "c")
+
+    // Act
+    e.commands.undo()
+
+    // Assert
+    expect(starts(e)).toEqual([1, 1])
+    expect(e.isActive("orderedList", { continuePrevious: true })).toBe(false)
+  })
+
+  it("with a selection across two lists, only changes the list where it starts", () => {
+    // Arrange
+    const e = createEditor(
+      ol([li("a"), li("b")]),
+      p("x"),
+      ol([li("c")]),
+      p("y"),
+      ol([li("d")]),
+    )
+    caretIn(e, "c")
+    const from = e.state.selection.from
+    caretIn(e, "d")
+    e.commands.setTextSelection({ from, to: e.state.selection.from })
+
+    // Act
+    toggleContinueNumbering(e)
+
+    // Assert
+    expect(starts(e)).toEqual([1, 3, 1])
   })
 
   it("leaves a typed start number alone", () => {

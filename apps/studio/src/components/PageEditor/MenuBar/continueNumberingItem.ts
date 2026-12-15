@@ -11,7 +11,7 @@ export const getContinueNumberingItem = (
   type: "item",
   icon: BiListPlus,
   title: "Continue numbering from previous list",
-  action: () => editor.chain().focus().command(toggleContinueNumbering).run(),
+  action: () => toggleContinueNumbering(editor),
   isActive: () => editor.isActive("orderedList", { continuePrevious: true }),
   isHidden: () => !editor.isActive("orderedList"),
 })
