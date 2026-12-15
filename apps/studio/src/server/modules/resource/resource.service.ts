@@ -2701,21 +2701,31 @@ export const getSearchResults = async ({
           eb.or([
             eb("Resource.title", "ilike", `${likeTerm}%`),
             eb("Resource.title", "ilike", `% ${likeTerm}%`),
-            eb("Resource.permalink", "ilike", `${likeTerm}%`),
-            eb("Resource.permalink", "ilike", `%-${likeTerm}%`),
+            eb.and([
+              // CollectionLink slugs are random UUIDs that never appear in a URL
+              eb("Resource.type", "!=", ResourceType.CollectionLink),
+              eb.or([
+                eb("Resource.permalink", "ilike", `${likeTerm}%`),
+                eb("Resource.permalink", "ilike", `%-${likeTerm}%`),
+              ]),
+            ]),
           ]),
         ),
       ),
     )
 
-  // Exact slug matches first (e.g. a pasted URL), then by number of words matched
-  // followed by `lastUpdatedAt` if there's a tie-break
-  let orderedResources = queriedResources.orderBy(
-    (eb) => eb("Resource.permalink", "in", searchTerms),
-    "desc",
-  )
-  if (searchTerms.length > 1) {
-    orderedResources = orderedResources.orderBy(
+  // Exact slug matches first (e.g. a pasted URL), then by title characters matched,
+  // so a title match isn't buried under newer slug-only matches, then `lastUpdatedAt`
+  const orderedResources = queriedResources
+    .orderBy(
+      (eb) =>
+        eb.and([
+          eb("Resource.permalink", "in", searchTerms),
+          eb("Resource.type", "!=", ResourceType.CollectionLink),
+        ]),
+      "desc",
+    )
+    .orderBy(
       sql`(
         ${sql.join(
           likeTerms.map(
@@ -2737,8 +2747,7 @@ export const getSearchResults = async ({
         )}
       ) DESC`,
     )
-  }
-  orderedResources = orderedResources.orderBy("lastUpdatedAt", "desc")
+    .orderBy("lastUpdatedAt", "desc")
 
   const [resourcesToReturn, totalCountResult] = await Promise.all([
     orderedResources.offset(offset).limit(limit).execute(),

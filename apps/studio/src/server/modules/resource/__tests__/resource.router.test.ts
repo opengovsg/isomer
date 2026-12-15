@@ -6003,6 +6003,90 @@ describe("resource.router", async () => {
       expect(result.totalCount).toBe(0)
     })
 
+    it("should rank title matches above newer slug-only matches for a single term", async () => {
+      // Arrange
+      const { site } = await setupSite()
+      await setupAdminPermissions({
+        userId: session.userId,
+        siteId: site.id,
+      })
+      const { page: titlePage } = await setupPageResource({
+        resourceType: "Page",
+        siteId: site.id,
+        title: "Budget",
+        permalink: "finance",
+      })
+      // One more than the default page size, all newer than the title match
+      for (let index = 1; index <= 11; index++) {
+        await setupPageResource({
+          resourceType: "Page",
+          siteId: site.id,
+          title: `Annex ${index}`,
+          permalink: `budget-${index}`,
+        })
+      }
+
+      // Act
+      const result = await caller.search({
+        siteId: String(site.id),
+        query: "budget",
+      })
+
+      // Assert
+      expect(result.resources[0]?.id).toBe(titlePage.id)
+    })
+
+    it("should match a collection link by its title", async () => {
+      // Arrange
+      const { site } = await setupSite()
+      await setupAdminPermissions({
+        userId: session.userId,
+        siteId: site.id,
+      })
+      const { collection } = await setupCollection({ siteId: site.id })
+      const { collectionLink } = await setupCollectionLink({
+        siteId: site.id,
+        collectionId: collection.id,
+        title: "Budget statement",
+        permalink: "5f0c2b1e-8a3d-4c7e-9b2a-1d3e4f5a6b7c",
+      })
+
+      // Act
+      const result = await caller.search({
+        siteId: String(site.id),
+        query: "budget",
+      })
+
+      // Assert
+      expect(result.resources.map(({ id }) => id)).toEqual([collectionLink.id])
+    })
+
+    it("should not match a collection link by its generated slug", async () => {
+      // Arrange
+      const { site } = await setupSite()
+      await setupAdminPermissions({
+        userId: session.userId,
+        siteId: site.id,
+      })
+      const { collection } = await setupCollection({ siteId: site.id })
+      await setupCollectionLink({
+        siteId: site.id,
+        collectionId: collection.id,
+        title: "Budget statement",
+        // Every UUID v4 has a group starting with "4"
+        permalink: "5f0c2b1e-8a3d-4c7e-9b2a-1d3e4f5a6b7c",
+      })
+
+      // Act
+      const result = await caller.search({
+        siteId: String(site.id),
+        query: "4c7e",
+      })
+
+      // Assert
+      expect(result.totalCount).toBe(0)
+    })
+
     it("should return no resources if the query has no searchable terms", async () => {
       // Arrange
       const { site } = await setupSite()

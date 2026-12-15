@@ -4,6 +4,7 @@ import { HighlightedText } from "~/components/HighlightedText"
 import { formatDate } from "~/utils/formatDate"
 import { getLinkToResource } from "~/utils/resource"
 import { getIcon, isAllowedToHaveLastEditedText } from "~/utils/resources"
+import { ResourceType } from "~prisma/generated/generatedEnums"
 
 export interface SearchResultProps {
   siteId: string
@@ -27,6 +28,9 @@ export const SearchResult = ({
   const lastSlashIndex = fullPermalink.lastIndexOf("/")
   const parentPath = fullPermalink.slice(0, lastSlashIndex + 1)
   const slug = fullPermalink.slice(lastSlashIndex + 1)
+  // Search skips CollectionLink slugs (random UUIDs), so don't highlight them either
+  const slugSearchTerms =
+    type === ResourceType.CollectionLink ? [] : searchTerms
 
   const shouldShowLastEditedText: boolean =
     !shouldHideLastEditedText && isAllowedToHaveLastEditedText(type)
@@ -65,7 +69,7 @@ export const SearchResult = ({
             {`/${parentPath}`}
             <HighlightedText
               text={slug}
-              searchTerms={searchTerms}
+              searchTerms={slugSearchTerms}
               separator="-"
             />
           </>
