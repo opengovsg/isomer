@@ -821,6 +821,7 @@ describe("pasting marker lines", () => {
 
     // Assert
     expect(blocks(editor)).toEqual([ul("https://www.gov.sg")])
+    expect(JSON.stringify(docOf(editor))).not.toContain('"Old"')
   })
 
   it("P18 keeps a list that starts at 0", () => {
