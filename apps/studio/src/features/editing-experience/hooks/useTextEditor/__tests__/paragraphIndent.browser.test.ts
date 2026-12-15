@@ -1,8 +1,15 @@
 import type { JSONContent } from "@tiptap/react"
+import { TableRow } from "@tiptap/extension-table-row"
 import { Editor } from "@tiptap/react"
 import { afterEach, describe, expect, it } from "vitest"
 
-import { BASE_EXTENSIONS, PROSE_EXTENSIONS } from "../constants"
+import {
+  BASE_EXTENSIONS,
+  IsomerTable,
+  IsomerTableCell,
+  IsomerTableHeader,
+  PROSE_EXTENSIONS,
+} from "../constants"
 import { LEAVE_EDITOR_HINT } from "../paragraphIndent"
 
 const p = (text = "", indent?: 1): JSONContent => ({
@@ -26,7 +33,14 @@ const createEditor = (...content: JSONContent[]) => {
   document.body.append(element)
   editor = new Editor({
     element,
-    extensions: [...BASE_EXTENSIONS, ...PROSE_EXTENSIONS],
+    extensions: [
+      ...BASE_EXTENSIONS,
+      ...PROSE_EXTENSIONS,
+      IsomerTable,
+      TableRow,
+      IsomerTableHeader,
+      IsomerTableCell,
+    ],
     content: { type: "prose", content },
   })
   return editor
@@ -130,6 +144,31 @@ describe("indenting plain paragraphs", () => {
       ?.content?.[0]
     expect(paragraph?.attrs?.indent ?? null).toBeNull()
   })
+
+  it("clears the indent when the paragraph ends up in a table cell", () => {
+    // Arrange
+    const e = createEditor({
+      type: "table",
+      attrs: { caption: "Cells" },
+      content: [
+        {
+          type: "tableRow",
+          content: [{ type: "tableCell", content: [p("cell", 1)] }],
+        },
+      ],
+    })
+    caretAt(e, "cell")
+
+    // Act
+    e.commands.insertContent("!")
+
+    // Assert
+    let indent: unknown = "unset"
+    e.state.doc.descendants((node) => {
+      if (node.type.name === "paragraph") indent = node.attrs.indent
+    })
+    expect(indent).toBeNull()
+  })
 })
 
 describe("leaving the editor by keyboard", () => {
@@ -158,6 +197,34 @@ describe("leaving the editor by keyboard", () => {
     expect(escBlocked).toBe(false)
     expect(tabBlocked).toBe(false)
     expect(indents(e)).toEqual([null])
+  })
+
+  it("K15 Esc then Shift+Tab leaves backwards, even though Shift is pressed first", () => {
+    // Arrange
+    const e = createEditor(p("one"))
+    caretAt(e, "one")
+
+    // Act
+    press(e, "Escape")
+    press(e, "Shift", true)
+    const blocked = press(e, "Tab", true)
+
+    // Assert
+    expect(blocked).toBe(false)
+  })
+
+  it("leaving the editor cancels a pending Esc", () => {
+    // Arrange
+    const e = createEditor(p("one"))
+    caretAt(e, "one")
+
+    // Act
+    press(e, "Escape")
+    e.view.dom.dispatchEvent(new FocusEvent("blur"))
+    const blocked = press(e, "Tab")
+
+    // Assert
+    expect(blocked).toBe(true)
   })
 
   it("Esc only arms the next key: Esc, a letter, then Tab indents again", () => {
