@@ -239,9 +239,82 @@ describe("pasting lists from Word", () => {
     )
 
     // Assert
-    expect(result).toContain("<h2")
-    expect(result).not.toContain("1.")
-    expect(result).toContain("Introduction")
+    expect(result).toContain(
+      '<h2 style="mso-list:l0 level1 lfo1">Introduction</h2>',
+    )
+  })
+
+  it("starts a new list when numbers switch to bullets at the same level", () => {
+    // Arrange
+    const editor = track(createEditor())
+
+    // Act
+    pasteHtml(
+      editor,
+      wordDesktop(
+        [1, "1.", "Parent"],
+        [2, "·", "Bullet"],
+        [2, "a.", "Lettered"],
+        [1, "·", "After"],
+      ),
+    )
+
+    // Assert
+    expect(pastedShape(editor)).toEqual([
+      { ol: [{ Parent: [{ ul: ["Bullet"] }, { ol: ["Lettered"] }] }] },
+      { ul: ["After"] },
+    ])
+  })
+
+  it.each([
+    ["Word desktop", wordDesktop([1, "3.", "Three"], [1, "4.", "Four"])],
+    [
+      "Word Online",
+      '<div class="ListContainerWrapper"><ol start="3"><li data-aria-level="1" data-listid="1">Three</li></ol></div>' +
+        '<div class="ListContainerWrapper"><ol start="4"><li data-aria-level="1" data-listid="1">Four</li></ol></div>',
+    ],
+  ])("keeps the starting number from %s", (_source, html) => {
+    // Arrange
+    const editor = track(createEditor())
+
+    // Act
+    pasteHtml(editor, html)
+
+    // Assert
+    const [list] = (editor.getJSON() as JSONContent).content ?? []
+    expect(list?.attrs?.start).toBe(3)
+    expect(shape(list ?? {})).toEqual({ ol: ["Three", "Four"] })
+  })
+
+  it("keeps text that shares a Word Online wrapper ahead of the list", () => {
+    // Act
+    const result = rebuildWordLists(
+      '<div class="ListContainerWrapper"><p>Intro</p><ul><li data-aria-level="1" data-listid="1">Item</li></ul></div>',
+    )
+
+    // Assert
+    expect(result).toMatch(/<p>Intro<\/p><ul><li[^>]*>Item<\/li><\/ul>/)
+  })
+
+  it("reads markers from mso-list: Ignore with a space", () => {
+    // Act
+    const result = rebuildWordLists(
+      '<html xmlns:o="urn:schemas-microsoft-com:office:office"><body>' +
+        "<p style='mso-list:l0 level1 lfo1'><span style='mso-list: Ignore'>1.</span>One</p>" +
+        "</body></html>",
+    )
+
+    // Assert
+    expect(result).toContain("<ol><li>One</li></ol>")
+  })
+
+  it("leaves a copied table fragment untouched", () => {
+    // Arrange
+    const html =
+      '<!--StartFragment--><tr><td data-aria-level="1">Cell</td></tr>'
+
+    // Act, Assert
+    expect(rebuildWordLists(html)).toBe(html)
   })
 
   it("reads markers from mso-list:Ignore when there are no conditional comments", () => {

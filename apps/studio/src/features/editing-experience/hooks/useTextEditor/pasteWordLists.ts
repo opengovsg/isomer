@@ -47,6 +47,8 @@ interface WordItem {
   level: number
   listId: string | null
   tag: ListTag
+  // The number Word showed, so a list copied from item 3 still starts at 3.
+  start: number
   // The element the rebuilt list replaces; lists continue across adjacent ones.
   anchor: Element
   // Removes what's left of the item's original markup once it has moved.
@@ -69,7 +71,7 @@ const nestItems = (doc: Document, items: (() => WordItem | null)[]) => {
   for (const read of items) {
     const next = read()
     if (!next) continue
-    const { item, level, tag, anchor } = next
+    const { item, level, tag, start, anchor } = next
     const root = stack[0]
     const continues =
       root !== undefined &&
@@ -86,20 +88,30 @@ const nestItems = (doc: Document, items: (() => WordItem | null)[]) => {
     // A paste that started deeper (at level 2) widens to the shallower level.
     if (stack.length === 1 && only && only.level > level) only.level = level
     const top = stack.at(-1)
-    if (!top) {
+    const createList = () => {
       const list = doc.createElement(tag)
+      if (tag === "ol" && start > 1) list.setAttribute("start", String(start))
+      return list
+    }
+    if (!top) {
+      const list = createList()
       anchor.before(list)
       stack.push({ list, level })
     } else if (level > top.level) {
       const parent = top.list.lastElementChild
       const previous = parent?.lastElementChild
       const reuse =
-        previous?.tagName === "UL" || previous?.tagName === "OL"
+        previous?.tagName.toLowerCase() === tag
           ? (previous as HTMLElement)
           : null
-      const list = reuse ?? doc.createElement(tag)
+      const list = reuse ?? createList()
       if (!reuse) parent?.append(list)
       stack.push({ list, level })
+    } else if (top.list.tagName.toLowerCase() !== tag) {
+      // Bullets after numbers at the same level start a list of their own.
+      const list = createList()
+      top.list.after(list)
+      top.list = list
     }
     stack.at(-1)?.list.append(item)
     next.cleanUp()
@@ -130,7 +142,9 @@ const takeMarker = (paragraph: Element) => {
     marker.forEach((n) => n.remove())
     return text
   }
-  const ignore = paragraph.querySelector('[style*="mso-list:Ignore" i]')
+  const ignore = paragraph.querySelector(
+    '[style*="mso-list:Ignore" i], [style*="mso-list: Ignore" i]',
+  )
   const text = ignore?.textContent ?? ""
   ignore?.remove()
   return text
@@ -147,9 +161,8 @@ const desktopItems = (doc: Document): (() => WordItem | null)[] => {
     const match = MSO_LIST.exec(paragraph.getAttribute("style") ?? "")
     if (!match) return null
     const [, id = null, levelText] = match
-    const tag: ListTag = WORD_NUMBERED_MARKER.test(takeMarker(paragraph))
-      ? "ol"
-      : "ul"
+    const marker = takeMarker(paragraph)
+    const tag: ListTag = WORD_NUMBERED_MARKER.test(marker) ? "ol" : "ul"
     const item = doc.createElement("li")
     item.append(...paragraph.childNodes)
     return {
@@ -157,6 +170,7 @@ const desktopItems = (doc: Document): (() => WordItem | null)[] => {
       level: Number(levelText),
       listId: id,
       tag,
+      start: Number(/^\s*(\d+)/.exec(marker)?.[1] ?? 1),
       anchor: paragraph,
       cleanUp: () => paragraph.remove(),
     }
@@ -174,12 +188,22 @@ const onlineItems = (doc: Document): (() => WordItem | null)[] =>
     (item) => () => {
       const list = item.parentElement
       if (!list) return null
-      const wrapper = list.parentElement?.closest(".ListContainerWrapper")
+      const container = list.parentElement?.closest(".ListContainerWrapper")
+      // A wrapper that also holds text stays put; only the list moves.
+      const wrapper = [...(container?.childNodes ?? [])].every(
+        (child) =>
+          child.nodeName === "UL" ||
+          child.nodeName === "OL" ||
+          (child.nodeType === Node.TEXT_NODE && !child.textContent?.trim()),
+      )
+        ? container
+        : null
       return {
         item,
         level: Number(item.getAttribute("data-aria-level")) || 1,
         listId: item.getAttribute("data-listid"),
         tag: list.tagName === "OL" ? "ol" : "ul",
+        start: Number(list.getAttribute("start")) || 1,
         anchor: wrapper ?? list,
         cleanUp: () => {
           if (isEmpty(list)) list.remove()
@@ -194,6 +218,13 @@ export const rebuildWordLists = (html: string): string => {
     /mso-list:/i.test(html) && /urn:schemas-microsoft-com/i.test(html)
   const isWordOnline = /data-aria-level=/i.test(html)
   if (!isWordDesktop && !isWordOnline) return html
+  // A copied table fragment would lose its rows to the HTML parser.
+  if (
+    /^(?:\s|<meta[^>]*>|<!--[\s\S]*?-->)*<(?:tr|td|th|tbody|thead|tfoot|caption|colgroup|col)\b/i.test(
+      html,
+    )
+  )
+    return html
 
   const doc = new DOMParser().parseFromString(html, "text/html")
   if (isWordDesktop) nestItems(doc, desktopItems(doc))
