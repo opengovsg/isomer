@@ -76,6 +76,12 @@ Custom rules use `@oxlint/plugins` (`defineRule`, `eslintCompatPlugin`) and `EST
 
 Any TypeScript file may export at most one custom React hook (identifiers matching `use[A-Z0-9]…`, the same shape as Rules of Hooks, so `useFoo` and `use2FA` count and `userId` does not), except barrel files that only re-export hooks via `export { … } from "…"`. Type-only exports are ignored, and `export { useFoo as default }` counts `useFoo`.
 
+### `isomer/no-cross-feature-imports`
+
+Files under `apps/studio/src/features/<area>/` must not import from another top-level feature (via `~/features/<other>/…` or a relative path that resolves into another feature). Option `allowIndexImports` permits barrel imports such as `~/features/permissions` only.
+
+Enabled as `warn` on `src/features/**` in Studio.
+
 ```bash
 pnpm --filter @isomer/oxlint-config test
 pnpm --filter @isomer/oxlint-config typecheck
