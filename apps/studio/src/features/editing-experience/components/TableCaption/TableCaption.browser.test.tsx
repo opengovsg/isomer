@@ -353,29 +353,21 @@ describe("TableCaption", () => {
     expect(parseRule.getAttrs?.(table)).toMatchObject({ showCaption: false })
   })
 
-  it("flags an empty caption when the selection leaves a filled table", async () => {
-    const { getEditor } = renderHarness({
-      type: "prose",
-      content: [
-        tableContent(""),
-        { type: "paragraph", content: [{ type: "text", text: "After" }] },
-      ],
-    })
-    await getCaptionTextarea()
+  it("flags an empty caption when the caption field loses focus", async () => {
+    renderHarness({ type: "prose", content: [tableContent("")] })
+    const textarea = await getCaptionTextarea()
 
-    placeCaretOnText(getEditor()!, "Row 1, A")
-    placeCaretOnText(getEditor()!, "After")
+    await userEvent.click(textarea)
+    expect(screen.queryByText(TABLE_CAPTION_ERROR)).not.toBeInTheDocument()
+    await userEvent.tab()
 
     expect(await screen.findByText(TABLE_CAPTION_ERROR)).toBeInTheDocument()
-    expect(await getCaptionTextarea()).toHaveAttribute("aria-invalid", "true")
+    expect(textarea).toHaveAttribute("aria-invalid", "true")
 
-    await userEvent.type(await getCaptionTextarea(), "Fees")
+    await userEvent.type(textarea, "Fees")
     await waitFor(() => {
       expect(screen.queryByText(TABLE_CAPTION_ERROR)).not.toBeInTheDocument()
     })
-
-    await userEvent.clear(await getCaptionTextarea())
-    expect(await screen.findByText(TABLE_CAPTION_ERROR)).toBeInTheDocument()
   })
 
   it("flags the caption as soon as the author clears it", async () => {
@@ -385,26 +377,6 @@ describe("TableCaption", () => {
     await userEvent.clear(textarea)
 
     expect(await screen.findByText(TABLE_CAPTION_ERROR)).toBeInTheDocument()
-  })
-
-  it("does not flag an empty caption when leaving a table without body text", async () => {
-    const { getEditor } = renderHarness({
-      type: "prose",
-      content: [
-        {
-          ...tableContent(""),
-          content: tableContent("").content.slice(0, 1),
-        },
-        { type: "paragraph", content: [{ type: "text", text: "After" }] },
-      ],
-    })
-    await getCaptionTextarea()
-
-    placeCaretOnText(getEditor()!, "Column A")
-    placeCaretOnText(getEditor()!, "After")
-
-    await new Promise((resolve) => setTimeout(resolve, 50))
-    expect(screen.queryByText(TABLE_CAPTION_ERROR)).not.toBeInTheDocument()
   })
 
   it("flags only empty captions on save and focuses the first", async () => {

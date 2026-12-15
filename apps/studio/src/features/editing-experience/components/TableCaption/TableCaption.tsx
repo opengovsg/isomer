@@ -3,7 +3,6 @@ import { chakra, Flex, Icon, Text, Tooltip } from "@chakra-ui/react"
 import { IconButton, Switch } from "@opengovsg/design-system-react"
 import { TextSelection } from "@tiptap/pm/state"
 import {
-  useEffect,
   useId,
   useLayoutEffect,
   useRef,
@@ -19,8 +18,6 @@ import {
 
 import {
   areTableCaptionErrorsRevealed,
-  hasEmptyTableCaption,
-  isFilledTable,
   subscribeTableCaptionErrors,
 } from "./captionValidation"
 import { isEmptyTableCaption, isPlaceholderTableCaption } from "./utils"
@@ -37,54 +34,6 @@ export interface TableCaptionProps {
   onResetColumnWidths?: () => void
   editor: Editor
   getPos: () => number | undefined
-}
-
-const tableAt = (editor: Editor, pos: number | undefined) => {
-  if (typeof pos !== "number") return null
-  const node = editor.state.doc.nodeAt(pos)
-  return node?.type.name === "table" ? node : null
-}
-
-const isSelectionInsideTable = (editor: Editor, pos: number | undefined) => {
-  const table = tableAt(editor, pos)
-  if (!table || typeof pos !== "number") return false
-  const { from, to } = editor.state.selection
-  const end = pos + table.nodeSize
-  const isWithinTable = from > pos && to < end
-  const isTableSelected = from === pos && to === end
-  return isWithinTable || isTableSelected
-}
-
-const useCaptionErrorFlag = (
-  editor: Editor,
-  getPos: () => number | undefined,
-) => {
-  const [hasLeftEmpty, setHasLeftEmpty] = useState(false)
-
-  useEffect(() => {
-    let wasInside = isSelectionInsideTable(editor, getPos())
-    const onSelectionUpdate = ({
-      transaction,
-    }: {
-      transaction: { docChanged: boolean }
-    }) => {
-      const pos = getPos()
-      const isInside = isSelectionInsideTable(editor, pos)
-      const hasLeft = wasInside && !isInside && !transaction.docChanged
-      wasInside = isInside
-      if (!hasLeft) return
-      const table = tableAt(editor, pos)
-      if (table && isFilledTable(table) && hasEmptyTableCaption(table)) {
-        setHasLeftEmpty(true)
-      }
-    }
-    editor.on("selectionUpdate", onSelectionUpdate)
-    return () => {
-      editor.off("selectionUpdate", onSelectionUpdate)
-    }
-  }, [editor, getPos])
-
-  return [hasLeftEmpty, setHasLeftEmpty] as const
 }
 
 const useUncontrolledAutosizeTextarea = (value: string) => {
@@ -123,7 +72,7 @@ export const TableCaption = ({
     () => areTableCaptionErrorsRevealed(editor),
     () => false,
   )
-  const [isFlagged, setIsFlagged] = useCaptionErrorFlag(editor, getPos)
+  const [isFlagged, setIsFlagged] = useState(false)
   const showError =
     isEmptyTableCaption(caption) && (errorsRevealed || isFlagged)
 
@@ -157,6 +106,9 @@ export const TableCaption = ({
           aria-describedby={showError ? errorId : undefined}
           placeholder={TABLE_CAPTION_PLACEHOLDER}
           defaultValue={value}
+          onBlur={() => {
+            if (isEmptyTableCaption(caption)) setIsFlagged(true)
+          }}
           onChange={(event) => {
             const nextCaption = event.target.value.replace(/\s*\n\s*/g, " ")
             if (isEmptyTableCaption(nextCaption)) setIsFlagged(true)

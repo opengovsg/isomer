@@ -1,4 +1,3 @@
-import type { Node as ProseMirrorNode } from "@tiptap/pm/model"
 import type { Editor } from "@tiptap/react"
 import { Plugin, PluginKey } from "@tiptap/pm/state"
 
@@ -32,25 +31,6 @@ export const subscribeTableCaptionErrors = (
   }
 }
 
-export const hasEmptyTableCaption = (table: ProseMirrorNode): boolean =>
-  isEmptyTableCaption(String(table.attrs.caption ?? ""))
-
-export const isFilledTable = (table: ProseMirrorNode): boolean => {
-  let hasHeaderText = false
-  let hasBodyText = false
-  table.forEach((row) => {
-    const isHeaderRow = row.children.every(
-      (cell) => cell.type.name === "tableHeader",
-    )
-    row.forEach((cell) => {
-      if (!cell.textContent.trim()) return
-      if (cell.type.name === "tableHeader") hasHeaderText = true
-      if (!isHeaderRow) hasBodyText = true
-    })
-  })
-  return hasHeaderText && hasBodyText
-}
-
 const tableEditors = new Set<Editor>()
 
 export const registerTableEditor = (editor: Editor) => {
@@ -74,7 +54,7 @@ export const revealEmptyTableCaptions = (): boolean => {
     editor.state.doc.descendants((node, pos) => {
       if (firstPos !== null) return false
       if (node.type.name !== "table") return true
-      if (hasEmptyTableCaption(node)) firstPos = pos
+      if (isEmptyTableCaption(String(node.attrs.caption ?? ""))) firstPos = pos
       return false
     })
     if (firstPos === null) continue
