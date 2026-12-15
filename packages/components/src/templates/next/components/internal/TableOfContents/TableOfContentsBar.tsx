@@ -26,13 +26,18 @@ const barStyles = tv({
       "prose-label-sm-medium shrink-0 whitespace-nowrap text-base-content-light",
     row: "flex items-stretch gap-6",
     rowList: "flex gap-6",
+    // The toggle copies the Navbar's dropdown item so it reads as something
+    // that opens: strong text with the chevron right beside it, and a brand
+    // line on the divider on hover and while open. The whole bar is the
+    // click target.
     menuSummary:
-      "flex min-h-12 cursor-pointer list-none items-center gap-3 [&::-webkit-details-marker]:hidden",
-    menuCurrent:
-      "prose-label-md-medium line-clamp-2 min-w-0 flex-1 py-3 text-base-content-strong",
-    // Chevron copied from Filter: BiChevronDown, rotates when open.
+      "-mb-px flex min-h-12 cursor-pointer list-none items-center gap-3 border-b-2 border-transparent [&::-webkit-details-marker]:hidden [@media(hover:hover)]:hover:border-brand-interaction",
+    menuToggle: "flex min-w-0 items-center gap-0.5 py-3",
+    menuToggleText:
+      "prose-label-md-medium line-clamp-2 min-w-0 text-base-content-strong",
+    // Chevron copied from the Navbar item: BiChevronDown, rotates when open.
     chevron:
-      "size-6 shrink-0 text-base-content-strong transition-transform duration-300 ease-in-out motion-reduce:transition-none",
+      "shrink-0 text-base text-base-content-strong transition-transform duration-300 ease-in-out motion-reduce:transition-none",
     menuList:
       "absolute inset-x-0 top-full grid max-h-[60vh] grid-cols-1 overflow-y-auto overscroll-contain border-b border-t border-base-divider-subtle bg-base-canvas px-3 pb-2 pt-1 shadow-md md:grid-cols-2 md:px-7 lg:grid-cols-3",
     skipLink:
@@ -40,7 +45,10 @@ const barStyles = tv({
   },
   variants: {
     isOpen: {
-      true: { chevron: "-rotate-180" },
+      true: {
+        menuSummary: "border-brand-interaction",
+        chevron: "-rotate-180",
+      },
     },
   },
 })
@@ -75,7 +83,8 @@ const {
   row,
   rowList,
   menuSummary,
-  menuCurrent,
+  menuToggle,
+  menuToggleText,
   chevron,
   menuList,
   skipLink,
@@ -298,18 +307,33 @@ export const TableOfContentsBar = ({ items }: TableOfContentsProps) => {
             >
               <summary
                 ref={summaryRef}
-                className={`${menuSummary()} ${focusVisibleHighlight()}`}
+                className={`${menuSummary({ isOpen })} ${focusVisibleHighlight()}`}
               >
-                <span className={label()}>On this page</span>
-                <span className={menuCurrent()}>
-                  {current && (
-                    <>
-                      <span className="sr-only">, current section: </span>
-                      {current.content}
-                    </>
-                  )}
-                </span>
-                <BiChevronDown aria-hidden className={chevron({ isOpen })} />
+                {current ? (
+                  <>
+                    <span className={label()}>On this page</span>
+                    <span className={menuToggle()}>
+                      <span className={menuToggleText()}>
+                        <span className="sr-only">, current section: </span>
+                        {current.content}
+                      </span>
+                      <BiChevronDown
+                        aria-hidden
+                        className={chevron({ isOpen })}
+                      />
+                    </span>
+                  </>
+                ) : (
+                  // Before the first section there is no current section to
+                  // name, so the toggle itself reads "On this page".
+                  <span className={menuToggle()}>
+                    <span className={menuToggleText()}>On this page</span>
+                    <BiChevronDown
+                      aria-hidden
+                      className={chevron({ isOpen })}
+                    />
+                  </span>
+                )}
               </summary>
               <ul className={menuList()}>
                 {items.map((item, index) => (
