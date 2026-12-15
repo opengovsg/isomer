@@ -130,8 +130,13 @@ const getTargetId = (anchorLink: string) => {
   }
 }
 
-const matches = (query: string) =>
-  typeof window !== "undefined" && window.matchMedia(query).matches
+// The document and window the bar is shown in. Studio renders its previews into
+// an iframe from the parent page, so the global `document` and `window` there
+// are Studio's own, not the previewed page's.
+const getPage = (element: Element) => {
+  const doc = element.ownerDocument
+  return { doc, win: doc.defaultView ?? window }
+}
 
 export const TableOfContentsBar = ({ items }: TableOfContentsProps) => {
   const skipTargetId = useId()
@@ -154,9 +159,10 @@ export const TableOfContentsBar = ({ items }: TableOfContentsProps) => {
     const measureEl = measureRef.current
     if (!containerEl || !measureEl) return
 
-    const smallScreen = window.matchMedia(SMALL_SCREEN_QUERY)
+    const { win } = getPage(containerEl)
+    const smallScreen = win.matchMedia(SMALL_SCREEN_QUERY)
     const check = () => {
-      const styles = window.getComputedStyle(containerEl)
+      const styles = win.getComputedStyle(containerEl)
       const available =
         containerEl.clientWidth -
         parseFloat(styles.paddingLeft) -
@@ -182,7 +188,7 @@ export const TableOfContentsBar = ({ items }: TableOfContentsProps) => {
     const wrapperEl = wrapperRef.current
     if (!wrapperEl) return
 
-    const root = document.documentElement
+    const root = getPage(wrapperEl).doc.documentElement
     const previous = root.style.scrollPaddingTop
     const update = () => {
       const padding = `${wrapperEl.offsetHeight + SCROLL_GAP_PX}px`
@@ -205,13 +211,17 @@ export const TableOfContentsBar = ({ items }: TableOfContentsProps) => {
   // Current section: the last heading that has scrolled up to the bar.
   // Updated quietly, with no live announcement.
   useEffect(() => {
+    const wrapperEl = wrapperRef.current
+    if (!wrapperEl) return
+
+    const { doc, win } = getPage(wrapperEl)
     let frame = 0
     const update = () => {
       frame = 0
-      const offset = (wrapperRef.current?.offsetHeight ?? 0) + SCROLL_GAP_PX + 1
+      const offset = wrapperEl.offsetHeight + SCROLL_GAP_PX + 1
       let next = -1
       items.forEach(({ anchorLink }, index) => {
-        const heading = document.getElementById(getTargetId(anchorLink))
+        const heading = doc.getElementById(getTargetId(anchorLink))
         if (heading && heading.getBoundingClientRect().top <= offset) {
           next = index
         }
@@ -219,16 +229,16 @@ export const TableOfContentsBar = ({ items }: TableOfContentsProps) => {
       setCurrentIndex(next)
     }
     const onScroll = () => {
-      if (!frame) frame = window.requestAnimationFrame(update)
+      if (!frame) frame = win.requestAnimationFrame(update)
     }
 
     update()
-    window.addEventListener("scroll", onScroll, { passive: true })
-    window.addEventListener("resize", onScroll)
+    win.addEventListener("scroll", onScroll, { passive: true })
+    win.addEventListener("resize", onScroll)
     return () => {
-      window.removeEventListener("scroll", onScroll)
-      window.removeEventListener("resize", onScroll)
-      if (frame) window.cancelAnimationFrame(frame)
+      win.removeEventListener("scroll", onScroll)
+      win.removeEventListener("resize", onScroll)
+      if (frame) win.cancelAnimationFrame(frame)
     }
   }, [items])
 
@@ -236,20 +246,22 @@ export const TableOfContentsBar = ({ items }: TableOfContentsProps) => {
   // reader scrolls to. A few pixels of slack ignore accidental nudges;
   // scrolling inside the menu itself does not scroll the page.
   useEffect(() => {
-    if (!isOpen) return
+    const wrapperEl = wrapperRef.current
+    if (!isOpen || !wrapperEl) return
 
-    const startY = window.scrollY
+    const { doc, win } = getPage(wrapperEl)
+    const startY = win.scrollY
     const onScroll = () => {
-      if (Math.abs(window.scrollY - startY) <= CLOSE_ON_SCROLL_PX) return
+      if (Math.abs(win.scrollY - startY) <= CLOSE_ON_SCROLL_PX) return
       setIsOpen(false)
       // Keep keyboard users in place instead of dropping focus to the page.
-      if (wrapperRef.current?.contains(document.activeElement)) {
+      if (wrapperEl.contains(doc.activeElement)) {
         summaryRef.current?.focus({ preventScroll: true })
       }
     }
 
-    window.addEventListener("scroll", onScroll, { passive: true })
-    return () => window.removeEventListener("scroll", onScroll)
+    win.addEventListener("scroll", onScroll, { passive: true })
+    return () => win.removeEventListener("scroll", onScroll)
   }, [isOpen])
 
   // Scroll in JS rather than following the "#" link: inside Studio's preview
@@ -258,7 +270,8 @@ export const TableOfContentsBar = ({ items }: TableOfContentsProps) => {
   // from the section they picked.
   const goToSection = useCallback(
     (event: MouseEvent<HTMLAnchorElement>, { anchorLink }: HeadingLink) => {
-      const heading = document.getElementById(getTargetId(anchorLink))
+      const { doc, win } = getPage(event.currentTarget)
+      const heading = doc.getElementById(getTargetId(anchorLink))
       if (!heading) return
 
       event.preventDefault()
@@ -267,12 +280,14 @@ export const TableOfContentsBar = ({ items }: TableOfContentsProps) => {
         heading.setAttribute("tabindex", "-1")
       }
       heading.scrollIntoView({
-        behavior: matches(REDUCED_MOTION_QUERY) ? "auto" : "smooth",
+        behavior: win.matchMedia(REDUCED_MOTION_QUERY).matches
+          ? "auto"
+          : "smooth",
         block: "start",
       })
       heading.focus({ preventScroll: true })
       try {
-        window.history.replaceState(null, "", anchorLink)
+        win.history.replaceState(null, "", anchorLink)
       } catch {
         // Some embedded previews do not allow changing the URL.
       }
@@ -282,7 +297,7 @@ export const TableOfContentsBar = ({ items }: TableOfContentsProps) => {
 
   const skipSectionLinks = (event: MouseEvent<HTMLAnchorElement>) => {
     event.preventDefault()
-    document.getElementById(skipTargetId)?.focus()
+    getPage(event.currentTarget).doc.getElementById(skipTargetId)?.focus()
   }
 
   const onMenuKeyDown = (event: KeyboardEvent<HTMLDetailsElement>) => {
