@@ -51,7 +51,14 @@ const barStyles = tv({
     // the page down for that frame and scroll anchoring "kept the place" by
     // jumping a section.
     menu: "absolute inset-x-0 top-0",
-    menuPanel: "mx-auto max-w-screen-xl px-6 md:px-10",
+    // The links fade in on open. The animation keys off the <details>'s own
+    // open attribute (set by the browser on click, before React re-renders),
+    // so it starts again on every open; Chrome keeps closed details content
+    // laid out, so an always-on animation would only play once. Reuses the
+    // preset's opacity-only keyframe at a quicker 150ms; closing stays
+    // instant.
+    menuPanel:
+      "mx-auto max-w-screen-xl px-6 md:px-10 motion-safe:[[open]>&]:animate-[slideUpFadeIn_150ms_ease-out]",
     // Link text lines up with the toggle; equal space above the first and
     // below the last link.
     menuList:
