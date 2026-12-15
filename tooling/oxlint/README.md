@@ -76,6 +76,10 @@ Custom rules use `@oxlint/plugins` (`defineRule`, `eslintCompatPlugin`) and `EST
 
 Any TypeScript file may export at most one custom React hook (identifiers matching `use[A-Z0-9]…`, the same shape as Rules of Hooks, so `useFoo` and `use2FA` count and `userId` does not), except barrel files that only re-export hooks via `export { … } from "…"`. Type-only exports are ignored, and `export { useFoo as default }` counts `useFoo`.
 
+### `isomer/no-whole-site-prop-on-client`
+
+Enabled in `packages/components`. Files with a `"use client"` directive must not take the whole `site` object as a component prop (`site` shorthand, `site: IsomerSiteProps`, or `Pick<…, "site" | …>`). Use specific fields, nested destructuring (`site: { assetsBaseUrl }`), or `Omit<…, "site">`. Locally constructed stub `site` values passed to children (for example `CentralNotificationClient` → `Prose`) are allowed.
+
 ```bash
 pnpm --filter @isomer/oxlint-config test
 pnpm --filter @isomer/oxlint-config typecheck

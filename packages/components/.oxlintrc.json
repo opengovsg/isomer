@@ -47,7 +47,8 @@
             ]
           }
         ],
-        "no-unused-vars": "warn"
+        "no-unused-vars": "warn",
+        "isomer/no-whole-site-prop-on-client": "error"
       },
       "globals": {
         "React": "writable"
