@@ -1818,6 +1818,12 @@ importers:
       '@types/pg':
         specifier: catalog:pg
         version: 8.23.1
+      ajv:
+        specifier: 'catalog:'
+        version: 8.20.0
+      playwright:
+        specifier: catalog:playwright
+        version: 1.65.2
       testcontainers:
         specifier: 'catalog:'
         version: 12.2.1(supports-color@8.1.1)

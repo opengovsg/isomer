@@ -272,6 +272,9 @@ jobs:
           NODE_OPTIONS: -r ${{ env.DD_TRACE_PACKAGE }} --import ${{ env.DD_TRACE_ESM_IMPORT }}
           # Set timezone to Singapore to ensure that the tests are run in the correct timezone
           TZ: Asia/Singapore
+      - name: Install Playwright (Chromium)
+        # Required by the full-build suite, which loads the exported site in a browser
+        run: pnpm --filter publishing exec playwright install chromium
       - name: Test full template build from publishing script output
         run: pnpm exec turbo test-ci:build --filter=publishing --env-mode=loose
         env:
