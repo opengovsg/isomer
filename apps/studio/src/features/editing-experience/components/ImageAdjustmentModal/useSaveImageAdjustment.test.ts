@@ -118,25 +118,25 @@ describe("useSaveImageAdjustment pure helpers", () => {
     it("throws when x + width exceeds 1", () => {
       expect(() =>
         validateCropBounds({ x: 0.2, y: 0, width: 1, height: 1 }),
-      ).toThrow()
+      ).toThrow(/Invalid crop:/)
     })
 
     it("throws when y + height exceeds 1", () => {
       expect(() =>
         validateCropBounds({ x: 0, y: 0.3, width: 1, height: 0.8 }),
-      ).toThrow()
+      ).toThrow(/Invalid crop:/)
     })
 
     it("throws for a zero-width crop", () => {
       expect(() =>
         validateCropBounds({ x: 0, y: 0, width: 0, height: 1 }),
-      ).toThrow()
+      ).toThrow(/Invalid crop:/)
     })
 
     it("throws for a zero-height crop", () => {
       expect(() =>
         validateCropBounds({ x: 0, y: 0, width: 1, height: 0 }),
-      ).toThrow()
+      ).toThrow(/Invalid crop:/)
     })
   })
 })

@@ -112,19 +112,32 @@ describe("auditLogExport.query", () => {
     })
 
     it("rejects non-canonical input", () => {
-      expect(() => parseAuditLogDateRange("")).toThrow()
-      expect(() => parseAuditLogDateRange("garbage")).toThrow()
+      const invalidRange = /Invalid audit log date range/
+      expect(() => parseAuditLogDateRange("")).toThrow(invalidRange)
+      expect(() => parseAuditLogDateRange("garbage")).toThrow(invalidRange)
       // Missing brackets
-      expect(() => parseAuditLogDateRange("2026-04-01,2026-05-01")).toThrow()
+      expect(() => parseAuditLogDateRange("2026-04-01,2026-05-01")).toThrow(
+        invalidRange,
+      )
       // Wrong bound inclusivity — Postgres canonicalises to `[...)`
-      expect(() => parseAuditLogDateRange("(2026-04-01,2026-05-01)")).toThrow()
-      expect(() => parseAuditLogDateRange("[2026-04-01,2026-05-01]")).toThrow()
+      expect(() => parseAuditLogDateRange("(2026-04-01,2026-05-01)")).toThrow(
+        invalidRange,
+      )
+      expect(() => parseAuditLogDateRange("[2026-04-01,2026-05-01]")).toThrow(
+        invalidRange,
+      )
       // Unpadded dates are not canonical
-      expect(() => parseAuditLogDateRange("[2026-4-1,2026-05-01)")).toThrow()
+      expect(() => parseAuditLogDateRange("[2026-4-1,2026-05-01)")).toThrow(
+        invalidRange,
+      )
       // Unbounded ranges are excluded by the DB CHECK
-      expect(() => parseAuditLogDateRange("[2026-04-01,)")).toThrow()
-      expect(() => parseAuditLogDateRange("[,2026-05-01)")).toThrow()
-      expect(() => parseAuditLogDateRange("empty")).toThrow()
+      expect(() => parseAuditLogDateRange("[2026-04-01,)")).toThrow(
+        invalidRange,
+      )
+      expect(() => parseAuditLogDateRange("[,2026-05-01)")).toThrow(
+        invalidRange,
+      )
+      expect(() => parseAuditLogDateRange("empty")).toThrow(invalidRange)
     })
   })
 
@@ -176,8 +189,12 @@ describe("auditLogExport.query", () => {
       // Casts bypass the `IsoMonth` compile-time guard on purpose: these
       // exercise the runtime defense for values arriving through untyped
       // paths (e.g. raw DB reads or JSON).
-      expect(() => getMonthDateRange("2024-13" as IsoMonth, NOW)).toThrow()
-      expect(() => getMonthDateRange("not-a-month" as IsoMonth, NOW)).toThrow()
+      expect(() => getMonthDateRange("2024-13" as IsoMonth, NOW)).toThrow(
+        /Invalid month/,
+      )
+      expect(() => getMonthDateRange("not-a-month" as IsoMonth, NOW)).toThrow(
+        /Invalid month/,
+      )
     })
   })
 
@@ -191,7 +208,9 @@ describe("auditLogExport.query", () => {
     })
 
     it("throws on a non-canonical range", () => {
-      expect(() => getExportRange("2024-03-01/2024-04-01")).toThrow()
+      expect(() => getExportRange("2024-03-01/2024-04-01")).toThrow(
+        /Invalid audit log date range/,
+      )
     })
   })
 

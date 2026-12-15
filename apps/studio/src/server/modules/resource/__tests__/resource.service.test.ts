@@ -626,7 +626,7 @@ describe("resource.service", () => {
       )
 
       // Assert
-      await expect(result).rejects.toThrow()
+      await expect(result).rejects.toThrow(/foreign key constraint/)
     })
   })
   describe("updateBlobById", () => {
@@ -652,7 +652,7 @@ describe("resource.service", () => {
       })
 
       // Assert
-      await expect(result).rejects.toThrow()
+      await expect(result).rejects.toThrow("Resource not found")
     })
 
     it("should create a draft blob if the page is already published", async () => {
@@ -739,7 +739,7 @@ describe("resource.service", () => {
       })
 
       // Assert
-      await expect(result).rejects.toThrow()
+      await expect(result).rejects.toThrow("Resource not found")
     })
   })
 
@@ -758,7 +758,7 @@ describe("resource.service", () => {
       // Act
       const result = getNavBar(db, 99999)
       // Assert
-      await expect(result).rejects.toThrow()
+      await expect(result).rejects.toThrow(/no result/)
     })
   })
 
@@ -777,7 +777,7 @@ describe("resource.service", () => {
       // Act
       const result = getFooter(db, 99999)
       // Assert
-      await expect(result).rejects.toThrow()
+      await expect(result).rejects.toThrow(/no result/)
     })
   })
 
@@ -794,7 +794,7 @@ describe("resource.service", () => {
       const result = getLocalisedSitemap(9999, Number(page.id))
 
       // Assert
-      await expect(result).rejects.toThrow()
+      await expect(result).rejects.toThrow(/no result/)
     })
 
     it("should throw an error if the `resourceId` doesn't exist", async () => {
@@ -803,7 +803,7 @@ describe("resource.service", () => {
       // Act
       const result = getLocalisedSitemap(site.id, 99999)
       // Assert
-      await expect(result).rejects.toThrow()
+      await expect(result).rejects.toThrow(/no result/)
     })
 
     it("should return the path from ancestor to the page (DRAFT), together with its siblings", async () => {

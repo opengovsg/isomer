@@ -957,7 +957,7 @@ describe("asset.router", async () => {
       })
 
       // Assert
-      await expect(result).rejects.toThrow()
+      await expect(result).rejects.toThrow("S3 down")
       const asset = await db
         .selectFrom("Asset")
         .select("status")

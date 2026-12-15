@@ -40,7 +40,7 @@ describe("scheduleUnpublishClientSchema", () => {
         unpublishDate: addMinutes(new Date(), 60),
         unpublishTime: "2:30 PM",
       }),
-    ).toThrow()
+    ).toThrow("Invalid input")
   })
 
   describe("lead time when the scheduled date is today", () => {

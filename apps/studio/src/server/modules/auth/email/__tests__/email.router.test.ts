@@ -169,7 +169,7 @@ describe("auth.email", () => {
             email: TEST_VALID_EMAIL,
             token: INVALID_OTP,
           }),
-        ).rejects.toThrow()
+        ).rejects.toThrow(/invalid or has expired/i)
 
         const result = caller.verifyOtp({
           email: TEST_VALID_EMAIL,
@@ -333,7 +333,7 @@ describe("auth.email", () => {
             email: TEST_VALID_EMAIL,
             token: INVALID_OTP,
           }),
-        ).rejects.toThrow()
+        ).rejects.toThrow(/invalid or has expired/i)
 
         const result = caller.verifyOtp({
           email: TEST_VALID_EMAIL,
