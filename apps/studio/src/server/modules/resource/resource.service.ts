@@ -60,7 +60,11 @@ import {
   ScheduledActionConflictError,
 } from "./resource.error"
 import { type Page } from "./resource.types"
-import { escapeLikePattern, tokenizeSearchQuery } from "./resource.utils"
+import {
+  escapeLikePattern,
+  getSearchPaths,
+  tokenizeSearchQuery,
+} from "./resource.utils"
 
 // Specify the default columns to return from the Resource table
 export const defaultResourceSelect = [
@@ -2714,9 +2718,25 @@ export const getSearchResults = async ({
       ),
     )
 
-  // Exact slug matches first (e.g. a pasted URL), then by title characters matched,
-  // so a title match isn't buried under newer slug-only matches, then `lastUpdatedAt`
-  const orderedResources = queriedResources
+  // Folders can reuse a slug, so a pasted URL's full path picks out its page
+  const idByPath = await getResourceIdsByPermalinks(
+    siteId,
+    getSearchPaths(query),
+  )
+  const exactPathIds = [...idByPath.values()]
+    .filter((id): id is number => id !== null)
+    .map(String)
+
+  // The pasted URL's page first, then exact slug matches, then by title characters
+  // matched, so a title match isn't buried under newer slug-only matches, then `lastUpdatedAt`
+  let rankedResources = queriedResources
+  if (exactPathIds.length > 0) {
+    rankedResources = rankedResources.orderBy(
+      (eb) => eb("Resource.id", "in", exactPathIds),
+      "desc",
+    )
+  }
+  const orderedResources = rankedResources
     .orderBy(
       (eb) =>
         eb.and([

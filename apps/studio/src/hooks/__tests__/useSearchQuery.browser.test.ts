@@ -12,7 +12,10 @@ vi.mock("~/utils/trpc", () => ({
 }))
 
 describe("useSearchQuery", () => {
-  it("sends only the search terms of a pasted URL, without its parameters", async () => {
+  it.each([
+    "https://www.agency.gov.sg/circulars/dc24-01?token=secret#top",
+    "www.agency.gov.sg/circulars/dc24-01?token=secret#top",
+  ])("sends a pasted URL's path without its parameters: %s", async (url) => {
     // Arrange
     const { result } = renderHook(() =>
       useSearchQuery({ siteId: "1", resourceTypes: [ResourceType.Page] }),
@@ -20,15 +23,13 @@ describe("useSearchQuery", () => {
 
     // Act
     act(() => {
-      result.current.setSearchValue(
-        "https://www.agency.gov.sg/circulars/dc24-01?token=secret#top",
-      )
+      result.current.setSearchValue(url)
     })
 
     // Assert
     await waitFor(() => {
       expect(useInfiniteQuery).toHaveBeenLastCalledWith(
-        expect.objectContaining({ query: "dc24-01" }),
+        expect.objectContaining({ query: "/circulars/dc24-01" }),
         expect.anything(),
       )
     })

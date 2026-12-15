@@ -5978,6 +5978,51 @@ describe("resource.router", async () => {
       ])
     })
 
+    it("should rank the page at a pasted URL's exact path first among same-slug pages", async () => {
+      // Arrange
+      const { site } = await setupSite()
+      await setupAdminPermissions({
+        userId: session.userId,
+        siteId: site.id,
+      })
+      const { folder: oldestFolder } = await setupFolder({
+        siteId: site.id,
+        permalink: "2014",
+        title: "2014",
+      })
+      const { page: oldestPage } = await setupPageResource({
+        resourceType: "Page",
+        siteId: site.id,
+        parentId: oldestFolder.id,
+        title: "Budget",
+        permalink: "budget",
+      })
+      // One more than the default page size, all newer than the pasted page
+      for (let year = 2015; year <= 2025; year++) {
+        const { folder } = await setupFolder({
+          siteId: site.id,
+          permalink: String(year),
+          title: String(year),
+        })
+        await setupPageResource({
+          resourceType: "Page",
+          siteId: site.id,
+          parentId: folder.id,
+          title: "Budget",
+          permalink: "budget",
+        })
+      }
+
+      // Act
+      const result = await caller.search({
+        siteId: String(site.id),
+        query: "https://www.agency.gov.sg/2014/budget?ref=home",
+      })
+
+      // Assert
+      expect(result.resources[0]?.id).toBe(oldestPage.id)
+    })
+
     it("should treat LIKE wildcards in search terms literally", async () => {
       // Arrange
       const { site } = await setupSite()
