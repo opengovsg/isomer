@@ -355,16 +355,25 @@ const pasteIntoList = (
 
 // List items may hold several paragraphs, so without this, plain lines pasted
 // into an item would stay inside it; wrapping each line makes it a new item.
+// A list in the paste goes under the item above it.
 const wrapLinesAsListItems = (slice: Slice, types: ListTypes): Slice => {
   const nodes = slice.content.content
-  if (nodes.length < 2 || nodes.some((node) => node.type !== types.paragraph)) {
-    return slice
+  if (nodes.length < 2 || nodes[0]?.type !== types.paragraph) return slice
+  const items: PMNode[] = []
+  for (const node of nodes) {
+    const last = items.at(-1)
+    if (node.type === types.paragraph) {
+      items.push(types.item.create(null, node))
+    } else if (
+      last &&
+      (node.type === types.bullet || node.type === types.ordered)
+    ) {
+      items[items.length - 1] = last.copy(last.content.addToEnd(node))
+    } else {
+      return slice
+    }
   }
-  return new Slice(
-    Fragment.from(nodes.map((node) => types.item.create(null, node))),
-    slice.openStart + 1,
-    slice.openEnd + 1,
-  )
+  return new Slice(Fragment.from(items), slice.openStart + 1, slice.openEnd + 1)
 }
 
 export const markerListPlugin = (types: ListTypes) =>

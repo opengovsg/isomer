@@ -54,10 +54,7 @@ import {
   type HeaderToggleCommand,
 } from "./clearTableCellBackgroundOnKindChange"
 import { deleteEmptyTextblockBeforeTable } from "./deleteEmptyTextblockBeforeTable"
-import {
-  keepListItemsSingleParagraph,
-  keepListItemsSingleParagraphForward,
-} from "./keepListItemsSingleParagraph"
+import { keepListItemsSingleParagraphShortcuts } from "./keepListItemsSingleParagraph"
 import { PasteLists } from "./pasteLists"
 import { selectTableCellContent } from "./selectTableCellContent"
 
@@ -128,10 +125,9 @@ export const PROSE_EXTENSIONS: Extensions = [
       const parent = this.parent?.()
       return {
         ...parent,
-        Backspace: () =>
-          this.editor.commands.command(keepListItemsSingleParagraph),
-        Delete: () =>
-          this.editor.commands.command(keepListItemsSingleParagraphForward),
+        ...keepListItemsSingleParagraphShortcuts((command) =>
+          this.editor.commands.command(command),
+        ),
       }
     },
   }).configure({

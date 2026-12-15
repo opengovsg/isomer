@@ -117,25 +117,68 @@ describe("Backspace guard (removed by the unnumbered-paragraphs PR)", () => {
     expect(doc(e)).toBe("p(one) | orderedList[listItem[p(two)]]")
   })
 
-  it("Delete at the end of an item never joins two items into one", () => {
+  it("joins the lists, not the text, when the sub-list follows another sub-list", () => {
     // Arrange
-    const e = createEditor(ol(li(p("one")), li(p("two"))))
-    caretAtStartOf(e, "one")
-    e.commands.setTextSelection(e.state.selection.from + "one".length)
+    const e = createEditor(ol(li(p("one"), ol(li(p("a"))), ol(li(p("b"))))))
+    caretAtStartOf(e, "b")
+
+    // Act
+    e.commands.keyboardShortcut("Backspace")
+
+    // Assert
+    expect(doc(e)).toBe(
+      "orderedList[listItem[p(one), orderedList[listItem[p(a)], listItem[p(b)]]]]",
+    )
+  })
+
+  it("Shift+Backspace and Mod+Backspace are guarded too", () => {
+    for (const key of ["Shift-Backspace", "Mod-Backspace"]) {
+      // Arrange
+      const e = createEditor(ol(li(p("one")), li(p("two"))))
+      caretAtStartOf(e, "two")
+
+      // Act
+      e.commands.keyboardShortcut(key)
+
+      // Assert
+      expect(doc(e), key).toBe(
+        "orderedList[listItem[p(one), orderedList[listItem[p(two)]]]]",
+      )
+      e.destroy()
+    }
+  })
+})
+
+describe("Delete guard (removed by the unnumbered-paragraphs PR)", () => {
+  const caretAtEndOf = (e: Editor, text: string) => {
+    caretAtStartOf(e, text)
+    e.commands.setTextSelection(e.state.selection.from + text.length)
+  }
+
+  it.each(["Delete", "Mod-Delete"])(
+    "%s at the end of an item joins the next item's text onto this line",
+    (key) => {
+      // Arrange
+      const e = createEditor(ol(li(p("one")), li(p("two"))))
+      caretAtEndOf(e, "one")
+
+      // Act
+      e.commands.keyboardShortcut(key)
+
+      // Assert
+      expect(doc(e)).toBe("orderedList[listItem[p(onetwo)]]")
+    },
+  )
+
+  it("leaves Delete before a paragraph after the list to the default", () => {
+    // Arrange
+    const e = createEditor(ol(li(p("one"))), p("body"))
+    caretAtEndOf(e, "one")
 
     // Act
     e.commands.keyboardShortcut("Delete")
 
     // Assert
-    let multiParagraphItems = 0
-    e.state.doc.descendants((node) => {
-      if (node.type.name === "listItem" && node.childCount > 1) {
-        const paragraphs = node.content.content.filter(
-          (child) => child.type.name === "paragraph",
-        )
-        if (paragraphs.length > 1) multiParagraphItems++
-      }
-    })
-    expect(multiParagraphItems, doc(e)).toBe(0)
+    expect(doc(e)).not.toContain("p(one), p(body)")
   })
 })
