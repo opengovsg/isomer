@@ -205,12 +205,18 @@ $list-text-indent: $list-padding + $list-item-padding;
     }
   }
 
-  // Table cells keep their tighter list spacing; prose lists use the mixins.
+  // Table cells match the site's tighter list spacing (Table.tsx: ps-5 on
+  // lists, pl-1 on items) at every depth. !important beats the recursive
+  // mixin selectors, whose specificity grows with nesting.
   td,
   th {
     ul,
     ol {
-      padding-left: 1rem;
+      padding-inline-start: 1.25rem !important;
+    }
+
+    li {
+      padding-inline-start: 0.25rem !important;
     }
   }
 
