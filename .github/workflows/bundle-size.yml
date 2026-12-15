@@ -69,7 +69,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
 
       # Copy the script out of the tree so it survives the `main` checkout below
       # (it only exists on this PR branch).

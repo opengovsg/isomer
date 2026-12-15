@@ -85,7 +85,7 @@ jobs:
           fetch-depth: 0 # Required to find the merge base and the Argos baseline
           persist-credentials: false
       - name: Setup
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
         with:
           job-index: ${{ matrix.shard }}
       - name: Verify Storybook scope selection
@@ -150,7 +150,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Setup
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
       - name: Build Storybook
         run: pnpm --filter @opengovsg/isomer-components run build-storybook
       - name: Upload Storybook build
@@ -186,7 +186,7 @@ jobs:
           fetch-depth: 0 # Required to find the merge base and the Argos baseline
           persist-credentials: false
       - name: Setup
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
         with:
           job-index: ${{ matrix.shard }}
       - name: Verify Storybook scope selection
@@ -262,7 +262,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Setup
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
       - name: Build Isomer Components
         run: pnpm --filter @opengovsg/isomer-components run build
       # Storybook bundles @prisma/client; Prisma's browser shim requires a generated client (not created by pnpm install).
@@ -299,7 +299,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Setup
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
       - name: Finalize components build
         if: ${{ needs.changes.outputs.components == 'true' }}
         run: pnpm --filter @opengovsg/isomer-components exec argos finalize --build-name components --skip-if-empty --parallel-nonce "${{ github.run_id }}-${{ github.run_attempt }}-components"
@@ -322,7 +322,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Setup
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
       - name: Finalize studio build
         if: ${{ needs.changes.outputs.studio == 'true' }}
         run: pnpm --filter isomer-studio exec argos finalize --build-name studio --skip-if-empty --parallel-nonce "${{ github.run_id }}-${{ github.run_attempt }}-studio"
@@ -357,7 +357,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Setup
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
       - name: Download Storybook builds
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
