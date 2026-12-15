@@ -471,8 +471,8 @@ catalogs:
       specifier: ^2.6.1
       version: 2.6.1
     tailwind-variants:
-      specifier: ^3.3.1
-      version: 3.3.1
+      specifier: ^4.1.0
+      version: 4.1.0
     tailwindcss:
       specifier: ^3.4.19
       version: 3.4.19
@@ -1476,7 +1476,7 @@ importers:
         version: 2.6.1
       tailwind-variants:
         specifier: 'catalog:'
-        version: 3.3.1(tailwind-merge@2.6.1)(tailwindcss@3.4.19(tsx@4.23.13)(yaml@2.8.3))
+        version: 4.1.0
       tailwindcss-react-aria-components:
         specifier: 'catalog:'
         version: 1.2.0(tailwindcss@3.4.19(tsx@4.23.13)(yaml@2.8.3))
@@ -11759,17 +11759,9 @@ packages:
   tailwind-merge@2.6.1:
     resolution: {integrity: sha512-Oo6tHdpZsGpkKG88HJ8RR1rg/RdnEkQEfMoEk2x1XRI3F1AxeU+ijRXpiVUF4UbLfcxxRGw6TbUINKYdWVsQTQ==}
 
-  tailwind-variants@3.3.1:
-    resolution: {integrity: sha512-4pAvwUtM4HKBiRZftncAbpn6V9Hhwoa5Fl7O2u5zbp7Z5Cvu+/o/6+176WY3WCEES209543quG8zFIcXCsc5Jw==}
+  tailwind-variants@4.1.0:
+    resolution: {integrity: sha512-oAYpaB3eFFpitkhcaVD+q9Q+evW2L2AHC6uNuIMHqa8WZGVi17OanN4j5d1l99fGDYBWq9LYg0ew/458XVXWlQ==}
     engines: {node: '>=16.9.x', pnpm: '>=7.x'}
-    peerDependencies:
-      tailwind-merge: '>=3.0.0'
-      tailwindcss: '*'
-    peerDependenciesMeta:
-      tailwind-merge:
-        optional: true
-      tailwindcss:
-        optional: true
 
   tailwindcss-react-aria-components@1.2.0:
     resolution: {integrity: sha512-ynlQIfAdoWAz0Og0dCe/d4QVE+L8Yuo6rtK9apdhehZZMoLC1GdwtnvLZyUyx+wHwnTjRuNtFPdN0DpPsPXJJg==}
@@ -18000,7 +17992,7 @@ snapshots:
       pathe: 2.0.3
       sirv: 3.0.2
       tinyrainbow: 3.2.0
-      vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jsdom@31.0.1(@noble/hashes@2.2.0))(msw@2.15.0(@types/node@26.6.12)(typescript@6.0.3))(vite@8.4.1(@types/node@26.6.12)(esbuild@0.28.1)(jiti@1.21.7)(sass@1.103.1)(terser@5.51.4)(tsx@4.23.13)(yaml@2.8.3))
+      vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jsdom@30.0.1(@noble/hashes@2.2.0))(msw@2.15.0(@types/node@26.6.12)(typescript@6.0.3))(vite@8.4.1(@types/node@26.6.12)(esbuild@0.28.1)(jiti@2.7.0)(sass@1.103.1)(terser@5.51.4)(tsx@4.23.15)(yaml@2.8.3))
 
   '@vitest/utils@5.1.2':
     dependencies:
@@ -23087,10 +23079,7 @@ snapshots:
 
   tailwind-merge@2.6.1: {}
 
-  tailwind-variants@3.3.1(tailwind-merge@2.6.1)(tailwindcss@3.4.19(tsx@4.23.13)(yaml@2.8.3)):
-    optionalDependencies:
-      tailwind-merge: 2.6.1
-      tailwindcss: 3.4.19(tsx@4.23.13)(yaml@2.8.3)
+  tailwind-variants@4.1.0: {}
 
   tailwindcss-react-aria-components@1.2.0(tailwindcss@3.4.19(tsx@4.23.13)(yaml@2.8.3)):
     dependencies:
