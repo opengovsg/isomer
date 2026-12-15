@@ -80,6 +80,28 @@ tester.run("isomer/use-disclosure-renamed", useDisclosureRenamedRule, {
       import { useState } from "react"
       const [isOpen, setIsOpen] = useState(false)
     `,
+    `
+      import { useDisclosure } from "@chakra-ui/react"
+      function First() {
+        const disclosure = useDisclosure()
+        return disclosure.isOpen
+      }
+      function Second(disclosure: { isOpen: boolean }) {
+        const { isOpen } = disclosure
+        return isOpen
+      }
+    `,
+    `
+      import { useDisclosure } from "@chakra-ui/react"
+      function Outer() {
+        const disclosure = useDisclosure()
+        function inner(disclosure: { isOpen: boolean }) {
+          const { isOpen } = disclosure
+          return isOpen
+        }
+        return inner({ isOpen: disclosure.isOpen })
+      }
+    `,
   ],
   invalid: [
     {
@@ -199,6 +221,20 @@ tester.run("isomer/use-disclosure-renamed", useDisclosureRenamedRule, {
       code: `
         import { useDisclosure } from "@chakra-ui/react"
         const { isOpen = false } = useDisclosure()
+      `,
+      errors: [{ messageId: "renameOnDestructure", data: { name: "isOpen" } }],
+    },
+    {
+      code: `
+        import { useDisclosure } from "@chakra-ui/react"
+        function Outer() {
+          const disclosure = useDisclosure()
+          function inner() {
+            const { isOpen } = disclosure
+            return isOpen
+          }
+          return inner()
+        }
       `,
       errors: [{ messageId: "renameOnDestructure", data: { name: "isOpen" } }],
     },

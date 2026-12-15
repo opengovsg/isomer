@@ -119,7 +119,26 @@ export const useDisclosureRenamedRule = defineRule({
   },
   create(context) {
     const useDisclosureLocalNames = new Set<string>(["useDisclosure"])
-    const disclosureValueBindings = new Set<string>()
+    type ScopeType = ReturnType<typeof context.sourceCode.getScope>
+    type VariableType = ReturnType<
+      typeof context.sourceCode.getDeclaredVariables
+    >[number]
+    const disclosureVariables = new Set<VariableType>()
+
+    function resolveVariable(
+      scope: ScopeType,
+      name: string,
+    ): VariableType | null {
+      let current: ScopeType | null = scope
+      while (current) {
+        const variable = current.set.get(name)
+        if (variable) {
+          return variable
+        }
+        current = current.upper
+      }
+      return null
+    }
 
     function reportBareProperties(pattern: ESTree.ObjectPattern): void {
       forEachBareDisclosureProperty(pattern, (property, keyName) => {
@@ -134,43 +153,37 @@ export const useDisclosureRenamedRule = defineRule({
     function inspectVariableDeclarator(node: ESTree.VariableDeclarator): void {
       const { init, id } = node
 
+      if (!init) {
+        return
+      }
+
       if (
-        init &&
         isUseDisclosureCall(init, useDisclosureLocalNames) &&
         id.type === "Identifier"
       ) {
-        disclosureValueBindings.add(id.name)
+        for (const variable of context.sourceCode.getDeclaredVariables(node)) {
+          disclosureVariables.add(variable)
+        }
         return
       }
 
-      let pattern: ESTree.ObjectPattern | null = null
-
-      if (id.type === "ObjectPattern") {
-        pattern = id
-      }
-
-      if (
-        init?.type === "Identifier" &&
-        disclosureValueBindings.has(init.name) &&
-        id.type === "ObjectPattern"
-      ) {
-        pattern = id
-      }
-
-      if (!pattern) {
+      if (id.type !== "ObjectPattern") {
         return
       }
 
-      if (init && isUseDisclosureCall(init, useDisclosureLocalNames)) {
-        reportBareProperties(pattern)
+      if (isUseDisclosureCall(init, useDisclosureLocalNames)) {
+        reportBareProperties(id)
         return
       }
 
-      if (
-        init?.type === "Identifier" &&
-        disclosureValueBindings.has(init.name)
-      ) {
-        reportBareProperties(pattern)
+      if (init.type === "Identifier") {
+        const resolved = resolveVariable(
+          context.sourceCode.getScope(init),
+          init.name,
+        )
+        if (resolved && disclosureVariables.has(resolved)) {
+          reportBareProperties(id)
+        }
       }
     }
 
