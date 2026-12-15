@@ -386,7 +386,7 @@ export const TableOfContentsBar = ({ items }: TableOfContentsProps) => {
                 </span>
               </summary>
               <div className={menuPanel()}>
-                <div className="border-t border-base-divider-subtle">
+                <div className="border-t border-base-divider-medium">
                   <ul className={menuList({ isOpen })}>
                     {items.map((item, index) => (
                       <li key={item.anchorLink}>
