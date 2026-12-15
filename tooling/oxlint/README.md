@@ -76,6 +76,16 @@ Custom rules use `@oxlint/plugins` (`defineRule`, `eslintCompatPlugin`) and `EST
 
 Any TypeScript file may export at most one custom React hook (identifiers matching `use[A-Z0-9]…`, the same shape as Rules of Hooks, so `useFoo` and `use2FA` count and `userId` does not), except barrel files that only re-export hooks via `export { … } from "…"`. Type-only exports are ignored, and `export { useFoo as default }` counts `useFoo`.
 
+Enabled repo-wide via `base.json`.
+
+### `isomer/use-disclosure-renamed`
+
+When destructuring the return value of Chakra / design-system `useDisclosure()` (including import aliases and `Namespace.useDisclosure()`), rename `isOpen`, `onOpen`, `onClose`, `onToggle`, `isControlled`, `getButtonProps`, and `getDisclosureProps` to descriptive names. Assigning the hook return to a single variable, using member access (`disclosure.isOpen`), or destructuring only after that assignment with aliases is allowed. Secondary destructuring from a disclosure variable without aliases is reported.
+
+The rule matches callees whose local import was `useDisclosure` and any `*.useDisclosure()` member call; other functions named `useDisclosure` without such an import are still matched by the default callee name `useDisclosure`.
+
+Enabled only in `apps/studio/.oxlintrc.json` (Studio is the sole consumer of `useDisclosure` today).
+
 ```bash
 pnpm --filter @isomer/oxlint-config test
 pnpm --filter @isomer/oxlint-config typecheck
