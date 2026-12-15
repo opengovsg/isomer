@@ -1,5 +1,5 @@
 import { render } from "@testing-library/react"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, onTestFinished } from "vitest"
 import { userEvent } from "vitest/browser"
 
 import { LinkButton } from "../LinkButton"
@@ -172,6 +172,7 @@ describe("Link", () => {
     const target = document.createElement("div")
     target.contentEditable = "true"
     document.body.append(target)
+    onTestFinished(() => target.remove())
     let clipboard = { html: "", plain: "" }
     target.addEventListener("paste", (event) => {
       event.preventDefault()
