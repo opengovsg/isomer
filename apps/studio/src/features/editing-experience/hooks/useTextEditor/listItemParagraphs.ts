@@ -18,8 +18,9 @@ const isInUnnumberedParagraph = ($pos: ResolvedPos) =>
 export const splitItemAtUnnumberedParagraph =
   (listType?: string) =>
   ({ tr, dispatch }: CommandProps): boolean => {
-    const { $from } = tr.selection
-    if (!isInUnnumberedParagraph($from)) return false
+    const { $from, $to } = tr.selection
+    // A selection beyond this paragraph goes to the normal list toggle.
+    if (!isInUnnumberedParagraph($from) || !$from.sameParent($to)) return false
     if (listType && $from.node(-2).type.name !== listType) return false
     if (dispatch) tr.split($from.before(), 1)
     return true
