@@ -583,7 +583,8 @@ describe("pasting marker lines", () => {
 
     // Assert
     expect(valid, JSON.stringify(pageSchemaValidator.errors)).toBe(true)
-    expect(elapsed).toBeLessThan(50)
+    // Loose for busy CI runners; the anyOf schema took about 1.5s.
+    expect(elapsed).toBeLessThan(500)
   })
 
   it("D2 still rejects a nested list item holding a node lists don't allow", () => {
@@ -731,14 +732,18 @@ describe("pasting marker lines", () => {
 
   it("C2 covers every node that can hold a paragraph", () => {
     // If this fails, a new container exists: add a paste test for it above.
+    // Arrange
     const editor = track(createEditor())
     const { schema } = editor
     const paragraph = schema.nodes.paragraph
+
+    // Act
     const containers = Object.values(schema.nodes)
       .filter((type) => paragraph && type.contentMatch.matchType(paragraph))
       .map((type) => type.name)
       .sort()
 
+    // Assert
     expect(containers).toEqual([
       "listItem",
       "prose",
@@ -779,5 +784,180 @@ describe("pasting marker lines", () => {
       true,
     )
     expectSaveable(editor)
+  })
+  it("S1 replaces the whole document after Select All", () => {
+    // Arrange
+    const editor = track(
+      createEditor({
+        type: "prose",
+        content: [
+          { type: "paragraph", content: [{ type: "text", text: "Old" }] },
+        ],
+      }),
+    )
+    editor.commands.selectAll()
+
+    // Act
+    paste(editor, { text: "- Apples\n- Bananas" })
+
+    // Assert
+    expect(blocks(editor)).toEqual([ul("Apples", "Bananas")])
+  })
+
+  it("S2 pastes a URL bullet over selected text as a list, not a link", () => {
+    // Arrange
+    const editor = track(
+      createEditor({
+        type: "prose",
+        content: [
+          { type: "paragraph", content: [{ type: "text", text: "Old" }] },
+        ],
+      }),
+    )
+    editor.commands.setTextSelection({ from: 1, to: 4 })
+
+    // Act
+    paste(editor, { text: "- https://www.gov.sg" })
+
+    // Assert
+    expect(blocks(editor)).toEqual([ul("https://www.gov.sg")])
+  })
+
+  it("P18 keeps a list that starts at 0", () => {
+    // Arrange
+    const editor = track(createEditor())
+
+    // Act
+    paste(editor, { text: "0. Zero\n1. One" })
+
+    // Assert
+    const [list] = docOf(editor).content ?? []
+    expect(list?.attrs?.start).toBe(0)
+    expectSaveable(editor)
+  })
+
+  it("H7 splits marker lines joined by <br>", () => {
+    // Arrange
+    const editor = track(createEditor())
+
+    // Act
+    paste(editor, {
+      html: "<p>Fruit:<br>- <em>Apples</em><br>- Bananas<br>ripe</p>",
+    })
+
+    // Assert
+    expect(blocks(editor)).toEqual(["Fruit:", ul("Apples", "Bananasripe")])
+  })
+
+  it("H8 reads a marker that has its own formatting", () => {
+    // Arrange
+    const editor = track(createEditor())
+
+    // Act
+    paste(editor, {
+      html: "<p><strong>1.</strong> First</p><p><strong>2.</strong> Second</p>",
+    })
+
+    // Assert
+    expect(blocks(editor)).toEqual([ol(["First", "Second"])])
+  })
+
+  it("N12 doesn't read &nbsp; in HTML as indentation", () => {
+    // Arrange
+    const editor = track(createEditor())
+
+    // Act
+    paste(editor, { html: "<p>- A</p><p>&nbsp;&nbsp;- B</p>" })
+
+    // Assert
+    expect(blocks(editor)).toEqual([ul("A", "B")])
+  })
+
+  it("N13 stops nesting at 20 levels", () => {
+    // Arrange
+    const editor = track(createEditor())
+    const text = Array.from(
+      { length: 30 },
+      (_, i) => " ".repeat(i) + "- x",
+    ).join("\n")
+    const depthOf = (node?: JSONContent): number =>
+      node?.type === "unorderedList"
+        ? 1 +
+          Math.max(
+            0,
+            ...(node.content ?? []).map((item) =>
+              depthOf(item.content?.at(-1)),
+            ),
+          )
+        : 0
+
+    // Act
+    paste(editor, { text })
+
+    // Assert
+    expect(depthOf(docOf(editor).content?.[0])).toBe(20)
+    expect(editor.getText().match(/x/g)).toHaveLength(30)
+  })
+
+  it("L18 leaves a paste with a divider into a list to the default behaviour", () => {
+    // Arrange
+    const editor = track(createEditor(bulletList("One")))
+    editor.commands.setTextSelection(endOfItem(editor, 0))
+
+    // Act
+    paste(editor, { html: "<p>- A</p><hr><p>- B</p>" })
+
+    // Assert
+    expect(JSON.stringify(docOf(editor))).toContain('"divider"')
+  })
+
+  it.each([
+    ["5. Five\n6. Six", [ol(["Five", "Six"], 5)]],
+    ["1. A\n3. C", [ol(["A"]), ol(["C"], 3)]],
+  ])("L19 keeps the numbering of %j pasted into bullets", (text, pasted) => {
+    // Arrange
+    const editor = track(createEditor(bulletList("One", "Two")))
+    editor.commands.setTextSelection(endOfItem(editor, 0))
+
+    // Act
+    paste(editor, { text })
+
+    // Assert
+    expect(blocks(editor)).toEqual([ul("One"), ...pasted, ul("Two")])
+  })
+
+  it("L20 replaces a selection that runs from an empty item into the next", () => {
+    // Arrange
+    const editor = track(createEditor(numberedList("One", "", "Three")))
+    editor.commands.setTextSelection({
+      from: endOfItem(editor, 1),
+      to: endOfItem(editor, 2) - 2,
+    })
+
+    // Act
+    paste(editor, { text: "- Apples\n- Bananas" })
+
+    // Assert
+    expect(editor.getText()).not.toContain("Thr")
+    expect(editor.getText()).toContain("Bananas")
+    expectSaveable(editor)
+  })
+
+  it("L21 leaves the caret after the pasted items when they replace an item's text", () => {
+    // Arrange
+    const editor = track(createEditor(bulletList("One", "Two", "Three")))
+    editor.commands.setTextSelection({
+      from: endOfItem(editor, 1) - 3,
+      to: endOfItem(editor, 1),
+    })
+
+    // Act
+    paste(editor, { text: "- Apples\n- Bananas" })
+    editor.commands.insertContent("X")
+
+    // Assert
+    expect(blocks(editor)[0]).toMatchObject({
+      items: expect.arrayContaining(["BananasX", "Three"]),
+    })
   })
 })

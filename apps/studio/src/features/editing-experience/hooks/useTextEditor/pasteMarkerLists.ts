@@ -36,13 +36,18 @@ const romanValue = (token: string) => {
 }
 
 const readMarker = (paragraph: PMNode): Marker | null => {
-  const first = paragraph.firstChild
-  if (!first?.isText || !first.text) return null
+  // The leading text, across marks, so "<strong>1.</strong> Item" still reads.
+  let text = ""
+  for (const child of paragraph.content.content) {
+    if (!child.isText) break
+    text += child.text
+  }
+  if (!text) return null
 
-  const bullet = BULLET_MARKER.exec(first.text)
+  const bullet = BULLET_MARKER.exec(text)
   if (bullet) return { kind: "bullet", length: bullet[0].length }
 
-  const ordered = ORDERED_MARKER.exec(first.text)
+  const ordered = ORDERED_MARKER.exec(text)
   if (!ordered) return null
   const [, number, word = ""] = ordered
   const token = word.toLowerCase()
@@ -109,23 +114,45 @@ const toList = (list: ListDraft, types: ListTypes): PMNode => {
   const [start] = list.kinds.get("roman") ??
     list.kinds.get("number") ??
     list.kinds.get("letter") ?? [1]
-  return types.ordered.create(start > 1 ? { start } : null, items)
+  return types.ordered.create(start !== 1 ? { start } : null, items)
 }
 
 // Leading whitespace of a plain-text paste survives parsing (ProseMirror
 // parses text pastes with preserveWhitespace), so it can be read here. HTML
-// pastes have it collapsed, so they stay flat. A tab counts as 4 spaces.
+// pastes have it collapsed, so they stay flat; their &nbsp; isn't indentation
+// either. A tab counts as 4 spaces.
 const leadingWhitespace = (paragraph: PMNode) => {
   let width = 0
   let length = 0
   for (const char of paragraph.textContent) {
     if (char === "\t") width += 4
-    else if (char === " " || char === "\u00a0") width += 1
+    else if (char === " ") width += 1
     else break
     length += 1
   }
   return { width, length }
 }
+
+// HTML can put several lines in one paragraph with <br>. Split before each
+// line that starts with a marker; other lines stay with the line above.
+const splitMarkedLines = (paragraph: PMNode): PMNode[] => {
+  const lines: PMNode[] = []
+  let from = 0
+  paragraph.forEach((child, offset) => {
+    if (child.type.name !== "hardBreak") return
+    const rest = paragraph.copy(paragraph.content.cut(offset + child.nodeSize))
+    if (!readMarker(rest)) return
+    lines.push(paragraph.copy(paragraph.content.cut(from, offset)))
+    from = offset + child.nodeSize
+  })
+  if (from === 0) return [paragraph]
+  lines.push(paragraph.copy(paragraph.content.cut(from)))
+  return lines
+}
+
+// Deeper indentation stays at this level, well past what an editor would
+// nest, so a pasted staircase can't exhaust the call stack.
+const MAX_DEPTH = 20
 
 interface Level {
   indent: number
@@ -136,8 +163,11 @@ interface Level {
 // Groups pasted lines into lists. More indent than the line above opens one
 // deeper level (never more, so there are no gaps); less indent closes levels.
 // A break in a level's numbering starts a new list at that level.
-const buildBlocks = (nodes: readonly PMNode[], types: ListTypes) => {
+const buildBlocks = (pasted: readonly PMNode[], types: ListTypes) => {
   const isParagraph = (node: PMNode) => node.type === types.paragraph
+  const nodes = pasted.flatMap((node) =>
+    isParagraph(node) ? splitMarkedLines(node) : [node],
+  )
   const markers = nodes.map((node) =>
     isParagraph(node) ? readMarker(node) : null,
   )
@@ -179,7 +209,7 @@ const buildBlocks = (nodes: readonly PMNode[], types: ListTypes) => {
       return
     }
     const parent = top.list.items.at(-1)
-    if (indent > top.indent && parent) {
+    if (indent > top.indent && parent && stack.length < MAX_DEPTH) {
       const previous = parent.lists.at(-1)
       const continued = previous && narrowKinds(previous.kinds, marker)
       const list: ListDraft =
@@ -242,14 +272,24 @@ const canStandAt = ($pos: ResolvedPos, depth: number, content: Fragment) =>
 
 // Pasting inside a list item. ProseMirror has already wrapped some lines into
 // list items by this point, so read every paragraph, not just top-level ones.
-// Returns null unless every line belongs to a list of one family.
+// Returns null unless every line belongs to a list of one family, and for
+// anything else (a divider, a table, a nested list) so it pastes as it is.
 const readSiblingItems = (slice: Slice, types: ListTypes) => {
   const paragraphs: PMNode[] = []
+  let onlyLines = true
   slice.content.descendants((node) => {
-    if (node.type !== types.paragraph) return true
-    paragraphs.push(node)
-    return false
+    if (node.type === types.paragraph) {
+      paragraphs.push(node)
+      return false
+    }
+    const isWrapper =
+      node.type === types.bullet ||
+      node.type === types.ordered ||
+      (node.type === types.item && node.childCount === 1)
+    if (!isWrapper) onlyLines = false
+    return isWrapper
   })
+  if (!onlyLines) return null
   const blocks = buildBlocks(paragraphs, types)
   if (blocks.length === 0 || !blocks.every(isList)) return null
   const lists = blocks.filter(isList)
@@ -260,7 +300,9 @@ const readSiblingItems = (slice: Slice, types: ListTypes) => {
   const items = lists.flatMap((list) =>
     list.items.map((item) => toListItem(item, types)),
   )
-  return { items, ordered }
+  // As separate lists, each keeps its own start, e.g. "5." or "1., 3.".
+  const asLists = lists.map((list) => toList(list, types))
+  return { items, asLists, ordered }
 }
 
 const listItemDepth = ($pos: ResolvedPos, types: ListTypes) => {
@@ -289,7 +331,7 @@ const pasteIntoList = (
   const item = $from.node(depth)
   const index = $from.index(depth - 1)
   const inTextblock = empty && $from.depth === depth + 1
-  const itemEmpty = item.childCount === 1 && item.textContent === ""
+  const itemEmpty = empty && item.childCount === 1 && item.textContent === ""
   const atItemStart =
     inTextblock &&
     !itemEmpty &&
@@ -314,13 +356,10 @@ const pasteIntoList = (
   } else if (sameType || !(itemEmpty || atItemEnd || atItemStart)) {
     // Mid-item, a list can't be split around a new one; join the current list.
     tr.replaceSelection(new Slice(items, 0, 0))
-    // The pasted items follow the item the caret was in, or fill it if empty.
-    const listPos = $from.before(depth - 1)
-    const lastPasted = index + pasted.items.length - (itemEmpty ? 1 : 0)
-    const newList = tr.doc.nodeAt(listPos)
-    end = listPos + 1
-    newList?.forEach((child, offset, i) => {
-      if (i === lastPasted) end = listPos + 1 + offset + child.nodeSize
+    // The pasted items end where the last step's inserted range ends.
+    end = tr.mapping.map(state.selection.to)
+    tr.mapping.maps.at(-1)?.forEach((_from, _to, _newFrom, newTo) => {
+      end = newTo
     })
   } else {
     const children = list.content.content
@@ -329,11 +368,7 @@ const pasteIntoList = (
     const after = children.slice(restFrom)
     const parts: PMNode[] = []
     if (before.length) parts.push(list.copy(Fragment.from(before)))
-    const newList = (pasted.ordered ? types.ordered : types.bullet).create(
-      null,
-      pasted.items,
-    )
-    parts.push(newList)
+    parts.push(...pasted.asLists)
     if (after.length) {
       const start = Number(list.attrs.start ?? 1) + restFrom
       const attrs =
@@ -344,7 +379,8 @@ const pasteIntoList = (
     const listStart = $from.before(depth - 1)
     tr.replaceWith(listStart, $from.after(depth - 1), parts)
     const beforeSize = before.length ? (parts[0]?.nodeSize ?? 0) : 0
-    end = listStart + beforeSize + newList.nodeSize
+    const pastedSize = pasted.asLists.reduce((size, l) => size + l.nodeSize, 0)
+    end = listStart + beforeSize + pastedSize
   }
   tr.setSelection(TextSelection.near(tr.doc.resolve(end), -1))
   view.dispatch(
@@ -367,10 +403,32 @@ export const markerListPlugin = (types: ListTypes) =>
         const converted = convertMarkerRuns(blocks, types)
         if (converted === blocks) return slice
         // Where a list can't go (a table header cell), paste as plain text.
-        if (!canStandAt($from, $from.depth - 1, converted.content)) return slice
+        // Select All or a gap cursor isn't in a textblock, so check $from's own node.
+        const depth = $from.parent.isTextblock ? $from.depth - 1 : $from.depth
+        if (!canStandAt($from, depth, converted.content)) return slice
         return converted
       },
-      handlePaste: (view, _event, slice) =>
-        pasteIntoList(view, asBlocks(slice, types), types),
+      handlePaste: (view, _event, slice) => {
+        if (pasteIntoList(view, asBlocks(slice, types), types)) return true
+        // Insert converted lists over selected text here, before Link's
+        // handlePaste reads a pasted "- https://…" as a URL for that text.
+        const { selection } = view.state
+        if (!(selection instanceof TextSelection) || selection.empty)
+          return false
+        let hasList = false
+        slice.content.forEach((node) => {
+          if (node.type === types.bullet || node.type === types.ordered)
+            hasList = true
+        })
+        if (!hasList) return false
+        view.dispatch(
+          view.state.tr
+            .replaceSelection(slice)
+            .scrollIntoView()
+            .setMeta("paste", true)
+            .setMeta("uiEvent", "paste"),
+        )
+        return true
+      },
     },
   })
