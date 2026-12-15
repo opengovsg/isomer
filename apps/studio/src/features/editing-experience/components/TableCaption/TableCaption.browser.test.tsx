@@ -1,7 +1,7 @@
 import type { JSONContent } from "@tiptap/react"
 import type { Editor as TiptapEditor } from "@tiptap/react"
 import { ThemeProvider } from "@opengovsg/design-system-react"
-import { render, screen, waitFor, within } from "@testing-library/react"
+import { act, render, screen, waitFor, within } from "@testing-library/react"
 import { useState } from "react"
 import { describe, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
@@ -10,6 +10,8 @@ import { useTextEditor } from "~/features/editing-experience/hooks/useTextEditor
 import { EXPANDED_TABLE_ATTR } from "~/features/editing-experience/utils/expandTableEditor"
 import { theme } from "~/theme"
 
+import { revealEmptyTableCaptions } from "./captionValidation"
+import { TABLE_CAPTION_ERROR, TABLE_CAPTION_PLACEHOLDER } from "./TableCaption"
 import { DEFAULT_TABLE_CAPTION, LEGACY_DEFAULT_TABLE_CAPTION } from "./utils"
 
 const tableContent = (caption: string, columnWidths?: number[]) => ({
@@ -168,18 +170,28 @@ const placeCaretOnText = (
   editor.commands.setTextSelection(textPos)
 }
 
-const getCaptionButton = async (name?: string | RegExp) =>
-  screen.findByRole("button", {
-    name: name ?? /add table caption|edit table caption/i,
+const getCaptionTextarea = async () =>
+  screen.findByRole("textbox", { name: "Table caption" })
+
+const getTableAttrs = (editor: TiptapEditor): Record<string, unknown>[] => {
+  const attrs: Record<string, unknown>[] = []
+  editor.state.doc.descendants((node) => {
+    if (node.type.name !== "table") return true
+    attrs.push(node.attrs)
+    return false
   })
+  return attrs
+}
 
 describe("TableCaption", () => {
-  it("renders an Add caption button when the table has no caption", async () => {
+  it("renders an empty caption line with a placeholder and Show caption on", async () => {
     renderHarness({ type: "prose", content: [tableContent("")] })
 
-    expect(await getCaptionButton("Add table caption")).toHaveTextContent(
-      "Add caption",
-    )
+    const textarea = await getCaptionTextarea()
+    expect(textarea).toHaveValue("")
+    expect(textarea).toHaveAttribute("placeholder", TABLE_CAPTION_PLACEHOLDER)
+    expect(screen.getByRole("checkbox", { name: "Show caption" })).toBeChecked()
+    expect(screen.queryByText(TABLE_CAPTION_ERROR)).not.toBeInTheDocument()
     expect(
       screen.queryByRole("button", { name: "Reset column width" }),
     ).not.toBeInTheDocument()
@@ -226,7 +238,7 @@ describe("TableCaption", () => {
     ).not.toBeInTheDocument()
   })
 
-  it("renders Add caption for legacy and current default placeholder captions", async () => {
+  it("shows the placeholder for legacy and current default placeholder captions", async () => {
     renderHarness({
       type: "prose",
       content: [
@@ -239,161 +251,220 @@ describe("TableCaption", () => {
       ],
     })
 
-    expect(
-      await screen.findByText(LEGACY_DEFAULT_TABLE_CAPTION),
-    ).toBeInTheDocument()
-    expect(await screen.findByText(DEFAULT_TABLE_CAPTION)).toBeInTheDocument()
-
-    const buttons = await screen.findAllByRole("button", {
-      name: "Add table caption",
+    const textareas = await screen.findAllByRole("textbox", {
+      name: "Table caption",
     })
-    expect(buttons).toHaveLength(2)
-    for (const button of buttons) {
-      expect(button).toHaveTextContent("Add caption")
+    expect(textareas).toHaveLength(2)
+    for (const textarea of textareas) {
+      expect(textarea).toHaveValue("")
     }
   })
 
-  it("renders the caption text inline with an Edit button when a real caption exists", async () => {
-    renderHarness({
+  it("writes the caption on every keystroke", async () => {
+    const { getEditor } = renderHarness({
       type: "prose",
-      content: [tableContent("Existing caption")],
+      content: [tableContent("")],
     })
 
-    const captionText = await screen.findByText("Existing caption")
-    expect(captionText).toBeInTheDocument()
-    expect(await getCaptionButton("Edit table caption")).toHaveTextContent(
-      "Edit caption",
+    const textarea = await getCaptionTextarea()
+    await userEvent.type(textarea, "Fees")
+
+    expect(getTableCaptions(getEditor()!)).toEqual(["Fees"])
+    expect(textarea).toHaveValue("Fees")
+  })
+
+  it("moves the caret into the first cell on Enter without adding a newline", async () => {
+    const { getEditor } = renderHarness({
+      type: "prose",
+      content: [tableContent("Fees")],
+    })
+
+    const textarea = await getCaptionTextarea()
+    await userEvent.click(textarea)
+    await userEvent.keyboard("{Enter}")
+
+    expect(getTableCaptions(getEditor()!)).toEqual(["Fees"])
+    await waitFor(() => {
+      expect(getEditor()!.isFocused).toBe(true)
+    })
+    expect(getEditor()!.state.selection.$from.parent.textContent).toBe(
+      "Column A",
     )
   })
 
-  it("wraps long caption text across multiple lines", async () => {
-    const longCaption =
-      "This is a very long table caption that should wrap onto multiple lines when rendered above the table in the editor"
-
-    renderHarness({
+  it("accepts a long caption without a length limit", async () => {
+    const longCaption = "Fees for the 2026 intake ".repeat(20).trim()
+    const { getEditor } = renderHarness({
       type: "prose",
       content: [tableContent(longCaption)],
     })
 
-    const captionText = await screen.findByText(longCaption)
-    expect(captionText).toHaveStyle({ whiteSpace: "normal" })
-    expect(captionText).toHaveStyle({ wordBreak: "break-word" })
+    expect(await getCaptionTextarea()).toHaveValue(longCaption)
+    expect(getTableCaptions(getEditor()!)).toEqual([longCaption])
   })
 
-  it("shows the default placeholder caption for newly inserted tables", async () => {
+  it("gives newly inserted tables an empty, shown caption", async () => {
     const { getEditor } = renderHarness({ type: "prose", content: [] })
 
     await waitFor(() => {
       expect(getEditor()).toBeDefined()
     })
-
     getEditor()!
       .chain()
       .focus()
       .insertTable({ rows: 2, cols: 2, withHeaderRow: true })
       .run()
 
-    await waitFor(() => {
-      expect(screen.getByText(DEFAULT_TABLE_CAPTION)).toBeInTheDocument()
-    })
-    expect(
-      await screen.findByRole("button", { name: "Add table caption" }),
-    ).toHaveTextContent("Add caption")
+    expect(await getCaptionTextarea()).toHaveValue("")
+    expect(getTableAttrs(getEditor()!)).toMatchObject([
+      { caption: "", showCaption: true },
+    ])
   })
 
-  it("opens the table settings modal and saves a new caption", async () => {
+  it("hides the caption from the site but keeps it in the editor when Show caption is off", async () => {
     const { getEditor } = renderHarness({
       type: "prose",
-      content: [tableContent("")],
+      content: [tableContent("Fees")],
     })
 
-    await userEvent.click(await getCaptionButton())
-
-    const textarea = await screen.findByPlaceholderText(
-      "This is the caption for your table",
-    )
-    await userEvent.type(textarea, "A new caption")
-    await userEvent.click(screen.getByRole("button", { name: "Save changes" }))
+    await userEvent.click(await screen.findByText("Show caption"))
 
     await waitFor(() => {
-      expect(screen.queryByText("Table settings")).not.toBeInTheDocument()
+      expect(getTableAttrs(getEditor()!)).toMatchObject([
+        { caption: "Fees", showCaption: false },
+      ])
     })
-    expect(getTableCaptions(getEditor()!)).toEqual(["A new caption"])
-    expect(screen.getByText("A new caption")).toBeInTheDocument()
+    expect(await getCaptionTextarea()).toHaveValue("Fees")
   })
 
-  it("opens the modal pre-filled with the placeholder caption text", async () => {
+  it("reads a pasted hidden caption back as a boolean", async () => {
+    const { getEditor } = renderHarness({ type: "prose", content: [] })
+    await waitFor(() => {
+      expect(getEditor()).toBeDefined()
+    })
+    const table = document.createElement("table")
+    table.setAttribute("data-show-caption", "false")
+
+    const parseRule = getEditor()!.schema.nodes.table!.spec.parseDOM![0]!
+
+    expect(parseRule.getAttrs?.(table)).toMatchObject({ showCaption: false })
+  })
+
+  it("flags an empty caption when the selection leaves a filled table", async () => {
+    const { getEditor } = renderHarness({
+      type: "prose",
+      content: [
+        tableContent(""),
+        { type: "paragraph", content: [{ type: "text", text: "After" }] },
+      ],
+    })
+    await getCaptionTextarea()
+
+    placeCaretOnText(getEditor()!, "Row 1, A")
+    placeCaretOnText(getEditor()!, "After")
+
+    expect(await screen.findByText(TABLE_CAPTION_ERROR)).toBeInTheDocument()
+    expect(await getCaptionTextarea()).toHaveAttribute("aria-invalid", "true")
+
+    await userEvent.type(await getCaptionTextarea(), "Fees")
+    await waitFor(() => {
+      expect(screen.queryByText(TABLE_CAPTION_ERROR)).not.toBeInTheDocument()
+    })
+
+    await userEvent.clear(await getCaptionTextarea())
+    expect(await screen.findByText(TABLE_CAPTION_ERROR)).toBeInTheDocument()
+  })
+
+  it("flags the caption as soon as the author clears it", async () => {
+    renderHarness({ type: "prose", content: [tableContent("Fees")] })
+    const textarea = await getCaptionTextarea()
+
+    await userEvent.clear(textarea)
+
+    expect(await screen.findByText(TABLE_CAPTION_ERROR)).toBeInTheDocument()
+  })
+
+  it("does not flag an empty caption when leaving a table without body text", async () => {
+    const { getEditor } = renderHarness({
+      type: "prose",
+      content: [
+        {
+          ...tableContent(""),
+          content: tableContent("").content.slice(0, 1),
+        },
+        { type: "paragraph", content: [{ type: "text", text: "After" }] },
+      ],
+    })
+    await getCaptionTextarea()
+
+    placeCaretOnText(getEditor()!, "Column A")
+    placeCaretOnText(getEditor()!, "After")
+
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(screen.queryByText(TABLE_CAPTION_ERROR)).not.toBeInTheDocument()
+  })
+
+  it("flags every empty caption on save and focuses the first", async () => {
     renderHarness({
       type: "prose",
-      content: [tableContent(DEFAULT_TABLE_CAPTION)],
+      content: [
+        tableContent("Has a caption"),
+        { type: "paragraph", content: [{ type: "text", text: "between" }] },
+        tableContent(""),
+        { type: "paragraph", content: [{ type: "text", text: "between" }] },
+        tableContent(DEFAULT_TABLE_CAPTION),
+      ],
+    })
+    const textareas = await screen.findAllByRole("textbox", {
+      name: "Table caption",
     })
 
-    await userEvent.click(await getCaptionButton())
-
-    expect(
-      await screen.findByPlaceholderText("This is the caption for your table"),
-    ).toHaveValue(DEFAULT_TABLE_CAPTION)
-  })
-
-  it("opens the modal pre-filled when editing an existing caption", async () => {
-    renderHarness({
-      type: "prose",
-      content: [tableContent("Existing caption")],
+    let blocked = false
+    act(() => {
+      blocked = revealEmptyTableCaptions()
     })
 
-    await userEvent.click(await getCaptionButton("Edit table caption"))
-
-    expect(
-      await screen.findByPlaceholderText("This is the caption for your table"),
-    ).toHaveValue("Existing caption")
+    expect(blocked).toBe(true)
+    expect(await screen.findAllByText(TABLE_CAPTION_ERROR)).toHaveLength(2)
+    expect(textareas[1]).toHaveFocus()
   })
 
-  it("updates the caption when saving changes in the modal", async () => {
+  it("lets save through when every caption is filled", async () => {
+    renderHarness({ type: "prose", content: [tableContent("Fees")] })
+    await getCaptionTextarea()
+
+    expect(revealEmptyTableCaptions()).toBe(false)
+    expect(screen.queryByText(TABLE_CAPTION_ERROR)).not.toBeInTheDocument()
+  })
+
+  it("shows plain caption text and a disabled switch when read-only", async () => {
     const { getEditor } = renderHarness({
       type: "prose",
-      content: [tableContent("Old caption")],
+      content: [tableContent("Fees")],
     })
+    await getCaptionTextarea()
 
-    await userEvent.click(await getCaptionButton("Edit table caption"))
-
-    const textarea = await screen.findByPlaceholderText(
-      "This is the caption for your table",
-    )
-    await userEvent.clear(textarea)
-    await userEvent.type(textarea, "Updated caption")
-    await userEvent.click(screen.getByRole("button", { name: "Save changes" }))
+    // Node views read editability when they render, so re-render them.
+    act(() => {
+      getEditor()!.setEditable(false)
+      getEditor()!.commands.setContent({
+        type: "prose",
+        content: [tableContent("Fees")],
+      })
+    })
 
     await waitFor(() => {
-      expect(getTableCaptions(getEditor()!)).toEqual(["Updated caption"])
+      expect(screen.getByText("Fees")).toBeInTheDocument()
+      expect(
+        screen.queryByRole("textbox", { name: "Table caption" }),
+      ).not.toBeInTheDocument()
+      expect(
+        screen.getByRole("checkbox", { name: "Show caption" }),
+      ).toBeDisabled()
     })
-    expect(screen.getByText("Updated caption")).toBeInTheDocument()
   })
 
-  it("does not save when closing the modal without saving", async () => {
-    const { getEditor } = renderHarness({
-      type: "prose",
-      content: [tableContent("Kept caption")],
-    })
-
-    await userEvent.click(await getCaptionButton("Edit table caption"))
-
-    const textarea = await screen.findByPlaceholderText(
-      "This is the caption for your table",
-    )
-    await userEvent.clear(textarea)
-    await userEvent.type(textarea, "Discarded caption")
-    await userEvent.click(
-      screen.getByRole("button", { name: "Go back to editing" }),
-    )
-
-    await waitFor(() => {
-      expect(screen.queryByText("Table settings")).not.toBeInTheDocument()
-    })
-    expect(getTableCaptions(getEditor()!)).toEqual(["Kept caption"])
-    expect(screen.getByText("Kept caption")).toBeInTheDocument()
-  })
-
-  it("renders one caption control per table and scopes edits to the correct table instance", async () => {
+  it("scopes caption edits to the correct table instance", async () => {
     const { getEditor } = renderHarness({
       type: "prose",
       content: [
@@ -406,36 +477,18 @@ describe("TableCaption", () => {
       ],
     })
 
-    expect(await screen.findByText("First table caption")).toBeInTheDocument()
-    const addSecond = await screen.findByRole("button", {
-      name: "Add table caption",
+    const textareas = await screen.findAllByRole("textbox", {
+      name: "Table caption",
     })
+    await userEvent.type(textareas[1]!, "Second table caption")
 
-    await userEvent.click(addSecond)
-
-    const textarea = await screen.findByPlaceholderText(
-      "This is the caption for your table",
-    )
-    await userEvent.type(textarea, "Second table caption")
-    await userEvent.click(screen.getByRole("button", { name: "Save changes" }))
-
-    await waitFor(() => {
-      expect(getTableCaptions(getEditor()!)).toEqual([
-        "First table caption",
-        "Second table caption",
-      ])
-    })
-    expect(screen.getByText("Second table caption")).toBeInTheDocument()
-    const editButtons = await screen.findAllByRole("button", {
-      name: "Edit table caption",
-    })
-    expect(editButtons).toHaveLength(2)
-    for (const editButton of editButtons) {
-      expect(editButton).toHaveTextContent("Edit caption")
-    }
+    expect(getTableCaptions(getEditor()!)).toEqual([
+      "First table caption",
+      "Second table caption",
+    ])
   })
 
-  it("places an expand control to the right of the caption button", async () => {
+  it("places an expand control to the right of the Show caption switch", async () => {
     // Arrange
     renderHarness({
       type: "prose",
@@ -443,7 +496,9 @@ describe("TableCaption", () => {
     })
 
     // Act
-    const captionButton = await getCaptionButton("Edit table caption")
+    const captionButton = await screen.findByRole("checkbox", {
+      name: "Show caption",
+    })
     const editTableButton = await screen.findByRole("button", {
       name: "Expand table",
     })
@@ -764,13 +819,16 @@ describe("TableCaption", () => {
     await within(dialog).findByRole("button", { name: "Table actions" })
 
     // Act
-    within(dialog).getByRole("button", { name: "Edit table caption" }).click()
-    await screen.findByText("Table settings")
+    const otherDialog = document.createElement("div")
+    otherDialog.setAttribute("role", "dialog")
+    otherDialog.setAttribute("aria-modal", "true")
+    document.body.append(otherDialog)
 
     // Assert
     await waitFor(() => {
       expect(document.querySelector("[data-table-bubble-menu]")).toBeNull()
     })
+    otherDialog.remove()
   })
 
   it("keeps the expanded table open when the overlay is clicked", async () => {

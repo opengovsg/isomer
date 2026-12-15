@@ -1,9 +1,7 @@
-export const MAX_CAPTION_LENGTH = 200
-
-/** Default caption written onto new tables until the author adds a real one. */
+/** Legacy default once written onto new tables until the author added a real one. */
 export const DEFAULT_TABLE_CAPTION = "Table caption is required"
 
-/** Legacy default kept so older documents still show "Add caption". */
+/** Legacy default kept so older documents still show the caption placeholder. */
 export const LEGACY_DEFAULT_TABLE_CAPTION = "Table caption"
 
 export const isPlaceholderTableCaption = (caption: string): boolean => {
