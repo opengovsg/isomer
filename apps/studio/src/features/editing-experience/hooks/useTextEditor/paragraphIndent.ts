@@ -4,6 +4,7 @@ import { Extension } from "@tiptap/react"
 
 const PARAGRAPH = "paragraph"
 export const LEAVE_EDITOR_HINT = "Press Escape, then Tab, to leave the editor."
+const MODIFIER_KEYS = new Set(["Shift", "Control", "Alt", "Meta"])
 
 /** Sets the indent of top-level paragraphs in the selection; false if none. */
 export const setTopLevelIndent =
@@ -79,6 +80,8 @@ export const ParagraphIndent = Extension.create({
                 leaveArmed = true
                 return false
               }
+              // Pressing Shift for Shift+Tab sends its own keydown first.
+              if (MODIFIER_KEYS.has(event.key)) return false
               const leave = leaveArmed && event.key === "Tab"
               leaveArmed = false
               return leave
