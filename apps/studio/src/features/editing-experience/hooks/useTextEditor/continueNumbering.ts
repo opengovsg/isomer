@@ -5,7 +5,11 @@ import { Plugin, PluginKey } from "@tiptap/pm/state"
 
 const ORDERED_LIST = "orderedList"
 
-const startOf = (list: PMNode) => Number(list.attrs.start ?? 1)
+// A pasted start="" parses as NaN; treat anything non-numeric as 1.
+const startOf = (list: PMNode) => {
+  const start = Number(list.attrs.start ?? 1)
+  return Number.isFinite(start) ? start : 1
+}
 
 // Within one parent, a continued list starts after the nearest earlier
 // numbered list. Attr-only changes keep positions valid within the same tr.
@@ -46,19 +50,16 @@ export const createContinueNumberingPlugin = () =>
 
 /** Turns "continue from previous list" on or off for the numbered list at the caret; off returns it to 1. */
 export const toggleContinueNumbering = (editor: Editor): boolean => {
+  // With a range, updateAttributes would change every list in it, so collapse
+  // to the start first, then read that list.
+  editor.commands.setTextSelection(editor.state.selection.from)
   const isOn = editor.getAttributes(ORDERED_LIST).continuePrevious === true
-  return (
-    editor
-      .chain()
-      .focus()
-      // With a range, updateAttributes would change every list in it.
-      .setTextSelection(editor.state.selection.from)
-      .updateAttributes(
-        ORDERED_LIST,
-        isOn
-          ? { continuePrevious: null, start: 1 }
-          : { continuePrevious: true },
-      )
-      .run()
-  )
+  return editor
+    .chain()
+    .focus()
+    .updateAttributes(
+      ORDERED_LIST,
+      isOn ? { continuePrevious: null, start: 1 } : { continuePrevious: true },
+    )
+    .run()
 }

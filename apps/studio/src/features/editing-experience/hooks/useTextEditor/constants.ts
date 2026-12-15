@@ -167,10 +167,10 @@ export const PROSE_EXTENSIONS: Extensions = [
         // "Continue from previous list": the plugin below keeps `start` in sync.
         continuePrevious: {
           default: null,
-          parseHTML: (element) =>
-            element.hasAttribute("data-continue-previous") || null,
-          renderHTML: (attributes) =>
-            attributes.continuePrevious ? { "data-continue-previous": "" } : {},
+          // Not carried through copy and paste: a pasted list keeps its start
+          // number but not the link, as lists in other blocks never link.
+          parseHTML: () => null,
+          renderHTML: () => ({}),
         },
       }
     },

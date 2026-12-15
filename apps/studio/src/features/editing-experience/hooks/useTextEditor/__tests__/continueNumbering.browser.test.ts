@@ -54,6 +54,7 @@ const caretIn = (e: Editor, text: string) => {
       found = pos + 1
     }
   })
+  if (found < 0) throw new Error(`No textblock with text "${text}"`)
   e.commands.setTextSelection(found)
 }
 
@@ -240,6 +241,27 @@ describe("continue numbering from the previous list", () => {
 
     // Assert
     expect(starts(e)).toEqual([1, 3, 1])
+  })
+
+  it("with a range from a plain list into a continued one, turns it on for the first list", () => {
+    // Arrange
+    const e = createEditor(
+      ol([li("a"), li("b")]),
+      p("x"),
+      ol([li("c")]),
+      p("y"),
+      ol([li("d")], { continuePrevious: true, start: 4 }),
+    )
+    caretIn(e, "c")
+    const from = e.state.selection.from
+    caretIn(e, "d")
+    e.commands.setTextSelection({ from, to: e.state.selection.from })
+
+    // Act
+    toggleContinueNumbering(e)
+
+    // Assert
+    expect(starts(e)).toEqual([1, 3, 4])
   })
 
   it("leaves a typed start number alone", () => {

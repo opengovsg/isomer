@@ -155,7 +155,7 @@ describe("indenting plain paragraphs", () => {
     // Assert
     const item = (e.getJSON() as JSONContent).content?.[0]?.content?.[0]
     expect(item?.content?.[1]?.type).toBe("orderedList")
-    expect(JSON.stringify(e.getJSON())).not.toContain("\"indent\":1")
+    expect(JSON.stringify(e.getJSON())).not.toContain('"indent":1')
   })
 
   it("clears the indent when the paragraph becomes a list item", () => {
