@@ -31,7 +31,9 @@ import Preview from "./Preview"
 import { ViewportContainer } from "./ViewportContainer"
 import { ViewportProvider } from "./ViewportProvider"
 
-const SHARED_TAB_STYLES = {
+// Two joined tabs that switch the preview page; also used by the table of
+// contents settings preview.
+export const SHARED_TAB_STYLES = {
   border: "1px solid",
   borderColor: "base.divider.strong",
   px: "1rem",

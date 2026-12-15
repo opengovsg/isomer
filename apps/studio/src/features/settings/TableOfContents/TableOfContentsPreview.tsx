@@ -5,6 +5,7 @@ import { Box, Skeleton, TabList, Text } from "@chakra-ui/react"
 import { Tab, Tabs } from "@opengovsg/design-system-react"
 import { merge } from "lodash-es"
 import { useState } from "react"
+import { SHARED_TAB_STYLES } from "~/features/editing-experience/components/preview/EditSettingsPreview"
 import Preview from "~/features/editing-experience/components/preview/Preview"
 import { ViewportContainer } from "~/features/editing-experience/components/preview/ViewportContainer"
 import { ViewportProvider } from "~/features/editing-experience/components/preview/ViewportProvider"
@@ -88,12 +89,8 @@ export const TableOfContentsPreview = ({
   longestPage,
 }: TableOfContentsPreviewProps) => {
   const [tabIndex, setTabIndex] = useState(0)
-  const pages = [
-    { label: "Most pages", page: typicalPage },
-    { label: "Longest page", page: longestPage },
-  ]
   const hasPages = !!typicalPage && !!longestPage
-  const shownPage = pages[tabIndex]?.page ?? typicalPage
+  const shownPage = tabIndex === 1 ? longestPage : typicalPage
 
   return (
     <Box bg="base.canvas.backdrop" h="full">
@@ -102,20 +99,27 @@ export const TableOfContentsPreview = ({
           siteId={siteId}
           header={
             hasPages && (
+              // Same joined tabs as the Colours preview's Homepage / Content page.
               <Tabs
-                size="sm"
+                pt="1.5rem"
                 px="2rem"
-                pt="1rem"
                 w="full"
+                display="flex"
                 index={tabIndex}
                 onChange={setTabIndex}
               >
-                <TabList aria-label="Preview page" borderBottom="none">
-                  {pages.map(({ label }) => (
-                    <Tab key={label} mx={0}>
-                      <Text textStyle="subhead-3">{label}</Text>
-                    </Tab>
-                  ))}
+                <TabList
+                  aria-label="Preview page"
+                  w="full"
+                  gap={0}
+                  textTransform="none"
+                >
+                  <Tab borderLeftRadius="4px" {...SHARED_TAB_STYLES}>
+                    <Text textStyle="subhead-2">Most pages</Text>
+                  </Tab>
+                  <Tab {...SHARED_TAB_STYLES} borderRightRadius="4px">
+                    <Text textStyle="subhead-2">Longest page</Text>
+                  </Tab>
                 </TabList>
               </Tabs>
             )
