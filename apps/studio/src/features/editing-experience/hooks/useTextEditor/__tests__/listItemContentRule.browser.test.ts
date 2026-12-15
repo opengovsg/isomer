@@ -179,6 +179,7 @@ describe("Delete guard (removed by the unnumbered-paragraphs PR)", () => {
     e.commands.keyboardShortcut("Delete")
 
     // Assert
-    expect(doc(e)).not.toContain("p(one), p(body)")
+    // Stock Delete wraps the paragraph into a new item, as before this change.
+    expect(doc(e)).toBe("orderedList[listItem[p(one)], listItem[p(body)]]")
   })
 })
