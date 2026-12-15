@@ -13,6 +13,8 @@ const SMALL_SCREEN_QUERY = "(max-width: 639px)"
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)"
 // Space kept between the bottom of the bar and a heading scrolled into view.
 const SCROLL_GAP_PX = 16
+// How far the page may scroll before an open menu closes.
+const CLOSE_ON_SCROLL_PX = 8
 
 const barStyles = tv({
   slots: {
@@ -210,6 +212,26 @@ export const TableOfContentsBar = ({ items }: TableOfContentsProps) => {
       if (frame) window.cancelAnimationFrame(frame)
     }
   }, [items])
+
+  // Close the open menu when the page scrolls, so it never covers what the
+  // reader scrolls to. A few pixels of slack ignore accidental nudges;
+  // scrolling inside the menu itself does not scroll the page.
+  useEffect(() => {
+    if (!isOpen) return
+
+    const startY = window.scrollY
+    const onScroll = () => {
+      if (Math.abs(window.scrollY - startY) <= CLOSE_ON_SCROLL_PX) return
+      setIsOpen(false)
+      // Keep keyboard users in place instead of dropping focus to the page.
+      if (wrapperRef.current?.contains(document.activeElement)) {
+        summaryRef.current?.focus({ preventScroll: true })
+      }
+    }
+
+    window.addEventListener("scroll", onScroll, { passive: true })
+    return () => window.removeEventListener("scroll", onScroll)
+  }, [isOpen])
 
   // Scroll in JS rather than following the "#" link: inside Studio's preview
   // iframe a hash link resolves against Studio itself (see BackToTopLink).
