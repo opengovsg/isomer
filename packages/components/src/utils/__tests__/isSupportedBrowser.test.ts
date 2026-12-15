@@ -17,13 +17,13 @@ describe("isSupportedBrowser", () => {
 
   it("should identify Edge 110 as outdated", () => {
     const userAgent =
-      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/110.0.0.0 Safari/537.36 Edg/110.0.1587.41"
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Edg/110.0.1587.41 Safari/537.36"
     expect(isSupportedBrowser({ userAgent })).toBe(false)
   })
 
   it("should identify Edge 111 as not outdated", () => {
     const userAgent =
-      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/111.0.0.0 Safari/537.36 Edg/111.0.1661.41"
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Edg/111.0.1661.41 Safari/537.36"
     expect(isSupportedBrowser({ userAgent })).toBe(true)
   })
 
@@ -36,6 +36,18 @@ describe("isSupportedBrowser", () => {
   it("should identify Firefox 111 as not outdated", () => {
     const userAgent =
       "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:111.0) Gecko/20100101 Firefox/111.0"
+    expect(isSupportedBrowser({ userAgent })).toBe(true)
+  })
+
+  it("should identify Opera 51 as outdated", () => {
+    const userAgent =
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/64.0.3282.140 Safari/537.36 OPR/51.0.2830.40"
+    expect(isSupportedBrowser({ userAgent })).toBe(false)
+  })
+
+  it("should identify an Opera UA on Chrome 111 as not outdated", () => {
+    const userAgent =
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/111.0.0.0 Safari/537.36 OPR/97.0.4719.43"
     expect(isSupportedBrowser({ userAgent })).toBe(true)
   })
 
