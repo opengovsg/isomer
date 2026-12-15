@@ -26,6 +26,22 @@ describe("getHighlightedSegments", () => {
     ])
   })
 
+  it("highlights terms after a character that lengthens when lowercased", () => {
+    // Arrange / Act
+    // "İ".toLowerCase() is two code units, which shifts offsets in the lowercased copy
+    const result = getHighlightedSegments(
+      "İstanbul Circular",
+      ["circular"],
+      " ",
+    )
+
+    // Assert
+    expect(result).toEqual([
+      { text: "İstanbul ", isHighlighted: false },
+      { text: "Circular", isHighlighted: true },
+    ])
+  })
+
   it("does not highlight terms in the middle of a segment", () => {
     // Arrange / Act
     const result = getHighlightedSegments("dc2401", ["01"], "-")

@@ -2699,10 +2699,8 @@ export const getSearchResults = async ({
       eb.and(
         likeTerms.map((likeTerm) =>
           eb.or([
-            // Match if the search term starts a word in the title
             eb("Resource.title", "ilike", `${likeTerm}%`),
             eb("Resource.title", "ilike", `% ${likeTerm}%`),
-            // Match if the search term starts a dash-separated segment of the slug
             eb("Resource.permalink", "ilike", `${likeTerm}%`),
             eb("Resource.permalink", "ilike", `%-${likeTerm}%`),
           ]),

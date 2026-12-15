@@ -11,7 +11,6 @@ export const getHighlightedSegments = (
   searchTerms: string[],
   separator: string,
 ): TextSegment[] => {
-  const lowerText = text.toLowerCase()
   const isHighlighted = Array<boolean>(text.length).fill(false)
 
   for (const term of searchTerms) {
@@ -19,14 +18,16 @@ export const getHighlightedSegments = (
       continue
     }
 
+    // Compare slices of the original text: lowercasing the whole text can change its
+    // length ("İ" -> "i̇"), which would shift offsets
     const lowerTerm = term.toLowerCase()
-    for (
-      let index = lowerText.indexOf(lowerTerm);
-      index !== -1;
-      index = lowerText.indexOf(lowerTerm, index + 1)
-    ) {
-      if (index === 0 || text[index - 1] === separator) {
-        isHighlighted.fill(true, index, index + lowerTerm.length)
+    for (let index = 0; index < text.length; index++) {
+      if (index > 0 && text[index - 1] !== separator) {
+        continue
+      }
+
+      if (text.slice(index, index + term.length).toLowerCase() === lowerTerm) {
+        isHighlighted.fill(true, index, index + term.length)
       }
     }
   }
