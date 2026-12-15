@@ -211,6 +211,7 @@
         { "name": "isomer", "specifier": "@isomer/oxlint-config/plugin" }
       ],
       "rules": {
+        "isomer/no-json-stringify-equality": "error",
         "isomer/one-hook-per-file": "error"
       }
     }

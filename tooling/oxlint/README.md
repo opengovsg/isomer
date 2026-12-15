@@ -72,6 +72,12 @@ Add more JSON presets under `tooling/oxlint/` and list them under `exports` in `
 
 Custom rules use `@oxlint/plugins` (`defineRule`, `eslintCompatPlugin`) and `ESTree` types from that package. Vitest runs `RuleTester` from `oxlint/plugins-dev`.
 
+### `isomer/no-json-stringify-equality`
+
+Flags binary comparisons (`===`, `==`, `!==`, `!=`) where **both** operands are `JSON.stringify(...)` calls. Object key order makes this check unreliable; use a deep-equal helper such as `isEqual` instead.
+
+Comparisons with `JSON.stringify` on only one side are allowed.
+
 ### `isomer/one-hook-per-file`
 
 Any TypeScript file may export at most one custom React hook (identifiers matching `use[A-Z0-9]…`, the same shape as Rules of Hooks, so `useFoo` and `use2FA` count and `userId` does not), except barrel files that only re-export hooks via `export { … } from "…"`. Type-only exports are ignored, and `export { useFoo as default }` counts `useFoo`.
