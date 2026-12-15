@@ -220,9 +220,8 @@ export const rebuildWordLists = (html: string): string => {
   if (!isWordDesktop && !isWordOnline) return html
   // A copied table fragment would lose its rows to the HTML parser.
   if (
-    /^(?:\s|<meta[^>]*>|<!--[\s\S]*?-->)*<(?:tr|td|th|tbody|thead|tfoot|caption|colgroup|col)\b/i.test(
-      html,
-    )
+    /<(?:tr|td|th|tbody|thead|tfoot)\b/i.test(html) &&
+    !/<table\b/i.test(html)
   )
     return html
 

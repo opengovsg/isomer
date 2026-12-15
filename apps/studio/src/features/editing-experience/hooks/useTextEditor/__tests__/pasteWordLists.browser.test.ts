@@ -308,11 +308,10 @@ describe("pasting lists from Word", () => {
     expect(result).toContain("<ol><li>One</li></ol>")
   })
 
-  it("leaves a copied table fragment untouched", () => {
-    // Arrange
-    const html =
-      '<!--StartFragment--><tr><td data-aria-level="1">Cell</td></tr>'
-
+  it.each([
+    '<!--StartFragment--><tr><td data-aria-level="1">Cell</td></tr>',
+    "<html xmlns:o=\"urn:schemas-microsoft-com:office:office\"><body><tr><td><p style='mso-list:l0 level1 lfo1'>Cell</p></td></tr></body></html>",
+  ])("leaves a copied table fragment untouched: %s", (html) => {
     // Act, Assert
     expect(rebuildWordLists(html)).toBe(html)
   })
@@ -358,7 +357,8 @@ describe("pasting lists from Word", () => {
     // Assert
     const doc = new DOMParser().parseFromString(result, "text/html")
     for (const text of texts) expect(doc.body.textContent).toContain(text)
-    if (body.includes("<td>")) expect(doc.querySelector("td")).not.toBeNull()
+    if (body.includes("<td>"))
+      expect(doc.querySelector("td > ul > li")?.textContent).toBe("A")
     expect(doc.querySelectorAll("li")).toHaveLength(
       texts.filter((text) => text.length === 1).length,
     )
