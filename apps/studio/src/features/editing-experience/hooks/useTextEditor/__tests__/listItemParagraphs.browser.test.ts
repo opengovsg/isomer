@@ -170,7 +170,7 @@ describe("unnumbered paragraphs in list items", () => {
     expect(doc(e)).toBe("unorderedList[listItem[p(one)], listItem[p(extra)]]")
   })
 
-  it("K9 a selection beyond one unnumbered paragraph goes to the normal list toggle", () => {
+  it("K9 selected unnumbered paragraphs each become their own item", () => {
     // Arrange
     const e = createEditor(ol(li(p("one"), p("x"), p("y"))))
     caretIn(e, "x")
@@ -181,9 +181,9 @@ describe("unnumbered paragraphs in list items", () => {
     // Act
     e.chain().focus().toggleOrderedList().run()
 
-    // Assert: the stock toggle lifts the item out, rather than splitting at x only
-    expect(doc(e)).not.toBe(
-      "orderedList[listItem[p(one)], listItem[p(x), p(y)]]",
+    // Assert
+    expect(doc(e)).toBe(
+      "orderedList[listItem[p(one)], listItem[p(x)], listItem[p(y)]]",
     )
   })
 
