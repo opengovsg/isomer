@@ -1,7 +1,8 @@
 import type { IsomerComponent } from "@opengovsg/isomer-components"
 import { DEFAULT_CHILDREN_PAGES_BLOCK } from "@opengovsg/isomer-components"
 
-// TODO: add in default blocks for remaining
+// What the block picker inserts. Every component needs a key (undefined if it
+// can't be inserted), so a new one can't be offered without a default.
 export const DEFAULT_BLOCKS = {
   prose: {
     type: "prose",
@@ -327,7 +328,7 @@ export const DEFAULT_BLOCKS = {
       otherInformation: "[dgs:other_information]",
     },
   },
-}
+} satisfies Record<IsomerComponent["type"], IsomerComponent | undefined>
 
 export const BLOCK_TO_META: Record<
   IsomerComponent["type"],
