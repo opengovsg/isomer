@@ -264,6 +264,22 @@ describe("continue numbering from the previous list", () => {
     expect(starts(e)).toEqual([1, 3, 4])
   })
 
+  it("replaces a non-numeric start with 1", () => {
+    // Arrange
+    const e = createEditor(ol([li("a")], { start: Number.NaN }))
+
+    // Act
+    caretIn(e, "a")
+    e.commands.insertContent("!")
+
+    // Assert
+    let start: unknown
+    e.state.doc.descendants((node) => {
+      if (node.type.name === "orderedList") start = node.attrs.start
+    })
+    expect(start).toBe(1)
+  })
+
   it("leaves a typed start number alone", () => {
     // Arrange
     const e = createEditor(

@@ -22,7 +22,8 @@ const renumberChildren = (
   parent.forEach((child, offset) => {
     if (child.type.name !== ORDERED_LIST) return
     const start = child.attrs.continuePrevious ? (next ?? 1) : startOf(child)
-    if (start !== startOf(child)) {
+    // Compare with the stored value so a NaN start gets written back as a number.
+    if (start !== child.attrs.start) {
       tr.setNodeMarkup(contentStart + offset, undefined, {
         ...child.attrs,
         start,
