@@ -38,8 +38,10 @@ const barStyles = tv({
     menuToggleText:
       "prose-label-md-medium line-clamp-2 min-w-0 text-base-content-strong",
     // Chevron copied from the Navbar item: BiChevronDown, rotates when open.
+    // The icon's drawing has ~4px of empty space on its left; -ml-1 pulls it
+    // in so about 2px shows between the words and the chevron.
     chevron:
-      "shrink-0 text-base text-base-content-strong transition-transform duration-300 ease-in-out motion-reduce:transition-none",
+      "-ml-1 shrink-0 text-base text-base-content-strong transition-transform duration-300 ease-in-out motion-reduce:transition-none",
     // As in the design, the open menu is the bar itself grown taller: full
     // width, the same background, the toggle where it was, and the list below
     // a divider that spans the content width, closed off by the bar's own
@@ -89,9 +91,11 @@ const rowLinkStyles = tv({
   },
 })
 
+// Hover underlines in the text's own colour; only the current section uses the
+// brand colour (its text is brand, so its underline follows).
 const menuLinkStyles = tv({
   extend: focusVisibleHighlight,
-  base: "prose-label-md-medium flex min-h-11 items-center px-3 py-2.5 !leading-normal text-base-content-strong decoration-brand-interaction decoration-2 underline-offset-[3px] [@media(hover:hover)]:hover:underline",
+  base: "prose-label-md-medium flex min-h-11 items-center px-3 py-2.5 !leading-normal text-base-content-strong decoration-2 underline-offset-[3px] [@media(hover:hover)]:hover:underline",
   variants: {
     isCurrent: {
       true: "font-semibold text-brand-interaction underline",
