@@ -1,7 +1,8 @@
 import { defineConfig } from "oxlint"
 
-import baseConfig from "./base.ts"
+import baseConfig, { baseIgnorePatterns } from "./base.ts"
 
 export default defineConfig({
   extends: [baseConfig],
+  ignorePatterns: baseIgnorePatterns,
 })
