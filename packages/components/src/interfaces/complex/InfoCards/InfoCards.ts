@@ -148,7 +148,6 @@ const InfoCardsWithImageSchema = Type.Object(
       title: "Cards",
       minItems: 1,
       maxItems: 30,
-      default: [],
     }),
   },
   {
@@ -165,7 +164,6 @@ const InfoCardsWithFullImageSchema = Type.Object(
       title: "Cards",
       minItems: 1,
       maxItems: 30,
-      default: [],
     }),
   },
   {
@@ -182,7 +180,6 @@ const InfoCardsNoImageSchema = Type.Object(
       title: "Cards",
       minItems: 1,
       maxItems: 30,
-      default: [],
     }),
   },
   {

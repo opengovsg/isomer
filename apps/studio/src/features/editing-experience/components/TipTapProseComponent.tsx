@@ -9,7 +9,6 @@ import { PROSE_COMPONENT_NAME } from "~/constants/formBuilder"
 import { BRIEF_TOAST_SETTINGS } from "~/constants/toast"
 import { useEditorDrawerContext } from "~/contexts/useEditorDrawerContext"
 import { useQueryParse } from "~/hooks/useQueryParse"
-import { serializePageBlob } from "~/utils/combinatorArrayFields"
 import { trpc } from "~/utils/trpc"
 
 import { useTextEditor } from "../hooks/useTextEditor/useTextEditor"
@@ -99,7 +98,7 @@ function TipTapProseComponent({ content }: TipTapComponentProps) {
     mutate({
       pageId,
       siteId,
-      content: serializePageBlob(newPageState),
+      content: JSON.stringify(newPageState),
     })
   }
 
@@ -178,7 +177,7 @@ function TipTapProseComponent({ content }: TipTapComponentProps) {
                     {
                       pageId,
                       siteId,
-                      content: serializePageBlob(previewPageState),
+                      content: JSON.stringify(previewPageState),
                     },
                     {
                       onSuccess: () => {

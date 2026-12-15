@@ -5,12 +5,14 @@ import type {
 import { JsonForms } from "@jsonforms/react"
 import { ThemeProvider } from "@opengovsg/design-system-react"
 import {
+  InfoCardsDefaultSchema,
   TAG_CATEGORY_ITEM_FORMAT,
   TAG_CATEGORY_TYPE,
 } from "@opengovsg/isomer-components"
 import { Type } from "@sinclair/typebox"
 import { fireEvent, render, screen } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
+import { userEvent } from "vitest/browser"
 import { theme } from "~/theme"
 import { ajv } from "~/utils/ajv"
 
@@ -84,10 +86,20 @@ const lockedDiscriminatedSchema = Type.Unsafe({
   format: TAG_CATEGORY_ITEM_FORMAT,
 })
 
-const renderForm = (schema: JsonSchema, data: unknown) =>
+const renderForm = (
+  schema: JsonSchema,
+  data: unknown,
+  onChange?: (state: { data: unknown }) => void,
+) =>
   render(
     <ThemeProvider theme={theme}>
-      <JsonForms schema={schema} data={data} renderers={renderers} ajv={ajv} />
+      <JsonForms
+        schema={schema}
+        data={data}
+        renderers={renderers}
+        ajv={ajv}
+        onChange={onChange}
+      />
     </ThemeProvider>,
   )
 
@@ -124,5 +136,50 @@ describe("JsonFormsCombinatorControl", () => {
     // Assert
     expect(document.body.textContent).toContain("Date filter custom labels")
     expect(document.body.textContent).not.toContain("Text filter options")
+  })
+
+  it("preserves infocards cards and image fields across variant toggles", async () => {
+    // Arrange
+    const infocardsVariantSchema = (
+      InfoCardsDefaultSchema.allOf as JsonSchema[]
+    ).find((subschema) => "oneOf" in subschema)
+    if (!infocardsVariantSchema) {
+      throw new Error("Expected oneOf branch in InfoCardsDefaultSchema")
+    }
+    const cards = [
+      {
+        title: "Card 1",
+        description: "Desc 1",
+        url: "/a",
+        imageUrl: "/uploads/photo.png",
+        imageAlt: "Office building",
+        imageFit: "cover",
+      },
+    ]
+    const changes: unknown[] = []
+    renderForm(
+      infocardsVariantSchema,
+      {
+        variant: "cardsWithImages",
+        cards,
+      },
+      ({ data }) => {
+        changes.push(data)
+      },
+    )
+
+    // Act
+    await userEvent.click(screen.getByText("Cards without images"))
+    await userEvent.click(screen.getByText("Cards with images"))
+
+    // Assert
+    await expect
+      .poll(() => changes)
+      .toContainEqual(
+        expect.objectContaining({ variant: "cardsWithoutImages", cards }),
+      )
+    await expect
+      .poll(() => changes.at(-1))
+      .toMatchObject({ variant: "cardsWithImages", cards })
   })
 })

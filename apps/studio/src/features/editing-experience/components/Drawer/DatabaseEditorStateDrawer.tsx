@@ -16,7 +16,6 @@ import { useEditorDrawerContext } from "~/contexts/useEditorDrawerContext"
 import { useQueryParse } from "~/hooks/useQueryParse"
 import { captureSiteEvent } from "~/lib/posthogCapture"
 import { ajv } from "~/utils/ajv"
-import { serializePageBlob } from "~/utils/combinatorArrayFields"
 import { trpc } from "~/utils/trpc"
 
 import { pageSchema } from "../../schema"
@@ -71,7 +70,7 @@ export default function DatabaseEditorStateDrawer(): JSX.Element {
       {
         pageId,
         siteId,
-        content: serializePageBlob(previewPageState),
+        content: JSON.stringify(previewPageState),
       },
       {
         onSuccess: () => setDrawerState({ state: "root" }),

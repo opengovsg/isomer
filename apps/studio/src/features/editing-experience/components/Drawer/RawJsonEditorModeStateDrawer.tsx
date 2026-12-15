@@ -8,7 +8,6 @@ import { useEditorDrawerContext } from "~/contexts/useEditorDrawerContext"
 import { useQueryParse } from "~/hooks/useQueryParse"
 import { captureSiteEvent } from "~/lib/posthogCapture"
 import { ajv } from "~/utils/ajv"
-import { serializePageBlob } from "~/utils/combinatorArrayFields"
 import { safeJsonParse } from "~/utils/safeJsonParse"
 import { trpc } from "~/utils/trpc"
 
@@ -52,7 +51,7 @@ export default function RawJsonEditorModeStateDrawer(): JSX.Element {
       {
         pageId,
         siteId,
-        content: serializePageBlob(previewPageState),
+        content: JSON.stringify(previewPageState),
       },
       {
         onSuccess: () => setDrawerState({ state: "root" }),
