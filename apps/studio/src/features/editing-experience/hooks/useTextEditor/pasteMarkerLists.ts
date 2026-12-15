@@ -35,13 +35,16 @@ const romanValue = (token: string) => {
   }, 0)
 }
 
-const readMarker = (paragraph: PMNode): Marker | null => {
-  // The leading text, across marks, so "<strong>1.</strong> Item" still reads.
+// The text from `from` up to the next non-text node, across marks, so
+// "<strong>1.</strong> Item" still reads as one line.
+const leadingText = (children: readonly PMNode[], from = 0) => {
   let text = ""
-  for (const child of paragraph.content.content) {
-    if (!child.isText) break
-    text += child.text
-  }
+  for (let i = from; children[i]?.isText; i++) text += children[i]?.text ?? ""
+  return text
+}
+
+const readMarker = (paragraph: PMNode, from = 0): Marker | null => {
+  const text = leadingText(paragraph.content.content, from)
   if (!text) return null
 
   const bullet = BULLET_MARKER.exec(text)
@@ -138,10 +141,9 @@ const leadingWhitespace = (paragraph: PMNode) => {
 const splitMarkedLines = (paragraph: PMNode): PMNode[] => {
   const lines: PMNode[] = []
   let from = 0
-  paragraph.forEach((child, offset) => {
+  paragraph.forEach((child, offset, index) => {
     if (child.type.name !== "hardBreak") return
-    const rest = paragraph.copy(paragraph.content.cut(offset + child.nodeSize))
-    if (!readMarker(rest)) return
+    if (!readMarker(paragraph, index + 1)) return
     lines.push(paragraph.copy(paragraph.content.cut(from, offset)))
     from = offset + child.nodeSize
   })
