@@ -428,11 +428,9 @@ describe("pasting marker lines", () => {
     // Act
     paste(editor, { text: "- Apples\na note" })
 
-    // Assert: a line has no marker, so nothing converts and ProseMirror's
-    // default paste runs: the first line joins the item, the rest nests.
-    expect(nested(editor)).toEqual([
-      { ul: [{ "Existing- Apples": [{ ul: ["a note"] }] }] },
-    ])
+    // Assert: a line has no marker, so nothing converts. Each pasted line
+    // becomes its own item; the first joins the item the caret was in.
+    expect(nested(editor)).toEqual([{ ul: ["Existing- Apples", "a note"] }])
     expectSaveable(editor)
   })
 
@@ -745,6 +743,127 @@ describe("pasting marker lines", () => {
       "tableCell",
       "tableHeader",
     ])
+  })
+
+  it("W1 pastes plain lines into a list item as new items, not unnumbered paragraphs", () => {
+    // Arrange
+    const editor = track(createEditor(bulletList("Existing")))
+    editor.commands.setTextSelection(editor.state.doc.content.size - 3)
+
+    // Act
+    paste(editor, { text: "Apples\nBananas\nCherries" })
+
+    // Assert
+    expect(blocks(editor)).toEqual([
+      ul("ExistingApples", "Bananas", "Cherries"),
+    ])
+    expectSaveable(editor)
+  })
+
+  const item = (text: string, ...rest: JSONContent[]): JSONContent => ({
+    type: "listItem",
+    content: [
+      { type: "paragraph", content: [{ type: "text", text }] },
+      ...rest,
+    ],
+  })
+
+  it("W2 pastes plain lines at the end of an item that has a sub-list", () => {
+    // Arrange
+    const editor = track(
+      createEditor({
+        type: "prose",
+        content: [
+          {
+            type: "unorderedList",
+            content: [
+              item("Existing", {
+                type: "unorderedList",
+                content: [item("Sub")],
+              }),
+            ],
+          },
+        ],
+      }),
+    )
+    editor.commands.setTextSelection(3 + "Existing".length)
+
+    // Act
+    paste(editor, { text: "Apples\nBananas" })
+
+    // Assert
+    expect(nested(editor)).toEqual([
+      { ul: ["ExistingApples", { Bananas: [{ ul: ["Sub"] }] }] },
+    ])
+    expectSaveable(editor)
+  })
+
+  it("W3 pastes plain lines with the caret in an unnumbered paragraph", () => {
+    // Arrange
+    const editor = track(
+      createEditor({
+        type: "prose",
+        content: [
+          {
+            type: "unorderedList",
+            content: [
+              item("Existing", {
+                type: "paragraph",
+                content: [{ type: "text", text: "Note" }],
+              }),
+            ],
+          },
+        ],
+      }),
+    )
+    editor.commands.setTextSelection(editor.state.doc.content.size - 3)
+
+    // Act
+    paste(editor, { text: "Apples\nBananas" })
+
+    // Assert
+    expect(nested(editor)).toEqual([
+      { ul: [{ Existing: ["NoteApples"] }, "Bananas"] },
+    ])
+    expectSaveable(editor)
+  })
+
+  it("W4 pastes a single plain line into a list item without splitting it", () => {
+    // Arrange
+    const editor = track(createEditor(bulletList("Existing", "Next")))
+    editor.commands.setTextSelection(3 + "Existing".length)
+
+    // Act
+    paste(editor, { text: "Apples" })
+
+    // Assert
+    expect(blocks(editor)).toEqual([ul("ExistingApples", "Next")])
+  })
+
+  it("W5 pastes an HTML list into a list item", () => {
+    // Arrange
+    const editor = track(createEditor(bulletList("Existing")))
+    editor.commands.setTextSelection(editor.state.doc.content.size - 3)
+
+    // Act
+    paste(editor, {
+      html: "<ul><li><p>Apples</p></li><li><p>Bananas</p></li></ul>",
+    })
+
+    // Assert
+    expect(nested(editor)).toEqual([{ ul: ["ExistingApples", "Bananas"] }])
+    expectSaveable(editor)
+  })
+
+  it("W6 leaves plain lines outside a list as paragraphs", () => {
+    // Arrange
+    const editor = track(createEditor())
+
+    // Act
+    paste(editor, { text: "Apples\nBananas" })
+
+    // Assert
+    expect(blocks(editor)).toEqual(["Apples", "Bananas"])
   })
 
   it("T1 pastes a numbered list into a table cell", () => {

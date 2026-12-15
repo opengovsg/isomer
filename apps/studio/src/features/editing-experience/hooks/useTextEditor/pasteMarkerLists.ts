@@ -353,16 +353,34 @@ const pasteIntoList = (
   return true
 }
 
+// List items may hold several paragraphs, so without this, plain lines pasted
+// into an item would stay inside it; wrapping each line makes it a new item.
+const wrapLinesAsListItems = (slice: Slice, types: ListTypes): Slice => {
+  const nodes = slice.content.content
+  if (nodes.length < 2 || nodes.some((node) => node.type !== types.paragraph)) {
+    return slice
+  }
+  return new Slice(
+    Fragment.from(nodes.map((node) => types.item.create(null, node))),
+    slice.openStart + 1,
+    slice.openEnd + 1,
+  )
+}
+
 export const markerListPlugin = (types: ListTypes) =>
   new Plugin({
     key: new PluginKey("pasteMarkerLists"),
     props: {
       transformPasted: (slice, view) => {
-        // Leave content dragged around inside the editor as it is, and leave
-        // pastes inside a list to handlePaste.
+        // Leave content dragged around inside the editor as it is.
         if (view.dragging) return slice
         const { $from } = view.state.selection
-        if (listItemDepth($from, types) !== null) return slice
+        // Inside a list, wrap plain lines as items first. ProseMirror runs
+        // transformPasted before handlePaste, so pasteIntoList reads the
+        // wrapped slice and still finds marker lines inside it.
+        if (listItemDepth($from, types) !== null) {
+          return wrapLinesAsListItems(slice, types)
+        }
         const blocks = asBlocks(slice, types)
         const converted = convertMarkerRuns(blocks, types)
         if (converted === blocks) return slice

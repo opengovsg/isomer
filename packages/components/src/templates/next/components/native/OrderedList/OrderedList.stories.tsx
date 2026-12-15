@@ -239,6 +239,49 @@ export const NonStandardStart: Story = {
   },
 }
 
+export const UnnumberedParagraphs: Story = {
+  args: {
+    content: [
+      {
+        type: "listItem",
+        content: [
+          { type: "paragraph", content: [{ type: "text", text: "Item 1" }] },
+          {
+            type: "paragraph",
+            content: [{ type: "text", text: "Unnumbered paragraph of item 1" }],
+          },
+          {
+            type: "orderedList",
+            content: [
+              {
+                type: "listItem",
+                content: [
+                  {
+                    type: "paragraph",
+                    content: [{ type: "text", text: "Sub-item a" }],
+                  },
+                ],
+              },
+            ],
+          },
+          {
+            type: "paragraph",
+            content: [
+              { type: "text", text: "Unnumbered paragraph after a sub-list" },
+            ],
+          },
+        ],
+      },
+      {
+        type: "listItem",
+        content: [
+          { type: "paragraph", content: [{ type: "text", text: "Item 2" }] },
+        ],
+      },
+    ],
+  },
+}
+
 export const LongParagraphs: Story = {
   args: {
     content: [

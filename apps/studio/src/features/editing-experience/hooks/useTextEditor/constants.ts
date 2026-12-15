@@ -54,6 +54,10 @@ import {
   type HeaderToggleCommand,
 } from "./clearTableCellBackgroundOnKindChange"
 import { deleteEmptyTextblockBeforeTable } from "./deleteEmptyTextblockBeforeTable"
+import {
+  keepListItemsSingleParagraph,
+  keepListItemsSingleParagraphForward,
+} from "./keepListItemsSingleParagraph"
 import { PasteLists } from "./pasteLists"
 import { selectTableCellContent } from "./selectTableCellContent"
 
@@ -117,7 +121,19 @@ export const PROSE_EXTENSIONS: Extensions = [
     name: "divider",
   }),
   ListItem.extend({
-    content: "paragraph list*",
+    // Accepts unnumbered paragraphs (2nd+ paragraphs) so content from newer
+    // editors loads; the guard below stops this release from creating them.
+    content: "paragraph (paragraph | list)*",
+    addKeyboardShortcuts() {
+      const parent = this.parent?.()
+      return {
+        ...parent,
+        Backspace: () =>
+          this.editor.commands.command(keepListItemsSingleParagraph),
+        Delete: () =>
+          this.editor.commands.command(keepListItemsSingleParagraphForward),
+      }
+    },
   }).configure({
     bulletListTypeName: "unorderedList",
     orderedListTypeName: "orderedList",
