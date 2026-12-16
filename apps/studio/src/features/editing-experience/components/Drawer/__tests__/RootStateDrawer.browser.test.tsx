@@ -10,6 +10,9 @@ import { useEditorDrawerContext } from "~/contexts/useEditorDrawerContext"
 import { theme } from "~/theme"
 import { ResourceType } from "~prisma/generated/generatedEnums"
 
+import { inferAsProse } from "../../../utils/inferAsProse"
+import TipTapProseComponent from "../../TipTapProseComponent"
+import ComplexEditorStateDrawer from "../ComplexEditorStateDrawer"
 import RootStateDrawer from "../RootStateDrawer"
 
 const noop = vi.hoisted(() => vi.fn())
@@ -33,10 +36,27 @@ vi.mock("next/image", () => ({
   default: () => null,
 }))
 
+vi.mock("next/link", () => ({
+  default: (props: { children?: unknown }) => props.children ?? null,
+}))
+
+// The real editors import modules that read ~/env.mjs at load time. Browser
+// mode has no process.env, so stub the values those modules touch.
+vi.mock("~/env.mjs", () => ({
+  env: {
+    NEXT_PUBLIC_APP_URL: "http://localhost:3000",
+    NEXT_PUBLIC_S3_ASSETS_DOMAIN_NAME: "user-content.example.com",
+  },
+}))
+
 vi.mock("posthog-js", () => ({ default: { capture: noop } }))
 
 vi.mock("~/hooks/useIsUserIsomerAdmin", () => ({
   useIsUserIsomerAdmin: () => ({ isAdmin: false, isLoading: false }),
+}))
+
+vi.mock("~/hooks/useUploadAssetMutation", () => ({
+  useUploadAssetMutation: () => ({ mutateAsync: noop, isPending: false }),
 }))
 
 vi.mock("~/utils/trpc", () => ({
@@ -61,6 +81,14 @@ vi.mock("~/utils/trpc", () => ({
           },
           isPending: false,
         }),
+      },
+    },
+    asset: {
+      getPresignedPutUrl: {
+        useMutation: () => ({ mutateAsync: noop }),
+      },
+      uploadSvg: {
+        useMutation: () => ({ mutateAsync: noop }),
       },
     },
     useUtils: () => ({
@@ -107,7 +135,9 @@ function contentSummary(content: IsomerSchema["content"]) {
     .map((block) => {
       if (block.type === "button") return block.buttonLabel
       if (block.type === "childrenpages") {
-        return block.isHidden ? "childrenpages:hidden" : "childrenpages"
+        const name = block.isHidden ? "childrenpages:hidden" : "childrenpages"
+        const order = block.childrenPagesOrdering
+        return order && order.length > 0 ? `${name}[${order.join(",")}]` : name
       }
       return block.type
     })
@@ -136,6 +166,57 @@ function InsertFlow() {
     </>
   )
 }
+
+function EditorFlow() {
+  const {
+    addedBlockIndex,
+    currActiveIdx,
+    drawerState,
+    previewPageState,
+    savedPageState,
+  } = useEditorDrawerContext()
+  const activeBlock = previewPageState.content[currActiveIdx]
+
+  return (
+    <>
+      <div data-testid="page-content">
+        {contentSummary(savedPageState.content)}
+      </div>
+      <div data-testid="drawer-state">{drawerState.state}</div>
+      <div data-testid="curr-active-idx">{currActiveIdx}</div>
+      <div data-testid="added-block-index">{addedBlockIndex ?? ""}</div>
+      {drawerState.state === "root" ? (
+        <RootStateDrawer />
+      ) : drawerState.state === "addBlock" ? (
+        <ComponentSelector />
+      ) : drawerState.state === "nativeEditor" && activeBlock ? (
+        <TipTapProseComponent content={inferAsProse(activeBlock)} />
+      ) : drawerState.state === "complexEditor" ? (
+        <ComplexEditorStateDrawer />
+      ) : null}
+    </>
+  )
+}
+
+const renderEditorFlow = (
+  pageState: IsomerSchema,
+  type: ResourceType = ResourceType.Page,
+) =>
+  render(
+    <ThemeProvider theme={theme}>
+      <EditorDrawerProvider
+        initialPageState={pageState}
+        type={type}
+        permalink="about-us"
+        siteId={1}
+        pageId={1}
+        updatedAt={new Date("2026-12-14T00:00:00.000Z")}
+        title="About us"
+      >
+        <EditorFlow />
+      </EditorDrawerProvider>
+    </ThemeProvider>,
+  )
 
 function expectEditorOpenAt(
   index: number,
@@ -470,6 +551,78 @@ describe("RootStateDrawer", () => {
     )
     expect(screen.getByTestId("page-content").textContent).toBe(
       "First action|Second action",
+    )
+  })
+
+  it("discards a new text block without opening the next block as prose", () => {
+    renderEditorFlow({
+      ...CONTENT_PAGE,
+      content: [
+        {
+          type: "image",
+          src: "/placeholder_no_image.png",
+          alt: "A photo of the building",
+          size: "default",
+        },
+      ],
+    })
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Add block before Image block" }),
+    )
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /Add text, links, lists, and tables/,
+      }),
+    )
+    expectEditorOpenAt(0, "nativeEditor")
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Return to previous step" }),
+    )
+
+    expect(screen.getByTestId("drawer-state").textContent).toBe("root")
+    expect(screen.getByTestId("added-block-index").textContent).toBe("")
+    expect(screen.getByTestId("page-content").textContent).toBe("image")
+  })
+
+  it("puts a restored child-pages block back when the add is discarded", () => {
+    renderEditorFlow(
+      {
+        ...CONTENT_PAGE,
+        content: [
+          {
+            ...DEFAULT_CHILDREN_PAGES_BLOCK,
+            isHidden: true,
+            childrenPagesOrdering: ["alpha", "beta"],
+          },
+          buttonBlock("First action"),
+          buttonBlock("Second action"),
+        ],
+      },
+      ResourceType.IndexPage,
+    )
+
+    const [insertAfterFirst] = screen.getAllByRole("button", {
+      name: "Add block after Button block",
+    })
+    fireEvent.click(insertAfterFirst!)
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /Automatically display all child pages/,
+      }),
+    )
+    expect(screen.getByTestId("page-content").textContent).toBe(
+      "First action|childrenpages[alpha,beta]|Second action",
+    )
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Return to previous step" }),
+    )
+
+    expect(screen.getByTestId("drawer-state").textContent).toBe("root")
+    expect(screen.getByTestId("page-content").textContent).toBe(
+      "childrenpages:hidden[alpha,beta]|First action|Second action",
     )
   })
 })
