@@ -7,7 +7,6 @@ import type {
 import type { InfoCardsProps } from "@opengovsg/isomer-components"
 import {
   Box,
-  Flex,
   FormControl,
   Modal,
   ModalBody,
@@ -87,6 +86,8 @@ function JsonFormsInfoCardsLayout({
         <Radio.RadioGroup
           display="flex"
           flexDir="row"
+          flexWrap="wrap"
+          alignItems="flex-start"
           gap={2}
           value={selectedDisplay}
           isDisabled={enabled === false}
@@ -100,25 +101,43 @@ function JsonFormsInfoCardsLayout({
             dispatch?.(update(composePaths(path, "display"), () => value))
           }}
         >
-          <Radio value={INFOCARDS_DISPLAY.wrap} allowDeselect={false} size="sm">
-            Wrap to the next line
-            <Box mt="0.625rem">
-              <IconInfoCardsWrap />
-            </Box>
-          </Radio>
-          <Radio
-            value={INFOCARDS_DISPLAY.carousel}
-            allowDeselect={false}
-            size="sm"
-          >
-            <Flex as="span" align="center">
-              Show as a carousel
-              <NewFeatureBadge />
-            </Flex>
-            <Box mt="0.625rem">
-              <IconInfoCardsCarousel />
-            </Box>
-          </Radio>
+          <Box flex="1 1 max-content" minW="max-content">
+            <Radio
+              value={INFOCARDS_DISPLAY.wrap}
+              allowDeselect={false}
+              size="sm"
+              w="max-content"
+            >
+              <Box as="span" whiteSpace="nowrap">
+                Wrap to the next line
+              </Box>
+              <Box mt="0.625rem">
+                <IconInfoCardsWrap />
+              </Box>
+            </Radio>
+          </Box>
+          <Box flex="1 1 max-content" minW="max-content">
+            <Radio
+              value={INFOCARDS_DISPLAY.carousel}
+              allowDeselect={false}
+              size="sm"
+              w="max-content"
+            >
+              <Box
+                as="span"
+                display="inline-flex"
+                alignItems="center"
+                w="fit-content"
+                whiteSpace="nowrap"
+              >
+                Show as a carousel
+                <NewFeatureBadge />
+              </Box>
+              <Box mt="0.625rem">
+                <IconInfoCardsCarousel />
+              </Box>
+            </Radio>
+          </Box>
         </Radio.RadioGroup>
       </FormControl>
       {visibleElements.map((element, index) => (
