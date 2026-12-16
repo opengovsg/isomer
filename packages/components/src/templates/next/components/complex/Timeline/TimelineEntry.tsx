@@ -12,9 +12,11 @@ const createTimelineEntryStyles = tv({
     // first:before:top-2.5 starts it at the first marker.
     listItem:
       "relative pb-8 pl-7 before:absolute before:bottom-0 before:left-[0.3125rem] before:top-0 before:w-0.5 before:bg-base-divider-medium first:before:top-2.5 last:pb-0 sm:pl-9",
-    // ring-white separates the marker from the line behind it.
+    // ring-white separates the marker from the line behind it. The top
+    // offsets centre the 12px marker on the date's first line, which is 22px
+    // tall below lg and 26px from lg.
     marker:
-      "absolute left-0 top-2 h-3 w-3 rounded-full bg-brand-canvas-inverse ring-4 ring-white",
+      "absolute left-0 top-[0.3125rem] h-3 w-3 rounded-full bg-brand-canvas-inverse ring-4 ring-white lg:top-[0.4375rem]",
     // mb-3 under the date and gap-1 in `text` make the date read as the
     // header, with title and description as one group below it.
     date: "prose-title-md-semibold mb-3 break-words text-base-content-strong",
@@ -44,8 +46,10 @@ const createTimelineEntryStyles = tv({
         // Hidden from sight but still read out, so each entry makes sense
         // on its own to a screen reader.
         date: "sr-only",
+        // With no visible date, the marker lines up with the first line of
+        // the title or description.
         marker:
-          "left-0.5 h-2 w-2 border-2 border-brand-canvas-inverse bg-white",
+          "left-0.5 top-1.5 h-2 w-2 border-2 border-brand-canvas-inverse bg-white lg:top-2",
       },
     },
     imageFit: {
