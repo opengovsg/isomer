@@ -447,8 +447,8 @@ const TIMELINE_CONFIG: AdjustmentConfig = {
   ownsImageFitField: true,
   skipRealComponentPreview: true,
   // Warn below the recommended 600×400 upload in preUploadCopy. The frame is
-  // 180×120, so this covers a 3x screen. Crop is free, so height is checked
-  // too.
+  // 240×160, so this covers a 2x screen with room to spare. Crop is free, so
+  // height is checked too.
   maxRenderedWidthPx: 600,
   maxRenderedHeightPx: 400,
   previewStates: responsivePreviewStates({
