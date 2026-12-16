@@ -5,15 +5,19 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "start": "dotenv tsx index.ts"
+    "start": "dotenv tsx index.ts",
+    "test": "vitest run",
+    "test-ci:unit": "vitest run"
   },
   "devDependencies": {
+    "@isomer/shared": "workspace:*",
     "@isomer/tsconfig": "workspace:*",
     "@types/node": "catalog:",
     "@types/pg": "catalog:pg",
     "dotenv-cli": "catalog:",
     "tsx": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vitest": "catalog:vitest"
   },
   "author": "",
   "license": "ISC",
