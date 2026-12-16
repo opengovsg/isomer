@@ -23,7 +23,11 @@ const TEST_CALLEE_MODIFIERS = new Set([
   "fail",
   "fixme",
   "concurrent",
+  "runIf",
+  "skipIf",
 ])
+
+const PLAYWRIGHT_ANNOTATION_MODIFIERS = new Set(["skip", "fixme", "fail"])
 
 type TestFunction = ESTree.ArrowFunctionExpression | ESTree.Function
 
@@ -53,6 +57,17 @@ function resolvesToItOrTest(callee: ESTree.Expression | ESTree.Super): boolean {
   return isItOrTestIdentifier(current)
 }
 
+function terminalModifierName(
+  callee: ESTree.Expression | ESTree.Super,
+): string | null {
+  if (callee.type === "MemberExpression" && !callee.computed) {
+    if (callee.property.type === "Identifier") {
+      return callee.property.name
+    }
+  }
+  return null
+}
+
 function isTestEachMember(
   expression: ESTree.Expression | ESTree.Super,
 ): boolean {
@@ -70,6 +85,25 @@ function isTestEachMember(
   return resolvesToItOrTest(expression.object)
 }
 
+function isConditionalTestFactoryMember(
+  expression: ESTree.Expression | ESTree.Super,
+): boolean {
+  if (expression.type !== "MemberExpression" || expression.computed) {
+    return false
+  }
+
+  if (expression.property.type !== "Identifier") {
+    return false
+  }
+
+  const name = expression.property.name
+  if (name !== "runIf" && name !== "skipIf") {
+    return false
+  }
+
+  return isItOrTestIdentifier(expression.object)
+}
+
 function isTestInvokeCallee(callee: ESTree.Expression | ESTree.Super): boolean {
   if (callee.type === "TaggedTemplateExpression") {
     return isTestEachMember(callee.tag)
@@ -85,7 +119,31 @@ function isParameterizedTestFactoryCall(
     return false
   }
 
-  return isTestEachMember(callee.callee)
+  return (
+    isTestEachMember(callee.callee) ||
+    isConditionalTestFactoryMember(callee.callee)
+  )
+}
+
+function isPlaywrightConditionAnnotation(node: ESTree.CallExpression): boolean {
+  const modifier = terminalModifierName(node.callee)
+  if (modifier === null || !PLAYWRIGHT_ANNOTATION_MODIFIERS.has(modifier)) {
+    return false
+  }
+
+  if (!resolvesToItOrTest(node.callee)) {
+    return false
+  }
+
+  const [first, second] = node.arguments
+  if (
+    first?.type !== "FunctionExpression" &&
+    first?.type !== "ArrowFunctionExpression"
+  ) {
+    return false
+  }
+
+  return second?.type === "Literal" && typeof second.value === "string"
 }
 
 function getCallbackFromArguments(
@@ -108,6 +166,10 @@ function getCallbackFromArguments(
 }
 
 function getTestCallback(node: ESTree.CallExpression): TestFunction | null {
+  if (isPlaywrightConditionAnnotation(node)) {
+    return null
+  }
+
   const { callee } = node
 
   if (isTestInvokeCallee(callee)) {
@@ -121,16 +183,19 @@ function getTestCallback(node: ESTree.CallExpression): TestFunction | null {
   return null
 }
 
-function commentText(raw: string): string {
-  const lines = raw.split("\n").map((line) => {
-    let current = line.trim()
-    if (current.startsWith("*")) {
-      current = current.slice(1).trimStart()
-    }
-    return current.replace(/^\s*\/\/\s?/, "").trim()
-  })
+function normalizeCommentLine(line: string): string {
+  let current = line.trim()
+  if (current.startsWith("*")) {
+    current = current.slice(1).trimStart()
+  }
+  return current.replace(/^\s*\/\/\s?/, "").trim()
+}
 
-  return lines.filter((line) => line.length > 0).join(" ")
+function commentLines(raw: string): string[] {
+  return raw
+    .split("\n")
+    .map(normalizeCommentLine)
+    .filter((line) => line.length > 0)
 }
 
 function phaseFromSegment(segment: string): AaaPhase | null {
@@ -148,18 +213,17 @@ function phaseFromSegment(segment: string): AaaPhase | null {
 }
 
 function phasesFromComment(rawValue: string): AaaPhase[] {
-  const content = commentText(rawValue)
-  if (content.length === 0) {
-    return []
-  }
-
   const phases: AaaPhase[] = []
-  for (const segment of content.split(/\s*[/+&]\s*/)) {
-    const phase = phaseFromSegment(segment)
-    if (phase) {
-      phases.push(phase)
+
+  for (const line of commentLines(rawValue)) {
+    for (const segment of line.split(/\s*[/+&]\s*/)) {
+      const phase = phaseFromSegment(segment)
+      if (phase) {
+        phases.push(phase)
+      }
     }
   }
+
   return phases
 }
 
@@ -198,6 +262,13 @@ export const testArrangeActAssertRule = defineRule({
       const body = callback.body
 
       if (body?.type === "BlockStatement") {
+        if (body.body.length === 0) {
+          for (const comment of sourceCode.getCommentsInside(body)) {
+            phases.push(...phasesFromComment(comment.value))
+          }
+          return phases
+        }
+
         for (const statement of body.body) {
           for (const comment of sourceCode.getCommentsBefore(statement)) {
             phases.push(...phasesFromComment(comment.value))

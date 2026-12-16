@@ -121,6 +121,39 @@ tester.run("isomer/test-arrange-act-assert", testArrangeActAssertRule, {
       })
     `,
     `
+      it("comment-only empty block", () => {
+        /* Arrange / Act / Assert */
+      })
+    `,
+    `
+      test.fixme("fixme modifier", () => {
+        // Arrange / Act / Assert
+        expect(1).toBe(1)
+      })
+    `,
+    `
+      test.fail("fail modifier", () => {
+        // Arrange / Act / Assert
+        expect(1).toBe(1)
+      })
+    `,
+    `
+      const rows = [1] as const
+      test.only.each(rows)("only each %s", (value) => {
+        // Arrange / Act / Assert
+        expect(value).toBe(1)
+      })
+    `,
+    `
+      test.runIf(true)("conditional run", () => {
+        // Arrange / Act / Assert
+        expect(1).toBe(1)
+      })
+    `,
+    `
+      test.skip(({ browserName }) => browserName !== "webkit", "Safari only")
+    `,
+    `
       it("expression body with leading marker", () =>
         // Arrange / Act / Assert
         expect(1).toBe(1))
@@ -195,6 +228,27 @@ tester.run("isomer/test-arrange-act-assert", testArrangeActAssertRule, {
     {
       code: `
         it("empty body still needs markers", () => {})
+      `,
+      errors: [{ messageId: "missingMarkers" }],
+    },
+    {
+      code: `
+        it("multiline block markers out of order", () => {
+          /*
+           * Arrange
+           * Assert
+           * Act
+           */
+          fn()
+        })
+      `,
+      errors: [{ messageId: "markerOrder" }],
+    },
+    {
+      code: `
+        test.fail("fail without markers", () => {
+          expect(1).toBe(1)
+        })
       `,
       errors: [{ messageId: "missingMarkers" }],
     },
