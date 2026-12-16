@@ -29,6 +29,7 @@ import { TableRow } from "@tiptap/extension-table-row"
 import { Text } from "@tiptap/extension-text"
 import { Underline } from "@tiptap/extension-underline"
 import { Plugin, PluginKey } from "@tiptap/pm/state"
+import { selectedRect } from "@tiptap/pm/tables"
 import { ReactNodeViewRenderer, textblockTypeInputRule } from "@tiptap/react"
 import { TableNodeView } from "~/features/editing-experience/components/TableCaption/TableNodeView"
 import { DEFAULT_TABLE_CAPTION } from "~/features/editing-experience/components/TableCaption/utils"
@@ -39,7 +40,10 @@ import {
   type WidthCommand,
 } from "~/features/editing-experience/utils/columnWidths"
 
-import { canMergeCells } from "../../components/TableBubbleMenu/TableBubbleMenu.utils"
+import {
+  canMergeCells,
+  removeRowsEmptiedByMerge,
+} from "../../components/TableBubbleMenu/TableBubbleMenu.utils"
 import {
   focusTableBubbleMenuTrigger,
   runTableBubbleMenuFocusTrigger,
@@ -146,7 +150,12 @@ export const IsomerTable = Table.extend({
       ...parent,
       mergeCells: () => (props) => {
         if (!canMergeCells(props.state)) return false
-        return parentMergeCells?.()(props) ?? false
+        const rect = selectedRect(props.state)
+        const merged = parentMergeCells?.()(props) ?? false
+        if (merged && props.dispatch) {
+          removeRowsEmptiedByMerge(props.tr, rect.tableStart - 1, rect)
+        }
+        return merged
       },
       focusTableBubbleMenuTrigger:
         () =>

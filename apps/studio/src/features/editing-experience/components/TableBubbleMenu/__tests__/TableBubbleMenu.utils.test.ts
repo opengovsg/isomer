@@ -490,7 +490,7 @@ describe("canMergeCellSelection", () => {
     expect(canMergeCellSelection(block)).toBe(true)
   })
 
-  it("refuses a full-height column when rowspan leaves the other row with no cells", () => {
+  it("allows a full-height column even when rowspan leaves the other row with no cells", () => {
     // Arrange
     const tableRow = tableSchema.nodes.tableRow
     const tableCell = tableSchema.nodes.tableCell
@@ -510,7 +510,7 @@ describe("canMergeCellSelection", () => {
     })
 
     // Act / Assert
-    expect(canMergeCellSelection(columnSelection)).toBe(false)
+    expect(canMergeCellSelection(columnSelection)).toBe(true)
   })
 })
 

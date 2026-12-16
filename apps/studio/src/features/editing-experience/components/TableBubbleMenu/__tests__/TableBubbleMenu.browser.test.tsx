@@ -16,7 +16,7 @@ import { useEffect, useRef, useState } from "react"
 import { afterEach, describe, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
 import { TableDragHandles } from "~/features/editing-experience/components/TableDragHandles"
-import { useTextEditor } from "~/features/editing-experience/hooks/useTextEditor"
+import { useTextEditor } from "~/features/editing-experience/hooks/useTextEditor/useTextEditor"
 import { theme } from "~/theme"
 
 import { TableBubbleMenu } from "../TableBubbleMenu"
@@ -76,6 +76,212 @@ const TWO_TABLES_CONTENT: JSONContent = {
       content: [{ type: "text", text: "Between tables" }],
     },
     createSeedTable("Second table"),
+  ],
+}
+
+const textCell = (
+  text: string,
+  attrs?: { rowspan: number },
+  type: "tableCell" | "tableHeader" = "tableCell",
+): JSONContent => ({
+  type,
+  ...(attrs ? { attrs } : {}),
+  content: [
+    { type: "paragraph", content: text ? [{ type: "text", text }] : [] },
+  ],
+})
+
+// ISOM-2892: a staff table where the "Class" cell is merged down three rows
+// and the third row of the class is a stray row the officer wants gone.
+// Reading order: header 0-3, row 1 is 4-7 (4 is "1A"), row 2 is 8-10,
+// stray row 3 is 11-13, row 4 is 14-17.
+const MERGED_CLASS_CONTENT: JSONContent = {
+  type: "prose",
+  content: [
+    {
+      type: "table",
+      attrs: { caption: "Teaching staff" },
+      content: [
+        {
+          type: "tableRow",
+          content: ["Class", "Subject", "Name", "Email"].map((text) =>
+            textCell(text, undefined, "tableHeader"),
+          ),
+        },
+        {
+          type: "tableRow",
+          content: [
+            textCell("1A", { rowspan: 3 }),
+            textCell("Form teacher 1"),
+            textCell("Teacher 1"),
+            textCell("Email 1"),
+          ],
+        },
+        {
+          type: "tableRow",
+          content: [
+            textCell("Form teacher 2"),
+            textCell("Teacher 2"),
+            textCell("Email 2"),
+          ],
+        },
+        {
+          type: "tableRow",
+          content: [textCell(""), textCell(""), textCell("")],
+        },
+        {
+          type: "tableRow",
+          content: [
+            textCell("1B"),
+            textCell("Form teacher 3"),
+            textCell("Teacher 3"),
+            textCell("Email 3"),
+          ],
+        },
+      ],
+    },
+  ],
+}
+
+const spanCell = (
+  text: string,
+  attrs: { colspan?: number; rowspan?: number } = {},
+): JSONContent => ({
+  type: "tableCell",
+  attrs: { colspan: 1, rowspan: 1, ...attrs },
+  content: [
+    { type: "paragraph", content: text ? [{ type: "text", text }] : [] },
+  ],
+})
+
+// ISOM-2892 (found on the Vercel preview): six columns, with two-column-wide
+// cells running through the stray row. Reading order: header 0-5, row 1 is
+// 6-9, row 2 is 10-14 (14 is "I"), stray row 3 is 15 ("J"), row 4 is 16-21.
+const WIDE_MERGED_CONTENT: JSONContent = {
+  type: "prose",
+  content: [
+    {
+      type: "table",
+      attrs: { caption: "Wide merged cells" },
+      content: [
+        {
+          type: "tableRow",
+          content: ["1", "2", "3", "4", "5", "6"].map((text) =>
+            textCell(text, undefined, "tableHeader"),
+          ),
+        },
+        {
+          type: "tableRow",
+          content: [
+            spanCell("A", { colspan: 2 }),
+            spanCell("B", { colspan: 2 }),
+            spanCell("C"),
+            spanCell("D"),
+          ],
+        },
+        {
+          type: "tableRow",
+          content: [
+            spanCell("E", { rowspan: 2 }),
+            spanCell("F", { rowspan: 2 }),
+            spanCell("G", { colspan: 2, rowspan: 2 }),
+            spanCell("H", { rowspan: 2 }),
+            spanCell("I"),
+          ],
+        },
+        { type: "tableRow", content: [spanCell("J")] },
+        {
+          type: "tableRow",
+          content: ["K", "L", "M", "N", "O", "P"].map((text) => spanCell(text)),
+        },
+      ],
+    },
+  ],
+}
+
+// "A" spans two columns, so a selection from "B" down to "F" has a left edge
+// that cuts through "A". The table library refuses to merge it.
+const CLIPPED_MERGE_CONTENT: JSONContent = {
+  type: "prose",
+  content: [
+    {
+      type: "table",
+      attrs: { caption: "Selection cuts a merged cell" },
+      content: [
+        {
+          type: "tableRow",
+          content: ["1", "2", "3"].map((text) =>
+            textCell(text, undefined, "tableHeader"),
+          ),
+        },
+        {
+          type: "tableRow",
+          content: [spanCell("A", { colspan: 2 }), spanCell("B")],
+        },
+        {
+          type: "tableRow",
+          content: [
+            spanCell("C", { rowspan: 2 }),
+            spanCell("D"),
+            spanCell("E"),
+          ],
+        },
+        { type: "tableRow", content: [spanCell("F", { colspan: 2 })] },
+      ],
+    },
+  ],
+}
+
+// Header cells only hold paragraphs, but body cells can hold lists. Reading
+// order: header row 0-1, then header "Row" 2 beside the list 3, then 4-5.
+const LIST_BESIDE_HEADERS_CONTENT: JSONContent = {
+  type: "prose",
+  content: [
+    {
+      type: "table",
+      attrs: { caption: "List beside header cells" },
+      content: [
+        {
+          type: "tableRow",
+          content: [
+            textCell("1", undefined, "tableHeader"),
+            textCell("2", undefined, "tableHeader"),
+          ],
+        },
+        {
+          type: "tableRow",
+          content: [
+            textCell("Row", undefined, "tableHeader"),
+            {
+              type: "tableCell",
+              content: [
+                {
+                  type: "unorderedList",
+                  content: [
+                    {
+                      type: "listItem",
+                      content: [
+                        {
+                          type: "paragraph",
+                          content: [{ type: "text", text: "Item" }],
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          type: "tableRow",
+          content: [
+            textCell("Last", undefined, "tableHeader"),
+            textCell("Text"),
+          ],
+        },
+      ],
+    },
   ],
 }
 
@@ -564,6 +770,176 @@ describe("TableBubbleMenu", () => {
     expect(await findByText("Delete column")).toBeTruthy()
     expect(await findByText("Merge cells")).toBeTruthy()
     expect(queryByText("Split cell")).toBeNull()
+  })
+
+  it("merges a stray row into the row above beside a taller merged cell (ISOM-2892)", async () => {
+    // Arrange
+    const { editor, findByText, findByRole } =
+      await renderHarness(MERGED_CLASS_CONTENT)
+    selectCells(editor, 8, 13) // row 2 and the stray row, beside "1A"
+
+    // Act
+    await activateTableBubbleMenu(findByRole)
+    const merge = await findByText("Merge cells")
+    act(() => {
+      merge.click()
+    })
+
+    // Assert: the stray row is gone, "1A" now spans the two rows left, and
+    // no row is saved without cells.
+    const json = editor.getJSON()
+    const rows = (json.content?.[0]?.content ?? []) as JSONContent[]
+    expect(rows).toHaveLength(4)
+    expect(rows.every((row) => (row.content?.length ?? 0) > 0)).toBe(true)
+    expect(rows[1]?.content?.[0]?.attrs?.rowspan).toBe(2)
+    expect(rowTextsAt(editor, 3)).toEqual([
+      "1B",
+      "Form teacher 3",
+      "Teacher 3",
+      "Email 3",
+    ])
+  })
+
+  const mergeStrayRowByColumn = (editor: Editor) => {
+    // Each merge removes one stray cell, so the stray row's cells shift left.
+    for (const upperIndex of [8, 9, 10]) {
+      selectCells(editor, upperIndex, 11)
+      act(() => {
+        editor.chain().focus().mergeCells().run()
+      })
+    }
+  }
+
+  it("removes the stray row after merging it one column at a time (ISOM-2892)", async () => {
+    // Arrange
+    const { editor } = await renderHarness(MERGED_CLASS_CONTENT)
+
+    // Act: the third merge (Email) empties the stray row
+    mergeStrayRowByColumn(editor)
+
+    // Assert
+    const rows = (editor.getJSON().content?.[0]?.content ?? []) as JSONContent[]
+    expect(rows).toHaveLength(4)
+    expect(rows[1]?.content?.[0]?.attrs?.rowspan).toBe(2)
+    expect(
+      rows[2]?.content?.map(
+        (cell) => (cell.attrs?.rowspan as number | undefined) ?? 1,
+      ),
+    ).toEqual([1, 1, 1])
+    expect(rowTextsAt(editor, 2)).toEqual([
+      "Form teacher 2",
+      "Teacher 2",
+      "Email 2",
+    ])
+  })
+
+  it("undoes the merge and the row removal in one step (ISOM-2892)", async () => {
+    // Arrange
+    const { editor } = await renderHarness(MERGED_CLASS_CONTENT)
+    mergeStrayRowByColumn(editor)
+
+    // Act
+    act(() => {
+      editor.commands.undo()
+    })
+
+    // Assert: only the last merge is undone, so the stray row is back with
+    // its one remaining cell
+    expect(tableRowCount(editor)).toBe(5)
+    expect(rowCellCount(editor, 3)).toBe(1)
+  })
+
+  it("keeps the column count when the removed row runs beside wide merged cells (ISOM-2892)", async () => {
+    // Arrange
+    const { editor } = await renderHarness(WIDE_MERGED_CONTENT)
+    selectCells(editor, 14, 15) // "I" and the stray "J" below it
+
+    // Act
+    act(() => {
+      editor.chain().focus().mergeCells().run()
+    })
+
+    // Assert: the stray row is gone, every cell is one row tall again, and
+    // no column was added to repair the table
+    const rows = (editor.getJSON().content?.[0]?.content ?? []) as JSONContent[]
+    expect(rows).toHaveLength(4)
+    expect(tableColumnCount(editor)).toBe(6)
+    expect(
+      rows[2]?.content?.map(
+        (cell) => (cell.attrs?.rowspan as number | undefined) ?? 1,
+      ),
+    ).toEqual([1, 1, 1, 1, 1])
+    expect(rowTextsAt(editor, 2)).toEqual(["E", "F", "G", "H", "IJ"])
+  })
+
+  it("hides Merge cells when the selection cuts through a merged cell", async () => {
+    // Arrange
+    const { editor, findByText, findByRole, queryByText } = await renderHarness(
+      CLIPPED_MERGE_CONTENT,
+    )
+    selectCells(editor, 4, 8) // "B" down to "F"; the left edge cuts "A"
+
+    // Act
+    await activateTableBubbleMenu(findByRole)
+
+    // Assert
+    expect(await findByText("Clear contents")).toBeTruthy()
+    expect(queryByText("Merge cells")).toBeNull()
+  })
+
+  it.each([
+    { name: "header row", start: 1, end: 3 },
+    { name: "header column", start: 2, end: 3 },
+  ])(
+    "hides Merge cells and refuses the command when a list would merge into a $name cell",
+    async ({ start, end }) => {
+      // Arrange
+      const { editor, findByText, findByRole, queryByText } =
+        await renderHarness(LIST_BESIDE_HEADERS_CONTENT)
+      selectCells(editor, start, end)
+      const before = editor.getJSON()
+
+      // Act
+      await activateTableBubbleMenu(findByRole)
+      let merged = true
+      act(() => {
+        merged = editor.chain().focus().mergeCells().run()
+      })
+
+      // Assert
+      expect(merged).toBe(false)
+      expect(editor.getJSON()).toEqual(before)
+      expect(await findByText("Clear contents")).toBeTruthy()
+      expect(queryByText("Merge cells")).toBeNull()
+    },
+  )
+
+  it("still merges text into a header cell", async () => {
+    // Arrange
+    const { editor } = await renderHarness(LIST_BESIDE_HEADERS_CONTENT)
+    selectCells(editor, 4, 5) // header "Last" and the text beside it
+
+    // Act
+    act(() => {
+      editor.chain().focus().mergeCells().run()
+    })
+
+    // Assert
+    expect(rowTextsAt(editor, 2)).toEqual(["LastText"])
+  })
+
+  it("still merges a list into a body cell", async () => {
+    // Arrange
+    const { editor } = await renderHarness(LIST_BESIDE_HEADERS_CONTENT)
+    selectCells(editor, 3, 5) // the list and the text below it
+
+    // Act
+    act(() => {
+      editor.chain().focus().mergeCells().run()
+    })
+
+    // Assert
+    expect(rowTextsAt(editor, 1)).toEqual(["Row", "ItemText"])
   })
 
   it("splits a cell created by merging a full row", async () => {

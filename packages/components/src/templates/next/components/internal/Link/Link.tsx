@@ -1,7 +1,6 @@
 "use client"
 
 import type { LinkProps } from "~/interfaces/internal/Link"
-import { BiRightArrowAlt } from "react-icons/bi"
 import { tv } from "~/lib/tv"
 import { twMerge } from "~/lib/twMerge"
 import { useLinkComponent } from "~/templates/next/context/LinkComponentContext"
@@ -54,13 +53,22 @@ export const Link = ({
     >
       {children}
       {/* SVG, not "↗": Windows falls back to Segoe UI Emoji and renders a blue emoji tile.
-          Rotated BiRightArrowAlt so the stroke matches the navbar's right arrow;
-          negative margin trims viewBox padding to keep the old glyph's spacing. */}
+          The path is BiRightArrowAlt (to match the navbar's right arrow) pre-rotated
+          -45° about the centre of its 24-unit box. The viewBox ends at 19.2 to keep
+          the old glyph's spacing. Don't rotate or pull it in with CSS: a CSS
+          transform or negative margin makes the icon poke past the end of its line
+          and gives scrolling containers like the article column a scrollbar. */}
       {showExternalIcon && (
-        <BiRightArrowAlt
+        <svg
           aria-hidden="true"
-          className="-mr-[0.2em] inline -rotate-45 align-[-0.25em] text-[1.4em]"
-        />
+          viewBox="0 0 19.2 24"
+          width="0.8em"
+          height="1em"
+          fill="currentColor"
+          className="inline align-[-0.25em] text-[1.4em]"
+        >
+          <path d="M15.243 16.243h2V6.758H7.757v2h6.072L7.05 15.536l1.414 1.414 6.779-6.779z" />
+        </svg>
       )}
       {isExternal && !label && (
         <span className="sr-only"> (opens in new tab)</span>

@@ -62,6 +62,7 @@ export const JSON_FORMS_RANKING = {
   VerticalLayoutRenderer: 1,
   // NOTE: needs to have higher priority than VerticalLayoutRenderer
   AntiScamDisclaimerBannerLayoutRenderer: 2,
+  InfoCardsLayoutRenderer: 2,
   UnionRootControl: 1,
   Catchall: -99999999999,
 }

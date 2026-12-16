@@ -1,5 +1,4 @@
-// Explicit code-point ranges instead of \p{Cf} / \p{White_Space} — Unicode property
-// escapes in regex require Firefox 78+, but browserslist targets Firefox >= 67.
+// Explicit code-point ranges instead of \p{Cf} / \p{White_Space}.
 const FORMAT_CHARS = /[\u00AD\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g
 // ECMAScript \s matches the Unicode White_Space set used in practice (NBSP,
 // ideographic space, etc.) except U+0085 NEL, which we include explicitly.

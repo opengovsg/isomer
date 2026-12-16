@@ -54,7 +54,7 @@ Validates JSON blobs against the Isomer Next page schema. Supports two modes: ch
 
 ### Create Content From Local
 
-Creates a new **Collection** or **Folder** from local permalink-named schema JSON. Mirrors the `seed-from-repo` studioify flow. Requires a **site ID** and **publisher user ID**; **parent folder ID** is optional (leave blank to create at site root). Set `CONTAINER_PERMALINK`, `CONTAINER_NAME`, and optionally `INPUT_DIR` / `INDEX_PAGE_PATH` at the top of `create-content-from-local.ts` before running.
+Creates a new **Collection** or **Folder** from local permalink-named schema JSON. Requires a **site ID** and **publisher user ID**; **parent folder ID** is optional (leave blank to create at site root). Set `CONTAINER_PERMALINK`, `CONTAINER_NAME`, and optionally `INPUT_DIR` / `INDEX_PAGE_PATH` at the top of `create-content-from-local.ts` before running.
 
 1. **Prepare assets** — reads from `{script}/input/assets/images/` and `{script}/input/assets/files/` (v1 layout), or flat files in `{script}/input/assets/`. Copies to `./output/{siteId}/{uuid}/{filename}` and writes `{siteId}-file-mapping.csv` with paths like `/images/foo.png`.
 2. **Create container** — inserts a published `Collection` or `Folder` and child pages with v1-style paths (`Version` + `publishedVersionId` set via publisher user ID).

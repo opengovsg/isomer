@@ -7,6 +7,11 @@ import {
   DGS_LARGE_DATASET_RESOURCE_ID,
   DGS_SMALL_DATASET_RESOURCE_ID,
 } from "~/stories/helpers"
+import {
+  dgsSmallDatasetHandlers,
+  dgsSmallDatasetMetadataHandler,
+  waitForDgsTableLoaded,
+} from "~/stories/helpers/dgsMocks"
 
 import { DGSSearchableTable } from "./DGSSearchableTable"
 
@@ -34,6 +39,12 @@ const commonArgs: Partial<DGSSearchableTableProps> = {
 
 export const Default: Story = {
   args: commonArgs,
+  parameters: {
+    msw: { handlers: dgsSmallDatasetHandlers },
+  },
+  play: async ({ canvasElement }) => {
+    await waitForDgsTableLoaded(canvasElement)
+  },
 }
 
 export const SelectedHeaders: Story = {
@@ -47,12 +58,24 @@ export const SelectedHeaders: Story = {
       { label: "Monthly Median", key: "gross_monthly_median" },
     ],
   },
+  parameters: {
+    msw: { handlers: dgsSmallDatasetHandlers },
+  },
+  play: async ({ canvasElement }) => {
+    await waitForDgsTableLoaded(canvasElement)
+  },
 }
 
 const { title: _title, ...argsWithoutTitle } = commonArgs
 
 export const DefaultTitleWhenUnspecified: Story = {
   args: argsWithoutTitle,
+  parameters: {
+    msw: { handlers: dgsSmallDatasetHandlers },
+  },
+  play: async ({ canvasElement }) => {
+    await waitForDgsTableLoaded(canvasElement)
+  },
 }
 
 export const LargeDataset: Story = {
@@ -140,6 +163,7 @@ export const Loading: Story = {
   parameters: {
     msw: {
       handlers: [
+        dgsSmallDatasetMetadataHandler,
         http.get(
           generateDgsUrl({
             resourceId: DGS_SMALL_DATASET_RESOURCE_ID,
@@ -160,6 +184,7 @@ export const Error: Story = {
   parameters: {
     msw: {
       handlers: [
+        dgsSmallDatasetMetadataHandler,
         http.get(
           generateDgsUrl({
             resourceId: DGS_SMALL_DATASET_RESOURCE_ID,
