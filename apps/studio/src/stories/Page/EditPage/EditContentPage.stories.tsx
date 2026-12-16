@@ -198,7 +198,7 @@ export const EditTimelineEntryMissingAltText: Story = {
                 description: "Work starts on a second runway.",
               },
             ],
-          } as IsomerComponent,
+          },
         ]),
         ...COMMON_HANDLERS,
       ],
