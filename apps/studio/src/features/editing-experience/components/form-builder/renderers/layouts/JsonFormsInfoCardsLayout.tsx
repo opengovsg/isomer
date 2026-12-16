@@ -86,7 +86,6 @@ function JsonFormsInfoCardsLayout({
         <Radio.RadioGroup
           display="flex"
           flexDir="row"
-          flexWrap="wrap"
           alignItems="flex-start"
           gap={2}
           value={selectedDisplay}
@@ -101,14 +100,19 @@ function JsonFormsInfoCardsLayout({
             dispatch?.(update(composePaths(path, "display"), () => value))
           }}
         >
-          <Box flex="1 1 max-content" minW="max-content">
+          <Box flex="1 1 auto" minW="max-content">
             <Radio
               value={INFOCARDS_DISPLAY.wrap}
               allowDeselect={false}
               size="sm"
-              w="max-content"
+              alignItems="flex-start"
             >
-              <Box as="span" whiteSpace="nowrap">
+              <Box
+                as="span"
+                display="inline"
+                lineHeight="1.25rem"
+                whiteSpace="nowrap"
+              >
                 Wrap to the next line
               </Box>
               <Box mt="0.625rem">
@@ -116,22 +120,22 @@ function JsonFormsInfoCardsLayout({
               </Box>
             </Radio>
           </Box>
-          <Box flex="1 1 max-content" minW="max-content">
+          <Box flex="1 1 auto" minW="max-content">
             <Radio
               value={INFOCARDS_DISPLAY.carousel}
               allowDeselect={false}
               size="sm"
-              w="max-content"
+              alignItems="flex-start"
             >
               <Box
                 as="span"
                 display="inline-flex"
                 alignItems="center"
-                w="fit-content"
+                lineHeight="1.25rem"
                 whiteSpace="nowrap"
               >
                 Show as a carousel
-                <NewFeatureBadge />
+                <NewFeatureBadge ml="0.25rem" />
               </Box>
               <Box mt="0.625rem">
                 <IconInfoCardsCarousel />
