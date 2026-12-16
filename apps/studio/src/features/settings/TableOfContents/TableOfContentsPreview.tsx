@@ -127,7 +127,8 @@ export const TableOfContentsPreview = ({
             ) : (
               !hasPages && (
                 <Box pt="1.5rem" px="2rem">
-                  <Infobox variant="info" size="sm">
+                  {/* Same corners as the toolbar below it */}
+                  <Infobox variant="info" size="sm" borderRadius="8px">
                     This is a sample page. None of your published pages have a
                     table of contents yet.
                   </Infobox>
