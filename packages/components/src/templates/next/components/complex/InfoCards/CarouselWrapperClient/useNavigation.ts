@@ -10,19 +10,23 @@ import { CARDS_PER_PAGE_CSS_VAR } from "./constants"
 
 interface UseNavigationProps {
   cardCount: number
-  onBreakpointChange?: () => void
+  onBeforeBreakpointChange?: () => (() => void) | undefined
 }
 
 export const useNavigation = ({
   cardCount,
-  onBreakpointChange,
+  onBeforeBreakpointChange,
 }: UseNavigationProps) => {
   const observerRef = useRef<ResizeObserver | null>(null)
-  const onBreakpointChangeRef = useRef(onBreakpointChange)
-  onBreakpointChangeRef.current = onBreakpointChange
+  const cardCountRef = useRef(cardCount)
+  cardCountRef.current = cardCount
+  const onBeforeBreakpointChangeRef = useRef(onBeforeBreakpointChange)
+  onBeforeBreakpointChangeRef.current = onBeforeBreakpointChange
 
   const [cardsPerPage, setCardsPerPage] = useState(0)
   const [firstVisible, setFirstVisible] = useState(0)
+  const firstVisibleRef = useRef(firstVisible)
+  firstVisibleRef.current = firstVisible
   const [announcement, setAnnouncement] = useState("")
 
   const viewportRef = useCallback((node: HTMLDivElement | null) => {
@@ -51,8 +55,29 @@ export const useNavigation = ({
         return
       }
       lastCardsPerPage = next
-      flushSync(() => setCardsPerPage(next))
-      onBreakpointChangeRef.current?.()
+      const afterBreakpointChange = onBeforeBreakpointChangeRef.current?.()
+      flushSync(() => {
+        setCardsPerPage(next)
+        setAnnouncement((prev) => {
+          if (!prev) return prev
+          const currentCardCount = cardCountRef.current
+          const nextPages = pageCount({
+            cardCount: currentCardCount,
+            cardsPerPage: next,
+          })
+          if (nextPages <= 1) return ""
+          const nextPageIndex = pageIndexForFirstVisibleCard({
+            firstVisibleIndex: Math.min(
+              firstVisibleRef.current,
+              currentCardCount - 1,
+            ),
+            cardsPerPage: next,
+            cardCount: currentCardCount,
+          })
+          return `Page ${nextPageIndex + 1} of ${nextPages}`
+        })
+      })
+      afterBreakpointChange?.()
     })
     observer.observe(node)
     observerRef.current = observer

@@ -195,4 +195,80 @@ describe("InfoCards carousel paging", () => {
     expect(document.activeElement).not.toBe(thirdCardLink)
     expect(container.contains(document.activeElement)).toBe(true)
   })
+
+  it("moves focus to the current dot and updates status when a focused dot unmounts on resize", async () => {
+    // Arrange
+    await page.viewport(375, 800)
+    render(
+      <InfoCards
+        type="infocards"
+        site={generateSiteConfig()}
+        layout="homepage"
+        maxColumns="3"
+        display={INFOCARDS_DISPLAY.carousel}
+        variant="cardsWithoutImages"
+        title="Section title"
+        headingLevel={2}
+        cards={cards}
+      />,
+    )
+    const sixthDot = await screen.findByRole("button", {
+      name: "Go to page 6 of 6",
+    })
+    act(() => {
+      sixthDot.focus()
+      sixthDot.click()
+    })
+    expect(document.activeElement).toBe(sixthDot)
+    expect(screen.getByRole("status").textContent).toBe("Page 6 of 6")
+
+    // Act
+    await page.viewport(1280, 800)
+
+    // Assert
+    await expect
+      .poll(() => screen.queryByRole("button", { name: "Go to page 2 of 2" }))
+      .toBeTruthy()
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Go to page 2 of 2" }),
+    )
+    expect(screen.getByRole("status").textContent).toBe("Page 2 of 2")
+  })
+
+  it("falls back to carousel root and clears status when controls unmount on resize", async () => {
+    // Arrange
+    await page.viewport(768, 800)
+    const { container } = render(
+      <InfoCards
+        type="infocards"
+        site={generateSiteConfig()}
+        layout="homepage"
+        maxColumns="3"
+        display={INFOCARDS_DISPLAY.carousel}
+        variant="cardsWithoutImages"
+        title="Section title"
+        headingLevel={2}
+        cards={cards.slice(0, 3)}
+      />,
+    )
+    const secondDot = await screen.findByRole("button", {
+      name: "Go to page 2 of 2",
+    })
+    act(() => {
+      secondDot.focus()
+      secondDot.click()
+    })
+    expect(document.activeElement).toBe(secondDot)
+    expect(screen.getByRole("status").textContent).toBe("Page 2 of 2")
+
+    // Act
+    await page.viewport(1280, 800)
+
+    // Assert
+    await expect
+      .poll(() => screen.queryByRole("button", { name: "Next page" }))
+      .toBeNull()
+    expect(container.contains(document.activeElement)).toBe(true)
+    expect(screen.getByRole("status").textContent).toBe("")
+  })
 })

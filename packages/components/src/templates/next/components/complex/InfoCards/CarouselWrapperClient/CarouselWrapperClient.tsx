@@ -150,13 +150,26 @@ export const CarouselWrapperClient = ({
   const previousButtonRef = useRef<HTMLButtonElement>(null)
   const nextButtonRef = useRef<HTMLButtonElement>(null)
 
-  const rescueFocus = () => {
+  const prepareFocusRescue = () => {
     const root = rootRef.current
-    if (!root) return
     const active = document.activeElement
-    if (!(active instanceof HTMLElement) || !root.contains(active)) return
-    if (!active.closest("[inert]") && !active.matches(":disabled")) return
-    ;(root.querySelector<HTMLElement>("button:not([disabled])") ?? root).focus()
+    if (!root || !(active instanceof HTMLElement) || !root.contains(active)) {
+      return
+    }
+    return () => {
+      if (
+        active.isConnected &&
+        !active.closest("[inert]") &&
+        !active.matches(":disabled")
+      ) {
+        return
+      }
+      ;(
+        root.querySelector<HTMLElement>("button[aria-current='true']") ??
+        root.querySelector<HTMLElement>("button:not([disabled])") ??
+        root
+      ).focus()
+    }
   }
 
   const {
@@ -169,7 +182,10 @@ export const CarouselWrapperClient = ({
     pageStart,
     announcement,
     goToPage,
-  } = useNavigation({ cardCount, onBreakpointChange: rescueFocus })
+  } = useNavigation({
+    cardCount,
+    onBeforeBreakpointChange: prepareFocusRescue,
+  })
 
   const fadeSide = isLastPage ? "left" : "right"
   const overflow =
