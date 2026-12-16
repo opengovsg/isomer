@@ -46,7 +46,8 @@ export const ContentLayout = ({
   const hasTableOfContents = tableOfContents.length > 1
   // Site-wide choice: the box above the content, or the sticky bar under the
   // page header (TableOfContentsSettingsSchema).
-  const isTableOfContentsBar = site.tableOfContents?.display === "bar"
+  const isTableOfContentsBar =
+    hasTableOfContents && site.tableOfContents?.display === "bar"
   const breadcrumb = getBreadcrumbFromSiteMap(
     site.siteMap,
     page.permalink.split("/").slice(1),
@@ -61,9 +62,7 @@ export const ContentLayout = ({
         site={site}
         lastUpdated={page.lastModified}
       />
-      {hasTableOfContents && isTableOfContentsBar && (
-        <TableOfContentsBar items={tableOfContents} />
-      )}
+      {isTableOfContentsBar && <TableOfContentsBar items={tableOfContents} />}
       <div className={compoundStyles.container()}>
         <div className={compoundStyles.content()}>
           {hasTableOfContents && !isTableOfContentsBar && (
@@ -82,7 +81,9 @@ export const ContentLayout = ({
         </div>
         <div className={compoundStyles.siderailContainer()}>
           {sideRail && <Siderail {...sideRail} />}
-          <BackToTopLink />
+          {/* Both stick to the top of the screen: keep the button's usual 2rem
+              gap, but below the bar instead of underneath it. */}
+          <BackToTopLink className={isTableOfContentsBar ? "top-20" : ""} />
         </div>
       </div>
     </Skeleton>

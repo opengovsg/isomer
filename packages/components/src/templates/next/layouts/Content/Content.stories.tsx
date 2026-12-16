@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { http, HttpResponse } from "msw"
+import { expect, waitFor, within } from "storybook/test"
 import { generateDgsUrl } from "~/hooks/useDgsData/generateDgsUrl"
 import { generateSiteConfig } from "~/stories/helpers"
 
@@ -5355,5 +5356,27 @@ export const WithTableOfContentsBar: Story = {
       ...Default.args.site,
       tableOfContents: { display: "bar" },
     },
+  },
+  // The bar and "Back to top" both stick to the top of the screen, so check
+  // readers can still reach the button once they have scrolled.
+  play: async ({ canvasElement }) => {
+    const win = canvasElement.ownerDocument.defaultView
+    // The right column that holds the button only shows from 1024px.
+    if (!win?.matchMedia("(min-width: 1024px)").matches) return
+
+    const button = await within(canvasElement).findByRole("button", {
+      name: /back to top/i,
+    })
+    win.scrollTo(0, 2600)
+    await waitFor(async () => {
+      const { left, top, width, height } = button.getBoundingClientRect()
+      await expect(top).toBeLessThan(200)
+      const topmost = button.ownerDocument.elementFromPoint(
+        left + width / 2,
+        top + height / 2,
+      )
+      await expect(button.contains(topmost)).toBe(true)
+    })
+    win.scrollTo(0, 0)
   },
 }
