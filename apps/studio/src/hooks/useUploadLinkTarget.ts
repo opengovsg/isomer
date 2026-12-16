@@ -1,11 +1,11 @@
 import type { UploadLinkTarget } from "~/hooks/useUploadAssetMutation"
 import { useRouter } from "next/router"
-import { z } from "zod"
 import { useOptionalSiteWideUploadSource } from "~/contexts/UploadLinkTargetContext"
+import { pageOrLinkSchema } from "~/features/editing-experience/schema"
 
-const resourceRouteSchema = z.object({
-  pageId: z.coerce.number().optional(),
-  linkId: z.coerce.number().optional(),
+const resourceRouteSchema = pageOrLinkSchema.pick({
+  pageId: true,
+  linkId: true,
 })
 
 // Undefined when nothing names a target; callers must then withhold uploads
