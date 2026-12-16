@@ -613,10 +613,7 @@ export const getTableOfContentsPages = async (
         id,
         title,
         entryCount: entries.length,
-        entriesLength: entries.reduce(
-          (total, { content }) => total + content.length,
-          0,
-        ),
+        entriesLength: entries.join("").length,
       }
     })
     .filter(({ entryCount }) => entryCount >= MIN_TABLE_OF_CONTENTS_ENTRIES)

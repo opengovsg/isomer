@@ -1,7 +1,14 @@
-import type { IsomerComponent } from "@opengovsg/isomer-components"
-import { describe, expect, it } from "vitest"
+import type {
+  IsomerComponent,
+  IsomerSiteProps,
+} from "@opengovsg/isomer-components"
+import { getTableOfContents } from "@opengovsg/isomer-components"
+import { describe, expect, it, vi } from "vitest"
 
-import { getHasTableOfContents } from "../tableOfContents"
+import {
+  getHasTableOfContents,
+  getTableOfContentsEntries,
+} from "../tableOfContents"
 
 const prose = (...headings: string[]): IsomerComponent => ({
   type: "prose",
@@ -74,5 +81,88 @@ describe("getHasTableOfContents", () => {
 
     // Assert
     expect(result).toBe(false)
+  })
+})
+
+describe("getTableOfContentsEntries", () => {
+  it("matches the entries the live site shows", () => {
+    // Arrange
+    const content = [
+      {
+        type: "prose",
+        content: [
+          {
+            type: "heading",
+            attrs: { level: 2, id: "a" },
+            content: [
+              { type: "text", text: "Who  can " },
+              { type: "text", text: "apply", marks: [{ type: "bold" }] },
+              { type: "hardBreak" },
+              {
+                type: "text",
+                text: "& how",
+                marks: [{ type: "link", attrs: { href: "/how" } }],
+              },
+            ],
+          },
+          {
+            type: "heading",
+            attrs: { level: 3, id: "b" },
+            content: [{ type: "text", text: "Not an entry" }],
+          },
+          {
+            type: "heading",
+            attrs: { level: 2, id: "c" },
+            content: [{ type: "text", text: "&nbsp;" }],
+          },
+          { type: "heading", attrs: { level: 2, id: "d" } },
+          {
+            type: "heading",
+            attrs: { level: 2, id: "e" },
+            content: [{ type: "text", text: "Fees&nbsp;<2026>" }],
+          },
+        ],
+      },
+      { type: "infocards", title: "Cards" },
+      { type: "infocols", title: "Columns" },
+      { type: "infopic", title: "Picture" },
+      { type: "keystatistics", title: "Statistics" },
+      { type: "steps", title: "Steps" },
+      { type: "infocards", title: "" },
+      { type: "callout", content: { type: "prose", content: [] } },
+    ] as unknown as IsomerComponent[]
+    const site = { siteMapArray: [] } as unknown as IsomerSiteProps
+
+    // Act
+    const result = getTableOfContentsEntries(content)
+
+    // Assert
+    expect(result).toEqual([
+      "Who can apply & how",
+      "Fees <2026>",
+      "Cards",
+      "Columns",
+      "Picture",
+      "Statistics",
+      "Steps",
+    ])
+    expect(result).toEqual(
+      getTableOfContents(site, content).map((entry) => entry.content),
+    )
+  })
+
+  it("loads without the components package, which crashes the API on Vercel", async () => {
+    // Arrange
+    vi.resetModules()
+    vi.doMock("@opengovsg/isomer-components", () => {
+      throw new Error("The components package was loaded")
+    })
+
+    // Act
+    const result = import("../tableOfContents")
+
+    // Assert
+    await expect(result).resolves.toBeDefined()
+    vi.doUnmock("@opengovsg/isomer-components")
   })
 })
