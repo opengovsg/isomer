@@ -104,6 +104,40 @@ const isCornerOutsideEditor = (
   return false
 }
 
+/** Marks the editor's content area, table handles included. */
+export const EDITOR_CONTENT_AREA_ATTR = "data-editor-content-area"
+
+// A sticky toolbar can cover the pencil while its corner is still inside the
+// scrollport, so hide the pencil when something outside the editor's content
+// area is drawn over any part of it. The pencil is centred on the corner, so
+// sample its top edge as well as the corner itself. The table's own handles
+// (column resize, drag) live in the content area, and the menu's portaled
+// elements are skipped.
+const isPencilCovered = (
+  view: EditorView,
+  cellEl: HTMLElement,
+  menuEl: HTMLElement,
+  width: number,
+  height: number,
+): boolean => {
+  const contentArea =
+    view.dom.closest(`[${EDITOR_CONTENT_AREA_ATTR}]`) ?? view.dom
+  const { right, bottom } = cellEl.getBoundingClientRect()
+  const top = bottom - height / 2 + 1
+  const points: [number, number][] = [
+    [right - 1, bottom - 1],
+    [right - width / 2 + 1, top],
+    [right, top],
+    [right + width / 2 - 1, top],
+  ]
+  return points.some(([x, y]) => {
+    const topmost = cellEl.ownerDocument
+      .elementsFromPoint(x, y)
+      .find((element) => !menuEl.contains(element))
+    return topmost !== undefined && !contentArea.contains(topmost)
+  })
+}
+
 interface TriggerPlacement extends TableBubbleMenuPosition {
   width: number
   height: number
@@ -116,6 +150,7 @@ const measureTrigger = (
   view: EditorView,
   state: EditorState,
   triggerEl: HTMLElement,
+  menuEl: HTMLElement,
 ): TriggerPlacement | null | false => {
   const cellEl = getBottomRightCell(view, state)
   if (!cellEl) return null
@@ -125,6 +160,7 @@ const measureTrigger = (
   const width = triggerEl.offsetWidth
   const height = triggerEl.offsetHeight
   if (width === 0 || height === 0) return null
+  if (isPencilCovered(view, cellEl, menuEl, width, height)) return false
 
   return {
     x: Math.round(cell.right - width / 2),
@@ -250,7 +286,7 @@ export const useTableBubbleMenuPosition = ({
     const pencilReference = createPencilReference(() => placement, triggerEl)
 
     const update = () => {
-      const measured = measureTrigger(getView(), getState(), triggerEl)
+      const measured = measureTrigger(getView(), getState(), triggerEl, menuEl)
       if (measured === false) {
         requestId += 1
         placement = null
