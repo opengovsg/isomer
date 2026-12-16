@@ -49,7 +49,7 @@ export const PublishTableOfContentsModal = ({
         <ModalBody>
           {pageCount > 0
             ? `${pageCountLabel} will show the ${display} once you publish. You can switch back at any time.`
-            : `No published page has a table of contents yet. Pages with 2 or more section headings will show the ${display}. You can switch back at any time.`}
+            : `No published page has a table of contents yet. Pages with 2 or more sections will show the ${display}. You can switch back at any time.`}
         </ModalBody>
         <ModalFooter>
           <Button

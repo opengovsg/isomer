@@ -1,11 +1,15 @@
 import type * as DesignSystemReact from "@opengovsg/design-system-react"
 import type { IsomerSchema } from "@opengovsg/isomer-components"
+import type { ResourceAbility } from "~/server/modules/permissions/permissions.type"
+import { AbilityBuilder, createMongoAbility } from "@casl/ability"
+import { AbilityProvider } from "@casl/react"
 import { ThemeProvider } from "@opengovsg/design-system-react"
 import { render, screen, fireEvent } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { EditorDrawerProvider } from "~/contexts/EditorDrawerContext"
+import { buildPermissionsForResource } from "~/server/modules/permissions/permissions.util"
 import { theme } from "~/theme"
-import { ResourceType } from "~prisma/generated/generatedEnums"
+import { ResourceType, RoleType } from "~prisma/generated/generatedEnums"
 
 import RootStateDrawer from "../RootStateDrawer"
 
@@ -94,30 +98,41 @@ const withSectionHeadings = (...headings: string[]): IsomerSchema => ({
   ],
 })
 
+// The real permission rules, built as PermissionsProvider builds them.
+const abilityFor = (role: RoleType) => {
+  const builder = new AbilityBuilder<ResourceAbility>(createMongoAbility)
+  buildPermissionsForResource(role, builder)
+  return builder.build({ detectSubjectType: () => "Resource" })
+}
+
 const renderDrawer = ({
   pageState,
   permalink,
   title,
   type = ResourceType.Page,
+  role = RoleType.Admin,
 }: {
   pageState: IsomerSchema
   permalink: string
   title: string
   type?: ResourceType
+  role?: RoleType
 }) =>
   render(
     <ThemeProvider theme={theme}>
-      <EditorDrawerProvider
-        initialPageState={pageState}
-        type={type}
-        permalink={permalink}
-        siteId={1}
-        pageId={1}
-        updatedAt={new Date()}
-        title={title}
-      >
-        <RootStateDrawer />
-      </EditorDrawerProvider>
+      <AbilityProvider value={abilityFor(role)}>
+        <EditorDrawerProvider
+          initialPageState={pageState}
+          type={type}
+          permalink={permalink}
+          siteId={1}
+          pageId={1}
+          updatedAt={new Date()}
+          title={title}
+        >
+          <RootStateDrawer />
+        </EditorDrawerProvider>
+      </AbilityProvider>
     </ThemeProvider>,
   )
 
@@ -154,7 +169,7 @@ describe("RootStateDrawer", () => {
     expect(screen.queryByText("Custom blocks")).not.toBeNull()
   })
 
-  it("links to the table of contents setting when the page has one", () => {
+  it("links admins to the table of contents setting when the page has one", () => {
     // Arrange / Act
     renderDrawer({
       pageState: withSectionHeadings("Who can apply", "How to apply"),
@@ -171,6 +186,27 @@ describe("RootStateDrawer", () => {
         .getAttribute("href"),
     ).toBe("/sites/1/settings/table-of-contents")
   })
+
+  it.each([RoleType.Editor, RoleType.Publisher])(
+    "hides the table of contents link from a %s, who cannot publish it",
+    (role) => {
+      // Arrange / Act
+      renderDrawer({
+        pageState: withSectionHeadings("Who can apply", "How to apply"),
+        permalink: "about-us",
+        title: "About us",
+        role,
+      })
+
+      // Assert
+      expect(screen.queryByText("Custom blocks")).not.toBeNull()
+      expect(
+        screen.queryByRole("link", {
+          name: "Change table of contents in Site settings",
+        }),
+      ).toBeNull()
+    },
+  )
 
   it("hides the table of contents link when the page has fewer than 2 entries", () => {
     // Arrange / Act

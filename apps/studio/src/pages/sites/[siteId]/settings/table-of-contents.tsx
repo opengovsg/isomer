@@ -39,7 +39,11 @@ const TableOfContentsSettingsPage: NextPageWithLayout = () => {
 
   const [{ display: savedDisplay, pageCount, typicalPage, longestPage }] =
     trpc.site.getTableOfContents.useSuspenseQuery({ siteId })
-  const [display, setDisplay] = useState<TableOfContentsDisplay>(savedDisplay)
+  // Only an unpublished choice is kept here, so the page follows the saved
+  // setting when someone else publishes a change.
+  const [draftDisplay, setDraftDisplay] =
+    useState<TableOfContentsDisplay | null>(null)
+  const display = draftDisplay ?? savedDisplay
   const isDirty = display !== savedDisplay
 
   const {
@@ -65,6 +69,7 @@ const TableOfContentsSettingsPage: NextPageWithLayout = () => {
           status: "success",
         })
         await trpcUtils.site.getTableOfContents.invalidate({ siteId })
+        setDraftDisplay(null)
         await trpcUtils.site.getConfig.invalidate({ id: siteId })
       },
       onError: () => {
@@ -102,7 +107,11 @@ const TableOfContentsSettingsPage: NextPageWithLayout = () => {
           <VStack w="100%" align="stretch">
             <TableOfContentsDisplayField
               value={display}
-              onChange={setDisplay}
+              onChange={(nextDisplay) =>
+                setDraftDisplay(
+                  nextDisplay === savedDisplay ? null : nextDisplay,
+                )
+              }
             />
           </VStack>
         </SettingsEditorGridItem>
