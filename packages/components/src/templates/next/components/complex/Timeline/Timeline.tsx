@@ -10,7 +10,9 @@ const createTimelineStyles = tv({
     outerContainer: "mt-14 bg-white first:mt-0",
     contentContainer: `${ComponentContent}`,
     innerContainer: "flex flex-col gap-8",
-    header: "flex w-full max-w-[47.5rem] flex-col items-start gap-6 text-left",
+    // gap-3 keeps the summary with its title. Steps and InfoCols use gap-6
+    // here.
+    header: "flex w-full max-w-[47.5rem] flex-col items-start gap-3 text-left",
     headerTitle: "prose-display-sm break-words text-base-content-strong",
     headerSubtitle: "prose-body-base break-words text-base-content",
     list: "flex flex-col",

@@ -13,13 +13,13 @@ const createTimelineEntryStyles = tv({
     listItem:
       "relative pb-8 pl-7 before:absolute before:bottom-0 before:left-[0.3125rem] before:top-0 before:w-0.5 before:bg-base-divider-medium first:before:top-2.5 last:pb-0 sm:pl-9",
     // ring-white separates the marker from the line behind it. The top
-    // offsets centre the 12px marker on the date's first line, which is 22px
-    // tall below lg and 26px from lg.
+    // offsets centre the 12px marker on the date's first line, which is 24px
+    // tall below lg and about 29px from lg.
     marker:
-      "absolute left-0 top-[0.3125rem] h-3 w-3 rounded-full bg-brand-canvas-inverse ring-4 ring-white lg:top-[0.4375rem]",
+      "absolute left-0 top-1.5 h-3 w-3 rounded-full bg-brand-canvas-inverse ring-4 ring-white lg:top-2",
     // mb-3 under the date and gap-1 in `text` make the date read as the
     // header, with title and description as one group below it.
-    date: "prose-title-md-semibold mb-3 break-words text-base-content-strong",
+    date: "prose-display-xs mb-3 break-words text-base-content-strong",
     body: "flex flex-col gap-4",
     // w-72 by aspect-[3/2] is 288 by 192, the same shape as Cards.
     figure: "w-72 max-w-full flex-none",
@@ -49,7 +49,7 @@ const createTimelineEntryStyles = tv({
         // With no visible date, the marker lines up with the first line of
         // the title or description.
         marker:
-          "left-0.5 top-1.5 h-2 w-2 border-2 border-brand-canvas-inverse bg-white lg:top-2",
+          "left-0.5 top-2 h-2 w-2 border-2 border-brand-canvas-inverse bg-white lg:top-2",
       },
     },
     imageFit: {
