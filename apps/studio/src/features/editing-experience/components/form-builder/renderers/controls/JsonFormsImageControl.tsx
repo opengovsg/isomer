@@ -356,11 +356,13 @@ function JsonFormsImageControl({
                     })
                     onAdjustmentModalOpen()
                   }
-                : // Not adjustable, so open the hidden uploader below.
-                  () =>
-                    replaceUploadRef.current
-                      ?.querySelector<HTMLInputElement>('input[type="file"]')
-                      ?.click()
+                : uploadTarget
+                  ? // Not adjustable, so open the hidden uploader below.
+                    () =>
+                      replaceUploadRef.current
+                        ?.querySelector<HTMLInputElement>('input[type="file"]')
+                        ?.click()
+                  : undefined
             }
             editLabel={canAdjust ? undefined : "Replace image"}
             onClick={() => {
