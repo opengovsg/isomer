@@ -198,6 +198,20 @@ export const DEFAULT_BLOCKS = {
       },
     ],
   },
+  timeline: {
+    type: "timeline",
+    title: "Our history",
+    entries: [
+      {
+        date: "1984",
+        description: "Say what happened, in one or two sentences.",
+      },
+      {
+        date: "1990",
+        description: "Add one entry for each event, in the order to show them.",
+      },
+    ],
+  },
   map: {
     type: "map",
     title: "Map of the Singapore region",
@@ -373,6 +387,13 @@ export const BLOCK_TO_META: Record<
       "Show users what to do in order, like applying for a scheme or making a report.",
     imageSrc: "/assets/block-images/Steps.png",
   },
+  timeline: {
+    label: "Timeline",
+    description: "Show events or key dates in order.",
+    usageText:
+      "Tell your agency's history, or list the key dates of an application or project.",
+    imageSrc: "/assets/block-images/Timeline.png",
+  },
   infobar: {
     label: "Call-to-Action",
     description: "Add a strong Call-to-Action.",
@@ -536,7 +557,7 @@ export const CONTENT_ALLOWED_BLOCKS: AllowedBlockSections = [
   },
   {
     label: "Add a new section",
-    types: ["infocards", "infocols", "keystatistics", "steps"],
+    types: ["infocards", "infocols", "keystatistics", "steps", "timeline"],
   },
   { label: "Embed external content", types: ["map", "video", "formsg"] },
 ]

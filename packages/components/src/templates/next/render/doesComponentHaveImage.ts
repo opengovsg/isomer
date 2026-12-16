@@ -35,6 +35,8 @@ export const doesComponentHaveImage = ({
     case "imagegallery":
     case "childrenpages":
       return true
+    case "timeline":
+      return component.entries.some((entry) => !!entry.imageSrc)
     case "infocards":
       return component.cards.some((card) => "imageUrl" in card)
     case "collectionblock":

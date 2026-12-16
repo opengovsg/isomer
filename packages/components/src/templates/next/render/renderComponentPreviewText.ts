@@ -100,6 +100,8 @@ export function renderComponentPreviewText({
       return component.title
     case "steps":
       return component.title
+    case "timeline":
+      return component.title
     case "map":
       return component.title || "Map embed"
     case "logocloud":

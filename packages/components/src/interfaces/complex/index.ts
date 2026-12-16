@@ -66,6 +66,13 @@ export {
 export { InfopicSchema, type InfopicProps } from "./Infopic/Infopic"
 export { KeyStatisticsSchema, type KeyStatisticsProps } from "./KeyStatistics"
 export { StepsSchema, type StepsProps } from "./Steps"
+export {
+  TimelineSchema,
+  TIMELINE_MAX_ENTRIES,
+  TIMELINE_DESCRIPTION_MAX_LENGTH,
+  type TimelineProps,
+  type TimelineEntryProps,
+} from "./Timeline"
 export { MapSchema, type MapProps } from "./Map"
 export { AudioSchema, type AudioProps } from "./Audio"
 export { VideoSchema, type VideoProps } from "./Video"

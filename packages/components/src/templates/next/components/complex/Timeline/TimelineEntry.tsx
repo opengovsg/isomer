@@ -1,0 +1,124 @@
+import type { TimelineEntryProps } from "~/interfaces/complex/Timeline"
+import type { IsomerSiteProps } from "~/types"
+import { isFocalApplicable } from "~/interfaces/constants"
+import { tv } from "~/lib/tv"
+import { getHeadingTag } from "~/utils/getHeadingTag"
+
+import { ImageClientWithAdjustment } from "../../internal/ImageClient"
+
+const createTimelineEntryStyles = tv({
+  slots: {
+    // The line is drawn per entry so it stops at the last marker's entry.
+    // first:before:top-2.5 starts it at the first marker.
+    listItem:
+      "relative pb-8 pl-7 before:absolute before:bottom-0 before:left-[5px] before:top-0 before:w-0.5 before:bg-base-divider-medium first:before:top-2.5 last:pb-0 sm:pl-9",
+    // ring-white separates the marker from the line behind it.
+    marker:
+      "absolute left-0 top-2 h-3 w-3 rounded-full bg-brand-canvas-inverse ring-4 ring-white",
+    date: "prose-title-md-semibold mb-1 break-words text-base-content-strong",
+    body: "flex flex-col gap-4",
+    // w-[11.25rem] by aspect-[3/2] is 180 by 120, the same shape as Cards.
+    figure: "w-[11.25rem] max-w-full flex-none",
+    imageContainer:
+      "aspect-[3/2] w-full overflow-hidden rounded border border-base-divider-subtle bg-base-canvas",
+    image: "h-full w-full object-center",
+    caption: "prose-label-sm-medium mt-2 break-words text-base-content-subtle",
+    text: "flex min-w-0 flex-1 flex-col gap-1",
+    title: "prose-headline-base-semibold break-words text-base-content-strong",
+    description:
+      "prose-body-base max-w-[65ch] whitespace-pre-line break-words text-base-content",
+  },
+  variants: {
+    hasImage: {
+      // Image above the text on mobile, to its left from sm. Same as
+      // Contentpic.
+      true: { body: "mt-3 sm:flex-row sm:items-start sm:gap-6" },
+    },
+    isSameDateAsPrevious: {
+      true: {
+        listItem: "-mt-2",
+        marker:
+          "left-0.5 h-2 w-2 border-2 border-brand-canvas-inverse bg-white",
+      },
+    },
+    imageFit: {
+      cover: { image: "object-cover" },
+      contain: { image: "object-contain" },
+    },
+  },
+  defaultVariants: {
+    imageFit: "cover",
+  },
+})
+
+const styles = createTimelineEntryStyles()
+
+type Props = TimelineEntryProps & {
+  isSameDateAsPrevious: boolean
+  headingLevel: number
+  site: IsomerSiteProps
+  shouldLazyLoad?: boolean
+}
+
+export const TimelineEntry = ({
+  date,
+  imageSrc,
+  imageSrcImageAdjustment,
+  imageAlt,
+  imageFit,
+  imageCaption,
+  title,
+  description,
+  isSameDateAsPrevious,
+  headingLevel,
+  site,
+  shouldLazyLoad = true,
+}: Props) => {
+  const TitleTag = getHeadingTag(headingLevel)
+  // An image with no alt text is not shown. See the schema.
+  const hasImage = !!imageSrc && !!imageAlt
+  // "contain" shows the whole image, so a focal point saved under "cover"
+  // must not move it.
+  const imageAdjustment = isFocalApplicable(imageFit)
+    ? imageSrcImageAdjustment
+    : undefined
+
+  return (
+    <li className={styles.listItem({ isSameDateAsPrevious })}>
+      <span aria-hidden className={styles.marker({ isSameDateAsPrevious })} />
+
+      {/* A repeated date is hidden from sight but still read out, so each
+          entry makes sense on its own to a screen reader. */}
+      <p className={isSameDateAsPrevious ? "sr-only" : styles.date()}>{date}</p>
+
+      <div className={styles.body({ hasImage })}>
+        {hasImage && (
+          <figure className={styles.figure()}>
+            <div className={styles.imageContainer()}>
+              <ImageClientWithAdjustment
+                src={imageSrc}
+                alt={imageAlt}
+                width="100%"
+                className={styles.image({ imageFit })}
+                imageAdjustment={imageAdjustment}
+                assetsBaseUrl={site.assetsBaseUrl}
+                lazyLoading={shouldLazyLoad}
+              />
+            </div>
+
+            {imageCaption && (
+              <figcaption className={styles.caption()}>
+                {imageCaption}
+              </figcaption>
+            )}
+          </figure>
+        )}
+
+        <div className={styles.text()}>
+          {title && <TitleTag className={styles.title()}>{title}</TitleTag>}
+          <p className={styles.description()}>{description}</p>
+        </div>
+      </div>
+    </li>
+  )
+}
