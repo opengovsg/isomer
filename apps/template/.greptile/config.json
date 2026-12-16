@@ -1,0 +1,10 @@
+{
+  "rules": [
+    {
+      "id": "template-inline-script-serialized",
+      "rule": "Any dangerouslySetInnerHTML in the template, such as JSON-LD <script> tags, must serialise its data with serializeForInlineScript (as app/layout.tsx and app/[[...permalink]]/page.tsx do), never JSON.stringify or raw strings. Site content can contain '</script>'. Threat: Security (defacement).",
+      "scope": ["app/**"],
+      "severity": "high"
+    }
+  ]
+}

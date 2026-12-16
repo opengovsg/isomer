@@ -1,0 +1,51 @@
+{
+  "files": [
+    {
+      "path": "AGENTS.md",
+      "description": "Repo-wide conventions and production database safety"
+    },
+    {
+      "path": "docs/risk-taxonomy.md",
+      "description": "Which paths and changes are high risk"
+    },
+    {
+      "path": "apps/studio/src/server/AGENTS.md",
+      "description": "tRPC router, auth, permission, audit, rate-limit and error conventions",
+      "scope": ["apps/studio/src/server/**"]
+    },
+    {
+      "path": "apps/studio/src/schemas/AGENTS.md",
+      "description": "Zod schema conventions",
+      "scope": ["apps/studio/src/schemas/**"]
+    },
+    {
+      "path": "apps/studio/src/features/AGENTS.md",
+      "description": "Feature module conventions",
+      "scope": ["apps/studio/src/features/**"]
+    },
+    {
+      "path": "apps/studio/src/components/AGENTS.md",
+      "description": "Shared component conventions",
+      "scope": ["apps/studio/src/components/**"]
+    },
+    {
+      "path": "apps/studio/prisma/AGENTS.md",
+      "description": "Seed and script conventions",
+      "scope": ["apps/studio/prisma/**"]
+    },
+    {
+      "path": "packages/db/prisma/AGENTS.md",
+      "description": "Migration safety rules",
+      "scope": ["packages/db/**"]
+    },
+    {
+      "path": "packages/components/AGENTS.md",
+      "description": "Published component library rules",
+      "scope": ["packages/components/**"]
+    },
+    {
+      "path": ".claude/skills/isomer-conventions/conventions/",
+      "description": "Detailed coding conventions (audit logs, env vars, Kysely, GrowthBook flags, dates, forms, tests)"
+    }
+  ]
+}

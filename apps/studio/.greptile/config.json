@@ -1,0 +1,66 @@
+{
+  "rules": [
+    {
+      "id": "trpc-permission-before-write",
+      "rule": "Every tRPC mutation that reads or changes site data must call bulkValidateUserPermissionsForResources (or validateUserPermissionsForAsset, validatePermissionsForManagingUsers, or a permission-scoped base procedure such as validatedPageProcedure in page.router.ts) with the target siteId/resourceId before the write. protectedProcedure only proves a session exists. Gating on the session alone lets any logged-in user edit any site. Threat: Access control (Isomer threat model). Source: src/server/AGENTS.md.",
+      "scope": ["src/server/modules/**"],
+      "severity": "high"
+    },
+    {
+      "id": "gazette-access-check",
+      "rule": "Every gazette procedure must call assertGazetteAccess(ctx.user.id) and the resource permission check before returning data or a presigned URL. Gazettes are embargoed until publish, so a missing check discloses them early. Threat: eGazette confidentiality (embargo). Pattern: gazette.router.ts getPresignedGetUrl.",
+      "scope": ["src/server/modules/gazette/**", "src/schemas/gazette.ts"],
+      "severity": "high"
+    },
+    {
+      "id": "gazette-s3-key-no-traversal",
+      "rule": "Any user input that becomes part of a gazette S3 key (year, category, subcategory, fileName, notification number, fileKey) must be validated to reject a leading '/', any '..' segment and any '/' inside a single segment, or be passed through filenamify. A crafted key can write outside its intended path or collide with a published gazette. Pattern: getPresignedGetUrlSchema in src/schemas/gazette.ts. Threat: eGazette integrity (path traversal).",
+      "scope": [
+        "src/server/modules/gazette/**",
+        "src/schemas/gazette.ts",
+        "src/lib/s3.ts"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "gazette-publish-immutability",
+      "rule": "In setAssetAsPublished (src/lib/s3.ts), keep this order: refuse when GuardDutyMalwareScanStatus is not NO_THREATS_FOUND, then any Content-Disposition self-copy, then PutObjectRetention (COMPLIANCE in production, EGAZETTE_COMPLIANCE_HOLD_IN_DAYS), and only then remove the scheduledAt tag. The scheduledAt tag must only be removed here or in the cancel path. Flag weakening of the retention mode or period. Published gazettes are legal records and must be immutable. Threat: eGazette integrity and embargo.",
+      "scope": [
+        "src/lib/s3.ts",
+        "src/server/modules/gazette/**",
+        "src/server/cron/jobs/**"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "redirect-destination-allowlist",
+      "rule": "Do not loosen destinationSchema in src/schemas/redirect/redirect.ts. Destinations must stay limited to same-site paths ('/'), valid external https destinations and [resource:...] references, with control characters stripped and backslashes rejected. Redirects are published into CloudFront rules on public sites, so a looser schema allows open redirects or javascript: URLs. Threat: Security (defacement / injection).",
+      "scope": ["src/schemas/redirect/**", "src/server/modules/redirect/**"],
+      "severity": "high"
+    },
+    {
+      "id": "audit-log-same-transaction",
+      "rule": "A mutation that changes resource, user, permission, asset, redirect or config state must call the matching log*Event from src/server/modules/audit/audit.service.ts (logResourceEvent, logUserEvent, logPermissionEvent, ...) inside the same db.transaction as the write, with before/after deltas taken from rows read from the database, not from input. Source: src/server/AGENTS.md, .claude/skills/isomer-conventions/conventions/audit-log-real-db-rows.md. Threat: insider misuse.",
+      "scope": ["src/server/modules/**"],
+      "severity": "medium"
+    },
+    {
+      "id": "trpc-no-error-leak",
+      "rule": "Never return raw Prisma or Kysely errors, error.message or stack traces to the client. Throw a TRPCError with a precise code (BAD_REQUEST or NOT_FOUND for input problems, never INTERNAL_SERVER_ERROR for validation) and a fixed message, and log the cause with ctx.logger. Source: src/server/AGENTS.md.",
+      "scope": ["src/server/**"],
+      "severity": "medium"
+    },
+    {
+      "id": "rate-limit-external-calls",
+      "rule": "A procedure triggered by user input that sends email, calls S3 (including presigned URLs) or calls Singpass/OneGovSG must set .meta({ rateLimitOptions }) (handled by rateLimitMiddleware in src/server/trpc.ts). Source: src/server/AGENTS.md. Threat: brute force and abuse.",
+      "scope": ["src/server/modules/**"],
+      "severity": "medium"
+    },
+    {
+      "id": "pgboss-job-contract",
+      "rule": "pg-boss jobs in src/server/cron/jobs must schedule with singletonKey: JOB_NAME and an explicit retryLimit (with a comment when it is 0), and be registered in src/server/cron/index.ts. Renaming a job or changing its payload shape must handle jobs already queued under the old name or shape. Source: docs/risk-taxonomy.md.",
+      "scope": ["src/server/cron/**"],
+      "severity": "medium"
+    }
+  ]
+}
