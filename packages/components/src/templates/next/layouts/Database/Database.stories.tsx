@@ -5,6 +5,10 @@ import {
   DGS_SMALL_DATASET_RESOURCE_ID,
   generateSiteConfig,
 } from "~/stories/helpers"
+import {
+  dgsSmallDatasetHandlers,
+  waitForDgsTableLoaded,
+} from "~/stories/helpers/dgsMocks"
 
 import { withArgosModes } from "@isomer/storybook-config"
 
@@ -942,6 +946,12 @@ export const DGSSearchableTable: Story = {
       },
     },
   }),
+  parameters: {
+    msw: { handlers: dgsSmallDatasetHandlers },
+  },
+  play: async ({ canvasElement }) => {
+    await waitForDgsTableLoaded(canvasElement)
+  },
 }
 
 export const DGSSearchableTableWithDefaultTitle: Story = {
@@ -954,6 +964,12 @@ export const DGSSearchableTableWithDefaultTitle: Story = {
       },
     },
   }),
+  parameters: {
+    msw: { handlers: dgsSmallDatasetHandlers },
+  },
+  play: async ({ canvasElement }) => {
+    await waitForDgsTableLoaded(canvasElement)
+  },
 }
 
 export const DGSSearchableTableWithHeaders: Story = {
@@ -974,6 +990,12 @@ export const DGSSearchableTableWithHeaders: Story = {
       ],
     },
   }),
+  parameters: {
+    msw: { handlers: dgsSmallDatasetHandlers },
+  },
+  play: async ({ canvasElement }) => {
+    await waitForDgsTableLoaded(canvasElement)
+  },
 }
 
 export const DGSSearchableTableWithFilters: Story = {
@@ -988,4 +1010,14 @@ export const DGSSearchableTableWithFilters: Story = {
       },
     },
   }),
+  parameters: {
+    msw: { handlers: dgsSmallDatasetHandlers },
+  },
+  play: async ({ canvasElement }) => {
+    await waitForDgsTableLoaded(canvasElement)
+    const screen = within(canvasElement)
+    // Only the 2022 rows survive the year filter
+    await expect(screen.getAllByText("2022")).toHaveLength(7)
+    await expect(screen.queryByText("2021")).not.toBeInTheDocument()
+  },
 }
