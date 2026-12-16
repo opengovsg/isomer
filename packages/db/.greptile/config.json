@@ -1,0 +1,10 @@
+{
+  "rules": [
+    {
+      "id": "migration-backward-compatible",
+      "rule": "Migrations must stay compatible with the previous app version, which keeps running during deploy. Flag DROP TABLE/COLUMN, ALTER TYPE, TRUNCATE, renames, and a new NOT NULL column without a default; required columns are added nullable, backfilled, then tightened in a later PR. An index on a large table uses CREATE INDEX CONCURRENTLY in prisma/custom/. A schema.prisma change must come with regenerated src/generated/ files. Source: prisma/AGENTS.md. Threat: data loss and downtime.",
+      "scope": ["prisma/**"],
+      "severity": "high"
+    }
+  ]
+}

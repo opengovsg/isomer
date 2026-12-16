@@ -1,0 +1,16 @@
+{
+  "rules": [
+    {
+      "id": "components-sanitize-user-content",
+      "rule": "Content-authored URLs rendered into href or src must go through getReferenceLinkHref or getSanitizedLinkHref (src/utils/getReferenceLinkHref.ts). HTML from content must go through DOMPurify as getSanitizedIframeWithTitle does before dangerouslySetInnerHTML. Inline <script> content must use serializeForInlineScript from @isomer/shared. These templates generate public government sites, so unsanitised content defaces them. Threat: Security (injection / defacement).",
+      "scope": ["src/**"],
+      "severity": "high"
+    },
+    {
+      "id": "components-schema-additive",
+      "rule": "Changes to src/schemas must be additive: new fields optional, no existing field renamed, removed or changed in type or enum values. Every published site's stored content is validated against these schemas on rebuild, so a breaking change fails the build and leaves sites stale or down. Source: packages/components/AGENTS.md. Threat: Uptime.",
+      "scope": ["src/schemas/**", "src/types/**"],
+      "severity": "high"
+    }
+  ]
+}

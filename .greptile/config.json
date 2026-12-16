@@ -1,0 +1,23 @@
+{
+  "instructions": "Isomer Next (Open Government Products, Singapore): a CMS for government websites. pnpm + Turborepo monorepo. apps/studio is the Next.js 16 CMS (tRPC, Prisma/Kysely, Postgres, pg-boss workers in the same process). apps/template and packages/components render the static public sites, built by tooling/build/scripts/publisher.sh in CodeBuild, synced to S3 under /<site>/<build>/latest, and served by CloudFront. CloudFront distributions are managed by Pulumi in a separate repo (isomer-next-infra); this repo writes each distribution's OriginPath outside Pulumi on every publish. Also hosts eGazette, the Government Gazette: published gazettes are legally authoritative, immutable (S3 Object Lock) and embargoed until publish. Top risks: sites going down, sites being defaced through injected content, unauthorised edits, and gazette tampering or early disclosure.",
+  "ignorePatterns": "pnpm-lock.yaml\n**/dist/**\npackages/db/src/generated/**",
+  "rules": [
+    {
+      "id": "cloudfront-origin-switch-verified",
+      "rule": "Code that writes a CloudFront distribution's OriginPath must (1) read the live config with get-distribution / GetDistributionConfig and pass its ETag as IfMatch, (2) change only the origin path and submit every other field exactly as read, and (3) confirm s3://<bucket><originPath>/index.html exists (HeadObject) before switching. Never build origins from a cached or stored value. A full-config update with a stale origin pointed 30 live sites at archived builds (IR-1474: https://app.notion.com/p/40177dbba788819880a4f18e72ac8843; IR-1231: https://app.notion.com/p/39677dbba7888109827fd9b98d8cb3b6). Correct pattern: tooling/scripts/isomer-admin/apps/restore-cloudfront-origins.ts.",
+      "scope": [
+        "tooling/build/scripts/**",
+        "tooling/scripts/isomer-admin/**",
+        "tooling/site-launch/**",
+        "apps/studio/src/server/modules/aws/**"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "build-prefix-layout-contract",
+      "rule": "Flag any change to the site build layout /<SITE_NAME>/<CODEBUILD_BUILD_NUMBER>/latest (publisher.sh OriginPath, tooling/site-launch/indirection.ts, restore-cloudfront-origins.ts toOriginPath). Pulumi in isomer-next-infra (src/publishing/cloudfront.ts originPath) assumes this layout, so a change needs a coordinated infra change, noted in the PR. Flag code that deletes or archives S3 objects under a build prefix (e.g. tooling/s3/remove) unless it first skips the prefix currently live in the distribution's OriginPath. CloudFront can be reverted to an older build at any time, and deleting it turns the revert into an outage (IR-1474, IR-1231).",
+      "scope": ["tooling/**", "apps/studio/src/server/modules/aws/**"],
+      "severity": "high"
+    }
+  ]
+}
