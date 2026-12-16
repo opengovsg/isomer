@@ -42,6 +42,7 @@ import {
   getNotification,
   getSiteConfig,
   getSiteTheme,
+  listSitesWithExpiredAccess,
   normalizeAskgovConfig,
   resolveSearchConfig,
   setSiteNotification,
@@ -75,6 +76,9 @@ export const siteRouter = router({
       .select(["Site.id", "Site.config", "ResourcePermission.role"])
       .orderBy("Site.id", "asc")
       .execute()
+  }),
+  listExpired: protectedProcedure.query(async ({ ctx }) => {
+    return listSitesWithExpiredAccess(ctx.user.id)
   }),
   listAllSites: protectedProcedure.query(async ({ ctx }) => {
     await validateUserIsIsomerAdmin({

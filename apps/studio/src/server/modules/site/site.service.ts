@@ -14,7 +14,7 @@ import type {
 } from "../database"
 import type { UserPermissionsProps } from "../permissions/permissions.type"
 import { logConfigEvent } from "../audit/audit.service"
-import { AuditLogEvent, db, jsonb, RoleType } from "../database"
+import { AuditLogEvent, db, jsonb, RoleType, sql } from "../database"
 import {
   definePermissionsForSite,
   isActiveIsomerAdmin,
@@ -73,6 +73,134 @@ export const getAdminSiteIds = async (userId: string): Promise<number[]> => {
     .orderBy("Site.id", "asc")
     .execute()
   return sites.map((site) => site.id)
+}
+
+export interface ExpiredSiteListConfig {
+  siteName: string
+  logoUrl: string
+}
+
+// Project only dashboard display fields in SQL so full Site.config never
+// leaves the database for callers without active site permission.
+const expiredSiteListConfigSql = sql<ExpiredSiteListConfig>`jsonb_build_object(
+  'siteName', coalesce("Site".config->>'siteName', ''),
+  'logoUrl', coalesce("Site".config->>'logoUrl', '')
+)`
+
+export const listSitesWithExpiredAccess = async (userId: string) => {
+  if (await isActiveIsomerAdmin(userId)) {
+    return []
+  }
+
+  const rows = await db
+    .with("latestPermission", (qb) =>
+      qb
+        .selectFrom("ResourcePermission")
+        .where("userId", "=", userId)
+        .where("resourceId", "is", null)
+        .distinctOn("siteId")
+        .orderBy("siteId")
+        .orderBy(sql`"deletedAt" desc nulls first`)
+        .orderBy("id", "desc")
+        .select(["id", "siteId", "deletedAt"]),
+    )
+    .with("expiredSites", (qb) =>
+      qb
+        .selectFrom("latestPermission")
+        .innerJoin("Site", "Site.id", "latestPermission.siteId")
+        .where("latestPermission.deletedAt", "is not", null)
+        .where((eb) =>
+          eb.exists(
+            eb
+              .selectFrom("AuditLog")
+              .select("AuditLog.id")
+              .whereRef("AuditLog.siteId", "=", "latestPermission.siteId")
+              .where("AuditLog.eventType", "=", AuditLogEvent.PermissionDelete)
+              .where(
+                sql<boolean>`"AuditLog".metadata->>'reason' = 'inactivity'`,
+              )
+              .where(
+                sql<boolean>`"AuditLog".delta -> 'before' ->> 'id' = "latestPermission"."id"::text`,
+              )
+              .where(
+                sql<boolean>`"AuditLog".delta -> 'before' ->> 'userId' = ${userId}`,
+              ),
+          ),
+        )
+        .select(["Site.id as id", expiredSiteListConfigSql.as("config")])
+        .orderBy("Site.id", "asc"),
+    )
+    .with("ActiveIsomerAdmin", (qb) =>
+      qb
+        .selectFrom("IsomerAdmin")
+        .where((eb) =>
+          eb.or([eb("expiry", "is", null), eb("expiry", ">", new Date())]),
+        )
+        .select("userId"),
+    )
+    .with("siteAdmins", (qb) =>
+      qb
+        .selectFrom("ResourcePermission")
+        .innerJoin(
+          "expiredSites",
+          "expiredSites.id",
+          "ResourcePermission.siteId",
+        )
+        .innerJoin("User", "User.id", "ResourcePermission.userId")
+        .where("ResourcePermission.deletedAt", "is", null)
+        .where("ResourcePermission.resourceId", "is", null)
+        .where("ResourcePermission.role", "=", RoleType.Admin)
+        .where("User.deletedAt", "is", null)
+        .where("User.id", "!=", userId)
+        .where((eb) =>
+          eb.not(
+            eb.exists(
+              eb
+                .selectFrom("ActiveIsomerAdmin")
+                .whereRef("ActiveIsomerAdmin.userId", "=", "User.id"),
+            ),
+          ),
+        )
+        .select(["ResourcePermission.siteId as siteId", "User.email as email"]),
+    )
+    .selectFrom("expiredSites")
+    .leftJoin("siteAdmins", "siteAdmins.siteId", "expiredSites.id")
+    .select([
+      "expiredSites.id as id",
+      "expiredSites.config as config",
+      "siteAdmins.email as email",
+    ])
+    .orderBy("expiredSites.id", "asc")
+    .execute()
+
+  if (rows.length === 0) return []
+
+  const sitesById = new Map<
+    number,
+    {
+      id: number
+      config: (typeof rows)[number]["config"]
+      adminEmails: string[]
+    }
+  >()
+
+  for (const row of rows) {
+    const existing = sitesById.get(row.id) ?? {
+      id: row.id,
+      config: row.config,
+      adminEmails: [],
+    }
+    if (row.email) {
+      existing.adminEmails.push(row.email)
+    }
+    sitesById.set(row.id, existing)
+  }
+
+  return [...sitesById.values()].map((site) => ({
+    id: site.id,
+    config: site.config,
+    adminEmails: site.adminEmails.sort((a, b) => a.localeCompare(b)),
+  }))
 }
 
 type SiteSearchConfig = IsomerSiteConfigProps["search"]
