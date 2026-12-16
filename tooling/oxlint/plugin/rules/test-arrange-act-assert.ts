@@ -135,15 +135,11 @@ function isPlaywrightConditionAnnotation(node: ESTree.CallExpression): boolean {
     return false
   }
 
-  const [first, second] = node.arguments
-  if (
-    first?.type !== "FunctionExpression" &&
-    first?.type !== "ArrowFunctionExpression"
-  ) {
-    return false
-  }
-
-  return second?.type === "Literal" && typeof second.value === "string"
+  const [first] = node.arguments
+  return (
+    first?.type === "FunctionExpression" ||
+    first?.type === "ArrowFunctionExpression"
+  )
 }
 
 function getCallbackFromArguments(

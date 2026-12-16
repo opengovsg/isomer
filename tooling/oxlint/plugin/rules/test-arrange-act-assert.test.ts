@@ -154,6 +154,9 @@ tester.run("isomer/test-arrange-act-assert", testArrangeActAssertRule, {
       test.skip(({ browserName }) => browserName !== "webkit", "Safari only")
     `,
     `
+      test.skip(() => process.env.CI === "true")
+    `,
+    `
       it("expression body with leading marker", () =>
         // Arrange / Act / Assert
         expect(1).toBe(1))
