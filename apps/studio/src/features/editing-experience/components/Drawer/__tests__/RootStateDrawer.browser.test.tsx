@@ -117,13 +117,17 @@ function contentSummary(content: IsomerSchema["content"]) {
 }
 
 function InsertFlow() {
-  const { drawerState, savedPageState } = useEditorDrawerContext()
+  const { addedBlockIndex, currActiveIdx, drawerState, savedPageState } =
+    useEditorDrawerContext()
 
   return (
     <>
       <div data-testid="page-content">
         {contentSummary(savedPageState.content)}
       </div>
+      <div data-testid="drawer-state">{drawerState.state}</div>
+      <div data-testid="curr-active-idx">{currActiveIdx}</div>
+      <div data-testid="added-block-index">{addedBlockIndex ?? ""}</div>
       {drawerState.state === "root" ? (
         <RootStateDrawer />
       ) : drawerState.state === "addBlock" ? (
@@ -132,6 +136,17 @@ function InsertFlow() {
         <div>editor open</div>
       )}
     </>
+  )
+}
+
+function expectEditorOpenAt(
+  index: number,
+  state: "complexEditor" | "nativeEditor",
+) {
+  expect(screen.getByTestId("drawer-state").textContent).toBe(state)
+  expect(screen.getByTestId("curr-active-idx").textContent).toBe(String(index))
+  expect(screen.getByTestId("added-block-index").textContent).toBe(
+    String(index),
   )
 }
 
@@ -277,7 +292,7 @@ describe("RootStateDrawer", () => {
     expect(screen.getByText("Adds after Button block")).toBeTruthy()
     pickButtonBlock()
 
-    expect(screen.getByText("editor open")).toBeTruthy()
+    expectEditorOpenAt(1, "complexEditor")
     expect(screen.getByTestId("page-content").textContent).toBe(
       "First action|Enter your button text.|Second action",
     )
@@ -290,6 +305,7 @@ describe("RootStateDrawer", () => {
     expect(screen.getByText("Click a block to add to the page")).toBeTruthy()
     pickButtonBlock()
 
+    expectEditorOpenAt(2, "complexEditor")
     expect(screen.getByTestId("page-content").textContent).toBe(
       "First action|Second action|Enter your button text.",
     )
@@ -312,6 +328,7 @@ describe("RootStateDrawer", () => {
     expect(screen.getByText("Adds after Button block")).toBeTruthy()
     pickButtonBlock()
 
+    expectEditorOpenAt(2, "complexEditor")
     expect(screen.getByTestId("page-content").textContent).toBe(
       "First action|childrenpages:hidden|Enter your button text.|Second action",
     )
@@ -348,6 +365,7 @@ describe("RootStateDrawer", () => {
       }),
     )
 
+    expectEditorOpenAt(1, "complexEditor")
     expect(screen.getByTestId("page-content").textContent).toBe(
       "hero|blockquote|First action",
     )
@@ -376,7 +394,7 @@ describe("RootStateDrawer", () => {
       }),
     )
 
-    expect(screen.getByText("editor open")).toBeTruthy()
+    expectEditorOpenAt(1, "complexEditor")
     expect(screen.getByTestId("page-content").textContent).toBe(
       "First action|childrenpages|Second action",
     )
@@ -401,6 +419,7 @@ describe("RootStateDrawer", () => {
       }),
     )
 
+    expectEditorOpenAt(0, "complexEditor")
     expect(screen.getByTestId("page-content").textContent).toBe(
       "childrenpages|First action",
     )
