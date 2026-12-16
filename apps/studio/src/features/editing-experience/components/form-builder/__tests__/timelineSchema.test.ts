@@ -14,17 +14,30 @@ const block = (entries: Record<string, unknown>[], rest = {}) => ({
 
 describe("timeline schema", () => {
   it("accepts a timeline with no title", () => {
-    expect(validate(block([entry]))).toBe(true)
+    // Arrange / Act
+    const isValid = validate(block([entry]))
+
+    // Assert
+    expect(isValid).toBe(true)
   })
 
   it("accepts an entry with no image and no alt text", () => {
-    expect(validate(block([entry], { title: "Our history" }))).toBe(true)
+    // Arrange / Act
+    const isValid = validate(block([entry], { title: "Our history" }))
+
+    // Assert
+    expect(isValid).toBe(true)
   })
 
   it("rejects an entry with an image and no alt text", () => {
-    expect(validate(block([{ ...entry, imageSrc: "/images/a.png" }]))).toBe(
-      false,
-    )
+    // Arrange
+    const data = block([{ ...entry, imageSrc: "/images/a.png" }])
+
+    // Act
+    const isValid = validate(data)
+
+    // Assert
+    expect(isValid).toBe(false)
     expect(validate.errors).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
@@ -37,32 +50,48 @@ describe("timeline schema", () => {
   })
 
   it("accepts an entry with an image and alt text", () => {
-    expect(
-      validate(
-        block([
-          {
-            ...entry,
-            imageSrc: "/images/a.png",
-            imageAlt: "Staff outside the first office",
-          },
-        ]),
-      ),
-    ).toBe(true)
+    // Arrange
+    const data = block([
+      {
+        ...entry,
+        imageSrc: "/images/a.png",
+        imageAlt: "Staff outside the first office",
+      },
+    ])
+
+    // Act
+    const isValid = validate(data)
+
+    // Assert
+    expect(isValid).toBe(true)
   })
 
   it("accepts alt text left behind after the image is removed", () => {
-    expect(
-      validate(block([{ ...entry, imageAlt: "Staff outside the office" }])),
-    ).toBe(true)
+    // Arrange / Act
+    const isValid = validate(
+      block([{ ...entry, imageAlt: "Staff outside the office" }]),
+    )
+
+    // Assert
+    expect(isValid).toBe(true)
   })
 
   it("accepts a long description", () => {
-    expect(
-      validate(block([{ ...entry, description: "A sentence. ".repeat(200) }])),
-    ).toBe(true)
+    // Arrange
+    const description = "A sentence. ".repeat(200)
+
+    // Act
+    const isValid = validate(block([{ ...entry, description }]))
+
+    // Assert
+    expect(isValid).toBe(true)
   })
 
   it("accepts the block added from the block picker", () => {
-    expect(validate(structuredClone(DEFAULT_BLOCKS.timeline))).toBe(true)
+    // Arrange / Act
+    const isValid = validate(structuredClone(DEFAULT_BLOCKS.timeline))
+
+    // Assert
+    expect(isValid).toBe(true)
   })
 })

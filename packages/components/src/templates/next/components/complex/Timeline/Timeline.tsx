@@ -54,7 +54,7 @@ export const Timeline = ({
                 // Entries that repeat the date above show the date once.
                 isSameDateAsPrevious={
                   index > 0 &&
-                  entries[index - 1]?.date.trim() === entry.date.trim()
+                  entries[index - 1]?.date?.trim() === entry.date?.trim()
                 }
                 // With no block title, entry titles take its heading level so
                 // the page outline doesn't skip a level.

@@ -211,7 +211,7 @@ export const EditTimelineEntryMissingAltText: Story = {
     await userEvent.click(button)
     const entryButton = await canvas.findByRole("button", { name: /1986/i })
     await userEvent.click(entryButton)
-    await canvas.findByRole("textbox", { name: /date/i })
+    await canvas.findByText(/Alternate text cannot be empty/i)
   },
 }
 

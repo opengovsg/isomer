@@ -11,7 +11,7 @@ const createTimelineEntryStyles = tv({
     // The line is drawn per entry so it stops at the last marker's entry.
     // first:before:top-2.5 starts it at the first marker.
     listItem:
-      "relative pb-8 pl-7 before:absolute before:bottom-0 before:left-[5px] before:top-0 before:w-0.5 before:bg-base-divider-medium first:before:top-2.5 last:pb-0 sm:pl-9",
+      "relative pb-8 pl-7 before:absolute before:bottom-0 before:left-[0.3125rem] before:top-0 before:w-0.5 before:bg-base-divider-medium first:before:top-2.5 last:pb-0 sm:pl-9",
     // ring-white separates the marker from the line behind it.
     marker:
       "absolute left-0 top-2 h-3 w-3 rounded-full bg-brand-canvas-inverse ring-4 ring-white",
@@ -37,6 +37,9 @@ const createTimelineEntryStyles = tv({
     isSameDateAsPrevious: {
       true: {
         listItem: "-mt-2",
+        // Hidden from sight but still read out, so each entry makes sense
+        // on its own to a screen reader.
+        date: "sr-only",
         marker:
           "left-0.5 h-2 w-2 border-2 border-brand-canvas-inverse bg-white",
       },
@@ -88,9 +91,7 @@ export const TimelineEntry = ({
     <li className={styles.listItem({ isSameDateAsPrevious })}>
       <span aria-hidden className={styles.marker({ isSameDateAsPrevious })} />
 
-      {/* A repeated date is hidden from sight but still read out, so each
-          entry makes sense on its own to a screen reader. */}
-      <p className={isSameDateAsPrevious ? "sr-only" : styles.date()}>{date}</p>
+      <p className={styles.date({ isSameDateAsPrevious })}>{date}</p>
 
       <div className={styles.body({ hasImage })}>
         {hasImage && (

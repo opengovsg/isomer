@@ -5,7 +5,7 @@ import { TimelineImageFitSchema } from "~/schemas/internal"
 import { NON_EMPTY_STRING_REGEX } from "~/utils/validation"
 
 import { IsomerString } from "../primitives/IsomerString"
-import { ALT_TEXT_REGEX_PATTERN, generateAdjustableImageFields } from "./Image"
+import { AltTextSchema, generateAdjustableImageFields } from "./Image"
 
 const nonEmptyStringErrorMessage = {
   pattern: "cannot be empty or contain only spaces",
@@ -29,16 +29,15 @@ const TimelineEntrySchema = Type.Object(
     ...generateAdjustableImageFields("imageSrc", { optional: true }),
     // Optional on its own, required once the entry has an image. See the
     // if/then rule under these fields.
+    // Same title, pattern and error as the shared alt text field. Only the
+    // help text differs.
     imageAlt: Type.Optional(
       IsomerString({
-        title: "Alternate text",
+        title: AltTextSchema.title,
         description:
           "Add a descriptive text so that visually impaired users can understand your image. Required when you add an image.",
-        pattern: ALT_TEXT_REGEX_PATTERN,
-        errorMessage: {
-          pattern:
-            "must be descriptive. It cannot be empty, contain only spaces, or use generic terms like 'image', 'logo', 'graph', etc.",
-        },
+        pattern: AltTextSchema.pattern,
+        errorMessage: AltTextSchema.errorMessage,
       }),
     ),
     // Set from the image adjustment modal, like InfoCards. focal applies only
