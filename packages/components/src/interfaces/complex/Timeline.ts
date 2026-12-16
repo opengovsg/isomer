@@ -13,8 +13,9 @@ const nonEmptyStringErrorMessage = {
 
 export const TIMELINE_MAX_ENTRIES = 30
 
-// Fields are in the order the content shows on the page: date, image, caption,
-// title, description.
+// Text fields come first and the image fields last, like Cards. The two
+// required fields (date, description) stay near the top, and showing or hiding
+// alt text and caption moves nothing else.
 const TimelineEntrySchema = Type.Object(
   {
     // Free text, not a date. Agencies write years, months, ranges and phrases
@@ -23,6 +24,21 @@ const TimelineEntrySchema = Type.Object(
       title: "Date",
       description:
         "Write it the way readers should see it, e.g., 1984, March 2027, 1 to 15 June 2027. If the date is the same as the entry above, it's shown once.",
+      pattern: NON_EMPTY_STRING_REGEX,
+      errorMessage: nonEmptyStringErrorMessage,
+    }),
+    title: Type.Optional(
+      IsomerString({
+        title: "Title",
+      }),
+    ),
+    // No length limit. Real history entries run from one sentence to a few
+    // paragraphs, so the help text advises and nothing blocks.
+    description: IsomerString({
+      title: "Description",
+      description:
+        "Keep to 1–2 short paragraphs so the timeline stays easy to scan.",
+      format: "textarea",
       pattern: NON_EMPTY_STRING_REGEX,
       errorMessage: nonEmptyStringErrorMessage,
     }),
@@ -54,21 +70,6 @@ const TimelineEntrySchema = Type.Object(
         showWhenSet: "imageSrc",
       }),
     ),
-    title: Type.Optional(
-      IsomerString({
-        title: "Title",
-      }),
-    ),
-    // No length limit. Real history entries run from one sentence to a few
-    // paragraphs, so the help text advises and nothing blocks.
-    description: IsomerString({
-      title: "Description",
-      description:
-        "Keep to 1–2 short paragraphs so the timeline stays easy to scan.",
-      format: "textarea",
-      pattern: NON_EMPTY_STRING_REGEX,
-      errorMessage: nonEmptyStringErrorMessage,
-    }),
   },
   {
     // An entry with an image must have alt text. Same if/then approach as
