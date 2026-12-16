@@ -1,5 +1,10 @@
 name: "Argos"
 
+concurrency:
+  group: argos-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+  queue: max
+
 on:
   pull_request:
     types: [opened, reopened, synchronize]
@@ -8,9 +13,14 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
   optimize_ci:
     runs-on: ubuntu-latest
+    permissions: {} # only talks to Graphite's API via graphite_token; no GITHUB_TOKEN use
+    timeout-minutes: 30
     outputs:
       skip: ${{ steps.check_skip.outputs.skip }}
     steps:
@@ -22,11 +32,17 @@ jobs:
 
   changes:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read # dorny/paths-filter lists PR files via the REST API
+    timeout-minutes: 30
     outputs:
       components: ${{ steps.filter.outputs.components }}
       studio: ${{ steps.filter.outputs.studio }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d
         id: filter
         with:
@@ -52,6 +68,9 @@ jobs:
     needs: [changes, optimize_ci]
     if: ${{ !endsWith(github.actor , 'bot') && !endsWith(github.actor, '[bot]') && needs.optimize_ci.outputs.skip == 'false' && needs.changes.outputs.components == 'true' }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 60
     environment: staging
     strategy:
       fail-fast: false # so the other shards still upload when one fails
@@ -64,8 +83,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0 # Required to find the merge base and the Argos baseline
+          persist-credentials: false
       - name: Setup
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
         with:
           job-index: ${{ matrix.shard }}
       - name: Verify Storybook scope selection
@@ -122,10 +142,15 @@ jobs:
     needs: [changes, optimize_ci]
     if: ${{ !endsWith(github.actor , 'bot') && !endsWith(github.actor, '[bot]') && needs.optimize_ci.outputs.skip == 'false' && (needs.changes.outputs.studio == 'true' || needs.changes.outputs.components == 'true') }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Setup
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
       - name: Build Storybook
         run: pnpm --filter @opengovsg/isomer-components run build-storybook
       - name: Upload Storybook build
@@ -142,6 +167,9 @@ jobs:
     needs: [changes, optimize_ci]
     if: ${{ !endsWith(github.actor , 'bot') && !endsWith(github.actor, '[bot]') && needs.optimize_ci.outputs.skip == 'false' && needs.changes.outputs.studio == 'true' }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 60
     environment: staging
     strategy:
       fail-fast: false # so the other shards still upload when one fails
@@ -156,8 +184,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0 # Required to find the merge base and the Argos baseline
+          persist-credentials: false
       - name: Setup
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
         with:
           job-index: ${{ matrix.shard }}
       - name: Verify Storybook scope selection
@@ -223,12 +252,17 @@ jobs:
     needs: [changes, optimize_ci]
     if: ${{ !endsWith(github.actor , 'bot') && !endsWith(github.actor, '[bot]') && needs.optimize_ci.outputs.skip == 'false' && (needs.changes.outputs.studio == 'true' || needs.changes.outputs.components == 'true') }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 60
     env:
       SKIP_ENV_VALIDATION: "true"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Setup
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
       - name: Build Isomer Components
         run: pnpm --filter @opengovsg/isomer-components run build
       # Storybook bundles @prisma/client; Prisma's browser shim requires a generated client (not created by pnpm install).
@@ -254,13 +288,18 @@ jobs:
     needs: [changes, optimize_ci, components]
     if: ${{ always() && !endsWith(github.actor , 'bot') && !endsWith(github.actor, '[bot]') && needs.optimize_ci.outputs.skip == 'false' }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 30
     environment: staging
     env:
       ARGOS_TOKEN: ${{ secrets.ARGOS_TOKEN }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Setup
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
       - name: Finalize components build
         if: ${{ needs.changes.outputs.components == 'true' }}
         run: pnpm --filter @opengovsg/isomer-components exec argos finalize --build-name components --skip-if-empty --parallel-nonce "${{ github.run_id }}-${{ github.run_attempt }}-components"
@@ -272,13 +311,18 @@ jobs:
     needs: [changes, optimize_ci, studio]
     if: ${{ always() && !endsWith(github.actor , 'bot') && !endsWith(github.actor, '[bot]') && needs.optimize_ci.outputs.skip == 'false' }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 30
     environment: staging
     env:
       ARGOS_TOKEN: ${{ secrets.ARGOS_TOKEN }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Setup
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
       - name: Finalize studio build
         if: ${{ needs.changes.outputs.studio == 'true' }}
         run: pnpm --filter isomer-studio exec argos finalize --build-name studio --skip-if-empty --parallel-nonce "${{ github.run_id }}-${{ github.run_attempt }}-studio"
@@ -302,13 +346,18 @@ jobs:
     # Fork PRs have no access to secrets.
     if: ${{ always() && !endsWith(github.actor , 'bot') && !endsWith(github.actor, '[bot]') && needs.optimize_ci.outputs.skip == 'false' && needs.storybook-components.result == 'success' && needs.storybook-studio.result == 'success' && contains(fromJSON('["success", "skipped"]'), needs.components.result) && contains(fromJSON('["success", "skipped"]'), needs.studio.result) && (needs.changes.outputs.components == 'true' || needs.changes.outputs.studio == 'true') && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 30
     environment: staging
     env:
       ARGOS_TOKEN: ${{ secrets.ARGOS_TOKEN }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Setup
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
       - name: Download Storybook builds
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
