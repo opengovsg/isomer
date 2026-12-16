@@ -1,12 +1,8 @@
 import type { IsomerSchema } from "@opengovsg/isomer-components"
 import { VStack } from "@chakra-ui/react"
 import { Draggable } from "@hello-pangea/dnd"
-import {
-  getComponentSchema,
-  renderComponentPreviewText,
-} from "@opengovsg/isomer-components"
-import { useMemo } from "react"
-import { PROSE_COMPONENT_NAME } from "~/constants/formBuilder"
+import { renderComponentPreviewText } from "@opengovsg/isomer-components"
+import { blockTypeLabel } from "~/components/PageEditor/constants"
 
 import type { BaseBlockProps } from "./BaseBlock"
 import { TYPE_TO_ICON } from "../../constants"
@@ -20,6 +16,7 @@ interface DraggableBlockProps extends Pick<
   draggableId: string
   index: number
   onClick: () => void
+  isDragDisabled?: boolean
 }
 
 export const DraggableBlock = ({
@@ -29,26 +26,18 @@ export const DraggableBlock = ({
   onClick,
   invalidProps,
   isHidden,
+  isDragDisabled = false,
 }: DraggableBlockProps): JSX.Element => {
   const icon = TYPE_TO_ICON[block.type]
-
-  const blockComponentName = useMemo(() => {
-    // NOTE: Because we use `Type.Ref` for prose,
-    // this gets a `$Ref` only and not the concrete values
-    return block.type === "prose"
-      ? PROSE_COMPONENT_NAME
-      : (getComponentSchema({ component: block.type }).title ?? "Unknown")
-  }, [block.type])
-
-  const previewText: string = renderComponentPreviewText({
-    component: block,
-  })
+  const blockComponentName = blockTypeLabel(block.type)
+  const previewText = renderComponentPreviewText({ component: block })
 
   return (
     <Draggable
       disableInteractiveElementBlocking
       draggableId={draggableId}
       index={index}
+      isDragDisabled={isDragDisabled}
     >
       {(provided, snapshot) => {
         const isDragging = snapshot.isDragging || snapshot.isDropAnimating

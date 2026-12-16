@@ -112,14 +112,52 @@ function BlockItem({
   return <UsageTooltip {...rest}>{button}</UsageTooltip>
 }
 
+function indexAfterRemoval(
+  insertAt: number,
+  removedIndex: number,
+  length: number,
+) {
+  const shifted = insertAt > removedIndex ? insertAt - 1 : insertAt
+  return Math.min(Math.max(shifted, 0), length)
+}
+
+function placeRestoredChildPages(
+  content: readonly IsomerComponent[],
+  restored: IsomerComponent,
+  oldIndex: number,
+  insertAt: number | undefined,
+) {
+  if (insertAt === undefined) {
+    return {
+      content: content.map((block) =>
+        block.type === "childrenpages" ? restored : block,
+      ),
+      activeIndex: oldIndex,
+    }
+  }
+
+  const withoutHidden = content.filter((_, index) => index !== oldIndex)
+  const target = indexAfterRemoval(insertAt, oldIndex, withoutHidden.length)
+  return {
+    content: [
+      ...withoutHidden.slice(0, target),
+      restored,
+      ...withoutHidden.slice(target),
+    ],
+    activeIndex: target,
+  }
+}
+
 function ComponentSelector() {
   const {
     setCurrActiveIdx,
     savedPageState,
+    drawerState,
     setDrawerState,
     setSavedPageState,
     setPreviewPageState,
     setAddedBlockIndex,
+    setAddedBlockBaseline,
     type,
   } = useEditorDrawerContext()
 
@@ -130,23 +168,30 @@ function ComponentSelector() {
         (block) => block.type === "childrenpages" && block.isHidden,
       )
     ) {
-      const nextPageState = {
-        ...savedPageState,
-        content: savedPageState.content.map((block) => {
-          if (block.type === "childrenpages") {
-            return { ...block, isHidden: false } satisfies IsomerComponent
-          }
-
-          return block satisfies IsomerComponent
-        }),
-      }
-      const childrenpagesIdx = savedPageState.content.findIndex(
+      const oldIndex = savedPageState.content.findIndex(
         (block) => block.type === "childrenpages",
       )
+      const existing = savedPageState.content[oldIndex]
+      if (!existing || existing.type !== "childrenpages") return
+
+      const restored = {
+        ...existing,
+        isHidden: false,
+      } satisfies IsomerComponent
+      const insertAt =
+        drawerState.state === "addBlock" ? drawerState.insertAt : undefined
+      const { content, activeIndex } = placeRestoredChildPages(
+        savedPageState.content,
+        restored,
+        oldIndex,
+        insertAt,
+      )
+      const nextPageState = { ...savedPageState, content }
       setDrawerState({ state: "complexEditor" })
+      setAddedBlockBaseline([...savedPageState.content])
       setSavedPageState(nextPageState)
-      setCurrActiveIdx(childrenpagesIdx)
-      setAddedBlockIndex(childrenpagesIdx)
+      setCurrActiveIdx(activeIndex)
+      setAddedBlockIndex(activeIndex)
       setPreviewPageState(nextPageState)
       return
     }
@@ -160,17 +205,32 @@ function ComponentSelector() {
       | IsomerComponent
       | undefined
 
+    const insertionIndex =
+      drawerState.state === "addBlock" && drawerState.insertAt !== undefined
+        ? Math.min(
+            Math.max(drawerState.insertAt, 0),
+            savedPageState.content.length,
+          )
+        : savedPageState.content.length
     const updatedBlocks = newComponent
-      ? [...savedPageState.content, newComponent]
+      ? [
+          ...savedPageState.content.slice(0, insertionIndex),
+          newComponent,
+          ...savedPageState.content.slice(insertionIndex),
+        ]
       : savedPageState.content
     const nextPageState = {
       ...savedPageState,
       content: updatedBlocks,
     }
+    const activeIndex = newComponent
+      ? insertionIndex
+      : nextPageState.content.length - 1
+    setAddedBlockBaseline([...savedPageState.content])
     setSavedPageState(nextPageState)
     setDrawerState({ state: nextState })
-    setCurrActiveIdx(nextPageState.content.length - 1)
-    setAddedBlockIndex(nextPageState.content.length - 1)
+    setCurrActiveIdx(activeIndex)
+    setAddedBlockIndex(activeIndex)
     setPreviewPageState(nextPageState)
   }
 
@@ -204,6 +264,9 @@ function ComponentSelector() {
     }
   }, [savedPageState.layout, type])
 
+  const insertCaption =
+    drawerState.state === "addBlock" ? drawerState.insertCaption : undefined
+
   return (
     <VStack w="full" h="full" gap="0">
       <Flex
@@ -220,7 +283,7 @@ function ComponentSelector() {
         <VStack alignItems="start" gap="0.25rem">
           <Text textStyle="subhead-1">Add a new block</Text>
           <Text textStyle="caption-2" color="base.content.medium">
-            Click a block to add to the page
+            {insertCaption ?? "Click a block to add to the page"}
           </Text>
         </VStack>
         <Button
