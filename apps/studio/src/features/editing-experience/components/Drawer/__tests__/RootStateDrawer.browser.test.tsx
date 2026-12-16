@@ -182,6 +182,9 @@ function EditorFlow() {
       <div data-testid="page-content">
         {contentSummary(savedPageState.content)}
       </div>
+      <div data-testid="preview-content">
+        {contentSummary(previewPageState.content)}
+      </div>
       <div data-testid="drawer-state">{drawerState.state}</div>
       <div data-testid="curr-active-idx">{currActiveIdx}</div>
       <div data-testid="added-block-index">{addedBlockIndex ?? ""}</div>
@@ -622,6 +625,9 @@ describe("RootStateDrawer", () => {
 
     expect(screen.getByTestId("drawer-state").textContent).toBe("root")
     expect(screen.getByTestId("page-content").textContent).toBe(
+      "childrenpages:hidden[alpha,beta]|First action|Second action",
+    )
+    expect(screen.getByTestId("preview-content").textContent).toBe(
       "childrenpages:hidden[alpha,beta]|First action|Second action",
     )
   })
