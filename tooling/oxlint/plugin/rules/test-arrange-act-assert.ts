@@ -20,6 +20,8 @@ const TEST_CALLEE_MODIFIERS = new Set([
   "skip",
   "todo",
   "fails",
+  "fail",
+  "fixme",
   "concurrent",
 ])
 
@@ -31,38 +33,59 @@ function isItOrTestIdentifier(node: ESTree.Expression | ESTree.Super): boolean {
   )
 }
 
-function isDirectTestCallee(callee: ESTree.Expression | ESTree.Super): boolean {
-  if (isItOrTestIdentifier(callee)) {
-    return true
-  }
+function resolvesToItOrTest(callee: ESTree.Expression | ESTree.Super): boolean {
+  let current: ESTree.Expression | ESTree.Super = callee
 
-  if (callee.type !== "MemberExpression" || callee.computed) {
+  while (current.type === "MemberExpression" && !current.computed) {
+    if (current.property.type !== "Identifier") {
+      return false
+    }
+
+    const name = current.property.name
+    if (name === "each" || TEST_CALLEE_MODIFIERS.has(name)) {
+      current = current.object
+      continue
+    }
+
     return false
   }
 
-  if (callee.property.type !== "Identifier") {
-    return false
-  }
-
-  return (
-    TEST_CALLEE_MODIFIERS.has(callee.property.name) &&
-    isItOrTestIdentifier(callee.object)
-  )
+  return isItOrTestIdentifier(current)
 }
 
-function isTestEachCallee(callee: ESTree.Expression | ESTree.Super): boolean {
-  if (callee.type !== "MemberExpression" || callee.computed) {
+function isTestEachMember(
+  expression: ESTree.Expression | ESTree.Super,
+): boolean {
+  if (expression.type !== "MemberExpression" || expression.computed) {
     return false
   }
 
   if (
-    callee.property.type !== "Identifier" ||
-    callee.property.name !== "each"
+    expression.property.type !== "Identifier" ||
+    expression.property.name !== "each"
   ) {
     return false
   }
 
-  return isItOrTestIdentifier(callee.object)
+  return resolvesToItOrTest(expression.object)
+}
+
+function isTestInvokeCallee(callee: ESTree.Expression | ESTree.Super): boolean {
+  if (callee.type === "TaggedTemplateExpression") {
+    return isTestEachMember(callee.tag)
+  }
+
+  return resolvesToItOrTest(callee)
+}
+
+function isParameterizedTestFactoryCall(
+  callee: ESTree.Expression | ESTree.Super,
+): boolean {
+  if (callee.type !== "CallExpression") {
+    return false
+  }
+
+  return isTestEachMember(callee.callee)
 }
 
 function getCallbackFromArguments(
@@ -87,11 +110,11 @@ function getCallbackFromArguments(
 function getTestCallback(node: ESTree.CallExpression): TestFunction | null {
   const { callee } = node
 
-  if (isDirectTestCallee(callee)) {
+  if (isTestInvokeCallee(callee)) {
     return getCallbackFromArguments(node.arguments)
   }
 
-  if (callee.type === "CallExpression" && isTestEachCallee(callee.callee)) {
+  if (isParameterizedTestFactoryCall(callee)) {
     return getCallbackFromArguments(node.arguments)
   }
 
@@ -99,8 +122,15 @@ function getTestCallback(node: ESTree.CallExpression): TestFunction | null {
 }
 
 function commentText(raw: string): string {
-  const withoutBlock = raw.replace(/^\*/, "").replace(/\*$/, "")
-  return withoutBlock.replace(/^\s*\/\/\s?/, "").trim()
+  const lines = raw.split("\n").map((line) => {
+    let current = line.trim()
+    if (current.startsWith("*")) {
+      current = current.slice(1).trimStart()
+    }
+    return current.replace(/^\s*\/\/\s?/, "").trim()
+  })
+
+  return lines.filter((line) => line.length > 0).join(" ")
 }
 
 function phaseFromSegment(segment: string): AaaPhase | null {
@@ -145,22 +175,6 @@ function markersInOrder(phases: AaaPhase[]): boolean {
   return true
 }
 
-function isStorybookPlayProperty(callback: TestFunction): boolean {
-  let current: ESTree.Node | null = callback.parent ?? null
-  while (current) {
-    if (
-      current.type === "Property" &&
-      "key" in current &&
-      current.key.type === "Identifier" &&
-      current.key.name === "play"
-    ) {
-      return true
-    }
-    current = current.parent ?? null
-  }
-  return false
-}
-
 export const testArrangeActAssertRule = defineRule({
   meta: {
     type: "suggestion",
@@ -181,29 +195,21 @@ export const testArrangeActAssertRule = defineRule({
 
     function collectMarkerPhases(callback: TestFunction): AaaPhase[] {
       const phases: AaaPhase[] = []
+      const body = callback.body
 
-      const insideComments = sourceCode.getCommentsInside(callback)
-      for (const comment of insideComments) {
-        phases.push(...phasesFromComment(comment.value))
-      }
-
-      if (phases.length > 0) {
+      if (body?.type === "BlockStatement") {
+        for (const statement of body.body) {
+          for (const comment of sourceCode.getCommentsBefore(statement)) {
+            phases.push(...phasesFromComment(comment.value))
+          }
+        }
         return phases
       }
 
-      const body = callback.body
-      if (body && body.type !== "BlockStatement") {
+      if (body) {
         for (const comment of sourceCode.getCommentsBefore(body)) {
           phases.push(...phasesFromComment(comment.value))
         }
-      }
-
-      if (phases.length > 0) {
-        return phases
-      }
-
-      for (const comment of sourceCode.getCommentsBefore(callback)) {
-        phases.push(...phasesFromComment(comment.value))
       }
 
       return phases
@@ -213,10 +219,6 @@ export const testArrangeActAssertRule = defineRule({
       CallExpression(node) {
         const callback = getTestCallback(node)
         if (!callback) {
-          return
-        }
-
-        if (isStorybookPlayProperty(callback)) {
           return
         }
 

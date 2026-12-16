@@ -88,7 +88,7 @@ Enabled only in `apps/studio/.oxlintrc.json` (Studio is the sole consumer of `us
 
 ### `isomer/test-arrange-act-assert`
 
-Every `it` / `test` callback (including `it.each`, `test.skip`, and similar modifiers) in `*.test.ts` / `*.test.tsx` files must include at least one comment naming an Arrange, Act, or Assert phase. Combined markers such as `// Arrange / Act` or `// Arrange + Act` count. Markers must appear in Arrange → Act → Assert order when multiple phases are named. Storybook `play` functions are out of scope (they are not `it` / `test` callbacks). There is no short-test exemption.
+Every `it` / `test` callback (including `it.each`, tagged-template `each`, modifier chains such as `test.skip.each`, and Playwright `test.fixme` / `test.fail`) in `*.test.ts`, `*.test.tsx`, `*.spec.ts`, and `*.spec.tsx` files must include at least one comment naming an Arrange, Act, or Assert phase. Combined markers such as `// Arrange / Act` or `// Arrange + Act` count. Markers must appear in Arrange → Act → Assert order when multiple phases are named. Storybook `play` functions are out of scope (they are not `it` / `test` callbacks). There is no short-test exemption.
 
 Enabled repo-wide on test file globs via `base.json`.
 

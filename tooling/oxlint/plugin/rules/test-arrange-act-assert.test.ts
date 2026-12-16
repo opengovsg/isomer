@@ -81,11 +81,44 @@ tester.run("isomer/test-arrange-act-assert", testArrangeActAssertRule, {
       })
     `,
     `
-      export default {
-        play: async () => {
-          expect(true).toBe(true)
-        },
-      }
+      const rows = [1, 2] as const
+      it.skip.each(rows)("skipped each %s", (value) => {
+        // Arrange / Act / Assert
+        expect(value).toBeGreaterThan(0)
+      })
+    `,
+    `
+      it.each\`
+        a | b
+        1 | 2
+      \`("tagged template each", (a, b) => {
+        // Arrange / Act
+        const sum = a + b
+
+        // Assert
+        expect(sum).toBe(3)
+      })
+    `,
+    `
+      it("ignores nested function comments", () => {
+        // Arrange
+        const helper = () => {
+          // Assert
+          return 1
+        }
+
+        // Act / Assert
+        expect(helper()).toBe(1)
+      })
+    `,
+    `
+      it("block comment markers", () => {
+        /* Arrange / Act */
+        const x = 1
+
+        // Assert
+        expect(x).toBe(1)
+      })
     `,
     `
       it("expression body with leading marker", () =>
@@ -162,6 +195,35 @@ tester.run("isomer/test-arrange-act-assert", testArrangeActAssertRule, {
     {
       code: `
         it("empty body still needs markers", () => {})
+      `,
+      errors: [{ messageId: "missingMarkers" }],
+    },
+    {
+      code: `
+        it.skip.each([1])("each without markers", (n) => {
+          expect(n).toBe(1)
+        })
+      `,
+      errors: [{ messageId: "missingMarkers" }],
+    },
+    {
+      code: `
+        /* Arrange */
+        it("marker only before callback", () => {
+          expect(1).toBe(1)
+        })
+      `,
+      errors: [{ messageId: "missingMarkers" }],
+    },
+    {
+      code: `
+        it("nested helper markers do not count", () => {
+          const helper = () => {
+            // Arrange / Act / Assert
+            return 1
+          }
+          expect(helper()).toBe(1)
+        })
       `,
       errors: [{ messageId: "missingMarkers" }],
     },
