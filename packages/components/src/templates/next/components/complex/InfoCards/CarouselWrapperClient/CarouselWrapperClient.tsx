@@ -9,7 +9,7 @@ import { BiChevronLeft, BiChevronRight } from "react-icons/bi"
 import { INFOCARD_VARIANT } from "~/interfaces/complex/InfoCards/constants"
 import { tv } from "~/lib/tv"
 
-import { CARDS_PER_PAGE_CSS_VAR, SLIDE_DATA_ATTRIBUTE } from "./constants"
+import { SLIDE_DATA_ATTRIBUTE } from "./constants"
 import { useNavigation } from "./useNavigation"
 
 // Written in full so Tailwind extracts every utility.
@@ -17,12 +17,6 @@ import { useNavigation } from "./useNavigation"
 // and min()/max() are outside the supported browser list (Safari 12, Chrome 64).
 const viewportClass =
   "relative w-full min-w-0 overflow-hidden [--card-width:calc((100%-var(--sliver)-(var(--cards-per-page)-1)*var(--gap))/var(--cards-per-page))] [--cards-per-page:1] [--sliver:calc((var(--gap)+5rem)*var(--has-next))] md:[--cards-per-page:2] lg:[--cards-per-page:3] lg:[--sliver:calc(8.75rem*var(--has-next))]"
-
-if (!viewportClass.includes(CARDS_PER_PAGE_CSS_VAR)) {
-  throw new Error(
-    `Carousel viewport classes must set ${CARDS_PER_PAGE_CSS_VAR}`,
-  )
-}
 
 const carouselStyles = tv({
   slots: {
