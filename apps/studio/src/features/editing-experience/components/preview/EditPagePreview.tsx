@@ -1,7 +1,7 @@
 import { Box } from "@chakra-ui/react"
 import { HERO_STYLE } from "@opengovsg/isomer-components"
 import { merge } from "lodash-es"
-import { useEditorDrawerContext } from "~/contexts/EditorDrawerContext"
+import { useEditorDrawerContext } from "~/contexts/useEditorDrawerContext"
 import { withSuspense } from "~/hocs/withSuspense"
 import { trpc } from "~/utils/trpc"
 

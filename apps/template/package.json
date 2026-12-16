@@ -17,7 +17,7 @@
     "typecheck": "tsgo --noEmit"
   },
   "dependencies": {
-    "@isomer/validators": "workspace:*",
+    "@isomer/shared": "workspace:*",
     "@opengovsg/isomer-components": "workspace:*",
     "isomorphic-dompurify": "catalog:",
     "jsdom": "catalog:",

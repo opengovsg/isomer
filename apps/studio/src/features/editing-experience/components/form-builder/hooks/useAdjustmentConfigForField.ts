@@ -5,7 +5,7 @@ import type {
 import { useJsonForms } from "@jsonforms/react"
 import { get } from "lodash-es"
 import { useMemo } from "react"
-import { useOptionalEditorDrawerContext } from "~/contexts/EditorDrawerContext"
+import { useOptionalEditorDrawerContext } from "~/contexts/useOptionalEditorDrawerContext"
 import { resolveAdjustmentConfig } from "~/features/editing-experience/components/ImageAdjustmentModal/adjustmentConfigRegistry"
 import { pageOrLinkSchema } from "~/features/editing-experience/schema"
 import { useQueryParse } from "~/hooks/useQueryParse"
