@@ -18,6 +18,15 @@ import { escapeHtml } from "../utils"
 // - `line-height` is dropped, but the `font` shorthand is kept (see `font`)
 //
 // `otp.test.ts` checks the output against these rules.
+//
+// Classic Outlook for Windows (the mail client on GSIB) lays out HTML with
+// Word, which adds its own limits:
+// - a `margin` on a `<table>` is not space around the table; it shows up as
+//   extra space inside the cells. Spacing after a table is the top margin of
+//   the paragraph that follows it.
+// - `display: none` does not hide an `<img>`, so there is one logo only
+// - `border-radius` and `max-width` are ignored: corners are square and the
+//   card fills the reading pane
 
 const COLORS = {
   pageBackground: "#EEF2FB",
@@ -71,8 +80,10 @@ const font = ({
 // spacing is reset in CSS.
 const TABLE_RESET = "border-collapse: separate; border-spacing: 0;"
 
-const renderParagraph = (html: string) =>
-  `<p style="margin: 0 0 24px; ${font({ size: 15, lineHeight: 24 })} color: ${COLORS.text};">${html}</p>`
+// `spaceAbove` is for a paragraph that follows a table (see the Outlook note
+// at the top of this file).
+const renderParagraph = (html: string, { spaceAbove = 0 } = {}) =>
+  `<p style="margin: ${spaceAbove}px 0 24px; ${font({ size: 15, lineHeight: 24 })} color: ${COLORS.text};">${html}</p>`
 
 const renderHeading = (text: string) =>
   `<h1 style="margin: 0 0 24px; ${font({ size: 22, lineHeight: 30, bold: true })} color: ${COLORS.text};">${text}</h1>`
@@ -86,7 +97,7 @@ const renderCodeBox = ({
 }: {
   code: string
   prefix?: string
-}) => `<table style="margin: 0 0 32px; ${TABLE_RESET}">
+}) => `<table style="${TABLE_RESET}">
   <tr>
     ${
       prefix
@@ -98,7 +109,7 @@ const renderCodeBox = ({
 </table>`
 
 const renderCallout = (html: string) =>
-  `<table style="width: 100%; margin: 0 0 24px; ${TABLE_RESET}">
+  `<table style="width: 100%; ${TABLE_RESET}">
   <tr>
     <td style="background-color: ${COLORS.calloutBackground}; border: 1.5px solid ${COLORS.calloutBorder}; border-radius: 8px; padding: 16px 20px; ${font({ size: 15, lineHeight: 24 })} color: ${COLORS.text};">${html}</td>
   </tr>
@@ -153,12 +164,14 @@ export const renderOtpEmailContent = ({
     renderCodeBox({ code: token, prefix: otpPrefix }),
     renderParagraph(
       `This OTP expires in <b>${expiryMinutes} minutes</b> and can only be used once.`,
+      { spaceAbove: 32 },
     ),
     renderCallout(
       `Make sure you're on ${renderBaseUrlHostLink()} before entering this OTP. Don't share it with anyone. The Isomer team will never ask for it.`,
     ),
     renderParagraph(
       `Didn't request this? You can safely ignore this email. If it keeps happening, contact ${renderLink(ISOMER_SUPPORT_LINK, ISOMER_SUPPORT_EMAIL)}.`,
+      { spaceAbove: 24 },
     ),
   ].join("\n")
 
