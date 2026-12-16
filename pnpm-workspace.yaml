@@ -3,9 +3,6 @@ packages:
   - "packages/*"
   - "tooling/*"
   # Standalone scripts under tooling/build (not covered by tooling/*)
-  - "tooling/build/github"
-  - "tooling/build/amplify"
-  - "tooling/build/1password"
   - "tooling/build/scripts/publishing"
   - "tooling/build/sourcemaps"
   # Bruno API collections, not an npm package
@@ -77,9 +74,7 @@ catalog:
   axios: ^1.21.1
   bootstrap-icons: ^1.13.2
   browserslist-useragent-regexp: ^4.1.4
-  cheerio: ^1.2.0
   clean-webpack-plugin: ^4.0.0
-  dayjs: ^1.11.23
   date-fns: ^4.4.0
   dotenv: ^16.6.1
   dotenv-cli: ^11.1.0
@@ -124,9 +119,7 @@ catalog:
   "@types/lodash-es": ^4.17.12
   "@types/node": ^26.6.11
   "@types/papaparse": ^5.5.2
-  "@types/request": ^2.48.13
   "@types/validator": ^13.15.11
-  "@1password/sdk": ^0.5.0
   "@datadog/browser-rum": ^7.19.0
   "@datadog/datadog-ci": 5.29.0
   "@fontsource/ibm-plex-mono": ^5.3.0
@@ -192,7 +185,6 @@ catalogs:
     "@atlaskit/pragmatic-drag-and-drop-hitbox": ^3.0.0
   "aws-sdk":
     "@aws-sdk/client-acm": ^3.1183.0
-    "@aws-sdk/client-amplify": ^3.1183.0
     "@aws-sdk/client-cloudfront": ^3.1183.0
     "@aws-sdk/client-codebuild": ^3.1183.0
     "@aws-sdk/client-s3": ^3.1183.0
@@ -265,7 +257,6 @@ catalogs:
     "@tanstack/react-query": ^5.108.6
     "@tanstack/react-query-devtools": ^5.108.6
   tiptap:
-    "@tiptap/core": ^3.35.2
     "@tiptap/extension-bold": ^3.35.2
     "@tiptap/extension-bullet-list": ^3.35.2
     "@tiptap/extension-character-count": ^3.35.2
@@ -276,7 +267,6 @@ catalogs:
     "@tiptap/extension-heading": ^3.35.2
     "@tiptap/extension-history": ^3.35.2
     "@tiptap/extension-horizontal-rule": ^3.35.2
-    "@tiptap/extension-image": ^3.35.2
     "@tiptap/extension-italic": ^3.35.2
     "@tiptap/extension-link": ^3.35.2
     "@tiptap/extension-list-item": ^3.35.2
@@ -291,7 +281,6 @@ catalogs:
     "@tiptap/extension-table-row": ^3.35.2
     "@tiptap/extension-text": ^3.35.2
     "@tiptap/extension-underline": ^3.35.2
-    "@tiptap/html": ^3.35.2
     "@tiptap/pm": ^3.35.2
     "@tiptap/react": ^3.35.2
   trpc:
