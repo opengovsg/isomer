@@ -4,7 +4,7 @@ import { Box, Flex, HStack, useDisclosure } from "@chakra-ui/react"
 import { Button, IconButton, useToast } from "@opengovsg/design-system-react"
 import { getComponentSchema } from "@opengovsg/isomer-components"
 import { cloneDeep, isEmpty, isEqual } from "lodash-es"
-import { useCallback, useMemo } from "react"
+import { useCallback, useMemo, useRef } from "react"
 import { BiTrash } from "react-icons/bi"
 import { BRIEF_TOAST_SETTINGS } from "~/constants/toast"
 import { useEditorDrawerContext } from "~/contexts/useEditorDrawerContext"
@@ -74,8 +74,12 @@ export default function ComplexEditorStateDrawer(): JSX.Element {
 
   const { mutateAsync: uploadAsset, isPending: isUploadingAsset } =
     useUploadAssetMutation({ siteId, resourceId: String(pageId) })
+  // JsonForms emits one more change while this drawer unmounts. Ignore it,
+  // or it writes the open block back onto the page we just restored.
+  const ignoreEdits = useRef(false)
 
   const handleDeleteBlock = useCallback(() => {
+    ignoreEdits.current = true
     const currentBlock = savedPageState.content[currActiveIdx]
     const updatedBlocks = Array.from(savedPageState.content)
 
@@ -127,6 +131,7 @@ export default function ComplexEditorStateDrawer(): JSX.Element {
   ])
 
   const handleDiscardChanges = useCallback(() => {
+    ignoreEdits.current = true
     // Leave the editor before the preview updates. setPreviewPageState flushes
     // synchronously, and a discarded insert would otherwise still be mounted
     // while the active index points at a different block.
@@ -162,6 +167,7 @@ export default function ComplexEditorStateDrawer(): JSX.Element {
 
   const handleChange = useCallback(
     (data: IsomerComponent) => {
+      if (ignoreEdits.current) return
       setPreviewPageState((oldPageState) => {
         const updatedBlocks = Array.from(oldPageState.content)
         updatedBlocks[currActiveIdx] = data
