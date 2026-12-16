@@ -135,7 +135,7 @@ function JsonFormsInfoCardsLayout({
                 whiteSpace="nowrap"
               >
                 Show as a carousel
-                <NewFeatureBadge ml="0.25rem" />
+                <NewFeatureBadge />
               </Box>
               <Box mt="0.625rem">
                 <IconInfoCardsCarousel />
