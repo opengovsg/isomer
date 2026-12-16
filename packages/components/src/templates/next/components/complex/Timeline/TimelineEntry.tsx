@@ -15,7 +15,9 @@ const createTimelineEntryStyles = tv({
     // ring-white separates the marker from the line behind it.
     marker:
       "absolute left-0 top-2 h-3 w-3 rounded-full bg-brand-canvas-inverse ring-4 ring-white",
-    date: "prose-title-md-semibold mb-2 break-words text-base-content-strong",
+    // mb-3 under the date and gap-1 in `text` make the date read as the
+    // header, with title and description as one group below it.
+    date: "prose-title-md-semibold mb-3 break-words text-base-content-strong",
     body: "flex flex-col gap-4",
     // w-72 by aspect-[3/2] is 288 by 192, the same shape as Cards.
     figure: "w-72 max-w-full flex-none",
@@ -23,7 +25,7 @@ const createTimelineEntryStyles = tv({
       "aspect-[3/2] w-full overflow-hidden rounded border border-base-divider-subtle bg-base-canvas",
     image: "h-full w-full object-center",
     caption: "prose-label-sm-medium mt-2 break-words text-base-content-subtle",
-    text: "flex min-w-0 flex-1 flex-col gap-2",
+    text: "flex min-w-0 flex-1 flex-col gap-1",
     // headline-lg stays larger than the 16px description at every width.
     // headline-base drops to 15px below lg.
     title: "prose-headline-lg-semibold break-words text-base-content-strong",
@@ -34,7 +36,7 @@ const createTimelineEntryStyles = tv({
     hasImage: {
       // Image above the text on mobile, to its left from sm. Same as
       // Contentpic.
-      true: { body: "mt-2 sm:flex-row sm:items-start sm:gap-6" },
+      true: { body: "sm:flex-row sm:items-start sm:gap-6" },
     },
     isSameDateAsPrevious: {
       true: {
