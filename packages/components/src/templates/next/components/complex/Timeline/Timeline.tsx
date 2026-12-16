@@ -56,9 +56,10 @@ export const Timeline = ({
                   index > 0 &&
                   entries[index - 1]?.date?.trim() === entry.date?.trim()
                 }
-                // With no block title, entry titles take its heading level so
-                // the page outline doesn't skip a level.
-                headingLevel={title ? headingLevel + 1 : headingLevel}
+                // Always one level below the block title's, even with no
+                // title. A timeline with no title usually sits under a
+                // heading in a text block, and its entries belong under that.
+                headingLevel={headingLevel + 1}
                 site={site}
                 shouldLazyLoad={shouldLazyLoad}
               />

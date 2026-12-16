@@ -56,8 +56,8 @@ export const TextOnly: Story = {
   },
 }
 
-// The block title is optional. With no title there is no heading, and entry
-// titles take the heading level the block title would have had.
+// The block title is optional. With no title there is no heading. Entry
+// titles stay one level below where the block title would have been.
 export const NoTitle: Story = {
   args: {
     entries: [
