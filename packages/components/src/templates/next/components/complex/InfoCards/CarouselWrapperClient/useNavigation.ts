@@ -47,8 +47,6 @@ export const useNavigation = ({
       setCardsPerPage(initial)
     }
 
-    if (typeof ResizeObserver === "undefined") return
-
     const observer = new ResizeObserver(() => {
       const next = readCardsPerPage()
       if (!Number.isFinite(next) || next <= 0 || next === lastCardsPerPage) {
