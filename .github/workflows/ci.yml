@@ -361,7 +361,12 @@ jobs:
               service: isomer-studio
               api_key: ${{ secrets.DD_API_KEY_GITHUB_ACTIONS }}
       - name: Run Playwright tests
-        run: pnpm exec turbo test-ci:e2e --filter=isomer-studio --env-mode=loose
+        # `stream` shows list-reporter lines while the job is still running.
+        # `prefix=none` keeps Playwright `::notice` / `::error` lines at
+        # column 0. Turbo only omits the task prefix on GitHub when log order
+        # is `auto`; an explicit `stream` prefixes every line, and GitHub then
+        # ignores those workflow commands.
+        run: pnpm exec turbo test-ci:e2e --filter=isomer-studio --env-mode=loose --log-order=stream --log-prefix=none
         env:
           PLAYWRIGHT_TEST_PATHS: ${{ matrix.paths }}
 
