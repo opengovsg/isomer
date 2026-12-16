@@ -17,6 +17,7 @@ import Suspense from "~/components/Suspense"
 import { VersionWrapper } from "~/components/VersionWrapper"
 import { env } from "~/env.mjs"
 import { LoginStateProvider } from "~/features/auth"
+import { ROUTE_CHANGE_ABORT_MESSAGE } from "~/hooks/useNavigationEffect"
 import {
   applyGrowthBookOverride,
   createOfflineGrowthBook,
@@ -49,6 +50,13 @@ if (env.NEXT_PUBLIC_APP_ENV !== "test") {
     trackResources: true,
     trackLongTasks: true,
     defaultPrivacyLevel: "mask-user-input",
+    // Unsaved-changes guards abort navigation by throwing, which would report
+    // every blocked route change as an unhandled rejection.
+    beforeSend: (event) =>
+      !(
+        event.type === "error" &&
+        event.error.message.includes(ROUTE_CHANGE_ABORT_MESSAGE)
+      ),
     // inject tracing information inside headers, to correlate RUM with backend traces
     allowedTracingUrls: [
       (url) => {

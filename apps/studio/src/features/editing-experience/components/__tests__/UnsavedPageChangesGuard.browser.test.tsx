@@ -1,4 +1,7 @@
-import type { IsomerSchema } from "@opengovsg/isomer-components"
+import type {
+  IsomerComponent,
+  IsomerSchema,
+} from "@opengovsg/isomer-components"
 import { ThemeProvider } from "@opengovsg/design-system-react"
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
@@ -142,6 +145,43 @@ describe("UnsavedPageChangesGuard", () => {
     expect(
       await screen.findByText("Are you sure you want to discard your changes?"),
     ).toBeInTheDocument()
+  })
+
+  // Re-adding child pages un-hides the existing block rather than inserting one.
+  it("hides a re-added children pages block again on discard", async () => {
+    // Arrange
+    const childrenPagesBlock: IsomerComponent = {
+      type: "childrenpages",
+      variant: "rows",
+      showSummary: true,
+      showThumbnail: false,
+      isHidden: false,
+    }
+    renderGuard()
+    act(() => {
+      const restoredPageState = {
+        ...PAGE_STATE,
+        content: [...PAGE_STATE.content, childrenPagesBlock],
+      }
+      drawerContext.setSavedPageState(restoredPageState)
+      drawerContext.setPreviewPageState(restoredPageState)
+      drawerContext.setAddedBlockIndex(1)
+    })
+    navigate()
+    await screen.findByText("Are you sure you want to discard your changes?")
+
+    // Act
+    fireEvent.click(
+      screen.getByRole("button", { name: "Yes, discard changes" }),
+    )
+
+    // Assert
+    await waitFor(() =>
+      expect(drawerContext.savedPageState.content).toEqual([
+        ...PAGE_STATE.content,
+        { ...childrenPagesBlock, isHidden: true },
+      ]),
+    )
   })
 
   // e.g. View history stays on the editor, so state must reset on discard.

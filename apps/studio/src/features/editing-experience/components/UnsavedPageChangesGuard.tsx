@@ -4,6 +4,7 @@ import { useState } from "react"
 import { useEditorDrawerContext } from "~/contexts/useEditorDrawerContext"
 import { useNavigationEffect } from "~/hooks/useNavigationEffect"
 
+import { discardAddedBlock } from "../utils/discardAddedBlock"
 import { DiscardChangesModal } from "./DiscardChangesModal"
 
 export const UnsavedPageChangesGuard = (): JSX.Element => {
@@ -31,15 +32,10 @@ export const UnsavedPageChangesGuard = (): JSX.Element => {
 
   // Some links (e.g. View history) stay on the editor, so reset its state.
   const handleDiscard = () => {
-    const discardedPageState =
-      addedBlockIndex === null
-        ? savedPageState
-        : {
-            ...savedPageState,
-            content: savedPageState.content.filter(
-              (_, index) => index !== addedBlockIndex,
-            ),
-          }
+    const discardedPageState = discardAddedBlock(
+      savedPageState,
+      addedBlockIndex,
+    )
     setSavedPageState(discardedPageState)
     setPreviewPageState(discardedPageState)
     setAddedBlockIndex(null)

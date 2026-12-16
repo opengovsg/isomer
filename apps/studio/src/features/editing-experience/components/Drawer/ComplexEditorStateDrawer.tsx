@@ -16,6 +16,7 @@ import { trpc } from "~/utils/trpc"
 import { ResourceType } from "~prisma/generated/generatedEnums"
 
 import { pageSchema } from "../../schema"
+import { discardAddedBlock } from "../../utils/discardAddedBlock"
 import { CHANGES_SAVED_PLEASE_PUBLISH_MESSAGE } from "../constants"
 import { DeleteBlockModal } from "../DeleteBlockModal"
 import { DiscardChangesModal } from "../DiscardChangesModal"
@@ -123,25 +124,18 @@ export default function ComplexEditorStateDrawer(): JSX.Element {
   ])
 
   const handleDiscardChanges = useCallback(() => {
-    if (addedBlockIndex !== null) {
-      const updatedBlocks = Array.from(savedPageState.content)
-      updatedBlocks.splice(addedBlockIndex, 1)
-      const newPageState = {
-        ...previewPageState,
-        content: updatedBlocks,
-      }
-      setSavedPageState(newPageState)
-      setPreviewPageState(newPageState)
-    } else {
-      setPreviewPageState(savedPageState)
-    }
+    const discardedPageState = discardAddedBlock(
+      savedPageState,
+      addedBlockIndex,
+    )
+    setSavedPageState(discardedPageState)
+    setPreviewPageState(discardedPageState)
     setAddedBlockIndex(null)
     onDiscardChangesModalClose()
     setDrawerState({ state: "root" })
   }, [
     addedBlockIndex,
     onDiscardChangesModalClose,
-    previewPageState,
     savedPageState,
     setAddedBlockIndex,
     setDrawerState,
