@@ -10,7 +10,6 @@ interface OtpEmailPreviewProps {
   otpPrefix: string
   token: string
   expiryMinutes: number
-  forceDarkMode?: boolean
   blockImages?: boolean
 }
 
@@ -18,7 +17,6 @@ const OtpEmailPreview = ({
   otpPrefix,
   token,
   expiryMinutes,
-  forceDarkMode = false,
   blockImages = false,
 }: OtpEmailPreviewProps) => {
   const [height, setHeight] = useState(720)
@@ -37,9 +35,6 @@ const OtpEmailPreview = ({
       `href="${OTP_STORY_URL.origin}"`,
     )
     .replace(`>${window.location.host}</a>`, `>${OTP_STORY_URL.host}</a>`)
-  if (forceDarkMode) {
-    html = html.replace("@media (prefers-color-scheme: dark)", "@media all")
-  }
   if (blockImages) {
     html = html.replaceAll(/src="[^"]*\/assets\/email\/[^"]*"/g, 'src=""')
   }
@@ -80,10 +75,6 @@ export default meta
 type Story = StoryObj<typeof OtpEmailPreview>
 
 export const Default: Story = {}
-
-export const DarkMode: Story = {
-  args: { forceDarkMode: true },
-}
 
 export const ImagesBlocked: Story = {
   args: { blockImages: true },
