@@ -2,7 +2,7 @@ import type { TableOfContentsDisplay } from "@opengovsg/isomer-components"
 import type { UnwrapTagged } from "type-fest"
 import type { RouterOutput } from "~/utils/trpc"
 import { Box, Skeleton, TabList, Text } from "@chakra-ui/react"
-import { Tab, Tabs } from "@opengovsg/design-system-react"
+import { Infobox, Tab, Tabs } from "@opengovsg/design-system-react"
 import { merge } from "lodash-es"
 import { useState } from "react"
 import { SHARED_TAB_STYLES } from "~/features/editing-experience/components/preview/EditSettingsPreview"
@@ -98,7 +98,7 @@ export const TableOfContentsPreview = ({
         <ViewportContainer
           siteId={siteId}
           header={
-            hasPages && (
+            hasPages ? (
               // Same joined tabs as the Colours preview's Homepage / Content page.
               <Tabs
                 pt="1.5rem"
@@ -122,6 +122,13 @@ export const TableOfContentsPreview = ({
                   </Tab>
                 </TabList>
               </Tabs>
+            ) : (
+              <Box pt="1.5rem" px="2rem">
+                <Infobox variant="info" size="sm">
+                  This is a sample page. None of your published pages have a
+                  table of contents yet.
+                </Infobox>
+              </Box>
             )
           }
         >

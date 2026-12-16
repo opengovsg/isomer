@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite"
-import { userEvent, within } from "storybook/test"
+import { expect, userEvent, within } from "storybook/test"
 import { pageHandlers } from "tests/msw/handlers/page"
 import { resourceHandlers } from "tests/msw/handlers/resource"
 import { sitesHandlers } from "tests/msw/handlers/sites"
@@ -81,6 +81,13 @@ export const NoPagesYet: Story = {
         ...PAGE_HANDLERS,
       ],
     },
+  },
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement.ownerDocument.body)
+    await expect(
+      await screen.findByText(/this is a sample page/i),
+    ).toBeVisible()
+    await expect(screen.queryByRole("tab")).not.toBeInTheDocument()
   },
 }
 
