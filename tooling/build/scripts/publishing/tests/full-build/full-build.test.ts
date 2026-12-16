@@ -1,3 +1,37 @@
+// What the publishing tests cover
+//
+// tests/seed.ts writes a site the way Studio would. Each layout (homepage,
+// content, article, index) holds the blocks Studio's picker offers there,
+// inserted as Studio inserts them (DEFAULT_BLOCKS, *_ALLOWED_BLOCKS,
+// PAGE_BLOB). One page holds the blocks no picker offers, and one block holds
+// every rich-text element.
+//
+// publishing.test.ts runs the publishing script on that site and checks:
+// - every page file passes the validator Studio runs before saving
+// - navbar, footer and site config pass their component schemas
+// - the seed uses every block, rich-text element and layout the components
+//   schema defines. A new component fails here until Studio has a
+//   DEFAULT_BLOCKS entry for it or UNSEEDED_BLOCKS says why it can't be seeded.
+//
+// This file builds the template from that output and opens it in Chromium,
+// with requests to other hosts blocked. It checks:
+// - every page returns 200 and logs no client errors
+// - every internal page link points at a built page
+// - the navbar link reaches its folder page
+// - a content page renders its heading and image
+// - the homepage collection block and the index page's children pages block
+//   show data from the sitemap
+//
+// Not covered:
+// - the Studio editor. These tests start from database rows. Studio's
+//   page/blocks block-matrix e2e tests cover editing and preview.
+// - how Studio stores rows (versions, publishedVersionId, folder meta). This
+//   package doesn't type-check yet, so a DB schema change won't fail here.
+// - real content. Blocks render with Studio's placeholder text.
+// - production-only steps: search index, S3 assets, CloudFront redirects and 404s
+// - blocks and layouts that fetch live data (dynamiccomponentlist, database)
+// - mobile layouts and accessibility
+
 import type { AddressInfo } from "node:net"
 import type { Browser } from "playwright"
 import { spawnSync } from "node:child_process"

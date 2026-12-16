@@ -1,3 +1,6 @@
+// The header of tests/full-build/full-build.test.ts lists what the publishing
+// tests cover and what they don't.
+
 import { spawnSync } from "node:child_process"
 import {
   existsSync,
