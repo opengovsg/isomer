@@ -227,6 +227,9 @@ catalogs:
     '@opengovsg/design-system-react':
       specifier: ^1.35.1
       version: 1.35.1
+    '@opengovsg/testcontainers':
+      specifier: ^0.2.0
+      version: 0.2.0
     '@opengovsg/validators':
       specifier: ^1.4.1
       version: 1.4.1
@@ -479,9 +482,6 @@ catalogs:
     tailwindcss-react-aria-components:
       specifier: ^1.2.0
       version: 1.2.0
-    testcontainers:
-      specifier: ^12.2.1
-      version: 12.2.1
     tiptap-text-direction:
       specifier: ^0.5.0
       version: 0.5.0
@@ -1178,6 +1178,9 @@ importers:
       '@isomer/tsconfig':
         specifier: workspace:*
         version: link:../../tooling/typescript
+      '@opengovsg/testcontainers':
+        specifier: 'catalog:'
+        version: 0.2.0(testcontainers@12.2.1(supports-color@8.1.1))(vitest@5.1.2)(zod@4.6.7)
       '@playwright/test':
         specifier: catalog:playwright
         version: 1.65.2
@@ -1292,9 +1295,6 @@ importers:
       tailwindcss:
         specifier: 'catalog:'
         version: 3.4.19(tsx@4.23.15)(yaml@2.8.3)
-      testcontainers:
-        specifier: 'catalog:'
-        version: 12.2.1(supports-color@8.1.1)
       tsx:
         specifier: 'catalog:'
         version: 4.23.15
@@ -1812,15 +1812,15 @@ importers:
       '@isomer/db':
         specifier: workspace:*
         version: link:../../../../packages/db
+      '@opengovsg/testcontainers':
+        specifier: 'catalog:'
+        version: 0.2.0(testcontainers@12.2.1(supports-color@8.1.1))(vitest@5.1.2)(zod@4.6.7)
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
       '@types/pg':
         specifier: catalog:pg
         version: 8.23.1
-      testcontainers:
-        specifier: 'catalog:'
-        version: 12.2.1(supports-color@8.1.1)
       vitest:
         specifier: catalog:vitest
         version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jsdom@30.0.1(@noble/hashes@2.2.0))(msw@2.15.0(@types/node@26.6.12)(typescript@6.0.3))(vite@8.4.3(@types/node@26.6.12)(esbuild@0.28.1)(jiti@2.7.0)(sass@1.103.1)(terser@5.51.4)(tsx@4.23.15)(yaml@2.8.3))
@@ -4830,6 +4830,16 @@ packages:
       '@chakra-ui/react': ^2.10.5
       react: ^18.2.0
       react-dom: ^18.2.0
+
+  '@opengovsg/testcontainers@0.2.0':
+    resolution: {integrity: sha512-FhX5CTZAACL8XDDJuvioPKBTgu/C+N7p9/a2wbztFT9QH9X05H6c82zi7NWoEibbVS0BD/lZMVRRCEZ1lzy5Pg==}
+    peerDependencies:
+      testcontainers: ^10.0.0 || ^11.0.0 || ^12.0.0
+      vitest: ^4.1.0
+      zod: ^3.25.0 || ^4.0.0
+    peerDependenciesMeta:
+      vitest:
+        optional: true
 
   '@opengovsg/validators@1.4.1':
     resolution: {integrity: sha512-jynSts9f51gG2CP3vApgtIVx/GTE/5DanWDN7UnISyjDIfjT1mpoit43Mxl9UAxh5UwjLrfcJxKJHQHPj7A9QA==}
@@ -15657,6 +15667,13 @@ snapshots:
       - '@types/react'
       - prop-types
       - supports-color
+
+  '@opengovsg/testcontainers@0.2.0(testcontainers@12.2.1(supports-color@8.1.1))(vitest@5.1.2)(zod@4.6.7)':
+    dependencies:
+      testcontainers: 12.2.1(supports-color@8.1.1)
+      zod: 4.6.7
+    optionalDependencies:
+      vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jsdom@30.0.1(@noble/hashes@2.2.0))(msw@2.15.0(@types/node@26.6.12)(typescript@6.0.3))(vite@8.4.1(@types/node@26.6.12)(esbuild@0.28.1)(jiti@2.7.0)(sass@1.103.1)(terser@5.51.4)(tsx@4.23.15)(yaml@2.8.3))
 
   '@opengovsg/validators@1.4.1(zod@4.6.7)':
     dependencies:
