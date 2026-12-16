@@ -232,6 +232,59 @@ const CLIPPED_MERGE_CONTENT: JSONContent = {
   ],
 }
 
+// Header cells only hold paragraphs, but body cells can hold lists. Reading
+// order: header row 0-1, then header "Row" 2 beside the list 3, then 4-5.
+const LIST_BESIDE_HEADERS_CONTENT: JSONContent = {
+  type: "prose",
+  content: [
+    {
+      type: "table",
+      attrs: { caption: "List beside header cells" },
+      content: [
+        {
+          type: "tableRow",
+          content: [
+            textCell("1", undefined, "tableHeader"),
+            textCell("2", undefined, "tableHeader"),
+          ],
+        },
+        {
+          type: "tableRow",
+          content: [
+            textCell("Row", undefined, "tableHeader"),
+            {
+              type: "tableCell",
+              content: [
+                {
+                  type: "unorderedList",
+                  content: [
+                    {
+                      type: "listItem",
+                      content: [
+                        {
+                          type: "paragraph",
+                          content: [{ type: "text", text: "Item" }],
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          type: "tableRow",
+          content: [
+            textCell("Last", undefined, "tableHeader"),
+            textCell("Text"),
+          ],
+        },
+      ],
+    },
+  ],
+}
+
 // Cell start position for CellSelection.create (must resolve to tableRow, not cell content).
 const nthCellPos = (editor: Editor, index: number): number => {
   let seen = 0
@@ -832,6 +885,61 @@ describe("TableBubbleMenu", () => {
     // Assert
     expect(await findByText("Clear contents")).toBeTruthy()
     expect(queryByText("Merge cells")).toBeNull()
+  })
+
+  it.each([
+    { name: "header row", start: 1, end: 3 },
+    { name: "header column", start: 2, end: 3 },
+  ])(
+    "hides Merge cells and refuses the command when a list would merge into a $name cell",
+    async ({ start, end }) => {
+      // Arrange
+      const { editor, findByText, findByRole, queryByText } =
+        await renderHarness(LIST_BESIDE_HEADERS_CONTENT)
+      selectCells(editor, start, end)
+      const before = editor.getJSON()
+
+      // Act
+      await activateTableBubbleMenu(findByRole)
+      let merged = true
+      act(() => {
+        merged = editor.chain().focus().mergeCells().run()
+      })
+
+      // Assert
+      expect(merged).toBe(false)
+      expect(editor.getJSON()).toEqual(before)
+      expect(await findByText("Clear contents")).toBeTruthy()
+      expect(queryByText("Merge cells")).toBeNull()
+    },
+  )
+
+  it("still merges text into a header cell", async () => {
+    // Arrange
+    const { editor } = await renderHarness(LIST_BESIDE_HEADERS_CONTENT)
+    selectCells(editor, 4, 5) // header "Last" and the text beside it
+
+    // Act
+    act(() => {
+      editor.chain().focus().mergeCells().run()
+    })
+
+    // Assert
+    expect(rowTextsAt(editor, 2)).toEqual(["LastText"])
+  })
+
+  it("still merges a list into a body cell", async () => {
+    // Arrange
+    const { editor } = await renderHarness(LIST_BESIDE_HEADERS_CONTENT)
+    selectCells(editor, 3, 5) // the list and the text below it
+
+    // Act
+    act(() => {
+      editor.chain().focus().mergeCells().run()
+    })
+
+    // Assert
+    expect(rowTextsAt(editor, 1)).toEqual(["Row", "ItemText"])
   })
 
   it("splits a cell created by merging a full row", async () => {
