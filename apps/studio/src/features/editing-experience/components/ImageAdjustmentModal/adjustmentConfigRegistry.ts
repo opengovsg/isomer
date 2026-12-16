@@ -1,5 +1,8 @@
 import type { IsomerComponent } from "@opengovsg/isomer-components"
-import { HeroCarouselPreviewProvider } from "@opengovsg/isomer-components"
+import {
+  HeroCarouselPreviewProvider,
+  INFOCARDS_DISPLAY,
+} from "@opengovsg/isomer-components"
 import { createElement } from "react"
 
 import type {
@@ -32,8 +35,12 @@ const buildSingleCardPreview: BuildAdjustmentPreview = (ctx) => {
     ...withAdjustedImage(ctx),
     imageFit: ctx.objectFit,
   } as (typeof block.cards)[number]
+  const isCarousel = block.display === INFOCARDS_DISPLAY.carousel
   const preview: typeof block = {
     ...block,
+    ...(isCarousel
+      ? { display: INFOCARDS_DISPLAY.wrap, maxColumns: undefined }
+      : {}),
     title: "",
     subtitle: undefined,
     url: undefined,

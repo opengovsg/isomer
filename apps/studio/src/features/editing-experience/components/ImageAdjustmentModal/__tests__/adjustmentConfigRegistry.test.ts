@@ -305,6 +305,26 @@ describe("resolveAdjustmentConfig", () => {
       expect(html).toContain("object-contain")
     })
 
+    it("forces carousel blocks into a single-column wrap grid without maxColumns", () => {
+      const card = { imageUrl: "/a.png", imageAlt: "a", title: "Card" }
+      const block = {
+        type: "infocards",
+        variant: "cardsWithImages",
+        display: "carousel",
+        maxColumns: "2",
+        cards: [card, { imageUrl: "/b.png", imageAlt: "b", title: "Card 2" }],
+      }
+      const built = buildPreview(withImages, { block, fieldHost: card })
+      const preview = built!.component as Record<string, unknown>
+
+      expect(preview.display).toBe("wrap")
+      expect(preview.maxColumns).toBeUndefined()
+
+      const html = previewHtml(built, "homepage")
+      expect(html).toMatch(/class="[^"]*\bauto-rows-max\b/)
+      expect(html).not.toContain('aria-roledescription="carousel"')
+    })
+
     it("previews exactly Mobile/Tablet/Desktop", () => {
       expect(withImages?.previewStates.map((s) => s.label)).toEqual([
         "Mobile",
