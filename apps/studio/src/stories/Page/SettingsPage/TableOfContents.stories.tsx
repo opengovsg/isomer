@@ -91,6 +91,27 @@ export const NoPagesYet: Story = {
   },
 }
 
+// With one page to preview, both tabs would show the same page.
+export const OnePage: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        ...ADMIN_HANDLERS,
+        sitesHandlers.getTableOfContents.onePage(),
+        ...PAGE_HANDLERS,
+      ],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement.ownerDocument.body)
+    await screen.findByText(/preview in different screen sizes/i)
+    await expect(screen.queryByRole("tab")).not.toBeInTheDocument()
+    await expect(
+      screen.queryByText(/this is a sample page/i),
+    ).not.toBeInTheDocument()
+  },
+}
+
 // Non-admins can open the page but get no Publish button.
 export const Editor: Story = {
   parameters: {

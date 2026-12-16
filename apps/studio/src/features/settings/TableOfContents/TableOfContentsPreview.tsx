@@ -90,6 +90,8 @@ export const TableOfContentsPreview = ({
 }: TableOfContentsPreviewProps) => {
   const [tabIndex, setTabIndex] = useState(0)
   const hasPages = !!typicalPage && !!longestPage
+  // With a single page, both tabs would show the same one, so they are hidden.
+  const hasTabs = hasPages && typicalPage.id !== longestPage.id
   const shownPage = tabIndex === 1 ? longestPage : typicalPage
 
   return (
@@ -98,7 +100,7 @@ export const TableOfContentsPreview = ({
         <ViewportContainer
           siteId={siteId}
           header={
-            hasPages ? (
+            hasTabs ? (
               // Same joined tabs as the Colours preview's Homepage / Content page.
               <Tabs
                 pt="1.5rem"
@@ -123,12 +125,14 @@ export const TableOfContentsPreview = ({
                 </TabList>
               </Tabs>
             ) : (
-              <Box pt="1.5rem" px="2rem">
-                <Infobox variant="info" size="sm">
-                  This is a sample page. None of your published pages have a
-                  table of contents yet.
-                </Infobox>
-              </Box>
+              !hasPages && (
+                <Box pt="1.5rem" px="2rem">
+                  <Infobox variant="info" size="sm">
+                    This is a sample page. None of your published pages have a
+                    table of contents yet.
+                  </Infobox>
+                </Box>
+              )
             )
           }
         >

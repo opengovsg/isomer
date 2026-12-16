@@ -597,6 +597,21 @@ export const sitesHandlers = {
         }
       })
     },
+    onePage: () => {
+      return trpcMsw.site.getTableOfContents.query(() => {
+        const onlyPage = {
+          id: "3",
+          title: "Home Support Scheme",
+          entriesLength: 72,
+        }
+        return {
+          display: "box",
+          pageCount: 1,
+          typicalPage: onlyPage,
+          longestPage: onlyPage,
+        }
+      })
+    },
     noPages: () => {
       return trpcMsw.site.getTableOfContents.query(() => {
         return {
