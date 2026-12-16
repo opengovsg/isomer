@@ -44,8 +44,60 @@
       "scope": ["packages/components/**"]
     },
     {
-      "path": ".claude/skills/isomer-conventions/conventions/",
-      "description": "Detailed coding conventions (audit logs, env vars, Kysely, GrowthBook flags, dates, forms, tests)"
+      "path": ".claude/skills/isomer-conventions/conventions/analytics-shared-posthog-capture-hooks.md",
+      "description": "Convention: PostHog capture hooks"
+    },
+    {
+      "path": ".claude/skills/isomer-conventions/conventions/audit-log-real-db-rows.md",
+      "description": "Convention: Audit logs from real DB rows in the same transaction"
+    },
+    {
+      "path": ".claude/skills/isomer-conventions/conventions/canonical-dates-via-date-fns-not-intl-locale.md",
+      "description": "Convention: Canonical dates via date-fns"
+    },
+    {
+      "path": ".claude/skills/isomer-conventions/conventions/components-tv-twmerge-combine-styles.md",
+      "description": "Convention: Combining styles with tv/twMerge"
+    },
+    {
+      "path": ".claude/skills/isomer-conventions/conventions/document-regex-with-verified-comments.md",
+      "description": "Convention: Documenting regexes"
+    },
+    {
+      "path": ".claude/skills/isomer-conventions/conventions/e2e-tests.md",
+      "description": "Convention: E2E test conventions"
+    },
+    {
+      "path": ".claude/skills/isomer-conventions/conventions/env-var-registration.md",
+      "description": "Convention: Registering new env vars"
+    },
+    {
+      "path": ".claude/skills/isomer-conventions/conventions/growthbook-flag-risky-changes.md",
+      "description": "Convention: GrowthBook flags for risky changes"
+    },
+    {
+      "path": ".claude/skills/isomer-conventions/conventions/kysely-eb-fn-over-raw-sql.md",
+      "description": "Convention: Kysely expression builder over raw SQL"
+    },
+    {
+      "path": ".claude/skills/isomer-conventions/conventions/pnpm-catalog-references.md",
+      "description": "Convention: pnpm catalog references"
+    },
+    {
+      "path": ".claude/skills/isomer-conventions/conventions/react-forms-usezodform-over-usestate.md",
+      "description": "Convention: Forms with useZodForm"
+    },
+    {
+      "path": ".claude/skills/isomer-conventions/conventions/react-modal-usedisclosure-renamed.md",
+      "description": "Convention: useDisclosure naming for modals"
+    },
+    {
+      "path": ".claude/skills/isomer-conventions/conventions/react-new-component-over-prop-overload.md",
+      "description": "Convention: New component over prop overloading"
+    },
+    {
+      "path": ".claude/skills/isomer-conventions/conventions/tests-arrange-act-assert.md",
+      "description": "Convention: Arrange-act-assert tests"
     }
   ]
 }

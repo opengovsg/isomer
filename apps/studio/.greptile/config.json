@@ -2,19 +2,19 @@
   "rules": [
     {
       "id": "trpc-permission-before-write",
-      "rule": "Every tRPC mutation that reads or changes site data must call bulkValidateUserPermissionsForResources (or validateUserPermissionsForAsset, validatePermissionsForManagingUsers, or a permission-scoped base procedure such as validatedPageProcedure in page.router.ts) with the target siteId/resourceId before the write. protectedProcedure only proves a session exists. Gating on the session alone lets any logged-in user edit any site. Threat: Access control (Isomer threat model). Source: src/server/AGENTS.md.",
+      "rule": "Every tRPC mutation that reads or changes site data must call a permission check with the target siteId/resourceId before the write: bulkValidateUserPermissionsForResources, validateUserPermissionsForSite, validateUserPermissionsForAsset or validatePermissionsForManagingUsers. protectedProcedure only proves a session exists, and validatedPageProcedure (page.router.ts) only validates page content: neither authorises the write. Gating on the session alone lets any logged-in user edit any site. Threat: Access control (Isomer threat model). Source: src/server/AGENTS.md.",
       "scope": ["src/server/modules/**"],
       "severity": "high"
     },
     {
       "id": "gazette-access-check",
-      "rule": "Every gazette procedure must call assertGazetteAccess(ctx.user.id) and the resource permission check before returning data or a presigned URL. Gazettes are embargoed until publish, so a missing check discloses them early. Threat: eGazette confidentiality (embargo). Pattern: gazette.router.ts getPresignedGetUrl.",
-      "scope": ["src/server/modules/gazette/**", "src/schemas/gazette.ts"],
+      "rule": "Every gazette procedure must call assertGazetteAccess(ctx.user.id) and the resource permission check before returning data or a presigned URL. A procedure that takes an S3 key or gazette id from the client must also confirm that the key or id belongs to a gazette resource in the site that was permission-checked, by looking it up in the database, before signing or returning it. Checking permission on a caller-supplied siteId alone lets a user read another site's gazette. Gazettes are embargoed until publish, so a missing check discloses them early. Threat: eGazette confidentiality (embargo).",
+      "scope": ["src/server/modules/gazette/**"],
       "severity": "high"
     },
     {
       "id": "gazette-s3-key-no-traversal",
-      "rule": "Any user input that becomes part of a gazette S3 key (year, category, subcategory, fileName, notification number, fileKey) must be validated to reject a leading '/', any '..' segment and any '/' inside a single segment, or be passed through filenamify. A crafted key can write outside its intended path or collide with a published gazette. Pattern: getPresignedGetUrlSchema in src/schemas/gazette.ts. Threat: eGazette integrity (path traversal).",
+      "rule": "Any user input that becomes part of a gazette S3 key must be validated before the key is built. A full key (fileKey) must reject a leading '/' and any '..' segment, as getPresignedGetUrlSchema in src/schemas/gazette.ts does. Each single component (year, category, subcategory, fileName, notification number) must also reject '/' and '..', or be passed through filenamify as fileName is in getPresignedPutUrl. A crafted key can write outside its intended path or collide with a published gazette. Threat: eGazette integrity (path traversal).",
       "scope": [
         "src/server/modules/gazette/**",
         "src/schemas/gazette.ts",
@@ -24,7 +24,7 @@
     },
     {
       "id": "gazette-publish-immutability",
-      "rule": "In setAssetAsPublished (src/lib/s3.ts), keep this order: refuse when GuardDutyMalwareScanStatus is not NO_THREATS_FOUND, then any Content-Disposition self-copy, then PutObjectRetention (COMPLIANCE in production, EGAZETTE_COMPLIANCE_HOLD_IN_DAYS), and only then remove the scheduledAt tag. The scheduledAt tag must only be removed here or in the cancel path. Flag weakening of the retention mode or period. Published gazettes are legal records and must be immutable. Threat: eGazette integrity and embargo.",
+      "rule": "In setAssetAsPublished (src/lib/s3.ts), publishing must require a GuardDutyMalwareScanStatus tag whose value is exactly NO_THREATS_FOUND, and refuse when the tag is missing or has any other value. Then keep this order: any Content-Disposition self-copy, then PutObjectRetention (COMPLIANCE in production, EGAZETTE_COMPLIANCE_HOLD_IN_DAYS), and only then remove the scheduledAt tag. Flag weakening of the retention mode or period. The scheduledAt tag may only be removed by setAssetAsPublished, the cancel path (markScheduledAssetAsCancelled) and the admin repair script tooling/scripts/isomer-admin/apps/repair-gazette-search-records.ts, which strips it only for gazettes that are already published; flag any other removal. The early return for R2 (isR2Configured) is intentional: preview buckets must not get COMPLIANCE locks or GuardDuty checks, so do not flag it. Published gazettes are legal records and must be immutable. Threat: eGazette integrity and embargo.",
       "scope": [
         "src/lib/s3.ts",
         "src/server/modules/gazette/**",
@@ -46,8 +46,8 @@
     },
     {
       "id": "trpc-no-error-leak",
-      "rule": "Never return raw Prisma or Kysely errors, error.message or stack traces to the client. Throw a TRPCError with a precise code (BAD_REQUEST or NOT_FOUND for input problems, never INTERNAL_SERVER_ERROR for validation) and a fixed message, and log the cause with ctx.logger. Source: src/server/AGENTS.md.",
-      "scope": ["src/server/**"],
+      "rule": "Never return raw Prisma or Kysely errors, error.message or stack traces to the client. Throw a TRPCError with a fixed message and the most precise code: client errors such as BAD_REQUEST, NOT_FOUND, FORBIDDEN, CONFLICT, UNPROCESSABLE_CONTENT and PRECONDITION_FAILED are all fine. Never use INTERNAL_SERVER_ERROR for validation. Log the underlying cause server-side. Source: src/server/AGENTS.md.",
+      "scope": ["src/server/modules/**"],
       "severity": "medium"
     },
     {

@@ -2,13 +2,13 @@
   "rules": [
     {
       "id": "components-sanitize-user-content",
-      "rule": "Content-authored URLs rendered into href or src must go through getReferenceLinkHref or getSanitizedLinkHref (src/utils/getReferenceLinkHref.ts). HTML from content must go through DOMPurify as getSanitizedIframeWithTitle does before dangerouslySetInnerHTML. Inline <script> content must use serializeForInlineScript from @isomer/shared. These templates generate public government sites, so unsanitised content defaces them. Threat: Security (injection / defacement).",
+      "rule": "Content-authored URLs rendered into a link href must go through getReferenceLinkHref or getSanitizedLinkHref (src/utils/getReferenceLinkHref.ts). Do not route image src values through those link helpers, because they strip valid data:image URLs. HTML from content must go through DOMPurify, as getSanitizedIframeWithTitle does, before dangerouslySetInnerHTML. Inline <script> content that embeds data must use serializeForInlineScript from @isomer/shared/validators. These templates generate public government sites, so unsanitised content defaces them. Threat: Security (injection / defacement).",
       "scope": ["src/**"],
       "severity": "high"
     },
     {
       "id": "components-schema-additive",
-      "rule": "Changes to src/schemas must be additive: new fields optional, no existing field renamed, removed or changed in type or enum values. Every published site's stored content is validated against these schemas on rebuild, so a breaking change fails the build and leaves sites stale or down. Source: packages/components/AGENTS.md. Threat: Uptime.",
+      "rule": "Schema changes in src/schemas must follow packages/components/AGENTS.md. A new field must be optional. An existing field's type must never change: add a new field, deprecate the old one and remove it later. Removing a field needs a minor or major version bump and a Studio migration that has already landed. Every published site's stored content is validated against these schemas on rebuild, so a breaking change fails the build and leaves sites stale or down. Threat: Uptime.",
       "scope": ["src/schemas/**", "src/types/**"],
       "severity": "high"
     }
