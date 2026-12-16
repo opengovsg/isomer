@@ -39,6 +39,8 @@ export default function ComplexEditorStateDrawer(): JSX.Element {
     type,
     addedBlockIndex,
     setAddedBlockIndex,
+    addedBlockBaseline,
+    setAddedBlockBaseline,
     setDrawerState,
     currActiveIdx,
     savedPageState,
@@ -94,6 +96,7 @@ export default function ComplexEditorStateDrawer(): JSX.Element {
     onDeleteBlockModalClose()
     setDrawerState({ state: "root" })
     setAddedBlockIndex(null)
+    setAddedBlockBaseline(null)
     savePage({
       pageId,
       siteId,
@@ -115,6 +118,7 @@ export default function ComplexEditorStateDrawer(): JSX.Element {
     previewPageState,
     savePage,
     savedPageState.content,
+    setAddedBlockBaseline,
     setAddedBlockIndex,
     setDrawerState,
     setPreviewPageState,
@@ -123,11 +127,17 @@ export default function ComplexEditorStateDrawer(): JSX.Element {
   ])
 
   const handleDiscardChanges = useCallback(() => {
+    // Leave the editor before the preview updates. setPreviewPageState flushes
+    // synchronously, and a discarded insert would otherwise still be mounted
+    // while the active index points at a different block.
+    setDrawerState({ state: "root" })
     if (addedBlockIndex !== null) {
-      const updatedBlocks = Array.from(savedPageState.content)
-      updatedBlocks.splice(addedBlockIndex, 1)
+      const updatedBlocks = addedBlockBaseline
+        ? [...addedBlockBaseline]
+        : Array.from(savedPageState.content)
+      if (!addedBlockBaseline) updatedBlocks.splice(addedBlockIndex, 1)
       const newPageState = {
-        ...previewPageState,
+        ...savedPageState,
         content: updatedBlocks,
       }
       setSavedPageState(newPageState)
@@ -136,13 +146,14 @@ export default function ComplexEditorStateDrawer(): JSX.Element {
       setPreviewPageState(savedPageState)
     }
     setAddedBlockIndex(null)
+    setAddedBlockBaseline(null)
     onDiscardChangesModalClose()
-    setDrawerState({ state: "root" })
   }, [
+    addedBlockBaseline,
     addedBlockIndex,
     onDiscardChangesModalClose,
-    previewPageState,
     savedPageState,
+    setAddedBlockBaseline,
     setAddedBlockIndex,
     setDrawerState,
     setPreviewPageState,
@@ -222,6 +233,7 @@ export default function ComplexEditorStateDrawer(): JSX.Element {
           setSavedPageState(newPageState)
           setDrawerState({ state: "root" })
           setAddedBlockIndex(null)
+          setAddedBlockBaseline(null)
         },
       },
     )
@@ -231,6 +243,7 @@ export default function ComplexEditorStateDrawer(): JSX.Element {
     pageId,
     previewPageState,
     savePage,
+    setAddedBlockBaseline,
     setAddedBlockIndex,
     setDrawerState,
     setModifiedAssets,

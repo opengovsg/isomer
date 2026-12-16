@@ -157,6 +157,7 @@ function ComponentSelector() {
     setSavedPageState,
     setPreviewPageState,
     setAddedBlockIndex,
+    setAddedBlockBaseline,
     type,
   } = useEditorDrawerContext()
 
@@ -187,6 +188,7 @@ function ComponentSelector() {
       )
       const nextPageState = { ...savedPageState, content }
       setDrawerState({ state: "complexEditor" })
+      setAddedBlockBaseline([...savedPageState.content])
       setSavedPageState(nextPageState)
       setCurrActiveIdx(activeIndex)
       setAddedBlockIndex(activeIndex)
@@ -224,6 +226,7 @@ function ComponentSelector() {
     const activeIndex = newComponent
       ? insertionIndex
       : nextPageState.content.length - 1
+    setAddedBlockBaseline([...savedPageState.content])
     setSavedPageState(nextPageState)
     setDrawerState({ state: nextState })
     setCurrActiveIdx(activeIndex)
