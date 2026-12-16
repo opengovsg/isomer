@@ -184,6 +184,21 @@ describe("otpTemplate through Postman", () => {
     expect(parsedTags).toHaveLength(openingTags.length)
   })
 
+  // Classic Outlook (GSIB) turns a table's margin into space inside its cells
+  it("puts no spacing margin on tables", () => {
+    const tableMargins = [
+      ...body.matchAll(/<table style="[^"]*margin: ([^;]*);/g),
+    ]
+
+    // Only the card's centring margin is allowed
+    expect(tableMargins.map(([, margin]) => margin)).toEqual(["0 auto"])
+  })
+
+  // Classic Outlook shows an image even when it is styled `display: none`
+  it("has a single logo image", () => {
+    expect(body.match(/<img /g)).toHaveLength(1)
+  })
+
   it("keeps the preview text hidden", () => {
     expect(body).toMatch(/^<span style="display: none;[^"]*">Reference MZS/)
   })
