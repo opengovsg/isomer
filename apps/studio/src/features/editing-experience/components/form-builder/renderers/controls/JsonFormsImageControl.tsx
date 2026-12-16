@@ -240,6 +240,12 @@ function JsonFormsImageControl({
       : "cover"
     : undefined
 
+  // The modal owns the fit toggle. Offer it inline when the modal can't open,
+  // unless there is only the placeholder and so no real image to fit.
+  const isPlaceholderImage = data === `/${PLACEHOLDER_IMAGE_FILENAME}`
+  const showInlineImageFit =
+    hasImageFitField && !canAdjust && !isPlaceholderImage
+
   const imageFitPath = [path.split(".").slice(0, -1).join("."), "imageFit"]
     .filter(Boolean)
     .join(".")
@@ -411,33 +417,25 @@ function JsonFormsImageControl({
               </Text>
             </Infobox>
           )}
-          {/* The modal owns the fit toggle. Offer it inline when the modal
-              can't open. */}
-          {hasImageFitField &&
-            !canAdjust &&
-            data !== `/${PLACEHOLDER_IMAGE_FILENAME}` && (
-              <FormControl mt="1rem">
-                <FormLabel description='Select "Resize image to fit" only if the image has a white background.'>
-                  Image display
-                </FormLabel>
-                <RadioGroup
-                  aria-label="Image display"
-                  value={initialImageFit}
-                  onChange={(value) => handleChange(imageFitPath, value)}
-                >
-                  <Radio my="1px" value={IMAGE_FIT.Cover} allowDeselect={false}>
-                    Default (recommended)
-                  </Radio>
-                  <Radio
-                    my="1px"
-                    value={IMAGE_FIT.Content}
-                    allowDeselect={false}
-                  >
-                    Resize image to fit
-                  </Radio>
-                </RadioGroup>
-              </FormControl>
-            )}
+          {showInlineImageFit && (
+            <FormControl mt="1rem">
+              <FormLabel description='Select "Resize image to fit" only if the image has a white background.'>
+                Image display
+              </FormLabel>
+              <RadioGroup
+                aria-label="Image display"
+                value={initialImageFit}
+                onChange={(value) => handleChange(imageFitPath, value)}
+              >
+                <Radio my="1px" value={IMAGE_FIT.Cover} allowDeselect={false}>
+                  Default (recommended)
+                </Radio>
+                <Radio my="1px" value={IMAGE_FIT.Content} allowDeselect={false}>
+                  Resize image to fit
+                </Radio>
+              </RadioGroup>
+            </FormControl>
+          )}
           {!canAdjust && uploadTarget && (
             // Hidden. "Replace image" above clicks its file input.
             <Box display="none">
