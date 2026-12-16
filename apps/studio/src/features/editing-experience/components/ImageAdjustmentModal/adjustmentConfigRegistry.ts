@@ -457,6 +457,12 @@ const TIMELINE_CONFIG: AdjustmentConfig = {
     desktop: { width: 3, height: 2 },
   }),
   preUploadCopy: "Recommended 600 × 400 px.",
+  // TODO(ISOM-2943): placeholder address. Replace with the Timeline image
+  // guide on support.isomer.gov.sg before this merges.
+  preUploadLinks: {
+    guideLabel: "timeline",
+    guideUrl: "https://www.google.com",
+  },
 }
 
 // Native Image block (P2a) — free-form crop. Unlike every framed component, the

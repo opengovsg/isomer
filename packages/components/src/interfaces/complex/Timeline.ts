@@ -35,9 +35,11 @@ const TimelineEntrySchema = Type.Object(
       IsomerString({
         title: AltTextSchema.title,
         description:
-          "Add a descriptive text so that visually impaired users can understand your image. Required when you add an image.",
+          "Add a descriptive text so that visually impaired users can understand your image",
         pattern: AltTextSchema.pattern,
         errorMessage: AltTextSchema.errorMessage,
+        // Studio shows this field only while the entry has an image.
+        showWhenSet: "imageSrc",
       }),
     ),
     // Set from the image adjustment modal, like InfoCards. focal applies only
@@ -49,6 +51,7 @@ const TimelineEntrySchema = Type.Object(
         description:
           "Describe the image or add attributions. To make sure your caption is readable, keep it under 250 characters.",
         format: "textarea",
+        showWhenSet: "imageSrc",
       }),
     ),
     title: Type.Optional(
