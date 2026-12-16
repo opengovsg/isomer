@@ -6,11 +6,21 @@ import { TRPCError } from "@trpc/server"
 import { z } from "zod"
 import { USER_LINKABLE_RESOURCE_TYPES } from "~/constants/resources"
 import { SEARCH_PAGE_PERMALINK } from "~/constants/sitemap"
+import { IS_ASSET_REGISTRY_ENABLED_FEATURE_KEY } from "~/lib/growthbook"
+import { getPresignedPutUrlSchema } from "~/schemas/asset"
 import { createPageSchema } from "~/schemas/page"
+import { createGrowthBookContext } from "~/server/context"
 import { ajv } from "~/utils/ajv"
 import { ResourceType } from "~prisma/generated/generatedEnums"
 
 import type { McpPrincipal } from "./mcp.auth"
+import {
+  getFileKey,
+  getPresignedPutUrl,
+  PRIVATE_ASSET_TAG,
+  registerAssetUpload,
+  validateUserPermissionsForAsset,
+} from "../asset/asset.service"
 import { db } from "../database"
 import {
   createPage,
@@ -46,7 +56,9 @@ To write a page:
 2. list_components to see the blocks a page can use, then get_component_schema for the ones you need. Copy each example's shape. New pages use the content layout; to edit a page, use the layout get_page returns, which cannot change.
 3. create_page with title, permalink and content. To change an existing page, get_page, edit the content, then update_page with the revision.
 
-Page content is JSON: { layout, page, content: [blocks], version }. Text goes in a "prose" block of headings (levels 2 to 5), paragraphs, lists and tables. Link to another page with href "[resource:<siteId>:<pageId>]". You cannot upload images or files: reuse paths already on the site, or leave images out.
+Page content is JSON: { layout, page, content: [blocks], version }. Text goes in a "prose" block of headings (levels 2 to 5), paragraphs, lists and tables. Link to another page with href "[resource:<siteId>:<pageId>]".
+
+To add an image or file, the page must exist: create_page first if it is new. Call create_asset_upload with the file's exact size in bytes, run its curlCommand with the local file, then put the returned path in the content exactly as given, with no domain: as the image's src (or imageUrl, imageSrc) in place of any placeholder, or as a link's href for a download. Without a shell you cannot upload: reuse paths already on the site, or leave images out.
 
 Write in plain English for the public: short sentences, everyday words, the most important information first.`
 
@@ -126,6 +138,20 @@ function assertValidPageContent(
     })
   }
 }
+
+// Read without attributes, as the browser's asset routes do, so an upload is
+// registered and private from both or neither.
+const isAssetRegistryEnabled = async () => {
+  const gb = await createGrowthBookContext()
+  try {
+    return gb.isOn(IS_ASSET_REGISTRY_ENABLED_FEATURE_KEY)
+  } finally {
+    gb.destroy()
+  }
+}
+
+// POSIX single-quoting, so a header or URL cannot break out of the command.
+const shellQuote = (value: string) => `'${value.replaceAll("'", `'\\''`)}'`
 
 const toolResult = (value: unknown): CallToolResult => ({
   content: [{ type: "text", text: JSON.stringify(value) }],
@@ -558,6 +584,97 @@ export const createStudioMcpServer = (principal: McpPrincipal) => {
           auditMetadata,
         })
         return { pageId, revision: saved.revision }
+      }),
+  )
+
+  server.registerTool(
+    "create_asset_upload",
+    {
+      description:
+        "Get a URL to upload an image or file for a page, and the path to use for it in the page's content. Upload within 5 minutes by running the returned curlCommand with '<local-file-path>' replaced by the file's path; the size must match the file exactly. SVGs must be uploaded in Studio.",
+      inputSchema: z.object({
+        siteId: siteIdSchema,
+        pageId: z
+          .number()
+          .int()
+          .min(1)
+          .describe("The page the file is for, from create_page or get_page"),
+        fileName: z.string().min(1).max(255),
+        fileSize: z.number().int().describe("Exact size of the file in bytes"),
+      }),
+    },
+    ({ siteId, pageId, fileName, fileSize }) =>
+      runTool("create_asset_upload", principal, async () => {
+        const resourceId = String(pageId)
+        // The browser's upload rules: allowed types, size limits, no SVG.
+        const parsed = getPresignedPutUrlSchema.safeParse({
+          siteId,
+          resourceId,
+          fileName,
+          fileSize,
+        })
+        if (!parsed.success) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: parsed.error.issues.map((i) => i.message).join("; "),
+          })
+        }
+
+        await validateUserPermissionsForAsset({
+          siteId,
+          resourceId,
+          action: "create",
+          userId: actor.id,
+        })
+
+        const page = await getPageById(db, { resourceId: pageId, siteId })
+        if (!page || !EDITABLE_PAGE_TYPES.includes(page.type)) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "Page not found" })
+        }
+
+        const fileKey = getFileKey({ siteId, fileName })
+        const isRegistryEnabled = await isAssetRegistryEnabled()
+        if (isRegistryEnabled) {
+          await db.transaction().execute((tx) =>
+            registerAssetUpload(tx, {
+              siteId,
+              key: fileKey,
+              by: actor,
+              resourceId,
+              auditMetadata,
+            }),
+          )
+        }
+
+        const { presignedPutUrl, contentType, contentDisposition } =
+          await getPresignedPutUrl({
+            key: fileKey,
+            fileSize,
+            tags: isRegistryEnabled ? [PRIVATE_ASSET_TAG] : undefined,
+          })
+        mcpLogger.info(
+          { siteId, pageId, fileKey, clientId: principal.clientId },
+          "MCP asset upload URL issued",
+        )
+
+        // S3 rejects the PUT unless these headers match what was signed.
+        const headers = {
+          "Content-Type": contentType,
+          "Content-Disposition": contentDisposition,
+          "Content-Length": String(fileSize),
+        }
+        const headerFlags = Object.entries(headers)
+          .map(([name, value]) => `-H ${shellQuote(`${name}: ${value}`)}`)
+          .join(" ")
+        return {
+          // Studio stores site-relative paths; the domain differs per environment.
+          path: `/${fileKey}`,
+          uploadUrl: presignedPutUrl,
+          method: "PUT",
+          headers,
+          // --globoff: curl would otherwise expand [] and {} in the file name.
+          curlCommand: `curl --fail --globoff ${headerFlags} --upload-file '<local-file-path>' ${shellQuote(presignedPutUrl)}`,
+        }
       }),
   )
 
