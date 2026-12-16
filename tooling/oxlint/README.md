@@ -4,6 +4,8 @@ Shared **Oxlint** configuration for Isomer. This package **depends on** `oxlint`
 
 Workspaces whose `.oxlintrc.json` uses **`jsPlugins`: `eslint-plugin-storybook`** (for `storybook/*` rules) should list **`eslint-plugin-storybook`** in their own `devDependencies`—Oxlint loads that package via [JS plugins](https://oxc.rs/docs/guide/usage/linter/js-plugins); **ESLint itself is not required**.
 
+Shared Isomer rules (for example `isomer/one-hook-per-file`) live in **`plugin/`** and are loaded from the `@isomer/oxlint-config/plugin` export (TypeScript source, same shape as starter-kit). `base.json` enables them through `jsPlugins`. There is no separate compile step.
+
 ## Use in this monorepo
 
 Add the config package to any workspace that runs lint:
@@ -59,8 +61,22 @@ Or set `"options": { "typeAware": true }` in the root Oxlint config only.
 
 ## Exports
 
-| Subpath | File |
-|--------|------|
-| `@isomer/oxlint-config/base` | `base.json` |
+| Subpath                        | File              |
+| ------------------------------ | ----------------- |
+| `@isomer/oxlint-config/base`   | `base.json`       |
+| `@isomer/oxlint-config/plugin` | `plugin/index.ts` |
 
 Add more JSON presets under `tooling/oxlint/` and list them under `exports` in `package.json` as you split shared vs app-specific rules.
+
+## Plugin
+
+Custom rules use `@oxlint/plugins` (`defineRule`, `eslintCompatPlugin`) and `ESTree` types from that package. Vitest runs `RuleTester` from `oxlint/plugins-dev`.
+
+### `isomer/one-hook-per-file`
+
+Any TypeScript file may export at most one custom React hook (identifiers matching `use[A-Z0-9]…`, the same shape as Rules of Hooks, so `useFoo` and `use2FA` count and `userId` does not), except barrel files that only re-export hooks via `export { … } from "…"`. Type-only exports are ignored, and `export { useFoo as default }` counts `useFoo`.
+
+```bash
+pnpm --filter @isomer/oxlint-config test
+pnpm --filter @isomer/oxlint-config typecheck
+```

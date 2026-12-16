@@ -75,10 +75,7 @@
         "require-yield": "error",
         "use-isnan": "error",
         "valid-typeof": "error",
-        "import/consistent-type-specifier-style": [
-          "error",
-          "prefer-top-level"
-        ]
+        "import/consistent-type-specifier-style": ["error", "prefer-top-level"]
       },
       "plugins": ["import"]
     },
@@ -207,6 +204,15 @@
         "no-empty-function": "off"
       },
       "plugins": ["typescript"]
+    },
+    {
+      "files": ["**/*.ts", "**/*.tsx"],
+      "jsPlugins": [
+        { "name": "isomer", "specifier": "@isomer/oxlint-config/plugin" }
+      ],
+      "rules": {
+        "isomer/one-hook-per-file": "error"
+      }
     }
   ]
 }

@@ -18,7 +18,7 @@ import { notFound } from "next/navigation"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 
-import { serializeForInlineScript } from "@isomer/validators"
+import { serializeForInlineScript } from "@isomer/shared/validators"
 
 export const dynamic = "force-static"
 

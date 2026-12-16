@@ -103,7 +103,7 @@ catalog:
   pino: ^10.4.0
   pino-pretty: ^13.2.0
   postcss: ^8.5.32
-  postcss-preset-env: ^11.6.2
+  postcss-preset-env: ^11.6.3
   react-icons: ^5.7.0
   rimraf: ^6.1.4
   react-instantsearch: ^7.55.1
@@ -142,7 +142,7 @@ catalog:
   commander: ^15.0.0
   content-disposition: ^3.0.0
   date-fns-tz: ^3.2.0
-  dd-trace: ^6.24.0
+  dd-trace: ^6.27.0
   exponential-backoff: ^3.1.3
   filenamify: ^7.0.3
   flat: ^6.0.1
@@ -159,6 +159,7 @@ catalog:
   next: 16.5.0
   openid-client: ^5.7.1
   oxfmt: ^0.75.0
+  "@oxlint/plugins": 1.97.0
   oxlint: ^1.96.0
   oxlint-tsgolint: ^7.0.2009
   papaparse: ^5.7.1
@@ -218,8 +219,8 @@ catalogs:
     "@growthbook/growthbook": ^2.2.0
     "@growthbook/growthbook-react": ^2.2.0
   jsonforms:
-    "@jsonforms/core": ^3.8.0
-    "@jsonforms/react": ^3.8.0
+    "@jsonforms/core": ^3.9.0
+    "@jsonforms/react": ^3.9.0
   playwright:
     "@playwright/test": ^1.65.2
     playwright: ^1.65.2
@@ -249,50 +250,50 @@ catalogs:
     "@react-stately/checkbox": ^3.8.1
     "@react-stately/toggle": ^3.10.1
   storybook:
-    storybook: 11.0.2
-    "@storybook/addon-a11y": 11.0.2
-    "@storybook/addon-docs": 11.0.2
-    "@storybook/addon-links": 11.0.2
-    "@storybook/addon-themes": 11.0.2
-    "@storybook/addon-vitest": 11.0.2
-    "@storybook/nextjs-vite": 11.0.2
-    "@storybook/react-vite": 11.0.2
-    eslint-plugin-storybook: 11.0.2
-    storybook-addon-pseudo-states: 11.0.2
+    storybook: 11.0.3
+    "@storybook/addon-a11y": 11.0.3
+    "@storybook/addon-docs": 11.0.3
+    "@storybook/addon-links": 11.0.3
+    "@storybook/addon-themes": 11.0.3
+    "@storybook/addon-vitest": 11.0.3
+    "@storybook/nextjs-vite": 11.0.3
+    "@storybook/react-vite": 11.0.3
+    eslint-plugin-storybook: 11.0.3
+    storybook-addon-pseudo-states: 11.0.3
   tanstack-query:
-    "@tanstack/query-devtools": ^5.108.4
-    "@tanstack/react-query": ^5.108.4
-    "@tanstack/react-query-devtools": ^5.108.4
+    "@tanstack/query-devtools": ^5.108.6
+    "@tanstack/react-query": ^5.108.6
+    "@tanstack/react-query-devtools": ^5.108.6
   tiptap:
-    "@tiptap/core": ^3.35.1
-    "@tiptap/extension-bold": ^3.35.1
-    "@tiptap/extension-bullet-list": ^3.35.1
-    "@tiptap/extension-character-count": ^3.35.1
-    "@tiptap/extension-document": ^3.35.1
-    "@tiptap/extension-dropcursor": ^3.35.1
-    "@tiptap/extension-gapcursor": ^3.35.1
-    "@tiptap/extension-hard-break": ^3.35.1
-    "@tiptap/extension-heading": ^3.35.1
-    "@tiptap/extension-history": ^3.35.1
-    "@tiptap/extension-horizontal-rule": ^3.35.1
-    "@tiptap/extension-image": ^3.35.1
-    "@tiptap/extension-italic": ^3.35.1
-    "@tiptap/extension-link": ^3.35.1
-    "@tiptap/extension-list-item": ^3.35.1
-    "@tiptap/extension-ordered-list": ^3.35.1
-    "@tiptap/extension-paragraph": ^3.35.1
-    "@tiptap/extension-strike": ^3.35.1
-    "@tiptap/extension-subscript": ^3.35.1
-    "@tiptap/extension-superscript": ^3.35.1
-    "@tiptap/extension-table": ^3.35.1
-    "@tiptap/extension-table-cell": ^3.35.1
-    "@tiptap/extension-table-header": ^3.35.1
-    "@tiptap/extension-table-row": ^3.35.1
-    "@tiptap/extension-text": ^3.35.1
-    "@tiptap/extension-underline": ^3.35.1
-    "@tiptap/html": ^3.35.1
-    "@tiptap/pm": ^3.35.1
-    "@tiptap/react": ^3.35.1
+    "@tiptap/core": ^3.35.2
+    "@tiptap/extension-bold": ^3.35.2
+    "@tiptap/extension-bullet-list": ^3.35.2
+    "@tiptap/extension-character-count": ^3.35.2
+    "@tiptap/extension-document": ^3.35.2
+    "@tiptap/extension-dropcursor": ^3.35.2
+    "@tiptap/extension-gapcursor": ^3.35.2
+    "@tiptap/extension-hard-break": ^3.35.2
+    "@tiptap/extension-heading": ^3.35.2
+    "@tiptap/extension-history": ^3.35.2
+    "@tiptap/extension-horizontal-rule": ^3.35.2
+    "@tiptap/extension-image": ^3.35.2
+    "@tiptap/extension-italic": ^3.35.2
+    "@tiptap/extension-link": ^3.35.2
+    "@tiptap/extension-list-item": ^3.35.2
+    "@tiptap/extension-ordered-list": ^3.35.2
+    "@tiptap/extension-paragraph": ^3.35.2
+    "@tiptap/extension-strike": ^3.35.2
+    "@tiptap/extension-subscript": ^3.35.2
+    "@tiptap/extension-superscript": ^3.35.2
+    "@tiptap/extension-table": ^3.35.2
+    "@tiptap/extension-table-cell": ^3.35.2
+    "@tiptap/extension-table-header": ^3.35.2
+    "@tiptap/extension-table-row": ^3.35.2
+    "@tiptap/extension-text": ^3.35.2
+    "@tiptap/extension-underline": ^3.35.2
+    "@tiptap/html": ^3.35.2
+    "@tiptap/pm": ^3.35.2
+    "@tiptap/react": ^3.35.2
   trpc:
     "@trpc/client": ^11.35.2
     "@trpc/next": ^11.35.2
@@ -302,5 +303,5 @@ catalogs:
     "@vitejs/plugin-react": ^6.3.1
     "@vitest/browser-playwright": ^5.1.2
     "@vitest/coverage-istanbul": ^5.1.2
-    vite: ^8.4.0
+    vite: ^8.4.2
     vitest: ^5.1.2
