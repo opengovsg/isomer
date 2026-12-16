@@ -1,18 +1,7 @@
 import { Client } from "pg"
 
-import {
-  createBlob,
-  createFirstVersion,
-  createResource,
-} from "@isomer/seed-from-repo"
-
 import { env } from "./env"
 import searchJson from "./search.json"
-
-interface CreateBaseSiteProps {
-  name: string
-  codeBuildId: string
-}
 
 type Config = {
   config: {
@@ -56,23 +45,6 @@ const runDbAction = async <T>(cb: DbAction<T>) => {
 
   await client.end()
   console.log(`Disconnected from database`)
-
-  return res
-}
-
-export const createBaseSiteInStudio = async ({
-  name,
-  codeBuildId,
-}: CreateBaseSiteProps): Promise<number> => {
-  const res = await runDbAction<number>(async (client) => {
-    const result = await client.query(
-      `INSERT INTO public."Site" (name, config, "codeBuildId", theme) VALUES ($1, $2, $3, $4) RETURNING id`,
-      [name, {}, codeBuildId, {}],
-    )
-
-    console.log(result.rows[0].id)
-    return result.rows[0].id
-  })
 
   return res
 }
@@ -145,16 +117,24 @@ export const createSearchPageForSite = async (siteId: number) => {
     return existingSearchResource.rows[0].id as string
 
   await runDbAction<number>(async (client) => {
-    const blobId = await createBlob(client, searchJson)
-    const resourceId = await createResource(client, {
-      title: "Search",
-      permalink: "search",
-      type: "Page",
-      siteId,
-      parentId: null,
-    })
+    const blob = await client.query(
+      `INSERT INTO public."Blob" (content) VALUES ($1) RETURNING id`,
+      [JSON.stringify(searchJson)],
+    )
+    const resource = await client.query(
+      `INSERT INTO public."Resource" (title, permalink, "parentId", type, state, "publishedVersionId", "siteId") VALUES ('Search', 'search', NULL, 'Page', 'Published', NULL, $1) RETURNING id`,
+      [siteId],
+    )
+    const resourceId = resource.rows[0].id
 
-    await createFirstVersion(client, resourceId, blobId)
+    const version = await client.query(
+      `INSERT INTO public."Version" ("resourceId", "blobId", "versionNum", "publishedBy") VALUES ($1, $2, 1, $3) RETURNING id`,
+      [resourceId, blob.rows[0].id, process.env.PUBLISHER_USER_ID],
+    )
+    await client.query(
+      `UPDATE public."Resource" SET "publishedVersionId" = $1 WHERE id = $2`,
+      [version.rows[0].id, resourceId],
+    )
 
     return resourceId
   })

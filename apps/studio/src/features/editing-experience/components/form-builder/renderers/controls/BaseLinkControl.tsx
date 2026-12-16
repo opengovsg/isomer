@@ -69,7 +69,11 @@ export function BaseLinkControl({
 > &
   Pick<LinkEditorModalProps, "linkTypes"> & { description: string }) {
   const dataString = data && typeof data === "string" ? data : ""
-  const { isOpen, onOpen, onClose } = useDisclosure()
+  const {
+    isOpen: isLinkEditorModalOpen,
+    onOpen: onLinkEditorModalOpen,
+    onClose: onLinkEditorModalClose,
+  } = useDisclosure()
   const pageType = getLinkHrefType(dataString)
   const displayedHref = parseHref(
     dataString,
@@ -118,7 +122,7 @@ export function BaseLinkControl({
               <>
                 <Text textStyle="body-2">{description}</Text>
                 <Button
-                  onClick={onOpen}
+                  onClick={onLinkEditorModalOpen}
                   variant="link"
                   aria-labelledby="button-label"
                   py="0.5rem"
@@ -148,8 +152,8 @@ export function BaseLinkControl({
         // (even though we don't need it here)
         linkText="Link"
         showLinkText={false}
-        isOpen={isOpen}
-        onClose={onClose}
+        isOpen={isLinkEditorModalOpen}
+        onClose={onLinkEditorModalClose}
         onSave={(_, linkHref) => handleChange(path, linkHref)}
       />
     </>

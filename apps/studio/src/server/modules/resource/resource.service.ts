@@ -11,6 +11,7 @@ import type {
 } from "~/schemas/resource"
 import {
   createChildrenPagesComparator,
+  schema,
   type ImageAdjustment,
   type IsomerSitemap,
 } from "@opengovsg/isomer-components"
@@ -23,6 +24,7 @@ import {
   normalizeRedirectPath,
   normalizeRedirectSource,
 } from "~/schemas/redirect/utils"
+import { ajv } from "~/utils/ajv"
 import {
   type FirstImage,
   getSitemapTree,
@@ -61,6 +63,13 @@ import {
 } from "./resource.error"
 import { type Page } from "./resource.types"
 import { tokenizeSearchQuery } from "./resource.utils"
+
+// Compiled once at import, like the save-path validators in page.router.ts and
+// schemas/page.ts. Used to warn (not block) on publishing schema-invalid content.
+const publishBlobValidator = ajv.compile(schema)
+// ajv runs with allErrors:true, so a badly-broken blob (e.g. a large invalid
+// table) can emit many errors. Cap how many we log; keep the full count.
+const MAX_LOGGED_VALIDATION_ERRORS = 10
 
 // Specify the default columns to return from the Resource table
 export const defaultResourceSelect = [
@@ -2099,6 +2108,12 @@ export const publishPageResource = async ({
   userId,
   sitePublish,
 }: PublishPageResourceArgs) => {
+  // Captured inside the transaction, logged only after it commits (see below),
+  // so a rolled-back publish never emits a "published invalid content" signal.
+  let invalidContent:
+    | { blobId: string | null; errorCount: number; errors: unknown[] }
+    | undefined
+
   await db.transaction().execute(async (tx) => {
     // Step 1: Create a new version
     const fullResource = await getFullPageById(tx, {
@@ -2187,6 +2202,20 @@ export const publishPageResource = async ({
       return
     }
 
+    // Non-blocking: publish does not gate on schema (historical content predates
+    // today's stricter schema, and blocking would strand existing live pages).
+    // Capture now (content is in scope) and warn after commit, so invalid content
+    // is visible in logs instead of staying silent until it crashes a site build.
+    // structuredClone: ajv useDefaults mutates input.
+    if (!publishBlobValidator(structuredClone(fullResource.content))) {
+      const errors = publishBlobValidator.errors ?? []
+      invalidContent = {
+        blobId: fullResource.draftBlobId,
+        errorCount: errors.length,
+        errors: errors.slice(0, MAX_LOGGED_VALIDATION_ERRORS),
+      }
+    }
+
     if (fullResource.scheduledAt) {
       await clearScheduledResource(tx, { id: Number(resourceId), siteId })
     }
@@ -2264,6 +2293,15 @@ export const publishPageResource = async ({
       metadata: fullResource,
     })
   })
+
+  // Now that the publish has committed, surface invalid content (captured above).
+  // Warn only — an observability signal, never a gate.
+  if (invalidContent) {
+    logger.warn(
+      { siteId, resourceId, ...invalidContent },
+      `Published invalid content for resource ${resourceId} (site ${siteId})`,
+    )
+  }
 
   // Step 2: Trigger a publish of the site
   if (sitePublish)
