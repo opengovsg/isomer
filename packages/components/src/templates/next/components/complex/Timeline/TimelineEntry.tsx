@@ -24,7 +24,9 @@ const createTimelineEntryStyles = tv({
     image: "h-full w-full object-center",
     caption: "prose-label-sm-medium mt-2 break-words text-base-content-subtle",
     text: "flex min-w-0 flex-1 flex-col gap-2",
-    title: "prose-headline-base-semibold break-words text-base-content-strong",
+    // headline-lg stays larger than the 16px description at every width.
+    // headline-base drops to 15px below lg.
+    title: "prose-headline-lg-semibold break-words text-base-content-strong",
     description:
       "prose-body-base max-w-[65ch] whitespace-pre-line break-words text-base-content",
   },
