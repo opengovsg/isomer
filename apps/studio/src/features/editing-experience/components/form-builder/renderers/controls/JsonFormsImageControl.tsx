@@ -28,6 +28,7 @@ import { FileAttachment } from "~/components/PageEditor/FileAttachment"
 import { JSON_FORMS_RANKING } from "~/constants/formBuilder"
 import { BRIEF_TOAST_SETTINGS } from "~/constants/toast"
 import { useOptionalEditorDrawerContext } from "~/contexts/useOptionalEditorDrawerContext"
+import { PLACEHOLDER_IMAGE_FILENAME } from "~/features/editing-experience/components/constants"
 import { fetchImageBlob } from "~/features/editing-experience/components/ImageAdjustmentModal/useSaveImageAdjustment"
 import { pageOrLinkSchema } from "~/features/editing-experience/schema"
 import { useQueryParse } from "~/hooks/useQueryParse"
@@ -412,25 +413,31 @@ function JsonFormsImageControl({
           )}
           {/* The modal owns the fit toggle. Offer it inline when the modal
               can't open. */}
-          {hasImageFitField && !canAdjust && (
-            <FormControl mt="1rem">
-              <FormLabel description='Select "Resize image to fit" only if the image has a white background.'>
-                Image display
-              </FormLabel>
-              <RadioGroup
-                aria-label="Image display"
-                value={initialImageFit}
-                onChange={(value) => handleChange(imageFitPath, value)}
-              >
-                <Radio my="1px" value={IMAGE_FIT.Cover} allowDeselect={false}>
-                  Default (recommended)
-                </Radio>
-                <Radio my="1px" value={IMAGE_FIT.Content} allowDeselect={false}>
-                  Resize image to fit
-                </Radio>
-              </RadioGroup>
-            </FormControl>
-          )}
+          {hasImageFitField &&
+            !canAdjust &&
+            data !== `/${PLACEHOLDER_IMAGE_FILENAME}` && (
+              <FormControl mt="1rem">
+                <FormLabel description='Select "Resize image to fit" only if the image has a white background.'>
+                  Image display
+                </FormLabel>
+                <RadioGroup
+                  aria-label="Image display"
+                  value={initialImageFit}
+                  onChange={(value) => handleChange(imageFitPath, value)}
+                >
+                  <Radio my="1px" value={IMAGE_FIT.Cover} allowDeselect={false}>
+                    Default (recommended)
+                  </Radio>
+                  <Radio
+                    my="1px"
+                    value={IMAGE_FIT.Content}
+                    allowDeselect={false}
+                  >
+                    Resize image to fit
+                  </Radio>
+                </RadioGroup>
+              </FormControl>
+            )}
           {!canAdjust && uploadTarget && (
             // Hidden. "Replace image" above clicks its file input.
             <Box display="none">
