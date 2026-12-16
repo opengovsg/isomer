@@ -75,7 +75,8 @@ export const TimelineEntry = ({
   shouldLazyLoad = true,
 }: Props) => {
   const TitleTag = getHeadingTag(headingLevel)
-  // An image with no alt text is not shown. See the schema.
+  // The schema requires alt text with an image. This guard covers content
+  // saved another way.
   const hasImage = !!imageSrc && !!imageAlt
   // "contain" shows the whole image, so a focal point saved under "cover"
   // must not move it.

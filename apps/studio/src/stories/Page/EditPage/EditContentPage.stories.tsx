@@ -183,6 +183,38 @@ export const EditTimelineEntry: Story = {
   },
 }
 
+// An entry with an image and no alternate text can't be saved.
+export const EditTimelineEntryMissingAltText: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        pageHandlers.readPageAndBlob.content([
+          {
+            type: "timeline",
+            entries: [
+              {
+                date: "1986",
+                imageSrc: "https://placehold.co/900x600",
+                description: "Work starts on a second runway.",
+              },
+            ],
+          } as IsomerComponent,
+        ]),
+        ...COMMON_HANDLERS,
+      ],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    // With no title, the block is listed as "Timeline".
+    const button = await canvas.findByRole("button", { name: /^Timeline/i })
+    await userEvent.click(button)
+    const entryButton = await canvas.findByRole("button", { name: /1986/i })
+    await userEvent.click(entryButton)
+    await canvas.findByRole("textbox", { name: /date/i })
+  },
+}
+
 export const AddBlock: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)

@@ -56,6 +56,28 @@ export const TextOnly: Story = {
   },
 }
 
+// The block title is optional. With no title there is no heading, and entry
+// titles take the heading level the block title would have had.
+export const NoTitle: Story = {
+  args: {
+    entries: [
+      {
+        date: "1970",
+        title: "The board is formed",
+        description: "Twelve staff start work in a rented office.",
+      },
+      {
+        date: "1984",
+        description: "The board moves to its own building.",
+      },
+      {
+        date: "2001",
+        description: "The first overseas office opens.",
+      },
+    ],
+  },
+}
+
 export const WithImages: Story = {
   args: {
     title: "1981 to 1990",
@@ -210,7 +232,7 @@ export const LongContent: Story = {
         title:
           "An entry title that is much longer than usual and has to wrap as well",
         description:
-          "Averyveryveryveryveryveryveryveryveryveryveryveryverylongwordwithnospaces. This description is close to the limit. It keeps going so that we can see how a long paragraph sits next to the image on a wide screen and under it on a phone. It should stay readable and should not push the page sideways.",
+          "Averyveryveryveryveryveryveryveryveryveryveryveryverylongwordwithnospaces. This description is longer than most. It keeps going so that we can see how a long paragraph sits next to the image on a wide screen and under it on a phone. It should stay readable and should not push the page sideways.",
       },
       {
         date: "2028",

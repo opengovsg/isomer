@@ -201,13 +201,25 @@ export const DEFAULT_BLOCKS = {
   timeline: {
     type: "timeline",
     title: "Our history",
+    subtitle: "Tell readers what this timeline covers.",
+    // One entry with every field, one with the minimum, one with a title and
+    // no image, so editors see what's possible and delete what they don't need.
     entries: [
       {
-        date: "1984",
+        date: "1990",
+        imageSrc: "/placeholder_no_image.png",
+        imageAlt: "Enter a descriptive alt text.",
+        imageCaption: "Add a caption or image credit.",
+        title: "Give this entry a title",
         description: "Say what happened, in one or two sentences.",
       },
       {
-        date: "1990",
+        date: "2000",
+        description: "An entry needs only a date and a description.",
+      },
+      {
+        date: "March 2010",
+        title: "Dates can be a year, a month or a range",
         description: "Add one entry for each event, in the order to show them.",
       },
     ],
@@ -389,9 +401,9 @@ export const BLOCK_TO_META: Record<
   },
   timeline: {
     label: "Timeline",
-    description: "Show events or key dates in order.",
+    description: "Show what happened, or what's coming up, by date.",
     usageText:
-      "Tell your agency's history, or list the key dates of an application or project.",
+      "Tell your agency's history, or list key dates for an application or project. For instructions, use Steps.",
     imageSrc: "/assets/block-images/Timeline.png",
   },
   infobar: {

@@ -69,7 +69,6 @@ export { StepsSchema, type StepsProps } from "./Steps"
 export {
   TimelineSchema,
   TIMELINE_MAX_ENTRIES,
-  TIMELINE_DESCRIPTION_MAX_LENGTH,
   type TimelineProps,
   type TimelineEntryProps,
 } from "./Timeline"

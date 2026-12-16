@@ -34,11 +34,17 @@ export const Timeline = ({
     <section id={id} className={styles.outerContainer()}>
       <div className={styles.contentContainer()}>
         <div className={styles.innerContainer()}>
-          <div className={styles.header()}>
-            <TitleTag className={styles.headerTitle()}>{title}</TitleTag>
+          {(title || subtitle) && (
+            <div className={styles.header()}>
+              {title && (
+                <TitleTag className={styles.headerTitle()}>{title}</TitleTag>
+              )}
 
-            {subtitle && <p className={styles.headerSubtitle()}>{subtitle}</p>}
-          </div>
+              {subtitle && (
+                <p className={styles.headerSubtitle()}>{subtitle}</p>
+              )}
+            </div>
+          )}
 
           <ol className={styles.list()}>
             {entries.map((entry, index) => (
@@ -50,7 +56,9 @@ export const Timeline = ({
                   index > 0 &&
                   entries[index - 1]?.date.trim() === entry.date.trim()
                 }
-                headingLevel={headingLevel + 1}
+                // With no block title, entry titles take its heading level so
+                // the page outline doesn't skip a level.
+                headingLevel={title ? headingLevel + 1 : headingLevel}
                 site={site}
                 shouldLazyLoad={shouldLazyLoad}
               />
