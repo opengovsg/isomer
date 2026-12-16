@@ -17,8 +17,8 @@ const createTimelineEntryStyles = tv({
       "absolute left-0 top-2 h-3 w-3 rounded-full bg-brand-canvas-inverse ring-4 ring-white",
     date: "prose-title-md-semibold mb-2 break-words text-base-content-strong",
     body: "flex flex-col gap-4",
-    // w-60 by aspect-[3/2] is 240 by 160, the same shape as Cards.
-    figure: "w-60 max-w-full flex-none",
+    // w-72 by aspect-[3/2] is 288 by 192, the same shape as Cards.
+    figure: "w-72 max-w-full flex-none",
     imageContainer:
       "aspect-[3/2] w-full overflow-hidden rounded border border-base-divider-subtle bg-base-canvas",
     image: "h-full w-full object-center",
