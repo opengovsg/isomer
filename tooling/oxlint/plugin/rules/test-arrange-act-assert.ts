@@ -23,7 +23,7 @@ const TEST_CALLEE_MODIFIERS = new Set([
   "concurrent",
 ])
 
-type TestFunction = ESTree.ArrowFunctionExpression | ESTree.FunctionExpression
+type TestFunction = ESTree.ArrowFunctionExpression | ESTree.Function
 
 function isItOrTestIdentifier(node: ESTree.Expression | ESTree.Super): boolean {
   return (
