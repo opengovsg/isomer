@@ -292,6 +292,21 @@ export const selectionIsFullyMergedColumn = (
   return (node.attrs.rowspan as number) === rect.map.height
 }
 
+// A merged cell keeps the type of its top-left cell, and header cells only hold
+// paragraphs. The library doesn't check, so merging a list into a header breaks
+// the table.
+const mergedCellAcceptsContent = ({
+  map,
+  table,
+  ...rect
+}: MergeSelectionRect): boolean => {
+  const [target, ...others] = map
+    .cellsInRect(rect)
+    .map((cellPos) => table.nodeAt(cellPos))
+  if (!target) return false
+  return others.every((cell) => !cell || target.type.validContent(cell.content))
+}
+
 // Menu and mergeCells both call these. A merged cell that fills a row, column,
 // or table is still one cell, so the axis menu must use the same checks.
 export const canMergeCells = (state: EditorState): boolean => {
@@ -300,7 +315,12 @@ export const canMergeCells = (state: EditorState): boolean => {
   if (isSingleCellSelection(selection)) return false
   // The library refuses a selection whose edge cuts through a merged cell; a
   // dry run (no dispatch) keeps the menu from offering a merge that won't run.
-  return canMergeCellSelection(selectedRect(state)) && mergeCells(state)
+  const rect = selectedRect(state)
+  return (
+    canMergeCellSelection(rect) &&
+    mergeCells(state) &&
+    mergedCellAcceptsContent(rect)
+  )
 }
 
 export const canSplitCell = (state: EditorState): boolean => {
