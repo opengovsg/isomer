@@ -61,17 +61,81 @@ const getBottomRightCellDocumentPos = (state: EditorState): number | null => {
   return bottomRightPos
 }
 
-const getBottomRightCellRect = (
+const getBottomRightCell = (
   view: EditorView,
   state: EditorState,
-): DOMRect | null => {
+): HTMLElement | null => {
   const cellPos = getBottomRightCellDocumentPos(state)
   if (cellPos === null) return null
 
   const dom = view.nodeDOM(cellPos)
-  if (!(dom instanceof HTMLElement)) return null
+  return dom instanceof HTMLElement ? dom : null
+}
 
-  return dom.getBoundingClientRect()
+const clips = (overflow: string) =>
+  overflow === "auto" || overflow === "scroll" || overflow === "hidden"
+
+// Portaled menu: hide when the anchor cell corner is outside the editor scrollport.
+const isCornerOutsideEditor = (
+  view: EditorView,
+  cellEl: HTMLElement,
+): boolean => {
+  const { right, bottom } = cellEl.getBoundingClientRect()
+  const scrollParent = getEditorScrollParent(view)
+  const root = scrollParent instanceof HTMLElement ? scrollParent : view.dom
+  let element: HTMLElement | null = cellEl.parentElement
+
+  while (element) {
+    const { overflowX, overflowY } = getComputedStyle(element)
+    const bounds = element.getBoundingClientRect()
+    const outsideX =
+      clips(overflowX) && (right < bounds.left || right > bounds.right)
+    // Only the editor's own scrollport clips vertically. Nested boxes such as
+    // the table's horizontal scroller compute overflow-y to auto as well.
+    const outsideY =
+      element === scrollParent &&
+      clips(overflowY) &&
+      (bottom < bounds.top || bottom > bounds.bottom)
+    if (outsideX || outsideY) return true
+    if (element === root) break
+    element = element.parentElement
+  }
+
+  return false
+}
+
+/** Marks the editor's content area, table handles included. */
+export const EDITOR_CONTENT_AREA_ATTR = "data-editor-content-area"
+
+// A sticky toolbar can cover the pencil while its corner is still inside the
+// scrollport, so hide the pencil when something outside the editor's content
+// area is drawn over any part of it. The pencil is centred on the corner, so
+// sample its top edge as well as the corner itself. The table's own handles
+// (column resize, drag) live in the content area, and the menu's portaled
+// elements are skipped.
+const isPencilCovered = (
+  view: EditorView,
+  cellEl: HTMLElement,
+  menuEl: HTMLElement,
+  width: number,
+  height: number,
+): boolean => {
+  const contentArea =
+    view.dom.closest(`[${EDITOR_CONTENT_AREA_ATTR}]`) ?? view.dom
+  const { right, bottom } = cellEl.getBoundingClientRect()
+  const top = bottom - height / 2 + 1
+  const points: [number, number][] = [
+    [right - 1, bottom - 1],
+    [right - width / 2 + 1, top],
+    [right, top],
+    [right + width / 2 - 1, top],
+  ]
+  return points.some(([x, y]) => {
+    const topmost = cellEl.ownerDocument
+      .elementsFromPoint(x, y)
+      .find((element) => !menuEl.contains(element))
+    return topmost !== undefined && !contentArea.contains(topmost)
+  })
 }
 
 interface TriggerPlacement extends TableBubbleMenuPosition {
@@ -81,17 +145,22 @@ interface TriggerPlacement extends TableBubbleMenuPosition {
 
 // The pencil is centered on the selection's bottom-right corner. The actions
 // list is positioned from this rect, so viewport shifting never moves the pencil.
+// false: anchor outside scrollport. null: not measurable yet.
 const measureTrigger = (
   view: EditorView,
   state: EditorState,
   triggerEl: HTMLElement,
-): TriggerPlacement | null => {
-  const cell = getBottomRightCellRect(view, state)
-  if (!cell) return null
+  menuEl: HTMLElement,
+): TriggerPlacement | null | false => {
+  const cellEl = getBottomRightCell(view, state)
+  if (!cellEl) return null
+  if (isCornerOutsideEditor(view, cellEl)) return false
 
+  const cell = cellEl.getBoundingClientRect()
   const width = triggerEl.offsetWidth
   const height = triggerEl.offsetHeight
   if (width === 0 || height === 0) return null
+  if (isPencilCovered(view, cellEl, menuEl, width, height)) return false
 
   return {
     x: Math.round(cell.right - width / 2),
@@ -131,13 +200,18 @@ const attachScrollListeners = (
   const scrollTarget = getEditorScrollParent(view)
 
   if (scrollTarget instanceof HTMLElement) {
-    scrollTarget.addEventListener("scroll", onUpdate, { passive: true })
+    // Capture so a table's horizontal scrollport, nested inside the editor,
+    // hides the pencil too.
+    scrollTarget.addEventListener("scroll", onUpdate, {
+      passive: true,
+      capture: true,
+    })
   }
   window.addEventListener("resize", onUpdate, { passive: true })
 
   return () => {
     if (scrollTarget instanceof HTMLElement) {
-      scrollTarget.removeEventListener("scroll", onUpdate)
+      scrollTarget.removeEventListener("scroll", onUpdate, { capture: true })
     }
     window.removeEventListener("resize", onUpdate)
   }
@@ -212,8 +286,17 @@ export const useTableBubbleMenuPosition = ({
     const pencilReference = createPencilReference(() => placement, triggerEl)
 
     const update = () => {
-      placement = measureTrigger(getView(), getState(), triggerEl)
-      if (!placement) return
+      const measured = measureTrigger(getView(), getState(), triggerEl, menuEl)
+      if (measured === false) {
+        requestId += 1
+        placement = null
+        const flush = layoutEffectDepth.current === 0
+        commitPosition(setTrigger, null, flush)
+        commitPosition(setActions, null, flush)
+        return
+      }
+      if (!measured) return
+      placement = measured
 
       commitPosition(
         setTrigger,

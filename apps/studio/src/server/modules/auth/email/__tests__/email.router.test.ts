@@ -39,9 +39,7 @@ describe("auth.email", () => {
       const result = caller.login({ email: "" })
 
       // Assert
-      await expect(result).rejects.toThrow(
-        "Please sign in with a valid email address.",
-      )
+      await expect(result).rejects.toThrow("Please enter an email address.")
     })
 
     it("should throw 400 if email is invalid", async () => {
@@ -66,11 +64,13 @@ describe("auth.email", () => {
         email: TEST_VALID_EMAIL,
         otpPrefix: expect.any(String),
       }
-      expect(spy).toHaveBeenCalledWith({
-        body: expect.stringContaining("Your OTP is"),
-        recipient: TEST_VALID_EMAIL,
-        subject: expect.stringContaining("Sign in to"),
-      })
+      expect(spy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          body: expect.stringContaining(`${result.otpPrefix}&nbsp;&ndash;`),
+          recipient: TEST_VALID_EMAIL,
+          subject: expect.stringMatching(/^Your Isomer Studio( \(.+\))? OTP$/),
+        }),
+      )
       expect(result).toEqual(expectedReturn)
     })
 

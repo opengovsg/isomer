@@ -2,43 +2,68 @@ export { AccordionSchema, type AccordionProps } from "./Accordion"
 export { BlockquoteSchema, type BlockquoteProps } from "./Blockquote"
 export { ButtonSchema, type ButtonProps } from "./Button"
 export { LogoCloudSchema, type LogoCloudProps } from "./LogoCloud"
+export { CalloutSchema, type CalloutProps } from "./Callout/Callout"
 export {
-  CalloutSchema,
   DEFAULT_CALLOUT_VARIANT,
-  type CalloutProps,
   type CalloutVariant,
-} from "./Callout"
+} from "./Callout/constants"
 export { type CardsProps } from "./Cards"
 export { ContentpicSchema, type ContentpicProps } from "./Contentpic"
 export { FormSGSchema, type FormSGProps } from "./FormSG"
 export {
-  getHeroStyleVariantForBranchTitle,
-  HERO_STYLE,
+  HeroCarouselSlideSchema,
   HeroSchema,
+  type HeroGradientQuickLinksItem,
+  type HeroGradientQuickLinksProps,
+  type HeroBlockProps,
+  type HeroCarouselProps,
+  type HeroGradientButtonsProps,
+  type HeroGradientProps,
   type HeroProps,
+} from "./Hero/Hero"
+export {
+  getHeroStyleVariantForBranchTitle,
+  HERO_GRADIENT_ACTION_LAYOUT,
+  HERO_BLOCK_IMAGE_EDGE,
+  HERO_BLOCK_IMAGE_POSITION,
+  HERO_CAROUSEL_CONTENT_ALIGNMENT,
+  HERO_CAROUSEL_LAYOUT,
+  HERO_QUICK_LINKS_LIMITS,
+  HERO_STYLE,
+  type HeroGradientActionLayout,
+  type HeroCarouselContentAlignment,
+  type HeroCarouselImagePosition,
+  type HeroCarouselLayout,
   type HeroStyleVariant,
-} from "./Hero"
+} from "./Hero/constants"
 export { IframeSchema, type IframeProps } from "./Iframe"
 export {
   generateImageSrcSchema,
   ImageSrcSchema,
   AltTextSchema,
   ImageSchema,
+  imageAdjustmentSchema,
   type ImageProps,
+  type ImageAdjustment,
 } from "./Image"
 export {
-  InfoCardsSchema,
+  InfoCardsDefaultSchema,
+  InfoCardsHomepageSchema,
+  INFOCARDS_CAROUSEL_MAX_CARDS,
   type InfoCardsProps,
+} from "./InfoCards/InfoCards"
+export {
   CARDS_WITHOUT_IMAGES,
   CARDS_WITH_IMAGES,
-} from "./InfoCards"
+  INFOCARDS_DISPLAY,
+} from "./InfoCards/constants"
 export { InfoColsSchema, type InfoColsProps } from "./InfoCols"
 export {
   InfobarDefaultSchema,
   InfobarHomepageSchema,
   type InfobarProps,
 } from "./Infobar"
-export { InfopicSchema, type InfopicProps } from "./Infopic"
+export { InfopicSchema, type InfopicProps } from "./Infopic/Infopic"
 export { KeyStatisticsSchema, type KeyStatisticsProps } from "./KeyStatistics"
 export { StepsSchema, type StepsProps } from "./Steps"
 export { MapSchema, type MapProps } from "./Map"

@@ -37,7 +37,6 @@
     "build": "run-p build:* && pnpm pack",
     "build-storybook": "storybook build",
     "build:module": "tsc -p tsconfig.module.build.json && tsc-alias -p tsconfig.module.build.json",
-    "chromatic": "pnpm exec chromatic --project-token=$CHROMATIC_PROJECT_TOKEN",
     "clean": "git clean -xdf .turbo node_modules dist",
     "dev": "tsc -w",
     "format": "oxfmt --check . --ignore-path ../../.gitignore",
@@ -49,13 +48,14 @@
     "supportedBrowsers": "echo \"export default $(browserslist-useragent-regexp --allowHigherVersions)\" > src/utils/supportedBrowsers.ts",
     "test": "run-s test:*",
     "test-ci:unit": "dotenv -e .env.test vitest run --coverage",
+    "test-storybook": "STORYBOOK_TESTS=true vitest run",
     "test:unit": "dotenv -e .env.test vitest run",
     "test:watch": "pnpm exec vitest watch",
     "typecheck": "tsgo --noEmit --emitDeclarationOnly false"
   },
   "dependencies": {
     "@headlessui/react": "catalog:",
-    "@isomer/validators": "workspace:*",
+    "@isomer/shared": "workspace:*",
     "@react-aria/button": "catalog:react-aria",
     "@react-aria/checkbox": "catalog:react-aria",
     "@react-aria/focus": "catalog:react-aria",
@@ -71,17 +71,17 @@
     "interweave-ssr": "catalog:",
     "isomorphic-dompurify": "catalog:",
     "js-md5": "catalog:",
-    "lodash-es": "catalog:",
     "react-icons": "catalog:",
     "react-instantsearch": "catalog:",
     "tailwind-merge": "catalog:",
     "tailwind-variants": "catalog:",
     "tailwindcss-react-aria-components": "catalog:",
     "type-fest": "catalog:",
-    "usehooks-ts": "catalog:",
-    "zod": "catalog:"
+    "usehooks-ts": "catalog:"
   },
   "devDependencies": {
+    "@argos-ci/cli": "catalog:argos",
+    "@argos-ci/storybook": "catalog:argos",
     "@isomer/oxlint-config": "workspace:*",
     "@isomer/storybook-config": "workspace:*",
     "@isomer/tsconfig": "workspace:*",
@@ -89,9 +89,9 @@
     "@storybook/addon-docs": "catalog:storybook",
     "@storybook/addon-links": "catalog:storybook",
     "@storybook/addon-themes": "catalog:storybook",
+    "@storybook/addon-vitest": "catalog:storybook",
     "@storybook/react-vite": "catalog:storybook",
     "@testing-library/react": "catalog:",
-    "@types/lodash-es": "catalog:",
     "@types/react": "catalog:react",
     "@types/react-dom": "catalog:react",
     "@typescript/native-preview": "catalog:",
@@ -100,7 +100,6 @@
     "@vitest/coverage-istanbul": "catalog:vitest",
     "bootstrap-icons": "catalog:",
     "browserslist-useragent-regexp": "catalog:",
-    "chromatic": "catalog:",
     "eslint-plugin-storybook": "catalog:storybook",
     "mockdate": "catalog:",
     "msw": "catalog:",
@@ -126,7 +125,8 @@
   },
   "browserslist": [
     "defaults",
-    "chrome >= 64, edge >= 79, firefox >= 67, opera >= 51, safari >= 12",
+    "chrome >= 111, edge >= 111, firefox >= 111, safari >= 16.4, ios_saf >= 16.4",
+    "not chrome < 111",
     "not dead"
   ],
   "msw": {

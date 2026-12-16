@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 
-import { withChromaticModes } from "@isomer/storybook-config"
+import { withArgosModes } from "@isomer/storybook-config"
 
 import { UnsupportedBrowserBanner } from "./UnsupportedBrowserBanner"
 
@@ -8,11 +8,14 @@ const meta: Meta = {
   title: "Next/Internal Components/UnsupportedBrowserBanner",
   component: UnsupportedBrowserBanner,
   argTypes: {},
+  beforeEach: () => {
+    sessionStorage.removeItem("unsupported-browser-banner-dismissed")
+  },
   parameters: {
     themes: {
       themeOverride: "Isomer Next",
     },
-    chromatic: withChromaticModes(["desktop", "tablet", "mobile"]),
+    argos: withArgosModes(["desktop", "tablet", "mobile"]),
   },
 }
 export default meta
@@ -25,7 +28,7 @@ export const Default: Story = {}
 export const Supported: Story = {
   args: {
     userAgent:
-      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/64.0.3282.140 Safari/537.36",
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/111.0.0.0 Safari/537.36",
   },
 }
 

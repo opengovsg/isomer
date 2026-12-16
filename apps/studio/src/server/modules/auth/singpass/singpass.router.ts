@@ -16,11 +16,20 @@ import {
   generateSessionOptions,
   SINGPASS_COMPLETED_SESSION_TTL_HOURS,
 } from "../session"
+import {
+  singpassErrorCode,
+  singpassLoginLogFields,
+  singpassLogMessage,
+  singpassTokenExchangeErrorCategory,
+  singpassTrpcErrorCode,
+} from "./singpass.observability"
 import { getAuthorizationUrl, login } from "./singpass.service"
 
 export const singpassRouter = router({
   login: publicProcedure
     .input(singpassLoginSchema)
+    // TODO: Re-enable per-user + IP rate limits once fingerprint can include session userId.
+    // .meta({ rateLimitOptions: { max: 10, windowMs: 60 * 1000 } })
     .mutation(async ({ ctx, input: { landingUrl } }) => {
       // NOTE: The Singpass login flow is not the first login mechanism that the
       // user encounters, as they should have completed the email OTP
@@ -36,11 +45,44 @@ export const singpassRouter = router({
       const { userId, verificationToken } = ctx.session.singpass.sessionState
 
       ctx.logger.info(
-        { landingUrl },
-        `Starting Singpass login flow: ${landingUrl.toString()}`,
+        singpassLoginLogFields({
+          stage: "authorization",
+          authorizationPhase: "start",
+          landingUrl,
+        }),
+        singpassLogMessage({
+          message: `login flow starting: ${landingUrl.toString()}`,
+        }),
       )
 
-      const { authorizationUrl, session } = await getAuthorizationUrl()
+      let authorizationUrl: string
+      let session: Awaited<ReturnType<typeof getAuthorizationUrl>>["session"]
+      try {
+        const authorization = await getAuthorizationUrl({
+          logger: ctx.logger,
+        })
+        authorizationUrl = authorization.authorizationUrl
+        session = authorization.session
+      } catch (error) {
+        ctx.logger.error(
+          {
+            ...singpassLoginLogFields({
+              stage: "authorization",
+              outcome: "failure",
+            }),
+            singpassError: singpassErrorCode(error),
+            err: error,
+          },
+          singpassLogMessage({
+            message: "authorization request failed",
+          }),
+        )
+        throw new TRPCError({
+          code: singpassTrpcErrorCode(error),
+          message: "Singpass login failed",
+          cause: error,
+        })
+      }
 
       // Reset session state without destroy() — iron-session v9 treats destroy as terminal.
       clearSessionData(ctx.session)
@@ -86,7 +128,9 @@ export const singpassRouter = router({
 
   callback: publicProcedure
     .input(singpassCallbackSchema)
-    .query(async ({ ctx, input: { state, code } }) => {
+    // TODO: Re-enable per-user + IP rate limits once fingerprint can include session userId.
+    // .meta({ rateLimitOptions: { max: 10, windowMs: 60 * 1000 } })
+    .query(async ({ ctx, input: { state, code, iss } }) => {
       if (!ctx.session.singpass?.sessionState) {
         ctx.logger.warn("No Singpass session state found")
 
@@ -96,20 +140,44 @@ export const singpassRouter = router({
         })
       }
 
-      const { codeVerifier, nonce, userId, verificationToken } =
-        ctx.session.singpass.sessionState
+      const {
+        codeVerifier,
+        nonce,
+        userId,
+        verificationToken,
+        state: expectedState,
+        dpopPrivateJwk,
+      } = ctx.session.singpass.sessionState
 
-      if (!code || !codeVerifier || !nonce || !userId) {
+      if (
+        !code ||
+        !codeVerifier ||
+        !nonce ||
+        !userId ||
+        !expectedState ||
+        !dpopPrivateJwk ||
+        state !== expectedState
+      ) {
         // Do not log `code`, `codeVerifier`, or `nonce` — they are OAuth/OIDC secrets
         // (PKCE verifier + auth code complete the token exchange; nonce binds the ID token).
         ctx.logger.error(
           {
+            ...singpassLoginLogFields({
+              stage: "callback",
+              outcome: "failure",
+              reason: "invalid_session_state",
+            }),
             hasCode: !!code,
             hasCodeVerifier: !!codeVerifier,
             hasNonce: !!nonce,
+            hasState: !!expectedState,
+            stateMatches: state === expectedState,
+            hasDpopKey: !!dpopPrivateJwk,
             userId,
           },
-          "Invalid Singpass session state",
+          singpassLogMessage({
+            message: "invalid session state",
+          }),
         )
 
         throw new TRPCError({
@@ -118,27 +186,62 @@ export const singpassRouter = router({
         })
       }
 
-      const { uuid } = await login({
-        code,
-        codeVerifier,
-        nonce,
-        state,
-      })
+      let uuid: string | undefined
+      try {
+        const result = await login({
+          code,
+          codeVerifier,
+          nonce,
+          state: expectedState,
+          iss,
+          dpopPrivateJwk,
+          logger: ctx.logger,
+        })
+        uuid = result.uuid
+      } catch (error) {
+        ctx.logger.error(
+          {
+            ...singpassLoginLogFields({
+              stage: "callback",
+              outcome: "failure",
+              reason: "token_exchange",
+            }),
+            singpassError: singpassTokenExchangeErrorCategory(error),
+          },
+          singpassLogMessage({
+            message: "login failed",
+          }),
+        )
+        // Only actionable failures stay 500 (what the on-call monitor pages on);
+        // user noise and transient Singpass/network faults get other codes.
+        throw new TRPCError({
+          code: singpassTrpcErrorCode(error),
+          message: "Singpass login failed",
+        })
+      }
 
       if (!uuid) {
         // Do not log `code`, `codeVerifier`, or `nonce` — see comment above.
         ctx.logger.error(
           {
+            ...singpassLoginLogFields({
+              stage: "callback",
+              outcome: "failure",
+              reason: "missing_uuid",
+            }),
             hasCode: !!code,
             hasCodeVerifier: !!codeVerifier,
             hasNonce: !!nonce,
             state,
           },
-          "Failed to login to Singpass",
+          singpassLogMessage({
+            message: "login failed",
+          }),
         )
 
         throw new TRPCError({
-          // TODO: Change to SERVICE_UNAVAILABLE when TRPC is upgraded to 11.x
+          // Token exchange succeeded but the ID token carried no user UUID —
+          // a contract/our-side fault, so it stays an actionable 500.
           code: "INTERNAL_SERVER_ERROR",
           message: "Singpass login failed",
         })
@@ -177,6 +280,17 @@ export const singpassRouter = router({
           })
         })
       } else if (possibleUser.singpassUuid !== uuid) {
+        ctx.logger.error(
+          singpassLoginLogFields({
+            stage: "callback",
+            outcome: "failure",
+            reason: "profile_mismatch",
+            userId,
+          }),
+          singpassLogMessage({
+            message: "profile does not match user",
+          }),
+        )
         throw new TRPCError({
           // NOTE: We use NOT_FOUND here as UNAUTHORIZED would cause the session
           // state to be destroyed by the error handler middleware
@@ -205,6 +319,18 @@ export const singpassRouter = router({
         }),
       )
       await ctx.session.save()
+
+      ctx.logger.info(
+        singpassLoginLogFields({
+          stage: "callback",
+          outcome: "success",
+          isNewUser: !possibleUser.singpassUuid,
+          userId,
+        }),
+        singpassLogMessage({
+          message: "login completed",
+        }),
+      )
 
       return {
         isNewUser: !possibleUser.singpassUuid,

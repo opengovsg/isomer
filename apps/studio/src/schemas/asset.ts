@@ -6,7 +6,9 @@ import {
   MAX_IMG_FILE_SIZE_BYTES,
   MAX_SVG_FILE_SIZE_BYTES,
 } from "~/lib/fileUpload"
+import { BAKEABLE_EXTENSIONS } from "~/lib/imageBake"
 import { formatFileSizeLimit } from "~/utils/formatFileSizeLimit"
+import { AssetLinkSource } from "~prisma/generated/generatedEnums"
 
 // Combine allowed extensions from existing constants
 const ALLOWED_EXTENSIONS = [
@@ -23,7 +25,7 @@ const fileNameSchema = z
     error: "Missing file name",
   })
   .refine(fileNameStartingCharRefine, {
-    message: fileNameStartingCharMessage,
+    error: fileNameStartingCharMessage,
   })
   .refine(
     (fileName) => {
@@ -44,14 +46,14 @@ const fileNameSchema = z
       return ALLOWED_EXTENSIONS.includes(extension)
     },
     {
-      message: "File type not allowed. Please upload a supported file type.",
+      error: "File type not allowed. Please upload a supported file type.",
     },
   )
 
 const fileSizeSchema = z
   .number({ error: "Missing file size" })
   .int()
-  .min(1, { message: "File size must be greater than 0 bytes" })
+  .min(1, { error: "File size must be greater than 0 bytes" })
 
 // Cross-field: the size limit that applies to `fileSize` depends on `fileName`'s
 // extension, so it can't be expressed as a per-field constraint. Shared between
@@ -74,6 +76,28 @@ const fileSizeRefine = (
   })
 }
 
+// Page uploads link to their resource; uploads from site settings name the
+// site-wide section instead
+export const siteWideAssetSourceSchema = z.enum([
+  AssetLinkSource.SITE_CONFIG,
+  AssetLinkSource.NAVBAR,
+  AssetLinkSource.FOOTER,
+])
+export type SiteWideAssetSource = z.infer<typeof siteWideAssetSourceSchema>
+
+const assetLinkTargetRefine = (
+  { resourceId, source }: { resourceId?: string; source?: SiteWideAssetSource },
+  ctx: z.RefinementCtx,
+) => {
+  if (resourceId === undefined || source === undefined) return
+
+  ctx.addIssue({
+    code: "custom",
+    path: ["source"],
+    message: "Upload for either a page or a site-wide section, not both",
+  })
+}
+
 const getPresignedPutUrlBaseSchema = z.object({
   siteId: z.number().min(1),
   tags: z
@@ -84,13 +108,18 @@ const getPresignedPutUrlBaseSchema = z.object({
       }),
     )
     .optional(),
-  resourceId: z.string().optional(),
+  resourceId: z
+    .string()
+    .min(1, { error: "Resource ID must not be empty" })
+    .optional(),
+  source: siteWideAssetSourceSchema.optional(),
   fileSize: fileSizeSchema,
   fileName: fileNameSchema,
 })
 
-export const getPresignedPutUrlSchema =
-  getPresignedPutUrlBaseSchema.superRefine(fileSizeRefine)
+export const getPresignedPutUrlSchema = getPresignedPutUrlBaseSchema
+  .superRefine(fileSizeRefine)
+  .superRefine(assetLinkTargetRefine)
 
 // Subset of getPresignedPutUrlSchema for client-side pre-upload validation
 // (previewing fileName/fileSize errors before the mutation fires). Picked from
@@ -100,15 +129,15 @@ export const fileNameAndSizeSchema = getPresignedPutUrlBaseSchema
   .pick({ fileName: true, fileSize: true })
   .superRefine(fileSizeRefine)
 
-export const uploadSvgSchema = z.object({
+const uploadSvgBaseSchema = z.object({
   siteId: z.number().min(1),
   fileName: z
     .string()
     .refine(fileNameStartingCharRefine, {
-      message: fileNameStartingCharMessage,
+      error: fileNameStartingCharMessage,
     })
     .refine((s) => s.toLowerCase().endsWith(".svg"), {
-      message: "Only .svg files are allowed",
+      error: "Only .svg files are allowed",
     })
     .max(255),
   // z.string().max() counts UTF-16 code units (JS string length), not bytes.
@@ -116,31 +145,19 @@ export const uploadSvgSchema = z.object({
   // is bounded: worst case is 3× (4-byte UTF-8 chars are 2 code units). Acceptable
   // as a rough upper bound; use Buffer.byteLength for an exact byte check if needed.
   content: z.string().max(MAX_SVG_FILE_SIZE_BYTES, {
-    message: `SVG file size must not exceed ${MAX_SVG_FILE_SIZE_BYTES / 1_000_000} MB`,
+    error: `SVG file size must not exceed ${MAX_SVG_FILE_SIZE_BYTES / 1_000_000} MB`,
   }),
-  resourceId: z.string().optional(),
+  resourceId: z
+    .string()
+    .min(1, { error: "Resource ID must not be empty" })
+    .optional(),
+  source: siteWideAssetSourceSchema.optional(),
   tags: z.array(z.object({ key: z.string(), value: z.string() })).optional(),
 })
 
-// Upper bound on how many assets a single deleteAssets call may target.
-// Each key fans out to paid S3 tagging calls, so an uncapped array lets one
-// authenticated caller drive an unbounded number of S3 operations. Legitimate
-// saves only delete a handful of keys, so 100 sits far above real usage.
-export const MAX_DELETE_FILE_KEYS = 100
-
-export const deleteAssetsSchema = z.object({
-  siteId: z.number().min(1),
-  resourceId: z.string(),
-  fileKeys: z
-    .array(
-      z.string({
-        error: "Missing file keys",
-      }),
-    )
-    .max(MAX_DELETE_FILE_KEYS, {
-      message: `You can only delete up to ${MAX_DELETE_FILE_KEYS} assets at a time`,
-    }),
-})
+export const uploadSvgSchema = uploadSvgBaseSchema.superRefine(
+  assetLinkTargetRefine,
+)
 
 export const getPresignedGetUrlSchema = z.object({
   siteId: z.number().min(1),
@@ -150,9 +167,9 @@ export const getPresignedGetUrlSchema = z.object({
 })
 
 // Upper bound on how many asset URLs a single admin deleteAssetsByUrl call
-// may target. Mirrors MAX_DELETE_FILE_KEYS's rationale: each URL fans out to
-// a paid S3 tagging call, so an uncapped array lets one caller drive an
-// unbounded number of S3 operations across every site.
+// may target. Each URL fans out to paid S3 tagging calls, so an uncapped
+// array lets one caller drive an unbounded number of S3 operations across
+// every site.
 export const MAX_DELETE_ASSET_URLS = 50
 
 export const deleteAssetsByUrlSchema = z.object({
@@ -162,8 +179,31 @@ export const deleteAssetsByUrlSchema = z.object({
         error: "Missing asset URL",
       }),
     )
-    .min(1, { message: "Enter at least one asset URL" })
+    .min(1, { error: "Enter at least one asset URL" })
     .max(MAX_DELETE_ASSET_URLS, {
-      message: `You can only delete up to ${MAX_DELETE_ASSET_URLS} assets at a time`,
+      error: `You can only delete up to ${MAX_DELETE_ASSET_URLS} assets at a time`,
     }),
+})
+
+export const getPresignedPutUrlForBakeSchema = z.object({
+  siteId: z.number().min(1),
+  resourceId: z.string(),
+  src: z.string({
+    error: "Missing image source",
+  }),
+  // The true original's key — used only to derive the baked file's leaf name so
+  // it keeps the uploader's filename (e.g. "beach-photo-<uuid>.png").
+  originalKey: z
+    .string({
+      error: "Missing original image key",
+    })
+    .max(1024, { error: "Original image key must be at most 1024 characters" }),
+  ext: z.enum(BAKEABLE_EXTENSIONS, {
+    error: "Unsupported image format. Use jpeg, png, or webp.",
+  }),
+  // Baked objects are always images (ext is a BAKEABLE_EXTENSIONS value), so the
+  // image size limit applies unconditionally here.
+  fileSize: fileSizeSchema.max(MAX_IMG_FILE_SIZE_BYTES, {
+    error: `File size must not exceed ${formatFileSizeLimit({ bytes: MAX_IMG_FILE_SIZE_BYTES })}`,
+  }),
 })

@@ -11,17 +11,17 @@ import {
   ISOMER_USABLE_PAGE_LAYOUTS,
 } from "@opengovsg/isomer-components"
 import { isEmpty, isEqual } from "lodash-es"
-import posthog from "posthog-js"
 import { useCallback, useMemo } from "react"
 import { BRIEF_TOAST_SETTINGS } from "~/constants/toast"
-import { useEditorDrawerContext } from "~/contexts/EditorDrawerContext"
+import { useEditorDrawerContext } from "~/contexts/useEditorDrawerContext"
 import { useQueryParse } from "~/hooks/useQueryParse"
+import { captureSiteEvent } from "~/lib/posthogCapture"
 import { ajv } from "~/utils/ajv"
 import { trpc } from "~/utils/trpc"
 import { ResourceType } from "~prisma/generated/generatedEnums"
 
-import type { CollectionTags } from "../../hooks/useCollectionTags"
-import { useCollectionTags } from "../../hooks/useCollectionTags"
+import { type CollectionTags } from "../../hooks/useCollectionTags/types"
+import { useCollectionTags } from "../../hooks/useCollectionTags/useCollectionTags"
 import { pageSchema } from "../../schema"
 import { validateRequiredDateFilters } from "../../utils/validateRequiredDateFilters"
 import { validateRequiredTags } from "../../utils/validateRequiredTags"
@@ -69,7 +69,7 @@ export default function MetadataEditorStateDrawer(): JSX.Element {
   const utils = trpc.useUtils()
   const { mutate, isPending } = trpc.page.updatePageBlob.useMutation({
     onSuccess: () => {
-      posthog.capture("page_changes_saved", { site_id: siteId })
+      captureSiteEvent("page_changes_saved", siteId)
       void Promise.all([
         utils.page.readPageAndBlob.invalidate({ pageId, siteId }),
         utils.page.readPage.invalidate({ pageId, siteId }),

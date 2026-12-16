@@ -1,7 +1,9 @@
 import {
   CopyObjectCommand,
+  GetObjectCommand,
   GetObjectTaggingCommand,
   HeadObjectCommand,
+  ListObjectsV2Command,
   PutObjectRetentionCommand,
   PutObjectTaggingCommand,
 } from "@aws-sdk/client-s3"
@@ -23,8 +25,14 @@ vi.mock("@aws-sdk/client-s3", async (importOriginal) => {
 })
 
 // Imported after the mock is registered so the module-level S3Client is mocked.
-const { copyFile, deleteFile, setAssetAsPublished, getFileSize } =
-  await import("../s3")
+const {
+  copyFile,
+  deleteFile,
+  setAssetAsPublished,
+  getFileSize,
+  getTextObject,
+  listObjectKeys,
+} = await import("../s3")
 
 const DELETE_TAG = "deletedAt"
 
@@ -76,6 +84,39 @@ describe("deleteFile", () => {
         ([command]) => command instanceof PutObjectTaggingCommand,
       ),
     ).toBe(false)
+  })
+})
+
+describe("listObjectKeys", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it("follows continuation tokens until the listing is complete", async () => {
+    // Arrange
+    sendMock
+      .mockResolvedValueOnce({
+        Contents: [{ Key: "1/uuid/a.png" }],
+        IsTruncated: true,
+        NextContinuationToken: "page-2",
+      })
+      .mockResolvedValueOnce({
+        Contents: [{ Key: "1/uuid/a.webp" }],
+        IsTruncated: false,
+      })
+
+    // Act
+    const keys = await listObjectKeys({
+      Bucket: "test-bucket",
+      Prefix: "1/uuid/",
+    })
+
+    // Assert
+    expect(keys).toEqual(["1/uuid/a.png", "1/uuid/a.webp"])
+    expect(sendMock).toHaveBeenCalledTimes(2)
+    const secondCommand = sendMock.mock.calls[1]?.[0] as ListObjectsV2Command
+    expect(secondCommand).toBeInstanceOf(ListObjectsV2Command)
+    expect(secondCommand.input.ContinuationToken).toBe("page-2")
   })
 })
 
@@ -151,6 +192,54 @@ describe("getFileSize", () => {
     await expect(
       getFileSize({ Key: "present.csv", Bucket: "test-bucket" }),
     ).rejects.toBe(transientError)
+  })
+})
+
+describe("getTextObject", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it("returns the body and ETag of an existing object", async () => {
+    // Arrange
+    sendMock.mockResolvedValueOnce({
+      Body: { transformToString: () => Promise.resolve("[]") },
+      ETag: '"abc123"',
+    })
+
+    // Act
+    const object = await getTextObject("test-bucket", "a.json")
+
+    // Assert
+    expect(object).toEqual({ body: "[]", eTag: '"abc123"' })
+    expect(sendMock.mock.calls[0]?.[0]).toBeInstanceOf(GetObjectCommand)
+  })
+
+  it("returns null when the object does not exist", async () => {
+    // Arrange
+    sendMock.mockRejectedValueOnce(
+      Object.assign(new Error("No such key"), { name: "NoSuchKey" }),
+    )
+
+    // Act
+    const object = await getTextObject("test-bucket", "gone.json")
+
+    // Assert
+    expect(object).toBeNull()
+  })
+
+  it("rethrows other errors", async () => {
+    // Arrange
+    const transientError = Object.assign(new Error("SlowDown"), {
+      name: "SlowDown",
+      $metadata: { httpStatusCode: 503 },
+    })
+    sendMock.mockRejectedValueOnce(transientError)
+
+    // Act + Assert
+    await expect(getTextObject("test-bucket", "a.json")).rejects.toBe(
+      transientError,
+    )
   })
 })
 

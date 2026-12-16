@@ -1,7 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import type { HeroProps } from "~/interfaces/complex/Hero"
+import type { HeroProps } from "~/interfaces/complex/Hero/Hero"
 import type { HomePageSchemaType } from "~/types"
 import { http, HttpResponse } from "msw"
+import { INFOCARDS_CAROUSEL_MAX_CARDS, INFOCARDS_DISPLAY } from "~/interfaces"
+import {
+  HERO_BLOCK_IMAGE_POSITION,
+  HERO_CAROUSEL_CONTENT_ALIGNMENT,
+  HERO_CAROUSEL_LAYOUT,
+} from "~/interfaces/complex/Hero/constants"
 import {
   SEARCHSG_TEST_CLIENT_ID,
   withSearchSgSetup,
@@ -10,7 +16,7 @@ import { generateSiteConfig } from "~/stories/helpers"
 import { TAG_CATEGORY_DISPLAY_OPTIONS } from "~/types/constants"
 import { getSingaporeDateYYYYMMDD } from "~/utils/getSingaporeDate"
 
-import { withChromaticModes } from "@isomer/storybook-config"
+import { withArgosModes } from "@isomer/storybook-config"
 
 import { HomepageLayout } from "./Homepage"
 
@@ -22,12 +28,7 @@ const meta: Meta<typeof HomepageLayout> = {
   tags: ["!autodocs"],
   parameters: {
     layout: "fullscreen",
-    chromatic: withChromaticModes([
-      "mobileSmall",
-      "mobile",
-      "tablet",
-      "desktop",
-    ]),
+    argos: withArgosModes(["mobileSmall", "mobile", "tablet", "desktop"]),
     themes: {
       themeOverride: "Isomer Next",
     },
@@ -53,10 +54,10 @@ const meta: Meta<typeof HomepageLayout> = {
 export default meta
 type Story = StoryObj<typeof HomepageLayout>
 
-const chromaticWithoutMobileSmall = {
+const argosWithoutMobileSmall = {
   modes: {
-    // Chromatic stacks story modes with the modes inherited from meta.
-    mobileSmall: { disable: true },
+    // Argos stacks story modes with the modes inherited from meta.
+    mobileSmall: { disabled: true },
   },
 }
 
@@ -700,8 +701,8 @@ export const Dark: Story = {
 }
 
 export const HeroBlock: Story = {
-  // The full page exceeds Chromatic's capture pixel limit at 320px wide.
-  parameters: { chromatic: chromaticWithoutMobileSmall },
+  // The full page exceeds Argos's capture pixel limit at 320px wide.
+  parameters: { argos: argosWithoutMobileSmall },
   args: generateArgs({
     heroProps: {
       type: "hero",
@@ -718,9 +719,47 @@ export const HeroBlock: Story = {
   }),
 }
 
+const heroBlockCurvedHomepageProps = {
+  type: "hero" as const,
+  variant: "block" as const,
+  backgroundUrl:
+    "https://images.unsplash.com/photo-1725652264563-9f8eea4e2995?q=80&w=1887&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+  title: "Block hero image position and edge",
+  subtitle:
+    "Use mobile and tablet viewports to check stack order and curved edges.",
+  buttonLabel: "Main CTA",
+  buttonUrl: "/",
+  secondaryButtonLabel: "Sub CTA",
+  secondaryButtonUrl: "/",
+}
+
+export const HeroBlockLeftCurved: Story = {
+  name: "Curve+Left",
+  // The full page exceeds the capture pixel limit at 320px wide.
+  parameters: { argos: argosWithoutMobileSmall },
+  args: generateArgs({
+    heroProps: {
+      ...heroBlockCurvedHomepageProps,
+      blockImage: { imagePosition: "left", imageEdge: "curved" },
+    },
+  }),
+}
+
+export const HeroBlockRightCurved: Story = {
+  name: "Curve+Right",
+  // The full page exceeds the capture pixel limit at 320px wide.
+  parameters: { argos: argosWithoutMobileSmall },
+  args: generateArgs({
+    heroProps: {
+      ...heroBlockCurvedHomepageProps,
+      blockImage: { imagePosition: "right", imageEdge: "curved" },
+    },
+  }),
+}
+
 export const HeroLargeImage: Story = {
-  // The full page exceeds Chromatic's capture pixel limit at 320px wide.
-  parameters: { chromatic: chromaticWithoutMobileSmall },
+  // The full page exceeds Argos's capture pixel limit at 320px wide.
+  parameters: { argos: argosWithoutMobileSmall },
   args: generateArgs({
     heroProps: {
       type: "hero",
@@ -738,8 +777,8 @@ export const HeroLargeImage: Story = {
 }
 
 export const HeroFloating: Story = {
-  // The full page exceeds Chromatic's capture pixel limit at 320px wide.
-  parameters: { chromatic: chromaticWithoutMobileSmall },
+  // The full page exceeds Argos's capture pixel limit at 320px wide.
+  parameters: { argos: argosWithoutMobileSmall },
   args: generateArgs({
     heroProps: {
       type: "hero",
@@ -772,6 +811,144 @@ export const HeroFloatingShortText: Story = {
   }),
 }
 
+const homepageQuickLinksItems = [
+  {
+    icon: "stars" as const,
+    title: "Explore Isomer's features",
+    description:
+      "Isomer is a website builder that helps government agencies create and maintain official websites easily.",
+    buttonUrl: "/",
+  },
+  {
+    icon: "line-chart" as const,
+    title: "See how others use Isomer",
+    description:
+      "Browse websites built with Isomer across agencies and see what good government digital service looks like.",
+    buttonUrl: "/",
+  },
+  {
+    icon: "globe" as const,
+    title: "Start building your site",
+    description:
+      "Get guidance on setting up your agency site, from content planning to launch.",
+    buttonUrl: "/",
+  },
+  {
+    icon: "users" as const,
+    title: "Join the community",
+    description:
+      "Connect with other agencies using Isomer and learn from shared playbooks.",
+    buttonUrl: "/",
+  },
+]
+
+export const HeroGradientQuickLinks: Story = {
+  args: generateArgs({
+    heroProps: {
+      type: "hero",
+      variant: "gradient",
+      backgroundUrl: "/hero-banner.png",
+      title: "Set up a good government website, fast",
+      subtitle:
+        "Isomer is a website builder that helps government agencies create and maintain official websites easily.",
+      actions: {
+        layout: "quickLinks",
+        title: "Get started",
+        showIcon: true,
+        items: homepageQuickLinksItems,
+      },
+    },
+  }),
+}
+
+export const HeroGradientQuickLinksTwoItems: Story = {
+  args: generateArgs({
+    heroProps: {
+      type: "hero",
+      variant: "gradient",
+      backgroundUrl: "/hero-banner.png",
+      title: "Set up a good government website, fast",
+      subtitle:
+        "Isomer is a website builder that helps government agencies create and maintain official websites easily.",
+      actions: {
+        layout: "quickLinks",
+        title: "Get started",
+        showIcon: true,
+        items: homepageQuickLinksItems.slice(0, 2),
+      },
+    },
+  }),
+}
+
+// Minimal copy so tray width is driven by layout, not content length (see FloatingShortText).
+export const HeroGradientQuickLinksTwoItemsShortText: Story = {
+  args: generateArgs({
+    heroProps: {
+      type: "hero",
+      variant: "gradient",
+      backgroundUrl: "/hero-banner.png",
+      title: "Title",
+      subtitle: "Subtitle",
+      actions: {
+        layout: "quickLinks",
+        title: "Tray",
+        showIcon: true,
+        items: [
+          {
+            icon: "stars",
+            title: "One",
+            description: "A",
+            buttonUrl: "/",
+          },
+          {
+            icon: "line-chart",
+            title: "Two",
+            description: "B",
+            buttonUrl: "/",
+          },
+        ],
+      },
+    },
+  }),
+}
+
+export const HeroGradientQuickLinksThreeItems: Story = {
+  args: generateArgs({
+    heroProps: {
+      type: "hero",
+      variant: "gradient",
+      backgroundUrl: "/hero-banner.png",
+      title: "Set up a good government website, fast",
+      subtitle:
+        "Isomer is a website builder that helps government agencies create and maintain official websites easily.",
+      actions: {
+        layout: "quickLinks",
+        title: "Get started",
+        showIcon: true,
+        items: homepageQuickLinksItems.slice(0, 3),
+      },
+    },
+  }),
+}
+
+export const HeroGradientQuickLinksNoTitle: Story = {
+  args: generateArgs({
+    heroProps: {
+      type: "hero",
+      variant: "gradient",
+      backgroundUrl: "/hero-banner.png",
+      title: "Set up a good government website, fast",
+      subtitle:
+        "Isomer is a website builder that helps government agencies create and maintain official websites easily.",
+      actions: {
+        layout: "quickLinks",
+        showIcon: true,
+        items: homepageQuickLinksItems,
+      },
+    },
+  }),
+}
+
 export const HeroSearchbar: Story = {
   args: generateArgs({
     heroProps: {
@@ -793,6 +970,223 @@ export const HeroSearchbarWithImage: Story = {
       subtitle:
         "APEX connects agencies and the public through a single, secure hub for Singapore’s government APIs.",
       backgroundUrl: "/hero-banner.png",
+    },
+  }),
+}
+
+const infoCardsCarouselHero = {
+  type: "hero" as const,
+  variant: "gradient" as const,
+  backgroundUrl: "/hero-banner.png",
+  title: "Ministry of Trade and Industry",
+  subtitle: "A leading global city of enterprise and talent",
+  buttonLabel: "Main CTA",
+  buttonUrl: "/",
+}
+
+const infoCardsCarouselCards = [
+  {
+    title:
+      "Testing for a card with a long line length that spans across two lines or more",
+    description:
+      "Explore Duxton with us and leave with a full belly, tipsy mind, and a happy smile.",
+    imageUrl: "https://placehold.co/200x300",
+    imageAlt: "alt text",
+    url: "/faq",
+  },
+  {
+    title: "Card with short title",
+    description:
+      "Card description, 200 chars. In the kingdom of Veridonia, the government operates as a benevolent monarchy.",
+    imageUrl: "https://placehold.co/800x400",
+    imageAlt: "alt text",
+  },
+  {
+    title: "Hover on me to see me change colors",
+    description: "Card description.",
+    imageUrl: "https://placehold.co/800x200",
+    imageAlt: "alt text",
+    url: "https://www.google.com",
+  },
+  {
+    title: "A non-placeholder image version",
+    description: "This is an image that is added using a URL.",
+    imageUrl: "https://placehold.co/500x500",
+    imageAlt: "alt text",
+    url: "https://www.google.com",
+  },
+  {
+    title: "A neighbourhood programme",
+    description:
+      "Join a guided walk and leave with a few places worth coming back to.",
+    imageUrl: "https://placehold.co/500x500",
+    imageAlt: "alt text",
+  },
+  {
+    title: "One more card past the first page",
+    description: "The last page should sit flush with a hint on the left.",
+    imageUrl: "https://placehold.co/500x500",
+    imageAlt: "alt text",
+  },
+]
+
+const infoCardsCarouselSection = {
+  type: "infocards" as const,
+  display: INFOCARDS_DISPLAY.carousel,
+  maxColumns: "3" as const,
+  title: "Section title ministry highlights",
+  subtitle:
+    "Section subtitle, maximum 150 chars. These are some of the things we are working on.",
+}
+
+export const InfoCardsCarousel: Story = {
+  name: "InfoCards carousel (with image)",
+  parameters: { argos: argosWithoutMobileSmall },
+  args: {
+    ...generateArgs({
+      heroProps: infoCardsCarouselHero,
+    }),
+    content: [
+      infoCardsCarouselHero,
+      {
+        ...infoCardsCarouselSection,
+        variant: "cardsWithImages",
+        cards: infoCardsCarouselCards.slice(0, INFOCARDS_CAROUSEL_MAX_CARDS),
+      },
+    ],
+  },
+}
+
+export const InfoCardsCarouselWithoutImages: Story = {
+  name: "InfoCards carousel (without images)",
+  parameters: { argos: argosWithoutMobileSmall },
+  args: {
+    ...generateArgs({
+      heroProps: infoCardsCarouselHero,
+    }),
+    content: [
+      infoCardsCarouselHero,
+      {
+        ...infoCardsCarouselSection,
+        variant: "cardsWithoutImages",
+        cards: infoCardsCarouselCards.slice(0, INFOCARDS_CAROUSEL_MAX_CARDS),
+      },
+    ],
+  },
+}
+
+export const InfoCardsCarouselFullImages: Story = {
+  name: "InfoCards carousel (full images)",
+  parameters: { argos: argosWithoutMobileSmall },
+  args: {
+    ...generateArgs({
+      heroProps: infoCardsCarouselHero,
+    }),
+    content: [
+      infoCardsCarouselHero,
+      {
+        ...infoCardsCarouselSection,
+        variant: "cardsWithFullImages",
+        cards: infoCardsCarouselCards.slice(0, INFOCARDS_CAROUSEL_MAX_CARDS),
+      },
+    ],
+  },
+}
+
+const heroCarouselHomepageProps = {
+  type: "hero" as const,
+  variant: "carousel" as const,
+  slides: [
+    {
+      backgroundUrl:
+        "https://images.unsplash.com/photo-1725652264563-9f8eea4e2995?q=80&w=1887&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+      title: "Set up good government websites, fast",
+      subtitle:
+        "Isomer is a website builder made for government teams. Pick a template, add your content, and publish.",
+      buttonLabel: "Get started",
+      buttonUrl: "/",
+      secondaryButtonLabel: "Learn more",
+      secondaryButtonUrl: "/",
+    },
+    {
+      backgroundUrl:
+        "https://images.unsplash.com/photo-1560114928-40f1f1eb26a0?q=80&w=3870&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+      title: "Built for the public sector",
+      subtitle:
+        "Meet accessibility, security, and branding requirements out of the box.",
+    },
+    {
+      backgroundUrl:
+        "https://images.unsplash.com/photo-1594318142972-1e2ea7487a3e?ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&q=80&w=1740",
+      title: "Templates that already meet the bar",
+      subtitle:
+        "Start from a layout that handles accessibility, security, and branding.",
+      buttonLabel: "Browse all website templates",
+      buttonUrl: "/",
+      secondaryButtonLabel: "Contact the Isomer team",
+      secondaryButtonUrl: "/",
+    },
+    {
+      backgroundUrl:
+        "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+      title: "Publish with confidence",
+      subtitle:
+        "Preview changes, collaborate with your team, and ship updates when you are ready.",
+      buttonLabel: "See how publishing works",
+      buttonUrl: "/",
+    },
+  ],
+}
+
+export const HeroCarouselBlockImageRight: Story = {
+  // The full page exceeds Argos's capture pixel limit at 320px wide.
+  parameters: { argos: argosWithoutMobileSmall },
+  args: generateArgs({
+    heroProps: {
+      ...heroCarouselHomepageProps,
+      carousel: {
+        layout: HERO_CAROUSEL_LAYOUT.block,
+        imagePosition: HERO_BLOCK_IMAGE_POSITION.right,
+      },
+    },
+  }),
+}
+
+export const HeroCarouselBlockImageLeft: Story = {
+  parameters: { argos: argosWithoutMobileSmall },
+  args: generateArgs({
+    heroProps: {
+      ...heroCarouselHomepageProps,
+      carousel: {
+        layout: HERO_CAROUSEL_LAYOUT.block,
+        imagePosition: HERO_BLOCK_IMAGE_POSITION.left,
+      },
+    },
+  }),
+}
+
+export const HeroCarouselGradient: Story = {
+  parameters: { argos: argosWithoutMobileSmall },
+  args: generateArgs({
+    heroProps: {
+      ...heroCarouselHomepageProps,
+      carousel: {
+        layout: HERO_CAROUSEL_LAYOUT.gradient,
+        contentAlignment: HERO_CAROUSEL_CONTENT_ALIGNMENT.left,
+      },
+    },
+  }),
+}
+
+export const HeroCarouselGradientCenter: Story = {
+  parameters: { argos: argosWithoutMobileSmall },
+  args: generateArgs({
+    heroProps: {
+      ...heroCarouselHomepageProps,
+      carousel: {
+        layout: HERO_CAROUSEL_LAYOUT.gradient,
+        contentAlignment: HERO_CAROUSEL_CONTENT_ALIGNMENT.center,
+      },
     },
   }),
 }

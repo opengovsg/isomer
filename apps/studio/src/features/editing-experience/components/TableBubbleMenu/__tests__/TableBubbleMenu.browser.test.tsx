@@ -16,7 +16,7 @@ import { useEffect, useRef, useState } from "react"
 import { afterEach, describe, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
 import { TableDragHandles } from "~/features/editing-experience/components/TableDragHandles"
-import { useTextEditor } from "~/features/editing-experience/hooks/useTextEditor"
+import { useTextEditor } from "~/features/editing-experience/hooks/useTextEditor/useTextEditor"
 import { theme } from "~/theme"
 
 import { TableBubbleMenu } from "../TableBubbleMenu"
@@ -79,6 +79,212 @@ const TWO_TABLES_CONTENT: JSONContent = {
   ],
 }
 
+const textCell = (
+  text: string,
+  attrs?: { rowspan: number },
+  type: "tableCell" | "tableHeader" = "tableCell",
+): JSONContent => ({
+  type,
+  ...(attrs ? { attrs } : {}),
+  content: [
+    { type: "paragraph", content: text ? [{ type: "text", text }] : [] },
+  ],
+})
+
+// ISOM-2892: a staff table where the "Class" cell is merged down three rows
+// and the third row of the class is a stray row the officer wants gone.
+// Reading order: header 0-3, row 1 is 4-7 (4 is "1A"), row 2 is 8-10,
+// stray row 3 is 11-13, row 4 is 14-17.
+const MERGED_CLASS_CONTENT: JSONContent = {
+  type: "prose",
+  content: [
+    {
+      type: "table",
+      attrs: { caption: "Teaching staff" },
+      content: [
+        {
+          type: "tableRow",
+          content: ["Class", "Subject", "Name", "Email"].map((text) =>
+            textCell(text, undefined, "tableHeader"),
+          ),
+        },
+        {
+          type: "tableRow",
+          content: [
+            textCell("1A", { rowspan: 3 }),
+            textCell("Form teacher 1"),
+            textCell("Teacher 1"),
+            textCell("Email 1"),
+          ],
+        },
+        {
+          type: "tableRow",
+          content: [
+            textCell("Form teacher 2"),
+            textCell("Teacher 2"),
+            textCell("Email 2"),
+          ],
+        },
+        {
+          type: "tableRow",
+          content: [textCell(""), textCell(""), textCell("")],
+        },
+        {
+          type: "tableRow",
+          content: [
+            textCell("1B"),
+            textCell("Form teacher 3"),
+            textCell("Teacher 3"),
+            textCell("Email 3"),
+          ],
+        },
+      ],
+    },
+  ],
+}
+
+const spanCell = (
+  text: string,
+  attrs: { colspan?: number; rowspan?: number } = {},
+): JSONContent => ({
+  type: "tableCell",
+  attrs: { colspan: 1, rowspan: 1, ...attrs },
+  content: [
+    { type: "paragraph", content: text ? [{ type: "text", text }] : [] },
+  ],
+})
+
+// ISOM-2892 (found on the Vercel preview): six columns, with two-column-wide
+// cells running through the stray row. Reading order: header 0-5, row 1 is
+// 6-9, row 2 is 10-14 (14 is "I"), stray row 3 is 15 ("J"), row 4 is 16-21.
+const WIDE_MERGED_CONTENT: JSONContent = {
+  type: "prose",
+  content: [
+    {
+      type: "table",
+      attrs: { caption: "Wide merged cells" },
+      content: [
+        {
+          type: "tableRow",
+          content: ["1", "2", "3", "4", "5", "6"].map((text) =>
+            textCell(text, undefined, "tableHeader"),
+          ),
+        },
+        {
+          type: "tableRow",
+          content: [
+            spanCell("A", { colspan: 2 }),
+            spanCell("B", { colspan: 2 }),
+            spanCell("C"),
+            spanCell("D"),
+          ],
+        },
+        {
+          type: "tableRow",
+          content: [
+            spanCell("E", { rowspan: 2 }),
+            spanCell("F", { rowspan: 2 }),
+            spanCell("G", { colspan: 2, rowspan: 2 }),
+            spanCell("H", { rowspan: 2 }),
+            spanCell("I"),
+          ],
+        },
+        { type: "tableRow", content: [spanCell("J")] },
+        {
+          type: "tableRow",
+          content: ["K", "L", "M", "N", "O", "P"].map((text) => spanCell(text)),
+        },
+      ],
+    },
+  ],
+}
+
+// "A" spans two columns, so a selection from "B" down to "F" has a left edge
+// that cuts through "A". The table library refuses to merge it.
+const CLIPPED_MERGE_CONTENT: JSONContent = {
+  type: "prose",
+  content: [
+    {
+      type: "table",
+      attrs: { caption: "Selection cuts a merged cell" },
+      content: [
+        {
+          type: "tableRow",
+          content: ["1", "2", "3"].map((text) =>
+            textCell(text, undefined, "tableHeader"),
+          ),
+        },
+        {
+          type: "tableRow",
+          content: [spanCell("A", { colspan: 2 }), spanCell("B")],
+        },
+        {
+          type: "tableRow",
+          content: [
+            spanCell("C", { rowspan: 2 }),
+            spanCell("D"),
+            spanCell("E"),
+          ],
+        },
+        { type: "tableRow", content: [spanCell("F", { colspan: 2 })] },
+      ],
+    },
+  ],
+}
+
+// Header cells only hold paragraphs, but body cells can hold lists. Reading
+// order: header row 0-1, then header "Row" 2 beside the list 3, then 4-5.
+const LIST_BESIDE_HEADERS_CONTENT: JSONContent = {
+  type: "prose",
+  content: [
+    {
+      type: "table",
+      attrs: { caption: "List beside header cells" },
+      content: [
+        {
+          type: "tableRow",
+          content: [
+            textCell("1", undefined, "tableHeader"),
+            textCell("2", undefined, "tableHeader"),
+          ],
+        },
+        {
+          type: "tableRow",
+          content: [
+            textCell("Row", undefined, "tableHeader"),
+            {
+              type: "tableCell",
+              content: [
+                {
+                  type: "unorderedList",
+                  content: [
+                    {
+                      type: "listItem",
+                      content: [
+                        {
+                          type: "paragraph",
+                          content: [{ type: "text", text: "Item" }],
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          type: "tableRow",
+          content: [
+            textCell("Last", undefined, "tableHeader"),
+            textCell("Text"),
+          ],
+        },
+      ],
+    },
+  ],
+}
+
 // Cell start position for CellSelection.create (must resolve to tableRow, not cell content).
 const nthCellPos = (editor: Editor, index: number): number => {
   let seen = 0
@@ -104,6 +310,28 @@ const selectCells = (editor: Editor, startIndex: number, endIndex: number) => {
   const headCell = nthCellPos(editor, endIndex)
   act(() => {
     editor.chain().focus().setCellSelection({ anchorCell, headCell }).run()
+  })
+}
+
+const selectRowAtCell = (editor: Editor, cellIndex: number) => {
+  const cellPos = nthCellPos(editor, cellIndex)
+  act(() => {
+    editor.view.dispatch(
+      editor.state.tr.setSelection(
+        CellSelection.rowSelection(editor.state.doc.resolve(cellPos)),
+      ),
+    )
+  })
+}
+
+const selectColumnAtCell = (editor: Editor, cellIndex: number) => {
+  const cellPos = nthCellPos(editor, cellIndex)
+  act(() => {
+    editor.view.dispatch(
+      editor.state.tr.setSelection(
+        CellSelection.colSelection(editor.state.doc.resolve(cellPos)),
+      ),
+    )
   })
 }
 
@@ -330,6 +558,54 @@ const rowCellCount = (editor: Editor, rowIndex: number): number => {
   return count
 }
 
+const rowColwidthsAt = (
+  editor: Editor,
+  rowIndex: number,
+): (number[] | null)[] => {
+  const widths: (number[] | null)[] = []
+  let foundTable = false
+  editor.state.doc.descendants((node) => {
+    if (foundTable) return false
+    if (node.type.name !== "table") return true
+    foundTable = true
+    node.child(rowIndex).forEach((cell) => {
+      widths.push((cell.attrs.colwidth as number[] | null) ?? null)
+    })
+    return false
+  })
+  return widths
+}
+
+const setMergedCellColwidth = (editor: Editor, colwidth: number[]) => {
+  let cellPos: number | null = null
+  editor.state.doc.descendants((node, pos) => {
+    if (cellPos !== null) return false
+    if (node.type.name !== "tableCell" && node.type.name !== "tableHeader") {
+      return true
+    }
+    if (
+      (node.attrs.colspan as number) > 1 ||
+      (node.attrs.rowspan as number) > 1
+    ) {
+      cellPos = pos
+      return false
+    }
+    return true
+  })
+  if (cellPos === null) throw new Error("merged cell not found")
+  const pos = cellPos
+  const node = editor.state.doc.nodeAt(pos)
+  if (!node) throw new Error("merged cell not found")
+  act(() => {
+    editor.view.dispatch(
+      editor.state.tr.setNodeMarkup(pos, undefined, {
+        ...node.attrs,
+        colwidth,
+      }),
+    )
+  })
+}
+
 const columnCellTypesAt = (editor: Editor, colIndex: number): string[] => {
   const types: string[] = []
   let foundTable = false
@@ -494,6 +770,176 @@ describe("TableBubbleMenu", () => {
     expect(await findByText("Delete column")).toBeTruthy()
     expect(await findByText("Merge cells")).toBeTruthy()
     expect(queryByText("Split cell")).toBeNull()
+  })
+
+  it("merges a stray row into the row above beside a taller merged cell (ISOM-2892)", async () => {
+    // Arrange
+    const { editor, findByText, findByRole } =
+      await renderHarness(MERGED_CLASS_CONTENT)
+    selectCells(editor, 8, 13) // row 2 and the stray row, beside "1A"
+
+    // Act
+    await activateTableBubbleMenu(findByRole)
+    const merge = await findByText("Merge cells")
+    act(() => {
+      merge.click()
+    })
+
+    // Assert: the stray row is gone, "1A" now spans the two rows left, and
+    // no row is saved without cells.
+    const json = editor.getJSON()
+    const rows = (json.content?.[0]?.content ?? []) as JSONContent[]
+    expect(rows).toHaveLength(4)
+    expect(rows.every((row) => (row.content?.length ?? 0) > 0)).toBe(true)
+    expect(rows[1]?.content?.[0]?.attrs?.rowspan).toBe(2)
+    expect(rowTextsAt(editor, 3)).toEqual([
+      "1B",
+      "Form teacher 3",
+      "Teacher 3",
+      "Email 3",
+    ])
+  })
+
+  const mergeStrayRowByColumn = (editor: Editor) => {
+    // Each merge removes one stray cell, so the stray row's cells shift left.
+    for (const upperIndex of [8, 9, 10]) {
+      selectCells(editor, upperIndex, 11)
+      act(() => {
+        editor.chain().focus().mergeCells().run()
+      })
+    }
+  }
+
+  it("removes the stray row after merging it one column at a time (ISOM-2892)", async () => {
+    // Arrange
+    const { editor } = await renderHarness(MERGED_CLASS_CONTENT)
+
+    // Act: the third merge (Email) empties the stray row
+    mergeStrayRowByColumn(editor)
+
+    // Assert
+    const rows = (editor.getJSON().content?.[0]?.content ?? []) as JSONContent[]
+    expect(rows).toHaveLength(4)
+    expect(rows[1]?.content?.[0]?.attrs?.rowspan).toBe(2)
+    expect(
+      rows[2]?.content?.map(
+        (cell) => (cell.attrs?.rowspan as number | undefined) ?? 1,
+      ),
+    ).toEqual([1, 1, 1])
+    expect(rowTextsAt(editor, 2)).toEqual([
+      "Form teacher 2",
+      "Teacher 2",
+      "Email 2",
+    ])
+  })
+
+  it("undoes the merge and the row removal in one step (ISOM-2892)", async () => {
+    // Arrange
+    const { editor } = await renderHarness(MERGED_CLASS_CONTENT)
+    mergeStrayRowByColumn(editor)
+
+    // Act
+    act(() => {
+      editor.commands.undo()
+    })
+
+    // Assert: only the last merge is undone, so the stray row is back with
+    // its one remaining cell
+    expect(tableRowCount(editor)).toBe(5)
+    expect(rowCellCount(editor, 3)).toBe(1)
+  })
+
+  it("keeps the column count when the removed row runs beside wide merged cells (ISOM-2892)", async () => {
+    // Arrange
+    const { editor } = await renderHarness(WIDE_MERGED_CONTENT)
+    selectCells(editor, 14, 15) // "I" and the stray "J" below it
+
+    // Act
+    act(() => {
+      editor.chain().focus().mergeCells().run()
+    })
+
+    // Assert: the stray row is gone, every cell is one row tall again, and
+    // no column was added to repair the table
+    const rows = (editor.getJSON().content?.[0]?.content ?? []) as JSONContent[]
+    expect(rows).toHaveLength(4)
+    expect(tableColumnCount(editor)).toBe(6)
+    expect(
+      rows[2]?.content?.map(
+        (cell) => (cell.attrs?.rowspan as number | undefined) ?? 1,
+      ),
+    ).toEqual([1, 1, 1, 1, 1])
+    expect(rowTextsAt(editor, 2)).toEqual(["E", "F", "G", "H", "IJ"])
+  })
+
+  it("hides Merge cells when the selection cuts through a merged cell", async () => {
+    // Arrange
+    const { editor, findByText, findByRole, queryByText } = await renderHarness(
+      CLIPPED_MERGE_CONTENT,
+    )
+    selectCells(editor, 4, 8) // "B" down to "F"; the left edge cuts "A"
+
+    // Act
+    await activateTableBubbleMenu(findByRole)
+
+    // Assert
+    expect(await findByText("Clear contents")).toBeTruthy()
+    expect(queryByText("Merge cells")).toBeNull()
+  })
+
+  it.each([
+    { name: "header row", start: 1, end: 3 },
+    { name: "header column", start: 2, end: 3 },
+  ])(
+    "hides Merge cells and refuses the command when a list would merge into a $name cell",
+    async ({ start, end }) => {
+      // Arrange
+      const { editor, findByText, findByRole, queryByText } =
+        await renderHarness(LIST_BESIDE_HEADERS_CONTENT)
+      selectCells(editor, start, end)
+      const before = editor.getJSON()
+
+      // Act
+      await activateTableBubbleMenu(findByRole)
+      let merged = true
+      act(() => {
+        merged = editor.chain().focus().mergeCells().run()
+      })
+
+      // Assert
+      expect(merged).toBe(false)
+      expect(editor.getJSON()).toEqual(before)
+      expect(await findByText("Clear contents")).toBeTruthy()
+      expect(queryByText("Merge cells")).toBeNull()
+    },
+  )
+
+  it("still merges text into a header cell", async () => {
+    // Arrange
+    const { editor } = await renderHarness(LIST_BESIDE_HEADERS_CONTENT)
+    selectCells(editor, 4, 5) // header "Last" and the text beside it
+
+    // Act
+    act(() => {
+      editor.chain().focus().mergeCells().run()
+    })
+
+    // Assert
+    expect(rowTextsAt(editor, 2)).toEqual(["LastText"])
+  })
+
+  it("still merges a list into a body cell", async () => {
+    // Arrange
+    const { editor } = await renderHarness(LIST_BESIDE_HEADERS_CONTENT)
+    selectCells(editor, 3, 5) // the list and the text below it
+
+    // Act
+    act(() => {
+      editor.chain().focus().mergeCells().run()
+    })
+
+    // Assert
+    expect(rowTextsAt(editor, 1)).toEqual(["Row", "ItemText"])
   })
 
   it("splits a cell created by merging a full row", async () => {
@@ -1022,6 +1468,349 @@ describe("TableBubbleMenu", () => {
     expect(queryByText("Merge cells")).toBeNull()
   })
 
+  it("shows Split cell for a fully merged row selected via the row handle", async () => {
+    const { editor, findByText, findByRole, queryByText } =
+      await renderHarness()
+
+    // Arrange
+    selectCells(editor, 3, 5)
+    act(() => {
+      editor.chain().focus().mergeCells().run()
+    })
+    expect(rowCellCount(editor, 1)).toBe(1)
+
+    selectRowAtCell(editor, 3)
+    // Act
+    await activateTableBubbleMenu(findByRole)
+
+    // Assert
+    expect(await findByText("Split cell")).toBeTruthy()
+    expect(await findByText("Delete row")).toBeTruthy()
+    expect(queryByText("Merge cells")).toBeNull()
+  })
+
+  it("splits a fully merged row back into separate cells from the row menu", async () => {
+    const { editor, findByText, findByRole } = await renderHarness()
+
+    // Arrange
+    selectCells(editor, 3, 5)
+    act(() => {
+      editor.chain().focus().mergeCells().run()
+    })
+    selectRowAtCell(editor, 3)
+    await activateTableBubbleMenu(findByRole)
+    const splitCell = await findByText("Split cell")
+
+    // Act
+    act(() => {
+      splitCell.click()
+    })
+
+    // Assert
+    await waitFor(() => {
+      expect(rowCellCount(editor, 1)).toBe(3)
+      expect(rowTextsAt(editor, 1)).toEqual([
+        "Row 1, A",
+        "Row 1, B",
+        "Row 1, C",
+      ])
+    })
+  })
+
+  it("splits a fully merged column back into separate cells from the column menu", async () => {
+    const { editor, findByText, findByRole } = await renderHarness()
+
+    // Arrange
+    selectCells(editor, 1, 7)
+    act(() => {
+      editor.chain().focus().mergeCells().run()
+    })
+    selectColumnAtCell(editor, 1)
+    await activateTableBubbleMenu(findByRole)
+    const splitCell = await findByText("Split cell")
+
+    // Act
+    act(() => {
+      splitCell.click()
+    })
+
+    // Assert
+    await waitFor(() => {
+      expect(rowTextsAt(editor, 0)).toEqual([
+        "Column A",
+        "Column B",
+        "Column C",
+      ])
+      expect(rowTextsAt(editor, 1)).toEqual([
+        "Row 1, A",
+        "Row 1, B",
+        "Row 1, C",
+      ])
+      expect(rowTextsAt(editor, 2)).toEqual([
+        "Row 2, A",
+        "Row 2, B",
+        "Row 2, C",
+      ])
+      expect(columnCellTypesAt(editor, 1)).toEqual([
+        "tableHeader",
+        "tableCell",
+        "tableCell",
+      ])
+    })
+  })
+
+  it("keeps stored column widths when splitting a fully merged row", async () => {
+    const { editor, findByText, findByRole } = await renderHarness()
+
+    // Arrange
+    selectCells(editor, 3, 5)
+    act(() => {
+      editor.chain().focus().mergeCells().run()
+    })
+    setMergedCellColwidth(editor, [100, 40, 80])
+    selectRowAtCell(editor, 3)
+    await activateTableBubbleMenu(findByRole)
+    const splitCell = await findByText("Split cell")
+
+    // Act
+    act(() => {
+      splitCell.click()
+    })
+
+    // Assert
+    await waitFor(() => {
+      expect(rowColwidthsAt(editor, 1)).toEqual([[100], [40], [80]])
+    })
+  })
+
+  it("keeps the column width when splitting a fully merged column", async () => {
+    const { editor, findByText, findByRole } = await renderHarness()
+
+    // Arrange
+    selectCells(editor, 1, 7)
+    act(() => {
+      editor.chain().focus().mergeCells().run()
+    })
+    setMergedCellColwidth(editor, [50])
+    selectColumnAtCell(editor, 1)
+    await activateTableBubbleMenu(findByRole)
+    const splitCell = await findByText("Split cell")
+
+    // Act
+    act(() => {
+      splitCell.click()
+    })
+
+    // Assert
+    await waitFor(() => {
+      expect(rowColwidthsAt(editor, 0)[1]).toEqual([50])
+      expect(rowColwidthsAt(editor, 1)[1]).toEqual([50])
+      expect(rowColwidthsAt(editor, 2)[1]).toEqual([50])
+    })
+  })
+
+  it("shows Split cell for a fully merged column selected via the column handle", async () => {
+    const { editor, findByText, findByRole, queryByText } =
+      await renderHarness()
+
+    // Arrange
+    selectCells(editor, 1, 7)
+    act(() => {
+      editor.chain().focus().mergeCells().run()
+    })
+    selectColumnAtCell(editor, 1)
+
+    // Act
+    await activateTableBubbleMenu(findByRole)
+
+    // Assert
+    expect(await findByText("Split cell")).toBeTruthy()
+    expect(await findByText("Delete column")).toBeTruthy()
+    expect(queryByText("Merge cells")).toBeNull()
+  })
+
+  it("splits paragraphs down a partial vertical merge", async () => {
+    const { editor, findByText, findByRole } = await renderHarness({
+      type: "prose",
+      content: [
+        {
+          type: "table",
+          attrs: { caption: "Vertical" },
+          content: [
+            ["H1", "H2", "H3"],
+            ["A1", "A2", "A3"],
+            ["B1", "B2", "B3"],
+            ["C1", "C2", "C3"],
+          ].map((row, rowIndex) => ({
+            type: "tableRow",
+            content: row.map((text) => ({
+              type: rowIndex === 0 ? "tableHeader" : "tableCell",
+              content: [
+                { type: "paragraph", content: [{ type: "text", text }] },
+              ],
+            })),
+          })),
+        },
+      ],
+    })
+
+    // Arrange: body cells in column B, not the header
+    selectCells(editor, 4, 10)
+    act(() => {
+      editor.chain().focus().mergeCells().run()
+    })
+    selectCells(editor, 4, 4)
+    await activateTableBubbleMenu(findByRole)
+    const splitCell = await findByText("Split cell")
+
+    // Act
+    act(() => {
+      splitCell.click()
+    })
+
+    // Assert
+    await waitFor(() => {
+      expect(rowTextsAt(editor, 0)).toEqual(["H1", "H2", "H3"])
+      expect(rowTextsAt(editor, 1)).toEqual(["A1", "A2", "A3"])
+      expect(rowTextsAt(editor, 2)).toEqual(["B1", "B2", "B3"])
+      expect(rowTextsAt(editor, 3)).toEqual(["C1", "C2", "C3"])
+    })
+  })
+
+  it("splits paragraphs across a partial horizontal merge and keeps the rest of the row", async () => {
+    const { editor, findByText, findByRole } = await renderHarness({
+      type: "prose",
+      content: [
+        {
+          type: "table",
+          attrs: { caption: "Horizontal" },
+          content: [
+            ["H1", "H2", "H3", "H4"],
+            ["A", "B", "C", "D"],
+          ].map((row, rowIndex) => ({
+            type: "tableRow",
+            content: row.map((text) => ({
+              type: rowIndex === 0 ? "tableHeader" : "tableCell",
+              content: [
+                { type: "paragraph", content: [{ type: "text", text }] },
+              ],
+            })),
+          })),
+        },
+      ],
+    })
+
+    // Arrange
+    selectCells(editor, 4, 6)
+    act(() => {
+      editor.chain().focus().mergeCells().run()
+    })
+    selectCells(editor, 4, 4)
+    await activateTableBubbleMenu(findByRole)
+    const splitCell = await findByText("Split cell")
+
+    // Act
+    act(() => {
+      splitCell.click()
+    })
+
+    // Assert
+    await waitFor(() => {
+      expect(rowTextsAt(editor, 0)).toEqual(["H1", "H2", "H3", "H4"])
+      expect(rowTextsAt(editor, 1)).toEqual(["A", "B", "C", "D"])
+    })
+  })
+
+  it("keeps extra paragraphs in the last cell when a horizontal merge is split", async () => {
+    const { editor, findByText, findByRole } = await renderHarness({
+      type: "prose",
+      content: [
+        {
+          type: "table",
+          attrs: { caption: "Tail" },
+          content: [
+            {
+              type: "tableRow",
+              content: ["A", "B", "C", "D"].map((text) => ({
+                type: "tableCell",
+                content: [
+                  { type: "paragraph", content: [{ type: "text", text }] },
+                ],
+              })),
+            },
+          ],
+        },
+      ],
+    })
+
+    // Arrange
+    selectCells(editor, 0, 2)
+    act(() => {
+      editor.chain().focus().mergeCells().run()
+    })
+    insertParagraphInCell(editor, 0, "Extra")
+    selectCells(editor, 0, 0)
+    await activateTableBubbleMenu(findByRole)
+    const splitCell = await findByText("Split cell")
+
+    // Act
+    act(() => {
+      splitCell.click()
+    })
+
+    // Assert
+    await waitFor(() => {
+      expect(rowTextsAt(editor, 0)).toEqual(["A", "B", "CExtra", "D"])
+    })
+  })
+
+  it("keeps every paragraph in the top-left cell when a rectangular merge is split", async () => {
+    const { editor, findByText, findByRole } = await renderHarness()
+
+    // Arrange
+    selectCells(editor, 3, 7)
+    act(() => {
+      editor.chain().focus().mergeCells().run()
+    })
+    selectCells(editor, 3, 3)
+    await activateTableBubbleMenu(findByRole)
+    const splitCell = await findByText("Split cell")
+
+    // Act
+    act(() => {
+      splitCell.click()
+    })
+
+    // Assert
+    await waitFor(() => {
+      expect(rowTextsAt(editor, 1)).toEqual([
+        "Row 1, ARow 1, BRow 2, ARow 2, B",
+        "",
+        "Row 1, C",
+      ])
+      expect(rowTextsAt(editor, 2)).toEqual(["", "", "Row 2, C"])
+    })
+  })
+
+  it("does not show Split cell for a full row that only partially merged", async () => {
+    const { editor, findByRole, findByText, queryByText } =
+      await renderHarness()
+
+    // Arrange
+    selectCells(editor, 3, 4)
+    act(() => {
+      editor.chain().focus().mergeCells().run()
+    })
+    selectRowAtCell(editor, 3)
+
+    // Act
+    await activateTableBubbleMenu(findByRole)
+
+    // Assert
+    expect(queryByText("Split cell")).toBeNull()
+    expect(await findByText("Merge cells")).toBeTruthy()
+  })
+
   it("shows Clear contents and Merge cells for an irregular multi-cell selection", async () => {
     const { editor, findByText, findByRole, queryByText } =
       await renderHarness()
@@ -1053,6 +1842,26 @@ describe("TableBubbleMenu", () => {
     expect(tableColumnCount(editor)).toBe(3)
     expect(rowTextsAt(editor, 1)).toEqual(["", "", "Row 1, C"])
     expect(rowTextsAt(editor, 2)).toEqual(["", "", "Row 2, C"])
+  })
+
+  it("offers Reset column width in the menu after column widths are edited", async () => {
+    // Arrange
+    const { editor, findByText, findByRole } = await renderHarness({
+      type: "prose",
+      content: [
+        {
+          ...SEED_TABLE,
+          attrs: { caption: "Test table", columnWidths: [120, 160, 200] },
+        },
+      ],
+    })
+    selectCells(editor, 0, 0)
+
+    // Act
+    await activateTableBubbleMenu(findByRole)
+
+    // Assert
+    expect(await findByText("Reset column width")).toBeTruthy()
   })
 
   it("shows Clear contents and Delete table for a whole-table selection", async () => {
@@ -1570,11 +2379,11 @@ describe("TableBubbleMenu", () => {
       return (
         <div
           data-testid="scroll-parent"
-          style={{ height: "80px", overflowY: "auto" }}
+          style={{ height: "360px", overflowY: "auto" }}
         >
-          <div style={{ height: "600px" }} />
           {e && <TableBubbleMenu editor={e} />}
           {e && <EditorContent editor={e} />}
+          <div style={{ height: "800px" }} />
         </div>
       )
     }
@@ -1593,9 +2402,9 @@ describe("TableBubbleMenu", () => {
     await activateTableBubbleMenu(findByRole)
     await findByText("Delete row")
 
-    const menuEl = document.querySelector(
+    const menuEl = document.querySelector<HTMLElement>(
       "[data-table-bubble-menu]",
-    ) as HTMLElement | null
+    )
     expect(menuEl).not.toBeNull()
 
     await waitFor(() => {
@@ -1605,17 +2414,75 @@ describe("TableBubbleMenu", () => {
 
     const scrollParent = container.querySelector(
       '[data-testid="scroll-parent"]',
-    ) as HTMLElement
+    )!
 
-    // Act
+    // Act: scroll while the selection corner is still inside the editor.
     act(() => {
-      scrollParent.scrollTop = 300
+      scrollParent.scrollTop = 40
       scrollParent.dispatchEvent(new Event("scroll"))
     })
 
     // Assert
     await waitFor(() => {
+      expect(getComputedStyle(menuEl!).visibility).toBe("visible")
       expect(menuEl?.getBoundingClientRect().top).not.toBe(initialTop)
+    })
+  })
+
+  it("hides the pencil when the selection corner leaves the editor viewport", async () => {
+    // Arrange: the table starts inside a scrollable editor, with room to
+    // scroll the highlighted cells out of that viewport.
+    let editor: Editor | undefined
+
+    const ScrollingHarness = () => {
+      const e = useTextEditor({ data: SEED_CONTENT, handleChange: () => null })
+      useEffect(() => {
+        if (e) editor = e
+      }, [e])
+      return (
+        <div
+          data-testid="scroll-parent"
+          style={{ height: "360px", overflowY: "auto" }}
+        >
+          {e && <TableBubbleMenu editor={e} />}
+          {e && <EditorContent editor={e} />}
+          <div style={{ height: "800px" }} />
+        </div>
+      )
+    }
+
+    const { findByRole, container } = render(
+      <ThemeProvider theme={theme}>
+        <ScrollingHarness />
+      </ThemeProvider>,
+    )
+    await waitFor(() => {
+      if (!editor) throw new Error("editor not ready")
+    })
+    const readyEditor = editor!
+
+    selectCells(readyEditor, 3, 5)
+    const trigger = await findByRole("button", { name: "Table actions" })
+    const scrollParent = container.querySelector(
+      '[data-testid="scroll-parent"]',
+    )!
+    const cell = readyEditor.view.nodeDOM(nthCellPos(readyEditor, 5))
+    if (!(cell instanceof HTMLElement)) throw new Error("cell missing")
+
+    // Act: scroll until the selection's bottom-right corner is above the editor.
+    act(() => {
+      const cellRect = cell.getBoundingClientRect()
+      const parentRect = scrollParent.getBoundingClientRect()
+      scrollParent.scrollTop += cellRect.bottom - parentRect.top + 8
+      scrollParent.dispatchEvent(new Event("scroll"))
+    })
+
+    // Assert
+    await waitFor(() => {
+      const cellRect = cell.getBoundingClientRect()
+      const parentRect = scrollParent.getBoundingClientRect()
+      expect(cellRect.bottom).toBeLessThan(parentRect.top)
+      expect(getComputedStyle(trigger).visibility).toBe("hidden")
     })
   })
 

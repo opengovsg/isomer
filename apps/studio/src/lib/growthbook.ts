@@ -16,10 +16,13 @@ export const IS_AUDIT_LOG_ENABLED_FEATURE_KEY = "is-audit-log-enabled"
 // When ON: gazette ingestion is routed to SearchSG instead.
 export const ENABLE_SEARCHSG_GAZETTE_INGESTION =
   "enable-searchsg-gazette-ingestion"
-
-// Gates the "Date filter" option when adding a new collection tag filter.
-export const IS_DATE_FILTERS_ENABLED_FEATURE_KEY = "is-date-filters-enabled"
-export const IS_DATE_FILTERS_ENABLED_FEATURE_KEY_FALLBACK_VALUE = false
+// Targets users by `email` attribute to grant access to the central banner
+export const IS_CENTRAL_NOTIFICATION_BANNER_ENABLED_FEATURE_KEY =
+  "is-central-notification-banner-enabled"
+// Kill switch for registering uploads in the asset registry and tagging them
+// private. OFF by default: uploads then behave as before, and the backfill
+// registers anything uploaded while it is off.
+export const IS_ASSET_REGISTRY_ENABLED_FEATURE_KEY = "is-asset-registry-enabled"
 
 export const IS_SINGPASS_ENABLED_FEATURE_KEY_FALLBACK_VALUE = true
 

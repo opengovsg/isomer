@@ -1,0 +1,9 @@
+{
+  "extends": "@isomer/tsconfig/base.json",
+  "compilerOptions": {
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true
+  },
+  "include": ["plugin/**/*.ts"],
+  "exclude": ["node_modules"]
+}

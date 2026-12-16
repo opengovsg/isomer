@@ -13,13 +13,16 @@
 | `fixtures/dashboard.po.ts`   | Site dashboard / resource table page object                    |
 | `fixtures/page-editor.po.ts` | Page editor / publish page object                              |
 | `fixtures/users.po.ts`       | Users / collaborators page object                              |
+| `fixtures/godmode.po.ts`     | God Mode admin surfaces (create site, publishing, whitelist)   |
+| `fixtures/site-admin.po.ts`  | Raw site admin JSON (`/sites/:id/admin`)                       |
 
 ## Structure
 
 - `fixtures/` — reusable test infrastructure (login flow, page objects, role storage state).
 - `storage-state/` — gitignored; populated by `global-setup.ts` with one signed-in cookie jar per role.
-- `<module>/` — one directory per backend router module (`site/`, `resource/`, `user/`, …).
-- Name each file after the screen it drives, not the assertion (`resource/collection.test.ts`, not `required-tags-validation.test.ts`). Several scenarios for that screen live in the same file under `test.describe`. Add a second file only for a distinct part of the same area (`resource/collection-filters.test.ts`), not one file for the whole module.
+- `<module>/` — one directory per product area / CI shard (`site/`, `resource/`, `collection/`, `user/`, …).
+- Name each file after the screen it drives, not the assertion (`collection/collection.test.ts`, not `required-tags-validation.test.ts`). Several scenarios for that screen live in the same file under `test.describe`. Add a second file only for a distinct part of the same area (`collection/collection-filters.test.ts`), not one file for the whole module.
+- `resource/` is the site tree (pages, folders, delete/move/search). `collection/` is the collection wizard, items, filters, tags, display, and table.
 
 ## Adding tests for a new module
 
@@ -49,12 +52,12 @@ Auth is wired through Playwright **projects**, not per-file `test.use({ storageS
 
 `roleTag("admin")` emits `@role:admin`. The `role:` prefix keeps role tags from colliding with any other `@…` tag.
 
-| Project                                                        | How tests are selected              | Auth                         |
-| -------------------------------------------------------------- | ----------------------------------- | ---------------------------- |
-| `unauthenticated`                                              | `testMatch: /smoke\.test\.ts/`      | none                         |
-| `singpass`                                                     | `testMatch: /singpass\.test\.ts/`   | none (suite skipped)         |
-| `login-flow`                                                   | `testMatch: /login-flow\.test\.ts/` | none (full UI sign-in)       |
-| `admin`, `editor`, `publisher`, `nomember`, `core`, `migrator` | `grep: /@role:<role>\b/`            | `storageState` for that role |
+| Project                                                        | How tests are selected              | Auth                                                 |
+| -------------------------------------------------------------- | ----------------------------------- | ---------------------------------------------------- |
+| `unauthenticated`                                              | `testMatch: /smoke\.test\.ts/`      | none                                                 |
+| `singpass`                                                     | `testMatch: /singpass\.test\.ts/`   | none (suite skipped)                                 |
+| `login-flow`                                                   | `testMatch: /login-flow\.test\.ts/` | none (test skipped until Mockpass supports FAPI 2.0) |
+| `admin`, `editor`, `publisher`, `nomember`, `core`, `migrator` | `grep: /@role:<role>\b/`            | `storageState` for that role                         |
 
 **New tests must use `roleTag(...)` on `test.describe`**, not `test.use({ storageState })`:
 
@@ -82,7 +85,7 @@ Run a single role: `pnpm exec playwright test --project=admin`.
 
 OTP + Mockpass adds several seconds per full UI login. Without storage state, a 10-test suite spends most of its time on auth. **Global setup** programmatically mints one Playwright `storage-state/<role>.json` per role the shard needs (iron-session cookie + client `is-logged-in` flag)—no browser, no OTP UI. **Role projects** reuse those jars via project `storageState`.
 
-**Login coverage** lives in `login-flow.test.ts` (root CI shard, `login-flow` project, no preloaded storage state): one serial happy-path through email OTP → Singpass → Mockpass. Router integration tests still cover validation and error paths.
+**Login coverage** lives in `login-flow.test.ts` (root CI shard, `login-flow` project, no preloaded storage state). That happy-path through email OTP → Singpass → Mockpass is skipped until Mockpass supports FAPI 2.0. Router integration tests still cover validation and error paths.
 
 ## Why we still keep integration tests
 

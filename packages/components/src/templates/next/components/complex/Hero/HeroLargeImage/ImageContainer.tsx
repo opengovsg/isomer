@@ -10,6 +10,7 @@ interface ImageContainerProps {
   imageSrc: ImageClientProps["src"]
   imageAlt: ImageClientProps["alt"]
   assetsBaseUrl: ImageClientProps["assetsBaseUrl"]
+  objectPosition?: ImageClientProps["objectPosition"]
 }
 
 // Arbitrary threshold to prevent the button from showing too early
@@ -19,17 +20,22 @@ export const ImageContainer = ({
   imageSrc,
   imageAlt,
   assetsBaseUrl,
+  objectPosition,
 }: ImageContainerProps) => {
   const imageRef = useRef<HTMLImageElement>(null)
   const [isFixed, setIsFixed] = useState(false)
   const [shouldShowButton, setShouldShowButton] = useState(false)
 
+  const getImageWindow = () =>
+    imageRef.current?.ownerDocument.defaultView ?? window
+
   const handleScroll = () => {
     if (!imageRef.current) return
 
     const imageRect = imageRef.current.getBoundingClientRect()
+    const viewportHeight = getImageWindow().innerHeight
 
-    if (imageRect.top + SCROLL_THRESHOLD >= window.innerHeight) {
+    if (imageRect.top + SCROLL_THRESHOLD >= viewportHeight) {
       setShouldShowButton(false)
       return
     } else {
@@ -37,7 +43,6 @@ export const ImageContainer = ({
     }
 
     const imageBottom = imageRect.bottom
-    const viewportHeight = window.innerHeight
     setIsFixed(imageBottom > viewportHeight + 1)
   }
 
@@ -45,13 +50,14 @@ export const ImageContainer = ({
     // to not render during static site generation on the server
     if (typeof window === "undefined") return
 
-    window.addEventListener("scroll", handleScroll, { passive: true })
-    window.addEventListener("resize", handleScroll)
+    const imageWindow = getImageWindow()
+    imageWindow.addEventListener("scroll", handleScroll, { passive: true })
+    imageWindow.addEventListener("resize", handleScroll)
     handleScroll()
 
     return () => {
-      window.removeEventListener("scroll", handleScroll)
-      window.removeEventListener("resize", handleScroll)
+      imageWindow.removeEventListener("scroll", handleScroll)
+      imageWindow.removeEventListener("resize", handleScroll)
     }
   }, [])
 
@@ -63,6 +69,7 @@ export const ImageContainer = ({
         alt={imageAlt}
         width="100%"
         className="aspect-square max-h-[60rem] w-full object-cover object-center md:aspect-[2/1]"
+        objectPosition={objectPosition}
         assetsBaseUrl={assetsBaseUrl}
         lazyLoading={false} // hero is always above the fold
       />

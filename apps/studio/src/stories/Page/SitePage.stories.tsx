@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/nextjs"
+import type { Meta, StoryObj } from "@storybook/nextjs-vite"
 import { userEvent, within } from "storybook/test"
 import { MOCK_TEST_USER_NAME } from "tests/msw/constants"
 import { meHandlers } from "tests/msw/handlers/me"
@@ -73,6 +73,18 @@ export const WithBanner: Story = {
         variant: "info",
         message:
           "This is a test banner that is very long. This is a test banner that is very long. This is a test banner that is very long. This is a test banner that is very long. This is a test banner that is very long.",
+      }),
+    ],
+  },
+}
+
+export const WithMarkdownBanner: Story = {
+  parameters: {
+    growthbook: [
+      createBannerGbParameters({
+        variant: "info",
+        message:
+          "Scheduled maintenance on **14 Nov**. See [the status page](https://status.isomer.gov.sg) for details.",
       }),
     ],
   },

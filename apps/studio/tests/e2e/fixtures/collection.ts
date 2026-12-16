@@ -1,4 +1,5 @@
 import crypto from "crypto"
+import { deleteAssetLinksForResourceTree } from "~/server/modules/asset/assetLink.service"
 import { db, jsonb } from "~/server/modules/database"
 import { ResourceState, ResourceType } from "~prisma/generated/generatedEnums"
 
@@ -15,6 +16,7 @@ export interface TagCategory {
   id: string
   label: string
   isRequired: boolean
+  display?: "pills" | "plaintext"
   options: TagCategoryOption[]
 }
 
@@ -102,25 +104,44 @@ export const createCollectionWithTagCategories = async (
 }
 
 // Cascades to the index page and any collection items (Resource.parent is
-// onDelete: Cascade).
+// onDelete: Cascade), so their asset links are cleared first.
 export const deleteCollection = (collectionId: string) =>
-  db.deleteFrom("Resource").where("id", "=", collectionId).execute()
+  db.transaction().execute(async (tx) => {
+    const resource = await tx
+      .selectFrom("Resource")
+      .select("siteId")
+      .where("id", "=", collectionId)
+      .executeTakeFirst()
+    // Already gone (the test deleted it): nothing to clean up
+    if (!resource) return
+
+    const { siteId } = resource
+    await deleteAssetLinksForResourceTree(tx, {
+      siteId,
+      resourceIds: [collectionId],
+    })
+    await tx.deleteFrom("Resource").where("id", "=", collectionId).execute()
+  })
 
 export const createCollectionLink = async ({
   collectionId,
   ref,
   siteId,
+  tagged = [],
+  title = "E2E Tags Link",
 }: {
   collectionId: string
   ref: string
   siteId: number
+  tagged?: string[]
+  title?: string
 }) => {
   const blob = await db
     .insertInto("Blob")
     .values({
       content: jsonb({
         layout: "link",
-        page: { ref, summary: "", category: "", date: "01/01/2026" },
+        page: { ref, summary: "", category: "", date: "01/01/2026", tagged },
         content: [],
         version: "0.1.0",
       }),
@@ -134,7 +155,7 @@ export const createCollectionLink = async ({
       permalink: `e2e-tags-link-${uniqueSuffix()}`,
       siteId,
       parentId: collectionId,
-      title: "E2E Tags Link",
+      title,
       type: ResourceType.CollectionLink,
       state: ResourceState.Draft,
       draftBlobId: blob.id,
@@ -147,9 +168,13 @@ export const createCollectionLink = async ({
 export const createCollectionPage = async ({
   collectionId,
   siteId,
+  tagged = [],
+  title = "E2E Tags Page",
 }: {
   collectionId: string
   siteId: number
+  tagged?: string[]
+  title?: string
 }) => {
   const blob = await db
     .insertInto("Blob")
@@ -160,6 +185,7 @@ export const createCollectionPage = async ({
           date: "01/01/2026",
           category: "Feature Articles",
           articlePageHeader: { summary: "E2E test summary" },
+          tagged,
         },
         content: [],
         version: "0.1.0",
@@ -174,7 +200,7 @@ export const createCollectionPage = async ({
       permalink: `e2e-tags-page-${uniqueSuffix()}`,
       siteId,
       parentId: collectionId,
-      title: "E2E Tags Page",
+      title,
       type: ResourceType.CollectionPage,
       state: ResourceState.Draft,
       draftBlobId: blob.id,
@@ -193,12 +219,24 @@ export const readBlobContent = async (blobId: string) => {
   return blob.content as unknown as { page: { tagged?: string[] } }
 }
 
-export const getRootPageId = async (siteId: number) => {
-  const rootPage = await db
-    .selectFrom("Resource")
-    .where("siteId", "=", siteId)
-    .where("type", "=", ResourceType.RootPage)
-    .select("id")
-    .executeTakeFirstOrThrow()
-  return rootPage.id
-}
+export const seedCollectionPages = async ({
+  siteId,
+  collectionId,
+  count,
+  titlePrefix = "E2E Sort Item",
+}: {
+  siteId: number
+  collectionId: string
+  count: number
+  titlePrefix?: string
+}) =>
+  Promise.all(
+    Array.from({ length: count }, (_, i) => {
+      const title = `${titlePrefix} ${String(i + 1).padStart(2, "0")}`
+      return createCollectionPage({
+        collectionId,
+        siteId,
+        title,
+      })
+    }),
+  )

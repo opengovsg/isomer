@@ -60,7 +60,48 @@ describe("Link", () => {
     const externalIcon = link.querySelector('[aria-hidden="true"]')
 
     // Assert
-    expect(externalIcon?.textContent).toBe(" ↗")
+    expect(externalIcon).not.toBeNull()
+  })
+
+  it("renders the external icon as an SVG so it does not depend on font fallback", () => {
+    // Arrange
+    const { getByRole } = render(
+      <Link href="https://www.scamshield.gov.sg" isExternal showExternalIcon>
+        ScamShield
+      </Link>,
+    )
+
+    // Act
+    const link = getByRole("link", {
+      name: "ScamShield (opens in new tab)",
+    })
+    const externalIcon = link.querySelector('[aria-hidden="true"]')
+
+    // Assert
+    expect(externalIcon?.tagName.toLowerCase()).toBe("svg")
+    expect(link.textContent).not.toContain("↗")
+  })
+
+  it("does not make a scrolling container show a horizontal scrollbar when the external icon ends the line", () => {
+    // Arrange: a container that scrolls sideways and is exactly as wide as the
+    // link, like the article column when the icon falls at the end of a line
+    const { getByTestId } = render(
+      <div
+        data-testid="scroll-container"
+        className="inline-block w-max overflow-x-auto whitespace-nowrap"
+      >
+        <Link href="https://www.example.com" isExternal showExternalIcon>
+          Open Innovation Platform
+        </Link>
+      </div>,
+    )
+
+    // Act
+    const container = getByTestId("scroll-container")
+
+    // Assert: the icon is there, so the no-scrollbar check below means something
+    expect(container.querySelector("a svg[aria-hidden='true']")).not.toBeNull()
+    expect(container.scrollWidth).toBeLessThanOrEqual(container.clientWidth)
   })
 
   it("includes text rendered by a nested component in the accessible name", () => {

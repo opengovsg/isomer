@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/nextjs"
+import type { Meta, StoryObj } from "@storybook/nextjs-vite"
 import { sitesHandlers } from "tests/msw/handlers/sites"
 import DashboardPage from "~/pages/index"
 
@@ -16,6 +16,16 @@ export const Dashboard: Story = {
   parameters: {
     msw: {
       handlers: [sitesHandlers.list.default()],
+    },
+  },
+}
+
+// Ten agency names, some very long, in id order: shows the A–Z sort and
+// that long names show in full
+export const ManyLongNames: Story = {
+  parameters: {
+    msw: {
+      handlers: [sitesHandlers.list.longNames()],
     },
   },
 }

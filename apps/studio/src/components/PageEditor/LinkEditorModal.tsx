@@ -21,7 +21,9 @@ import {
 } from "@opengovsg/design-system-react"
 import { getResourceIdFromReferenceLink } from "@opengovsg/isomer-components"
 import DOMPurify from "isomorphic-dompurify"
-import { isEmpty } from "lodash-es"
+import { omit } from "lodash-es"
+import { useRouter } from "next/router"
+import { useEffect } from "react"
 import { z } from "zod"
 import { LinkHrefEditor } from "~/features/editing-experience/components/LinkEditor"
 import { LINK_TYPES } from "~/features/editing-experience/components/LinkEditor/constants"
@@ -46,6 +48,7 @@ import { getReferenceLink } from "~/utils/link"
 import { AttachmentData } from "../AttachmentData"
 import { ResourceSelector } from "../ResourceSelector"
 import { FileAttachment } from "./FileAttachment"
+import { SaveLinkButton } from "./SaveLinkButton"
 
 export const linkEditorSchema = z.object({
   linkText: z.string().min(1, "Link text cannot be empty."),
@@ -75,10 +78,17 @@ export const linkEditorSchema = z.object({
     // not URL structure.
     .refine((href) => {
       const type = getLinkHrefType(href)
-      if (type === LINK_TYPES.External || type === LINK_TYPES.Email) {
-        return z.url().safeParse(href).success
+      if (type !== LINK_TYPES.External && type !== LINK_TYPES.Email) {
+        return true
       }
-      return true
+
+      if (!z.url().safeParse(href).success) {
+        return false
+      }
+
+      // Chromium percent-encodes a space in the host ("foo%20bar") where
+      // Node's URL parser rejects it, so check the parsed host ourselves
+      return !new URL(href).hostname.includes("%")
     }, "Link destination is not a valid URL."),
 })
 
@@ -130,7 +140,10 @@ const LinkEditorModalContent = ({
   const {
     handleSubmit,
     setValue,
+    clearErrors,
+    trigger,
     register,
+    control,
     formState: { errors },
   } = useZodForm({
     mode: "onChange",
@@ -142,7 +155,22 @@ const LinkEditorModalContent = ({
     reValidateMode: "onChange",
   })
 
+  // A stored link that fails validation would otherwise disable save silently
+  useEffect(() => {
+    if (linkHref) {
+      void trigger("linkHref")
+    }
+  }, [linkHref, trigger])
+
   const isEditingLink = !!linkText && !!linkHref
+
+  // Pages outside a site (e.g. the central banner) cannot pick pages or files
+  const { query } = useRouter()
+  const parsedSite = pageOrLinkSchema.safeParse(query)
+  const site = parsedSite.success ? parsedSite.data : null
+  const availableLinkTypes = site
+    ? linkTypes
+    : omit(linkTypes, [LINK_TYPES.Page, LINK_TYPES.File])
 
   const onSubmit = handleSubmit(({ linkText, linkHref }) =>
     onSave(buildFinalLinkTextForSave(linkText, linkHref), linkHref),
@@ -180,20 +208,20 @@ const LinkEditorModalContent = ({
 
           <Box>
             <LinkEditorContextProvider
-              linkTypes={linkTypes}
+              linkTypes={availableLinkTypes}
               linkHref={linkHref ?? ""}
-              onChange={(href) =>
+              onChange={(href, { shouldValidate }) => {
                 setValue("linkHref", href, {
                   shouldDirty: true,
-                  shouldValidate: true,
+                  shouldValidate,
                 })
-              }
+                if (!shouldValidate) {
+                  clearErrors("linkHref")
+                }
+              }}
               error={errors.linkHref?.message}
             >
-              <ModalLinkEditor onUploadedFile={onUploadedFile} />
-              {errors.linkHref?.message && (
-                <FormErrorMessage>{errors.linkHref.message}</FormErrorMessage>
-              )}
+              <ModalLinkEditor site={site} onUploadedFile={onUploadedFile} />
             </LinkEditorContextProvider>
           </Box>
         </ModalBody>
@@ -210,16 +238,12 @@ const LinkEditorModalContent = ({
               </Button>
             )}
             <Spacer />
-            <Button
-              variant="solid"
+            <SaveLinkButton
+              control={control}
+              schema={linkEditorSchema}
               onClick={onSubmit}
-              // NOTE: Using `isEmpty` here because we trigger `setError`
-              // using `isValid` doesn't trigger the error
-              isDisabled={!isEmpty(errors)}
-              type="submit"
-            >
-              {isEditingLink ? "Save link" : "Add link"}
-            </Button>
+              label={isEditingLink ? "Save link" : "Add link"}
+            />
           </HStack>
         </ModalFooter>
       </form>
@@ -279,12 +303,28 @@ export const LinkEditorModal = ({
 )
 
 const ModalLinkEditor = ({
+  site,
   onUploadedFile,
 }: {
+  site: z.infer<typeof pageOrLinkSchema> | null
   onUploadedFile?: (file: File) => void
 }) => {
   const { error, curHref, setHref } = useLinkEditor()
-  const { siteId, pageId, linkId } = useQueryParse(pageOrLinkSchema)
+
+  if (!site) {
+    return (
+      <LinkHrefEditor
+        label="Link destination"
+        description="When this is clicked, open:"
+        isRequired
+        isInvalid={!!error}
+        pageLinkElement={null}
+        fileLinkElement={null}
+      />
+    )
+  }
+
+  const { siteId, pageId, linkId } = site
 
   return (
     <LinkHrefEditor
@@ -305,9 +345,8 @@ const ModalLinkEditor = ({
               (pageId ?? linkId) ? String(pageId ?? linkId) : undefined
             }
             setHref={(href) => setHref(href ?? "")}
-            shouldFetchResource={false}
             onUploadedFile={onUploadedFile}
-            enableRiskyFileWarning={true}
+            enableUploadWarnings={true}
           />
         )
       }

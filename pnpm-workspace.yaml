@@ -3,10 +3,8 @@ packages:
   - "packages/*"
   - "tooling/*"
   # Standalone scripts under tooling/build (not covered by tooling/*)
-  - "tooling/build/github"
-  - "tooling/build/amplify"
-  - "tooling/build/1password"
   - "tooling/build/scripts/publishing"
+  - "tooling/build/sourcemaps"
   # Bruno API collections, not an npm package
   - "!tooling/bruno"
 
@@ -60,10 +58,11 @@ allowBuilds:
   protobufjs: false
   sharp: false
   ssh2: false
+  "@swc/core": false
   core-js: false
 
 patchedDependencies:
-  next@16.3.3: patches/next@16.3.3.patch
+  next@16.5.0: patches/next@16.5.0.patch
 
 catalog:
   # v4 is pinned deliberately: the legacy egazette integration uses the v4 client API
@@ -71,68 +70,64 @@ catalog:
   # v5 changed the client API — do not "upgrade" this without reviewing egazette compatibility.
   algoliasearch: ^4.27.0
   ajv: ^8.20.0
-  autoprefixer: ^10.6.1
-  axios: ^1.20.0
-  bootstrap-icons: ^1.13.1
+  autoprefixer: ^10.6.2
+  axios: ^1.21.1
+  bootstrap-icons: ^1.13.2
   browserslist-useragent-regexp: ^4.1.4
-  cheerio: ^1.2.0
-  chromatic: ^18.9.4
   clean-webpack-plugin: ^4.0.0
-  dayjs: ^1.11.23
   date-fns: ^4.4.0
   dotenv: ^16.6.1
-  dotenv-cli: ^11.0.0
-  jsdom: ^30.1.0
-  isomorphic-dompurify: ^4.4.0
+  dotenv-cli: ^11.1.0
+  jsdom: ^31.0.1
+  is-animated: ^3.0.22
+  isomorphic-dompurify: ^4.9.0
   mockdate: ^3.0.5
-  msw: ^3.0.0
-  msw-storybook-addon: ^3.0.0
+  msw: ^3.0.8
+  msw-storybook-addon: ^3.0.3
   msw-trpc: ^2.0.1
   node-mocks-http: ^1.18.1
-  npm-run-all2: ^9.0.3
+  npm-run-all2: ^9.1.0
   "@octokit/rest": ^22.0.1
-  "@inquirer/prompts": ^8.7.2
-  "@opengovsg/design-system-react": ^1.35.0
+  "@inquirer/prompts": ^8.8.1
+  "@opengovsg/design-system-react": ^1.35.1
   "@opengovsg/validators": ^1.4.1
   "@paralleldrive/cuid2": ^3.3.0
   "@sinclair/typebox": ^0.33.24
-  "@tanstack/react-table": ^9.2.4
+  "@tanstack/react-table": ^9.3.1
   "@testing-library/react": ^16.3.3
-  pino: ^10.3.1
-  pino-pretty: ^13.1.3
-  postcss: ^8.5.28
-  postcss-preset-env: ^11.5.2
+  pino: ^10.4.0
+  pino-pretty: ^13.2.0
+  postcss: ^8.5.32
+  postcss-preset-env: ^11.6.3
   react-icons: ^5.7.0
-  rimraf: ^6.1.3
-  react-instantsearch: ^7.49.1
+  rimraf: ^6.1.4
+  react-instantsearch: ^7.55.1
   sherif: ^1.13.0
-  start-server-and-test: ^3.0.12
+  start-server-and-test: ^3.0.13
   tailwindcss: ^3.4.19
-  testcontainers: ^12.2.0
-  tsc-alias: ^1.9.4
+  testcontainers: ^12.2.1
+  tsc-alias: ^1.9.11
   "@typescript/native-preview": 7.0.0-dev.20260707.2
-  type-fest: ^5.10.0
+  type-fest: ^6.0.3
   tsx: ^4.23.15
-  turbo: ^2.11.2
+  turbo: ^2.11.13
   typescript: ^6.0.3
   usehooks-ts: ^3.1.1
-  webpack-cli: ^7.2.3
+  webpack-cli: ^7.3.1
   webpack-glob-entries: ^1.0.1
-  # 4.6.x breaks Tailwind/jiti: `import { z } from "zod"` yields undefined (`z.object`).
-  zod: 4.5.4
+  zod: 4.6.7
   "@types/lodash-es": ^4.17.12
-  "@types/node": ^26.6.1
+  "@types/node": ^26.6.11
   "@types/papaparse": ^5.5.2
-  "@types/request": ^2.48.13
-  "@types/validator": ^13.15.10
-  "@1password/sdk": ^0.5.0
-  "@datadog/browser-rum": ^7.14.0
+  "@types/validator": ^13.15.11
+  "@datadog/browser-rum": ^7.19.0
+  "@datadog/datadog-ci": 5.29.0
   "@fontsource/ibm-plex-mono": ^5.3.0
   "@floating-ui/dom": ^1.8.0
   "@formkit/auto-animate": ^0.10.0
   "@headlessui/react": ^2.2.10
   "@hello-pangea/dnd": ^18.0.1
-  "@hookform/resolvers": ^5.9.1
+  "@hookform/resolvers": ^7.0.9
   "@intercom/messenger-js-sdk": ^0.0.20
   "@uidotdev/usehooks": ^2.4.1
   ajv-errors: ^3.0.0
@@ -140,68 +135,71 @@ catalog:
   commander: ^15.0.0
   content-disposition: ^3.0.0
   date-fns-tz: ^3.2.0
-  dd-trace: ^6.19.0
+  dd-trace: ^6.27.0
   exponential-backoff: ^3.1.3
   filenamify: ^7.0.3
   flat: ^6.0.1
   inter-ui: ^4.1.1
   interweave: ^13.1.1
   interweave-ssr: ^2.0.0
-  iron-session: ^9.0.1
-  jose: ^6.2.12
-  jotai: ^3.0.0
-  js-md5: ^0.9.2
-  kysely: ^0.29.6
+  iron-session: ^9.1.1
+  jose: ^6.2.18
+  jotai: ^3.1.0
+  js-md5: ^0.10.0
+  kysely: ^0.29.7
   lodash-es: ^4.18.1
-  nanoid: ^6.0.1
-  next: 16.3.3
+  nanoid: ^6.0.2
+  next: 16.5.0
   openid-client: ^5.7.1
-  oxfmt: ^0.70.0
-  oxlint: ^1.85.0
-  oxlint-tsgolint: ^7.0.2002
-  papaparse: ^5.7.0
-  pg-boss: ^12.30.0
+  oxfmt: ^0.75.0
+  "@oxlint/plugins": 1.97.0
+  oxlint: ^1.96.0
+  oxlint-tsgolint: ^7.0.2009
+  papaparse: ^5.7.1
+  pg-boss: ^12.40.0
   postcss-load-config: ^6.0.1
-  posthog-js: ^1.434.14
-  posthog-node: ^5.54.0
-  rate-limiter-flexible: ^11.2.1
+  posthog-js: ^1.455.4
+  posthog-node: ^6.2.2
+  rate-limiter-flexible: ^11.6.2
   react-error-boundary: ^6.1.6
   react-frame-component: ^5.3.2
-  react-hook-form: ^7.89.0
+  react-hook-form: ^7.92.0
   react-markdown: ^10.1.0
   rehype-external-links: ^3.0.0
-  sass: ^1.104.0
+  sass: ^1.105.2
   superjson: ^2.2.6
   tailwind-merge: ^2.6.1
   tailwind-variants: ^3.3.1
   tailwindcss-react-aria-components: ^1.2.0
   tiptap-text-direction: ^0.5.0
-  transliteration: ^2.6.1
+  transliteration: ^2.7.0
   validator: ^13.15.35
   wretch: ^3.0.9
 
 catalogs:
+  argos:
+    "@argos-ci/cli": ^7.0.1
+    "@argos-ci/storybook": ^7.1.0
   atlaskitPragmaticDnd:
     "@atlaskit/pragmatic-drag-and-drop": ^4.0.0
     "@atlaskit/pragmatic-drag-and-drop-hitbox": ^3.0.0
   "aws-sdk":
-    "@aws-sdk/client-acm": ^3.1142.0
-    "@aws-sdk/client-amplify": ^3.1142.0
-    "@aws-sdk/client-cloudfront": ^3.1142.0
-    "@aws-sdk/client-codebuild": ^3.1142.0
-    "@aws-sdk/client-s3": ^3.1142.0
-    "@aws-sdk/lib-storage": ^3.1142.0
-    "@aws-sdk/s3-request-presigner": ^3.1142.0
-    "@aws-sdk/credential-providers": ^3.1142.0
-    "@aws-sdk/rds-signer": ^3.1142.0
+    "@aws-sdk/client-acm": ^3.1183.0
+    "@aws-sdk/client-cloudfront": ^3.1183.0
+    "@aws-sdk/client-codebuild": ^3.1183.0
+    "@aws-sdk/client-s3": ^3.1183.0
+    "@aws-sdk/lib-storage": ^3.1183.0
+    "@aws-sdk/s3-request-presigner": ^3.1183.0
+    "@aws-sdk/credential-providers": ^3.1183.0
+    "@aws-sdk/rds-signer": ^3.1183.0
   babel:
     "@babel/plugin-transform-class-properties": ^8.0.1
     "@babel/plugin-transform-object-rest-spread": ^8.0.1
-    "@babel/preset-env": ^8.0.6
-    "@babel/preset-typescript": ^8.0.1
+    "@babel/preset-env": ^8.1.4
+    "@babel/preset-typescript": ^8.1.5
   casl:
-    "@casl/ability": ^7.0.1
-    "@casl/react": ^7.0.1
+    "@casl/ability": ^7.1.4
+    "@casl/react": ^7.1.1
   chakra:
     "@chakra-ui/anatomy": ^2.3.4
     "@chakra-ui/cli": ^2.5.8
@@ -210,25 +208,25 @@ catalogs:
     "@chakra-ui/theme-tools": ^2.2.6
     "@chakra-ui/utils": ^2.2.2
   growthbook:
-    "@growthbook/growthbook": ^1.8.0
-    "@growthbook/growthbook-react": ^1.8.0
+    "@growthbook/growthbook": ^2.2.0
+    "@growthbook/growthbook-react": ^2.2.0
   jsonforms:
-    "@jsonforms/core": ^3.8.0
-    "@jsonforms/react": ^3.8.0
+    "@jsonforms/core": ^3.9.0
+    "@jsonforms/react": ^3.9.0
   playwright:
-    "@playwright/test": ^1.63.0
-    playwright: ^1.63.0
+    "@playwright/test": ^1.65.2
+    playwright: ^1.65.2
   pg:
     pg: ^8.23.1
     pg-cursor: ^2.22.1
     "@types/pg": ^8.23.1
     "@types/pg-cursor": ^2.7.2
   prisma:
-    "@prisma/adapter-pg": 7.10.0
-    "@prisma/client": 7.10.0
-    prisma: 7.10.0
-    prisma-json-types-generator: 5.1.1
-    prisma-kysely: 3.2.1
+    "@prisma/adapter-pg": 7.10.1
+    "@prisma/client": 7.10.1
+    prisma: 7.10.1
+    prisma-json-types-generator: 6.0.1
+    prisma-kysely: 3.2.2
   react:
     react: ^18.3.1
     react-dom: ^18.3.1
@@ -243,64 +241,56 @@ catalogs:
     "@react-aria/utils": ^3.34.1
     "@react-stately/checkbox": ^3.8.1
     "@react-stately/toggle": ^3.10.1
-  # Pinned (not a caret range) to keep pnpm from resolving to 10.5.x: Storybook
-  # 10.5's instrumented HTMLElement.prototype.focus getter breaks
-  # @zag-js/focus-visible's assumption that `focus` is a plain function
-  # (used internally by Chakra/@opengovsg/design-system-react), throwing
-  # "Illegal invocation" and crashing any story that opens a Chakra Menu.
-  # Unpin once fixed upstream.
   storybook:
-    storybook: 10.4.6
-    "@storybook/addon-a11y": 10.4.6
-    "@storybook/addon-docs": 10.4.6
-    "@storybook/addon-links": 10.4.6
-    "@storybook/addon-themes": 10.4.6
-    "@storybook/nextjs": 10.4.6
-    "@storybook/react-vite": 10.4.6
-    eslint-plugin-storybook: 10.4.6
-    storybook-addon-pseudo-states: 10.4.6
+    storybook: 11.0.3
+    "@storybook/addon-a11y": 11.0.3
+    "@storybook/addon-docs": 11.0.3
+    "@storybook/addon-links": 11.0.3
+    "@storybook/addon-themes": 11.0.3
+    "@storybook/addon-vitest": 11.0.3
+    "@storybook/nextjs-vite": 11.0.3
+    "@storybook/react-vite": 11.0.3
+    eslint-plugin-storybook: 11.0.3
+    storybook-addon-pseudo-states: 11.0.3
   tanstack-query:
-    "@tanstack/query-devtools": ^5.104.0
-    "@tanstack/react-query": ^5.104.0
-    "@tanstack/react-query-devtools": ^5.104.0
+    "@tanstack/query-devtools": ^5.108.6
+    "@tanstack/react-query": ^5.108.6
+    "@tanstack/react-query-devtools": ^5.108.6
   tiptap:
-    "@tiptap/core": ^3.31.4
-    "@tiptap/extension-bold": ^3.31.4
-    "@tiptap/extension-bullet-list": ^3.31.4
-    "@tiptap/extension-character-count": ^3.31.4
-    "@tiptap/extension-document": ^3.31.4
-    "@tiptap/extension-dropcursor": ^3.31.4
-    "@tiptap/extension-gapcursor": ^3.31.4
-    "@tiptap/extension-hard-break": ^3.31.4
-    "@tiptap/extension-heading": ^3.31.4
-    "@tiptap/extension-history": ^3.31.4
-    "@tiptap/extension-horizontal-rule": ^3.31.4
-    "@tiptap/extension-image": ^3.31.4
-    "@tiptap/extension-italic": ^3.31.4
-    "@tiptap/extension-link": ^3.31.4
-    "@tiptap/extension-list-item": ^3.31.4
-    "@tiptap/extension-ordered-list": ^3.31.4
-    "@tiptap/extension-paragraph": ^3.31.4
-    "@tiptap/extension-strike": ^3.31.4
-    "@tiptap/extension-subscript": ^3.31.4
-    "@tiptap/extension-superscript": ^3.31.4
-    "@tiptap/extension-table": ^3.31.4
-    "@tiptap/extension-table-cell": ^3.31.4
-    "@tiptap/extension-table-header": ^3.31.4
-    "@tiptap/extension-table-row": ^3.31.4
-    "@tiptap/extension-text": ^3.31.4
-    "@tiptap/extension-underline": ^3.31.4
-    "@tiptap/html": ^3.31.4
-    "@tiptap/pm": ^3.31.4
-    "@tiptap/react": ^3.31.4
+    "@tiptap/extension-bold": ^3.35.2
+    "@tiptap/extension-bullet-list": ^3.35.2
+    "@tiptap/extension-character-count": ^3.35.2
+    "@tiptap/extension-document": ^3.35.2
+    "@tiptap/extension-dropcursor": ^3.35.2
+    "@tiptap/extension-gapcursor": ^3.35.2
+    "@tiptap/extension-hard-break": ^3.35.2
+    "@tiptap/extension-heading": ^3.35.2
+    "@tiptap/extension-history": ^3.35.2
+    "@tiptap/extension-horizontal-rule": ^3.35.2
+    "@tiptap/extension-italic": ^3.35.2
+    "@tiptap/extension-link": ^3.35.2
+    "@tiptap/extension-list-item": ^3.35.2
+    "@tiptap/extension-ordered-list": ^3.35.2
+    "@tiptap/extension-paragraph": ^3.35.2
+    "@tiptap/extension-strike": ^3.35.2
+    "@tiptap/extension-subscript": ^3.35.2
+    "@tiptap/extension-superscript": ^3.35.2
+    "@tiptap/extension-table": ^3.35.2
+    "@tiptap/extension-table-cell": ^3.35.2
+    "@tiptap/extension-table-header": ^3.35.2
+    "@tiptap/extension-table-row": ^3.35.2
+    "@tiptap/extension-text": ^3.35.2
+    "@tiptap/extension-underline": ^3.35.2
+    "@tiptap/pm": ^3.35.2
+    "@tiptap/react": ^3.35.2
   trpc:
-    "@trpc/client": ^11.19.0
-    "@trpc/next": ^11.19.0
-    "@trpc/react-query": ^11.19.0
-    "@trpc/server": ^11.19.0
+    "@trpc/client": ^11.35.2
+    "@trpc/next": ^11.35.2
+    "@trpc/react-query": ^11.28.5
+    "@trpc/server": ^11.35.2
   vitest:
-    "@vitejs/plugin-react": ^6.1.1
-    "@vitest/browser-playwright": ^5.0.2
-    "@vitest/coverage-istanbul": ^5.0.2
-    vite: ^8.3.2
-    vitest: ^5.0.2
+    "@vitejs/plugin-react": ^6.3.1
+    "@vitest/browser-playwright": ^5.1.2
+    "@vitest/coverage-istanbul": ^5.1.2
+    vite: ^8.4.2
+    vitest: ^5.1.2

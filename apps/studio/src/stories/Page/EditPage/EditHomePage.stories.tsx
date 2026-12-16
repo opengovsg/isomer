@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/nextjs"
+import type { Meta, StoryObj } from "@storybook/nextjs-vite"
 import { expect, userEvent, within } from "storybook/test"
 import { meHandlers } from "tests/msw/handlers/me"
 import { pageHandlers } from "tests/msw/handlers/page"
@@ -148,7 +148,7 @@ export const FullscreenPreview: Story = {
 
     const button = await canvas.findByRole(
       "button",
-      { name: /default mode/i },
+      { name: /fit to screen/i },
       { timeout: 10000 },
     )
     await userEvent.click(button)
@@ -181,7 +181,7 @@ export const AddAntiScamDisclaimerSaveBlockEnabled: Story = {
     })
     await userEvent.click(antiScamBlockType)
     const saveBlockButton = await canvas.findByRole("button", {
-      name: /save block/i,
+      name: /save changes/i,
     })
     await expect(saveBlockButton).not.toBeDisabled()
   },
@@ -195,7 +195,7 @@ export const ReopenAntiScamDisclaimerSaveBlockDisabled: Story = {
     })
     const canvas = within(canvasElement)
     const saveAfterAdd = await canvas.findByRole("button", {
-      name: /save block/i,
+      name: /save changes/i,
     })
     await userEvent.click(saveAfterAdd)
     const antiScamBlockRow = await canvas.findByRole("button", {
@@ -203,7 +203,7 @@ export const ReopenAntiScamDisclaimerSaveBlockDisabled: Story = {
     })
     await userEvent.click(antiScamBlockRow)
     const saveAfterReopen = await canvas.findByRole("button", {
-      name: /save block/i,
+      name: /save changes/i,
     })
     await expect(saveAfterReopen).toBeDisabled()
   },

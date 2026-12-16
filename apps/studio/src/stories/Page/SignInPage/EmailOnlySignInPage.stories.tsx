@@ -1,10 +1,10 @@
-import type { Meta, StoryObj } from "@storybook/nextjs"
+import type { Meta, StoryObj } from "@storybook/nextjs-vite"
 import { expect, userEvent, within } from "storybook/test"
 import { authEmailHandlers } from "tests/msw/handlers/auth/email"
 import { meHandlers } from "tests/msw/handlers/me"
 import SignInPage from "~/pages/sign-in"
 
-import { withChromaticModes } from "@isomer/storybook-config"
+import { withArgosModes } from "@isomer/storybook-config"
 
 const VALID_AUTH_EMAIL = "test@example.gov.sg"
 
@@ -13,7 +13,7 @@ const meta: Meta<typeof SignInPage> = {
   component: SignInPage,
   parameters: {
     loginState: false,
-    chromatic: withChromaticModes(["gsib", "mobile"]),
+    argos: withArgosModes(["gsib", "mobile"]),
     msw: {
       handlers: [
         meHandlers.unauthorized(),
@@ -63,6 +63,29 @@ export const VerifyOTP: Story = {
       const otpSubmitBtn = await canvas.findByText(/sign in/i)
       await expect(expectedLabel).toBeInTheDocument()
       await expect(otpSubmitBtn).toBeDisabled()
+    })
+  },
+}
+
+export const PasteOtpWithReference: Story = {
+  play: async ({ canvasElement, step }) => {
+    const canvas = within(canvasElement)
+
+    await step("Request an OTP", async () => {
+      await userEvent.type(
+        await canvas.findByLabelText(/email/i),
+        VALID_AUTH_EMAIL,
+      )
+      await userEvent.click(await canvas.findByText(/send/i))
+    })
+
+    await step("Paste the OTP with its reference", async () => {
+      const otpInput = await canvas.findByLabelText(/enter otp/i)
+      await userEvent.click(otpInput)
+      await userEvent.paste("TST – ABC234 ")
+
+      await expect(otpInput).toHaveValue("ABC234")
+      await expect(await canvas.findByText(/sign in/i)).toBeEnabled()
     })
   },
 }

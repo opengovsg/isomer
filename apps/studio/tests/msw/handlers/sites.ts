@@ -66,9 +66,43 @@ const siteListQuery = ({
   })
 }
 
+// Real-world agency names of varying length, in id order (not alphabetical),
+// so stories show the A–Z sort and long names shown in full.
+const LONG_SITE_NAMES = [
+  "Ministry of Trade and Industry",
+  "Singapore Food Agency",
+  "Agency for Integrated Care",
+  "Building and Construction Authority",
+  "Civil Aviation Authority of Singapore Academy for Aviation Safety, Security and Operational Excellence in the Asia-Pacific Region",
+  "Ministry of Health",
+  "Housing & Development Board",
+  "National Council of Social Service Community Care and Inclusion Grants and Programmes Portal for Social Service Agencies",
+  "Early Childhood Development Agency",
+  "Infocomm Media Development Authority",
+]
+
+const siteListWithLongNamesQuery = () => {
+  return trpcMsw.site.list.query(() => {
+    return LONG_SITE_NAMES.map((siteName, index) => ({
+      id: index + 1,
+      name: siteName,
+      config: {
+        theme: "isomer-next",
+        siteName,
+        url: "https://www.isomer.gov.sg",
+        logoUrl: "",
+        search: undefined,
+        isGovernment: true,
+      } as PrismaJson.SiteJsonConfig,
+      role: RoleType.Admin,
+    }))
+  })
+}
+
 export const sitesHandlers = {
   list: {
     default: () => siteListQuery({}),
+    longNames: () => siteListWithLongNamesQuery(),
     loading: () => siteListQuery({ wait: "infinite" }),
     empty: () => siteListQuery({ isEmpty: true }),
   },
@@ -112,7 +146,7 @@ export const sitesHandlers = {
           agencyName: "Ministry of Test and Industry",
           isGovernment: true,
           url: "https://www.isomer.gov.sg",
-          logoUrl: "https://www.isomer.gov.sg/images/isomer-logo.svg",
+          logoUrl: "/isomer-logo.svg",
         } as PrismaJson.SiteJsonConfig
       })
     },
@@ -125,7 +159,7 @@ export const sitesHandlers = {
           agencyName: "Ministry of Test and Industry",
           isGovernment: true,
           url: "https://www.isomer.gov.sg",
-          logoUrl: "https://www.isomer.gov.sg/images/isomer-logo.svg",
+          logoUrl: "/isomer-logo.svg",
           favicon: "avatars.githubusercontent.com/u/40887764",
         } as PrismaJson.SiteJsonConfig
       })
@@ -711,6 +745,16 @@ export const sitesHandlers = {
               type: "prose",
               content: [],
             },
+          },
+        }
+      })
+    },
+
+    antiScamDisclaimer: () => {
+      return trpcMsw.site.getNotification.query(() => {
+        return {
+          notification: {
+            type: "antiscam",
           },
         }
       })

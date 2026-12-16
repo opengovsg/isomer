@@ -9,20 +9,21 @@
  */
 
 import { initTRPC, TRPCError } from "@trpc/server"
+import { getHTTPStatusCodeFromError } from "@trpc/server/http"
 import { timingSafeEqual } from "node:crypto"
-import superjson from "superjson"
-import { ZodError } from "zod"
 import { APP_VERSION_HEADER_KEY } from "~/constants/version"
 import { env } from "~/env.mjs"
 import { createBaseLogger } from "~/lib/logger"
-import { redactLogInput } from "~/lib/redact-log-input"
+import { getLoggableInput } from "~/lib/redact-log-input"
 
 import type { RateLimitMetaOptions } from "./modules/rate-limit/types"
 import { type Context } from "./context"
-import { db } from "./modules/database"
-import { defaultUserSelect } from "./modules/me/me.select"
+import { getActiveSessionUser } from "./modules/auth/sessionUser.service"
 import { checkRateLimit } from "./modules/rate-limit/rate-limit.service"
-import { isEmailWhitelisted } from "./modules/whitelist/whitelist.service"
+import { safeSuperjson } from "./safeTransformer"
+import { flattenZodErrorForTrpcClient } from "./trpcZodError"
+
+const MIN_SERVER_ERROR_STATUS_CODE = 500
 
 interface Meta {
   rateLimitOptions?: RateLimitMetaOptions
@@ -35,7 +36,7 @@ const t = initTRPC
     /**
      * @see https://trpc.io/docs/v10/data-transformers
      */
-    transformer: superjson,
+    transformer: safeSuperjson,
     /**
      * @see https://trpc.io/docs/v10/error-formatting
      */
@@ -44,10 +45,7 @@ const t = initTRPC
         ...shape,
         data: {
           ...shape.data,
-          zodError:
-            error.code === "BAD_REQUEST" && error.cause instanceof ZodError
-              ? error.cause.flatten()
-              : null,
+          zodError: flattenZodErrorForTrpcClient(error.code, error.cause),
         },
       }
     },
@@ -62,7 +60,7 @@ const loggerMiddleware = t.middleware(
       path,
       req: ctx.req,
     })
-    const rawInput = redactLogInput(await getRawInput())
+    const rawInput = getLoggableInput(path, await getRawInput())
 
     const result = await next({
       ctx: { logger },
@@ -76,14 +74,19 @@ const loggerMiddleware = t.middleware(
         `[${type}]: ${path} - ${durationInMs}ms - OK`,
       )
     } else {
-      logger.error(
+      // Client errors (4xx) are expected; logging them at error buries real failures
+      const level =
+        getHTTPStatusCodeFromError(result.error) >= MIN_SERVER_ERROR_STATUS_CODE
+          ? "error"
+          : "warn"
+      logger[level](
         {
           durationInMs,
           err: result.error,
           rawInput,
           userId: ctx.session?.userId,
         },
-        `[${type}]: ${path} - ${durationInMs}ms - ${result.error.code} ${result.error.message} - ERROR`,
+        `[${type}]: ${path} - ${durationInMs}ms - ${result.error.code} ${result.error.message} - ${level.toUpperCase()}`,
       )
     }
 
@@ -147,22 +150,8 @@ const authMiddleware = t.middleware(async ({ next, ctx }) => {
     throw new TRPCError({ code: "UNAUTHORIZED" })
   }
 
-  // with addition of soft deletes, we need to now check for deletedAt
-  // this check is required in case of an already ongoing session to logout the user
-  const user = await db
-    .selectFrom("User")
-    .select(defaultUserSelect)
-    .where("id", "=", ctx.session.userId)
-    .where("deletedAt", "is", null)
-    .executeTakeFirst()
-
+  const user = await getActiveSessionUser(ctx.session.userId)
   if (!user) {
-    throw new TRPCError({ code: "UNAUTHORIZED" })
-  }
-
-  // Ensure that the user is whitelisted to use the app
-  const isWhitelisted = await isEmailWhitelisted(user.email)
-  if (!isWhitelisted) {
     throw new TRPCError({ code: "UNAUTHORIZED" })
   }
 
@@ -225,10 +214,14 @@ const rateLimitMiddleware = t.middleware(async ({ next, ctx, meta }) => {
     return next()
   }
 
-  if (
-    env.NODE_ENV === "test" &&
-    !meta.rateLimitOptions._internalUseRateLimiterInTestEnv
-  ) {
+  // `next build`/`next start` bakes `process.env.NODE_ENV` into the bundle as
+  // "production" (webpack DefinePlugin), so `env.NODE_ENV` is never "test" in
+  // the E2E CI server even though `.env.test` sets it — `NEXT_PUBLIC_APP_ENV`
+  // isn't subject to that inlining here since it's absent at build time, so it
+  // reflects the real runtime value from `.env.test`.
+  const isTestEnv =
+    env.NODE_ENV === "test" || env.NEXT_PUBLIC_APP_ENV === "test"
+  if (isTestEnv && !meta.rateLimitOptions._internalUseRateLimiterInTestEnv) {
     return next()
   }
 

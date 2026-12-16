@@ -17,7 +17,6 @@ import {
   useToast,
 } from "@opengovsg/design-system-react"
 import { add, format, isSameDay } from "date-fns"
-import posthog from "posthog-js"
 import { useRef, useState } from "react"
 import { FormProvider } from "react-hook-form"
 import { BiSolidInfoCircle } from "react-icons/bi"
@@ -26,6 +25,7 @@ import {
   BRIEF_TOAST_SETTINGS,
 } from "~/constants/toast"
 import { useZodForm } from "~/lib/form"
+import { captureSiteEvent } from "~/lib/posthogCapture"
 import {
   MINIMUM_SCHEDULE_LEAD_TIME_MINUTES,
   schedulePublishClientSchema,
@@ -36,7 +36,7 @@ import { ResourceType } from "~prisma/generated/generatedEnums"
 
 import type { ActionMode, PublishOrUnpublishAction } from "./ActionOptionsInput"
 import { PUBLISHED_AFTER_EDITING_EVENT } from "../../constants"
-import { useFireContentEditSurveyEvent } from "../../hooks/useContentEditSurvey"
+import { useFireContentEditSurveyEvent } from "../../hooks/useContentEditSurvey/useFireContentEditSurveyEvent"
 import { UnpublishRedirectWarning } from "../UnpublishRedirectWarning"
 import { ActionOptionsInput } from "./ActionOptionsInput"
 import { ScheduleBanner, UNPUBLISH_WINDOW_MINUTES } from "./ScheduleBanner"
@@ -154,7 +154,7 @@ export const PublishOrUnpublishModal = ({
         onClose()
       },
       onSuccess: () => {
-        posthog.capture("page_published", { site_id: siteId })
+        captureSiteEvent("page_published", siteId)
         fireContentEditSurveyEvent(PUBLISHED_AFTER_EDITING_EVENT)
         toast({
           status: "success",
@@ -225,8 +225,7 @@ export const PublishOrUnpublishModal = ({
         onClose()
       },
       onSuccess: () => {
-        posthog.capture("page_unpublished", {
-          site_id: siteId,
+        captureSiteEvent("page_unpublished", siteId, {
           redirect_count: redirectCount,
           source: "more_actions",
         })
@@ -261,8 +260,7 @@ export const PublishOrUnpublishModal = ({
       onClose()
     },
     onSuccess: () => {
-      posthog.capture("page_unpublish_scheduled", {
-        site_id: siteId,
+      captureSiteEvent("page_unpublish_scheduled", siteId, {
         redirect_count: redirectCount,
         source: "more_actions",
       })

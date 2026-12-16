@@ -73,7 +73,7 @@ Server-side logic, data contracts, and shared libraries — things where a bug c
 - `packages/components/src/schemas/**`
 - `packages/components/src/engine/**`
 - `packages/db/src/**`, `packages/db/prisma/generate.cts`
-- `packages/pgboss/**`, `packages/redis/**`, `packages/logging/**`, `packages/validators/**` — exception: removing/renaming a pgboss job handler or changing its payload type triggers the reversibility modifier and bumps to risk:high
+- `packages/pgboss/**`, `packages/redis/**`, `packages/logging/**`, `packages/shared/**` — exception: removing/renaming a pgboss job handler or changing its payload type triggers the reversibility modifier and bumps to risk:high
 
 ### `risk:low`
 
@@ -81,7 +81,7 @@ Client-side UI code, utilities, docs, and tests — reversible, contained blast 
 
 - `**/*.md`, `**/*.mdx`
 - `docs/**`
-- `**/CLAUDE.md`
+- `**/AGENTS.md`
 - `**/*.stories.tsx`, `**/stories/**`
 - `**/__tests__/**`, `**/*.test.ts`, `**/*.test.tsx`, `**/*.spec.ts`
 - `package.json` for dependency-only diffs from Dependabot or Renovate (no script changes)

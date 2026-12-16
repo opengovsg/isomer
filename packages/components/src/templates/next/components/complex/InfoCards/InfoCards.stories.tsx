@@ -1,7 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import type { InfoCardsProps } from "~/interfaces"
 import type { IsomerPageLayoutType } from "~/types"
+import { INFOCARDS_CAROUSEL_MAX_CARDS, INFOCARDS_DISPLAY } from "~/interfaces"
 import { generateSiteConfig } from "~/stories/helpers"
+
+import { withArgosModes } from "@isomer/storybook-config"
 
 import { InfoCards } from "./InfoCards"
 
@@ -28,6 +31,8 @@ const generateArgs = ({
   hasCTA = false,
   variant = "cardsWithImages",
   numCards = 6,
+  display,
+  focal,
 }: {
   layout?: IsomerPageLayoutType
   maxColumns: "1" | "2" | "3"
@@ -35,6 +40,10 @@ const generateArgs = ({
   hasCTA?: boolean
   variant?: InfoCardsProps["variant"]
   numCards?: number
+  display?: InfoCardsProps["display"]
+  // When set, applies an imageAdjustment focal point (cover fit) to every card,
+  // exercising the object-position render path used by the image editor.
+  focal?: { x: number; y: number }
 }): InfoCardsProps => {
   const cards = [
     {
@@ -81,9 +90,9 @@ const generateArgs = ({
       url: "https://www.google.com",
     },
     {
-      title: "A card with a very long description",
+      title: "A neighbourhood programme",
       description:
-        "A wonderful serenity has taken possession of my entire soul, like these sweet mornings of spring which I enjoy with my whole heart. I am alone, and feel the charm of existence in this spot, which was created for the bliss of souls like mine. I am so happy, my dear friend, so absorbed in the exquisite sense of mere tranquil existence, that I neglect my talents. I should be incapable of drawing a single stroke at the present moment; and yet I feel that I never was a greater artist than now. When,.",
+        "Join a guided walk and leave with a few places worth coming back to.",
       imageUrl: "https://placehold.co/500x500",
       imageAlt: "alt text",
       imageFit: "contain",
@@ -114,6 +123,13 @@ const generateArgs = ({
     })
   }
 
+  if (focal) {
+    cards.forEach((card) => {
+      ;(card as any).imageFit = isImageFitContain ? "contain" : "cover"
+      ;(card as any).imageUrlImageAdjustment = { focal }
+    })
+  }
+
   return {
     layout: layout,
     title: "Section title ministry highlights",
@@ -123,6 +139,7 @@ const generateArgs = ({
     variant,
     cards: allCards,
     headingLevel: 2,
+    ...(display ? { display } : {}),
     ...(hasCTA ? { label: "This is a CTA", url: "/" } : {}),
   } as InfoCardsProps
 }
@@ -159,6 +176,36 @@ export const WithImage1ColumnsHomepage: Story = {
 
 export const NoImage: Story = {
   args: generateArgs({ maxColumns: "3", variant: "cardsWithoutImages" }),
+}
+
+// Image-adjustment focal point (object-position) applied to cover-fit cards.
+// The subject is pulled towards the top-left, visibly off-centre vs the default
+// object-center crop — the render path the editor's focal control drives.
+export const WithImageFocalPoint: Story = {
+  name: "With Image + focal point",
+  args: generateArgs({ maxColumns: "3", focal: { x: 0.2, y: 0.2 } }),
+}
+
+export const FullImageFocalPoint: Story = {
+  name: "Full Image + focal point",
+  args: generateArgs({
+    maxColumns: "3",
+    variant: "cardsWithFullImages",
+    focal: { x: 0.2, y: 0.2 },
+  }),
+}
+
+// Regression: a focal set earlier under cover must NOT leak through once the
+// card switches to "Resize image to fit" (contain). Despite a top-left focal,
+// the letterboxed images stay centred (no object-position) — InfoCardImage
+// ignores focal under contain. Contrast with WithImageFocalPoint above.
+export const ContainImageIgnoresFocalPoint: Story = {
+  name: "Contain fit ignores focal point",
+  args: generateArgs({
+    maxColumns: "3",
+    isImageFitContain: true,
+    focal: { x: 0.2, y: 0.2 },
+  }),
 }
 
 export const WithContainImageFit: Story = {
@@ -281,5 +328,58 @@ export const FullImageSevenCardsMaxColumnsThree: Story = {
     maxColumns: "3",
     variant: "cardsWithFullImages",
     numCards: 7,
+  }),
+}
+
+export const CarouselWithImages: Story = {
+  name: "Carousel (with image)",
+  args: generateArgs({
+    layout: "homepage",
+    maxColumns: "2",
+    display: INFOCARDS_DISPLAY.carousel,
+    numCards: INFOCARDS_CAROUSEL_MAX_CARDS,
+  }),
+}
+
+export const CarouselWithoutImages: Story = {
+  name: "Carousel (without images)",
+  args: generateArgs({
+    layout: "homepage",
+    maxColumns: "3",
+    display: INFOCARDS_DISPLAY.carousel,
+    variant: "cardsWithoutImages",
+    numCards: INFOCARDS_CAROUSEL_MAX_CARDS,
+  }),
+}
+
+export const CarouselFullImages: Story = {
+  name: "Carousel (full images)",
+  args: generateArgs({
+    layout: "homepage",
+    maxColumns: "2",
+    display: INFOCARDS_DISPLAY.carousel,
+    variant: "cardsWithFullImages",
+    numCards: INFOCARDS_CAROUSEL_MAX_CARDS,
+  }),
+}
+
+export const CarouselStaticOnDesktop: Story = {
+  name: "Carousel (static when cards fit)",
+  parameters: { argos: withArgosModes(["desktop"]) },
+  args: generateArgs({
+    layout: "homepage",
+    maxColumns: "3",
+    display: INFOCARDS_DISPLAY.carousel,
+    numCards: 3,
+  }),
+}
+
+export const CarouselLongText: Story = {
+  name: "Carousel (long text card)",
+  args: generateArgs({
+    layout: "homepage",
+    maxColumns: "3",
+    display: INFOCARDS_DISPLAY.carousel,
+    numCards: 5,
   }),
 }

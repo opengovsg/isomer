@@ -1,0 +1,56 @@
+diff --git a/dist/esm/export/routes/app-page.js b/dist/esm/export/routes/app-page.js
+index c6b344b3f048a2e27f9638a2c076a3cce35b0c52..e619b173a32b4efea7663f81812ee286879bb3e9 100644
+--- a/dist/esm/export/routes/app-page.js
++++ b/dist/esm/export/routes/app-page.js
+@@ -95,19 +95,10 @@ import { UNDERSCORE_GLOBAL_ERROR_ROUTE_ENTRY, UNDERSCORE_NOT_FOUND_ROUTE_ENTRY }
+                 fileWriter.append(htmlFilepath.replace(/\.html$/, RSC_SUFFIX), flightData);
+             }
+         }
+-        let segmentPaths;
+-        if (segmentData) {
+-            // Emit the per-segment prefetch data. We emit them as separate files
+-            // so that the cache handler has the option to treat each as a
+-            // separate entry.
+-            segmentPaths = [];
+-            const segmentsDir = htmlFilepath.replace(/\.html$/, RSC_SEGMENTS_DIR_SUFFIX);
+-            for (const [segmentPath, buffer] of segmentData){
+-                segmentPaths.push(segmentPath);
+-                const segmentDataFilePath = segmentsDir + segmentPath + RSC_SEGMENT_SUFFIX;
+-                fileWriter.append(segmentDataFilePath, buffer);
+-            }
+-        }
++        // Per-segment prefetch files (.segments) are not used in this static
++        // export deployment; skip generation entirely to avoid ENAMETOOLONG
++        // errors on long slugs (Next.js 16 regression).
++        const segmentPaths = undefined;
+         const headers = {
+             ...metadata.headers
+         };
+diff --git a/dist/export/routes/app-page.js b/dist/export/routes/app-page.js
+index a8e63ca203c4fb505e415c4ec8763cd8cddfbd39..0d993a294d4e81c508471e3ab24ccb705ae8614d 100644
+--- a/dist/export/routes/app-page.js
++++ b/dist/export/routes/app-page.js
+@@ -103,19 +103,10 @@ async function exportAppPage(initialStatusCode, requestUrl, page, path, pathname
+                 fileWriter.append(htmlFilepath.replace(/\.html$/, _constants.RSC_SUFFIX), flightData);
+             }
+         }
+-        let segmentPaths;
+-        if (segmentData) {
+-            // Emit the per-segment prefetch data. We emit them as separate files
+-            // so that the cache handler has the option to treat each as a
+-            // separate entry.
+-            segmentPaths = [];
+-            const segmentsDir = htmlFilepath.replace(/\.html$/, _constants.RSC_SEGMENTS_DIR_SUFFIX);
+-            for (const [segmentPath, buffer] of segmentData){
+-                segmentPaths.push(segmentPath);
+-                const segmentDataFilePath = segmentsDir + segmentPath + _constants.RSC_SEGMENT_SUFFIX;
+-                fileWriter.append(segmentDataFilePath, buffer);
+-            }
+-        }
++        // Per-segment prefetch files (.segments) are not used in this static
++        // export deployment; skip generation entirely to avoid ENAMETOOLONG
++        // errors on long slugs (Next.js 16 regression).
++        const segmentPaths = undefined;
+         const headers = {
+             ...metadata.headers
+         };

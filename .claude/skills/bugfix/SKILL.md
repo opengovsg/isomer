@@ -37,7 +37,7 @@ If you can't fit the fix inside these limits, stop. Post a Linear comment listin
 
 - Make the change on the current (triage) branch — same branch as the failing test, so the fix and the test land together.
 - Reuse existing helpers and utilities. Do not introduce new abstractions for a single bug fix.
-- Respect the area's `CLAUDE.md` (read it before editing). Cite the rule you're following in the PR body if non-obvious.
+- Respect the area's `AGENTS.md` (read it before editing). Cite the rule you're following in the PR body if non-obvious.
 - Add no comments unless the *why* of the fix would surprise a future reader (see project convention).
 
 ### 4. Run the full local suite
@@ -106,7 +106,7 @@ Risk tier: <risk:low|medium>
 - **Never push directly to main.** Always via `gt submit --draft`.
 - **Refuse to exceed 100 LOC source change.** Escalate instead.
 - **Never delete existing tests** to make CI pass. If a test is wrong, that's a separate PR.
-- **Never edit `prisma/`, `src/server/trpc.ts`, `src/server/modules/auth`, or any path in `risk:high`.** Allow-list excludes these.
+- **Never edit `packages/db/prisma/`, `apps/studio/prisma/`, `apps/studio/src/server/trpc.ts`, `apps/studio/src/server/modules/auth`, or any path in `risk:high`.** Allow-list excludes these.
 
 ## Anti-patterns the agent must refuse
 

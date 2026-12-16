@@ -1,6 +1,7 @@
-import type { Client } from "openid-client"
-import { generators, Issuer } from "openid-client"
+import { generators, Issuer, type Client } from "openid-client"
 import { env } from "~/env.mjs"
+
+import type { Logger } from "@isomer/logging"
 
 import {
   SINGPASS_ENCRYPTION_JWK,
@@ -8,60 +9,122 @@ import {
   SINGPASS_SCOPES,
   SINGPASS_SIGNING_JWK,
 } from "./singpass.constants"
+import {
+  createEphemeralDpopKey,
+  importDpopPrivateKey,
+  installDpopHeader,
+  pushFapiAuthorizationRequest,
+} from "./singpass.fapi"
+import {
+  singpassLoginLogFields,
+  singpassLogMessage,
+  singpassTokenExchangeErrorCategory,
+} from "./singpass.observability"
 import { extractUuid } from "./singpass.utils"
 
-let singpassClient: Client | null = null
+type SingpassAuthLogger = Pick<Logger, "info" | "error" | "warn">
+
+let client: Client | null = null
+
+// The FAPI client is cached for the process. Tests that stub a different
+// issuer have to drop it, or login keeps the client from an earlier case.
+export const resetCachedSingpassClient = (): void => {
+  client = null
+}
 
 // Lazy-initialise so that importing this module doesn't trigger a DNS lookup at
 // module load time. auth.router.ts imports singpass.router.ts unconditionally,
 // meaning every request (including email login when SingPass is skipped) would
-// otherwise attempt to resolve SINGPASS_ISSUER_ENDPOINT.
-const getSingpassClient = async (): Promise<Client> => {
+// otherwise attempt to resolve SINGPASS_FAPI_ISSUER_ENDPOINT.
+const assertSingpassEnabled = () => {
   // getIsSingpassEnabled() already returns false when SingPass is skipped, so
   // this code path should never be reached. Guard explicitly anyway to avoid a
-  // DNS lookup against the placeholder SINGPASS_ISSUER_ENDPOINT value set in
-  // preview.
+  // DNS lookup against the placeholder issuer value set in preview.
   if (env.NEXT_PUBLIC_DANGEROUSLY_SKIP_SINGPASS) {
     throw new Error("SingPass is disabled in this environment")
   }
+}
 
-  if (!singpassClient) {
-    const singpassIssuer = await Issuer.discover(env.SINGPASS_ISSUER_ENDPOINT)
-    singpassClient = new singpassIssuer.Client(
+const clientKeys = {
+  keys: [SINGPASS_SIGNING_JWK, SINGPASS_ENCRYPTION_JWK],
+}
+
+const getClient = async (): Promise<Client> => {
+  assertSingpassEnabled()
+
+  if (!client) {
+    const singpassIssuer = await Issuer.discover(
+      env.SINGPASS_FAPI_ISSUER_ENDPOINT,
+    )
+    client = new singpassIssuer.FAPI2Client(
       {
         client_id: env.SINGPASS_CLIENT_ID,
         response_types: ["code"],
         token_endpoint_auth_method: "private_key_jwt",
         id_token_signed_response_alg: "ES256",
+        id_token_encrypted_response_alg: env.SINGPASS_ENCRYPTION_KEY_ALG,
+        // FAPI discovery only advertises A256CBC-HS512 for ID tokens
+        // (A256GCM is the userinfo encryption).
+        id_token_encrypted_response_enc: "A256CBC-HS512",
+        dpop_bound_access_tokens: true,
       },
-      {
-        keys: [SINGPASS_SIGNING_JWK, SINGPASS_ENCRYPTION_JWK],
-      },
+      clientKeys,
     )
+    installDpopHeader(client)
   }
-  return singpassClient
+  return client
 }
 
-export const getAuthorizationUrl = async () => {
-  const client = await getSingpassClient()
+interface SingpassAuthSession {
+  codeVerifier: string
+  nonce: string
+  state: string
+  dpopPrivateJwk: string
+}
+
+export const getAuthorizationUrl = async ({
+  logger,
+}: {
+  logger?: SingpassAuthLogger
+} = {}) => {
   const codeVerifier = generators.codeVerifier()
   const codeChallenge = generators.codeChallenge(codeVerifier)
   const nonce = generators.nonce()
   const state = generators.state()
-
-  const authorizationUrl = client.authorizationUrl({
-    redirect_uri: SINGPASS_REDIRECT_URI,
-    code_challenge_method: "S256",
-    code_challenge: codeChallenge,
-    nonce,
-    state,
-    scope: SINGPASS_SCOPES.join(" "),
-  })
-  const session = {
+  const { privateKey, privateJwk } = await createEphemeralDpopKey()
+  const session: SingpassAuthSession = {
     codeVerifier,
     nonce,
+    state,
+    dpopPrivateJwk: privateJwk,
   }
 
+  const singpassClient = await getClient()
+  const authorizationUrl = await pushFapiAuthorizationRequest({
+    client: singpassClient,
+    clientId: env.SINGPASS_CLIENT_ID,
+    privateKey,
+    logger,
+    parameters: {
+      redirect_uri: SINGPASS_REDIRECT_URI,
+      response_type: "code",
+      scope: SINGPASS_SCOPES.join(" "),
+      code_challenge_method: "S256",
+      code_challenge: codeChallenge,
+      nonce,
+      state,
+      authentication_context_type: "APP_AUTHENTICATION_DEFAULT",
+    },
+  })
+  logger?.info(
+    singpassLoginLogFields({
+      stage: "authorization",
+      outcome: "success",
+    }),
+    singpassLogMessage({
+      message: "authorization URL built",
+    }),
+  )
   return { authorizationUrl, session }
 }
 
@@ -70,6 +133,8 @@ interface LoginParams {
   codeVerifier: string
   nonce: string
   state: string
+  iss: string
+  dpopPrivateJwk: string
 }
 
 export const login = async ({
@@ -77,26 +142,63 @@ export const login = async ({
   codeVerifier,
   nonce,
   state,
-}: LoginParams) => {
+  iss,
+  dpopPrivateJwk,
+  logger,
+}: LoginParams & { logger?: SingpassAuthLogger }) => {
+  const singpassClient = await getClient()
   try {
-    const client = await getSingpassClient()
-    const stringifiedState = JSON.stringify(state)
-    const tokens = await client.callback(
+    const tokens = await singpassClient.callback(
       SINGPASS_REDIRECT_URI,
       {
         code,
-        state: stringifiedState,
+        state,
+        iss,
       },
       {
-        state: stringifiedState,
+        state,
         code_verifier: codeVerifier,
         nonce,
       },
+      { DPoP: importDpopPrivateKey(dpopPrivateJwk) },
     )
     const uuid = extractUuid(tokens)
+    if (!uuid) {
+      logger?.error(
+        singpassLoginLogFields({
+          stage: "token_exchange",
+          outcome: "failure",
+          reason: "missing_uuid_in_id_token",
+        }),
+        singpassLogMessage({
+          message: "token exchange returned no user UUID",
+        }),
+      )
+    } else {
+      logger?.info(
+        singpassLoginLogFields({
+          stage: "token_exchange",
+          outcome: "success",
+        }),
+        singpassLogMessage({
+          message: "token exchange succeeded",
+        }),
+      )
+    }
     return { uuid }
-  } catch (e) {
-    console.trace(e)
-    throw e
+  } catch (error) {
+    logger?.error(
+      {
+        ...singpassLoginLogFields({
+          stage: "token_exchange",
+          outcome: "failure",
+        }),
+        singpassError: singpassTokenExchangeErrorCategory(error),
+      },
+      singpassLogMessage({
+        message: "token exchange failed",
+      }),
+    )
+    throw error
   }
 }

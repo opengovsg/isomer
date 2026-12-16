@@ -12,12 +12,14 @@ import {
 } from "@chakra-ui/react"
 import { Link } from "@opengovsg/design-system-react"
 import NextLink from "next/link"
-import posthog from "posthog-js"
 import { NoResultIcon } from "~/components/Svg/NoResultIcon"
 import { ISOMER_SUPPORT_LINK } from "~/constants/misc"
 import { withSuspense } from "~/hocs/withSuspense"
+import { captureSiteEvent } from "~/lib/posthogCapture"
 import { generateAssetUrl } from "~/utils/generateAssetUrl"
 import { trpc } from "~/utils/trpc"
+
+import { sortSitesByName } from "./utils/sortSitesByName"
 
 const DEFAULT_ASSET_LOGO = "/assets/isomer-logo-color.svg"
 
@@ -35,7 +37,14 @@ const Site = ({
       <LinkOverlay
         href={`/sites/${siteId}`}
         as={NextLink}
-        onClick={() => posthog.capture("site_selected", { site_id: siteId })}
+        onClick={() => {
+          // The loading skeleton renders without a site.
+          if (siteId === undefined) {
+            return
+          }
+
+          captureSiteEvent("site_selected", siteId)
+        }}
       >
         <Flex key={siteId} flexDirection="column" gap="1rem" width="100%">
           <Box position="relative">
@@ -73,12 +82,9 @@ const Site = ({
               </Button>
             </Box>
           </Box>
-          <Text
-            textStyle="subhead-2"
-            noOfLines={2}
-            overflow="hidden"
-            textOverflow="ellipsis"
-          >
+          {/* Show the full name: agencies tell similar sites apart by the end
+              of the name, which a line clamp cuts off */}
+          <Text textStyle="subhead-2" overflowWrap="anywhere">
             {siteName}
           </Text>
         </Flex>
@@ -139,8 +145,9 @@ const SuspendableSiteList = (): JSX.Element => {
 
   return (
     <SiteListSection>
-      {sites.map((site) => (
+      {sortSitesByName(sites).map((site) => (
         <Site
+          key={site.id}
           siteId={site.id}
           siteName={site.config.siteName}
           siteLogoUrl={generateAssetUrl(

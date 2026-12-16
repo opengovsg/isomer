@@ -1,5 +1,7 @@
 import type { IsomerPageSchemaType } from "~/types"
 
+import { isSiteNotificationActive } from "../../../../utils/isSiteNotificationActive"
+import { CentralNotification } from "../../components/internal/CentralNotification"
 import { Footer } from "../../components/internal/Footer"
 import { Masthead } from "../../components/internal/Masthead"
 import { Navbar } from "../../components/internal/Navbar"
@@ -28,7 +30,9 @@ export const Skeleton = ({
 
         {site.isGovernment && <Masthead isStaging={isStaging} />}
 
-        {site.notification?.title && (
+        <CentralNotification site={site} />
+
+        {isSiteNotificationActive(site.notification) && (
           <Notification {...site.notification} site={site} />
         )}
 
@@ -53,7 +57,9 @@ export const Skeleton = ({
         tabIndex={-1}
         className="focus-visible:outline-none"
       >
-        {site.enablePolyglot && <Polyglot environment={site.environment} />}
+        {site.enablePolyglot && (
+          <Polyglot useStagingScript={site.usePolyglotStagingScript} />
+        )}
         {children}
       </main>
 
