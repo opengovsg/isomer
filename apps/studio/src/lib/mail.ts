@@ -4,6 +4,11 @@ import { env } from "~/env.mjs"
 import { createBaseLogger } from "~/lib/logger"
 import { isEmailWhitelisted } from "~/server/modules/whitelist/whitelist.service"
 
+// Postman shows "Postman.gov.sg" as the sender unless a name is given. The
+// address must stay Postman's default: any other address is rejected unless it
+// has been onboarded with Postman as a custom from-address.
+export const DEFAULT_SENDER = "Isomer Studio <info@mail.postman.gov.sg>"
+
 interface SendMailParams {
   recipient: string
   body: string
@@ -40,6 +45,7 @@ export const sendMail = async (params: SendMailParams): Promise<void> => {
   }
   const cc = whitelistedCc.map((r) => r.email)
   const payload = {
+    from: DEFAULT_SENDER,
     recipient: params.recipient,
     subject: params.subject,
     body: params.body,
