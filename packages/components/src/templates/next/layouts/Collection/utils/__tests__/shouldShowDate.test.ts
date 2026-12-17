@@ -5,6 +5,7 @@ import { shouldShowDate } from "../shouldShowDate"
 
 describe("shouldShowDate", () => {
   it("returns true if any item has date", () => {
+    // Arrange / Act / Assert
     const items = [
       {
         title: "Item 1",
@@ -22,6 +23,7 @@ describe("shouldShowDate", () => {
   })
 
   it("returns false if no items have date", () => {
+    // Arrange / Act / Assert
     const items = [
       {
         title: "Item 1",
@@ -39,6 +41,7 @@ describe("shouldShowDate", () => {
   })
 
   it("returns false for empty array", () => {
+    // Arrange / Act / Assert
     expect(shouldShowDate([])).toBe(false)
   })
 })

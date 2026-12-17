@@ -41,6 +41,7 @@ const requiredTextCategory: CollectionTags[number] = {
 
 describe("validateRequiredDateFilters", () => {
   it("returns valid when there are no date filters", () => {
+    // Arrange / Act / Assert
     const result = validateRequiredDateFilters([], undefined)
 
     expect(result.isValid).toBe(true)
@@ -48,6 +49,7 @@ describe("validateRequiredDateFilters", () => {
   })
 
   it("returns valid when no date filters are required", () => {
+    // Arrange / Act / Assert
     const result = validateRequiredDateFilters([optionalDateFilter], undefined)
 
     expect(result.isValid).toBe(true)
@@ -55,6 +57,7 @@ describe("validateRequiredDateFilters", () => {
   })
 
   it("returns valid when a required date filter has a value", () => {
+    // Arrange / Act / Assert
     const result = validateRequiredDateFilters(
       [requiredDateFilter],
       [{ id: REQUIRED_DATE_FILTER_ID, date: "2026-06-15" }],
@@ -65,6 +68,7 @@ describe("validateRequiredDateFilters", () => {
   })
 
   it("returns invalid when a required date filter has no value at all", () => {
+    // Arrange / Act / Assert
     const result = validateRequiredDateFilters([requiredDateFilter], undefined)
 
     expect(result.isValid).toBe(false)
@@ -72,6 +76,7 @@ describe("validateRequiredDateFilters", () => {
   })
 
   it("returns invalid when the value exists but has no date filled in", () => {
+    // Arrange / Act / Assert
     const result = validateRequiredDateFilters(
       [requiredDateFilter],
       [{ id: REQUIRED_DATE_FILTER_ID, date: "" }],
@@ -82,6 +87,7 @@ describe("validateRequiredDateFilters", () => {
   })
 
   it("ignores text-type tag categories entirely", () => {
+    // Arrange / Act / Assert
     const result = validateRequiredDateFilters(
       [requiredTextCategory],
       undefined,
@@ -92,6 +98,7 @@ describe("validateRequiredDateFilters", () => {
   })
 
   it("returns only unfilled required date filters when multiple are configured", () => {
+    // Arrange / Act / Assert
     const result = validateRequiredDateFilters(
       [requiredDateFilter, otherRequiredDateFilter, optionalDateFilter],
       [{ id: REQUIRED_DATE_FILTER_ID, date: "2026-06-15" }],

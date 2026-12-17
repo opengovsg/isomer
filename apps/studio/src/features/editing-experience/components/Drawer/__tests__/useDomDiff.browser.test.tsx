@@ -103,6 +103,7 @@ const WindowlessHarness = ({
 
 describe("useDomDiff", () => {
   it("diffs documents that have no window", async () => {
+    // Arrange / Act / Assert
     const beforeDocument = windowlessDocument("<p>Kept paragraph</p>")
     const afterDocument = windowlessDocument(
       "<p>Added paragraph</p><p>Kept paragraph</p>",
@@ -127,6 +128,7 @@ describe("useDomDiff", () => {
   })
 
   it("highlights a removed paragraph in the before pane only", async () => {
+    // Arrange / Act / Assert
     const { beforeDoc, afterDoc } = await renderDiff(
       <div>
         <p>Removed paragraph</p>
@@ -147,6 +149,7 @@ describe("useDomDiff", () => {
   })
 
   it("highlights an added paragraph in the after pane only", async () => {
+    // Arrange / Act / Assert
     const { beforeDoc, afterDoc } = await renderDiff(
       <div>
         <p>Kept paragraph</p>
@@ -165,6 +168,7 @@ describe("useDomDiff", () => {
   })
 
   it("highlights changed text as modified in both panes, leaving an untouched sibling unhighlighted", async () => {
+    // Arrange / Act / Assert
     const { beforeDoc, afterDoc } = await renderDiff(
       <div>
         <p>Unchanged paragraph</p>
@@ -221,6 +225,7 @@ describe("useDomDiff", () => {
   //   - afterDoc: "Added paragraph" is marked "modified" — not "added",
   //     even though this content did not exist in the before tree at all.
   it("pins diff-dom's real (non-obvious) output for a realistic multi-change edit", async () => {
+    // Arrange / Act / Assert
     const { beforeDoc, afterDoc } = await renderDiff(
       <div>
         <p>Unchanged paragraph</p>
@@ -275,6 +280,7 @@ describe("useDomDiff", () => {
       // DiffDOM#diff implementation throw once, rather than mocking the
       // whole `diff-dom` module — this exercises useDomDiff's own
       // try/catch, not a fake replacement of the library's behavior.
+      // Arrange / Act / Assert
       vi.spyOn(DiffDOM.prototype, "diff").mockImplementationOnce(() => {
         throw new Error("boom: simulated diff-dom failure")
       })

@@ -43,6 +43,7 @@ describe("DeleteFilterModal", () => {
   })
 
   it("queries countFilterUsage with the text filter target", () => {
+    // Arrange / Act / Assert
     countFilterUsage.mockReturnValue([{ count: 3 }])
 
     renderModal({
@@ -60,6 +61,7 @@ describe("DeleteFilterModal", () => {
   })
 
   it("queries countFilterUsage with the date filter target", () => {
+    // Arrange / Act / Assert
     countFilterUsage.mockReturnValue([{ count: 2 }])
 
     renderModal({
@@ -77,6 +79,7 @@ describe("DeleteFilterModal", () => {
   })
 
   it("skips the usage query and shows the large-count message when a text target exceeds the max", () => {
+    // Arrange / Act / Assert
     const tagOptionIds = Array.from(
       { length: MAX_TAG_OPTION_IDS_FOR_USAGE_COUNT + 1 },
       (_, i) => `opt-${i}`,

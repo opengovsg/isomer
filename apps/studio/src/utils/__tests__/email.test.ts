@@ -4,6 +4,7 @@ import { isGovEmail } from "../email"
 
 describe("isGovEmail", () => {
   it("should return true for valid .gov.sg email addresses", () => {
+    // Arrange / Act / Assert
     const validEmails = [
       "test@open.gov.sg",
       "user@agency.gov.sg",
@@ -18,6 +19,7 @@ describe("isGovEmail", () => {
   })
 
   it("should return false for non-.gov.sg email addresses", () => {
+    // Arrange / Act / Assert
     const invalidEmails = [
       "test@example.com",
       "user@gmail.com",
@@ -33,6 +35,7 @@ describe("isGovEmail", () => {
   })
 
   it("should return false for invalid email formats", () => {
+    // Arrange / Act / Assert
     const invalidFormats = [
       "not-an-email",
       "@gov.sg",
@@ -53,6 +56,7 @@ describe("isGovEmail", () => {
   })
 
   it("should return false for .gov.sg emails with leading or trailing spaces", () => {
+    // Arrange / Act / Assert
     const emailsWithSpaces = [
       " test@agency.gov.sg",
       "test@agency.gov.sg ",
@@ -67,6 +71,7 @@ describe("isGovEmail", () => {
   })
 
   it("should return true for .gov.sg emails when manually trimmed", () => {
+    // Arrange / Act / Assert
     const emailsWithSpaces = [
       " test@agency.gov.sg",
       "test@agency.gov.sg ",

@@ -34,10 +34,12 @@ describe("getDateFilters", () => {
   })
 
   it("returns no filters when there are no tagCategories", () => {
+    // Arrange / Act / Assert
     expect(getDateFilters([], undefined)).toEqual([])
   })
 
   it("ignores text-type tagCategories entirely", () => {
+    // Arrange / Act / Assert
     const textOnly: NonNullable<
       CollectionPageSchemaType["page"]["tagCategories"]
     > = [{ id: "text-filter", label: "Category", options: [] }]
@@ -46,6 +48,7 @@ describe("getDateFilters", () => {
   })
 
   it("counts items into their computed status bucket, dropping empty buckets", () => {
+    // Arrange / Act / Assert
     const items: ProcessedCollectionCardProps[] = [
       {
         dateTagged: [
@@ -101,6 +104,7 @@ describe("getDateFilters", () => {
   })
 
   it("returns an empty items list when no item has a value for the filter", () => {
+    // Arrange / Act / Assert
     const items: ProcessedCollectionCardProps[] = [
       { dateTagged: undefined } as ProcessedCollectionCardProps,
     ]
@@ -119,6 +123,7 @@ describe("getDateFilters", () => {
   })
 
   it("omits sidebar buckets whose status labels are blank", () => {
+    // Arrange / Act / Assert
     const categoriesWithBlankLabel: NonNullable<
       CollectionPageSchemaType["page"]["tagCategories"]
     > = [

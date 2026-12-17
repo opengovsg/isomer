@@ -38,6 +38,7 @@ describe("ResourceSelector ancestry recovery", () => {
   it.each(["link", "move"] as const)(
     "retries a failed page of %s destinations and restores the complete list",
     async (interactionType) => {
+      // Arrange / Act / Assert
       const items = Array.from(
         { length: MAX_BATCH_RESOURCE_IDS + 1 },
         (_, i) => ({

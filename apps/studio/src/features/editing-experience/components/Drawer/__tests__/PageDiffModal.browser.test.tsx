@@ -158,11 +158,13 @@ describe("PageDiffModal", () => {
   })
 
   it("does not render modal content when closed", () => {
+    // Arrange / Act / Assert
     renderModal(false)
     expect(screen.queryByText("Changes in version 2")).toBeNull()
   })
 
   it("shows the change metadata and a highlight toggle when open", async () => {
+    // Arrange / Act / Assert
     renderModal(true)
 
     await waitFor(() => {
@@ -175,6 +177,7 @@ describe("PageDiffModal", () => {
   })
 
   it("shows one version at a time in overlay mode", async () => {
+    // Arrange / Act / Assert
     renderModal(true)
     const versionHeader = await screen.findByText("Changes in version 2")
     const currentHeader = screen.getByText("Current Version")
@@ -213,6 +216,7 @@ describe("PageDiffModal", () => {
   })
 
   it("toggles highlight visibility on the rendered iframes", async () => {
+    // Arrange / Act / Assert
     renderModal(true)
 
     await waitFor(() => {
@@ -253,6 +257,7 @@ describe("PageDiffModal", () => {
   })
 
   it("highlights changes when the site queries resolve after opening", async () => {
+    // Arrange / Act / Assert
     let resolveSiteConfig = () => {}
     siteConfigQuery.pending = new Promise<void>((resolve) => {
       resolveSiteConfig = () => {

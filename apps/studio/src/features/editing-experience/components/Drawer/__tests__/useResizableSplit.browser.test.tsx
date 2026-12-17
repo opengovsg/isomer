@@ -33,12 +33,14 @@ const renderSplit = () => {
 
 describe("useResizableSplit", () => {
   it("starts with the panes split evenly", () => {
+    // Arrange / Act / Assert
     const { separator } = renderSplit()
 
     expect(separator.getAttribute("aria-valuenow")).toBe("50")
   })
 
   it("resizes the panes to follow a drag of the separator", () => {
+    // Arrange / Act / Assert
     const { separator, left } = renderSplit()
 
     fireEvent.pointerDown(separator, { clientX: left + 500 })
@@ -50,6 +52,7 @@ describe("useResizableSplit", () => {
   })
 
   it("stops resizing once the drag ends", () => {
+    // Arrange / Act / Assert
     const { separator, left } = renderSplit()
 
     fireEvent.pointerDown(separator, { clientX: left + 500 })
@@ -60,6 +63,7 @@ describe("useResizableSplit", () => {
   })
 
   it("keeps both panes at least 10% wide", () => {
+    // Arrange / Act / Assert
     const { separator, left } = renderSplit()
 
     fireEvent.pointerDown(separator, { clientX: left + 500 })
@@ -71,6 +75,7 @@ describe("useResizableSplit", () => {
   })
 
   it("resizes with the arrow keys", () => {
+    // Arrange / Act / Assert
     const { separator } = renderSplit()
 
     fireEvent.keyDown(separator, { key: "ArrowLeft" })

@@ -130,6 +130,7 @@ const getSerializedJsonLd = (
 
 describe("getSiteJsonLd", () => {
   it("generates linked website and organisation entities from configured values", () => {
+    // Arrange / Act / Assert
     const jsonLd = getSerializedJsonLd({
       site: {
         siteName: "Public Service Portal",
@@ -212,6 +213,7 @@ describe("getSiteJsonLd", () => {
   })
 
   it("prepends the assets base URL to internal file links", () => {
+    // Arrange / Act / Assert
     const jsonLd = getSerializedJsonLd({
       site: {
         siteName: "Community Site",
@@ -242,6 +244,7 @@ describe("getSiteJsonLd", () => {
   })
 
   it("resolves a resource contact link using the sitemap", () => {
+    // Arrange / Act / Assert
     const sitemap: IsomerSitemap = {
       id: "1",
       title: "Home",
@@ -281,6 +284,7 @@ describe("getSiteJsonLd", () => {
   })
 
   it("uses existing site settings as fallbacks and omits empty metadata", () => {
+    // Arrange / Act / Assert
     const jsonLd = getSerializedJsonLd({
       site: {
         siteName: "Community Site",
@@ -303,6 +307,7 @@ describe("getSiteJsonLd", () => {
   })
 
   it("defaults to Organization when the government flag is absent", () => {
+    // Arrange / Act / Assert
     const jsonLd = getSerializedJsonLd({
       site: {
         siteName: "Community Site",
@@ -315,6 +320,7 @@ describe("getSiteJsonLd", () => {
   })
 
   it("uses the selected organisation subtype", () => {
+    // Arrange / Act / Assert
     const jsonLd = getSerializedJsonLd({
       site: {
         siteName: "Example School",
@@ -332,6 +338,7 @@ describe("getSiteJsonLd", () => {
   })
 
   it("does not prepend the asset base URL to an absolute logo URL", () => {
+    // Arrange / Act / Assert
     const jsonLd = getSerializedJsonLd({
       site: {
         siteName: "Example School",
@@ -349,6 +356,7 @@ describe("getSiteJsonLd", () => {
   })
 
   it("omits a missing logo when an asset base URL is configured", () => {
+    // Arrange / Act / Assert
     const jsonLd = getSerializedJsonLd({
       site: {
         siteName: "Example School",
@@ -428,6 +436,7 @@ describe("getPageJsonLd", () => {
   } satisfies IsomerPageSchemaType
 
   it("generates a page entity linked to the site-wide graph", () => {
+    // Arrange / Act / Assert
     expect(getSerializedPageJsonLd(contentPage)).toEqual({
       "@context": "https://schema.org",
       "@type": "WebPage",
@@ -464,6 +473,7 @@ describe("getPageJsonLd", () => {
   })
 
   it("lists every ancestor in the breadcrumb of a nested page", () => {
+    // Arrange / Act / Assert
     const jsonLd = getSerializedPageJsonLd({
       ...contentPage,
       page: { ...contentPage.page, permalink: "/about-us/our-team" },
@@ -479,6 +489,7 @@ describe("getPageJsonLd", () => {
   })
 
   it("gives the homepage a breadcrumb of only itself", () => {
+    // Arrange / Act / Assert
     const jsonLd = getSerializedPageJsonLd({
       layout: "homepage",
       page: { title: "Home", permalink: "/" },
@@ -497,6 +508,7 @@ describe("getPageJsonLd", () => {
   })
 
   it("adds a breadcrumb to pages that do not display one", () => {
+    // Arrange / Act / Assert
     const jsonLd = getSerializedPageJsonLd({
       layout: "search",
       page: { title: "Search", permalink: "/search" },
@@ -513,6 +525,7 @@ describe("getPageJsonLd", () => {
   })
 
   it("uses the explicitly configured meta description", () => {
+    // Arrange / Act / Assert
     expect(
       getSerializedPageJsonLd({
         ...contentPage,
@@ -524,6 +537,7 @@ describe("getPageJsonLd", () => {
   })
 
   it("uses the default site URL when the configured URL is empty", () => {
+    // Arrange / Act / Assert
     const jsonLd = getSerializedPageJsonLd({
       ...contentPage,
       site: {

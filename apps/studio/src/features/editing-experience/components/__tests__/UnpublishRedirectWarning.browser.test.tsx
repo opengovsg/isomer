@@ -39,18 +39,21 @@ beforeEach(() => {
 
 describe("UnpublishRedirectWarning", () => {
   it("warns (plural) when multiple redirects point to the page", () => {
+    // Arrange / Act / Assert
     queryResult.value = { data: 3, isPending: false, isError: false }
     renderWarning()
     expect(screen.queryByText(/3 redirects point to this page/)).not.toBeNull()
   })
 
   it("warns (singular) when exactly one redirect points to the page", () => {
+    // Arrange / Act / Assert
     queryResult.value = { data: 1, isPending: false, isError: false }
     renderWarning()
     expect(screen.queryByText(/1 redirect points to this page/)).not.toBeNull()
   })
 
   it("renders no warning when no redirects point to the page", () => {
+    // Arrange / Act / Assert
     queryResult.value = { data: 0, isPending: false, isError: false }
     renderWarning()
     expect(screen.queryByText(/redirect/i)).toBeNull()
@@ -58,12 +61,14 @@ describe("UnpublishRedirectWarning", () => {
   })
 
   it("shows a loading state while the check is pending", () => {
+    // Arrange / Act / Assert
     queryResult.value = { data: undefined, isPending: true, isError: false }
     renderWarning()
     expect(screen.queryByText(/Checking for redirects/)).not.toBeNull()
   })
 
   it("falls back to a warning when the check fails", () => {
+    // Arrange / Act / Assert
     queryResult.value = { data: undefined, isPending: false, isError: true }
     renderWarning()
     expect(

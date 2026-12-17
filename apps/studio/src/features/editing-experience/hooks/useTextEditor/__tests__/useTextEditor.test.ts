@@ -19,6 +19,7 @@ describe("useTextEditor", () => {
   })
 
   it("passes enableContentCheck and onContentError to useEditor", () => {
+    // Arrange / Act / Assert
     const handleChange = vi.fn()
     const onContentError = vi.fn()
     const data: JSONContent = {
@@ -38,6 +39,7 @@ describe("useTextEditor", () => {
   })
 
   it("normalizes empty prose content before passing it to useEditor", () => {
+    // Arrange / Act / Assert
     const handleChange = vi.fn()
     const data: JSONContent = { type: "prose", content: [] }
 

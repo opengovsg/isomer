@@ -195,6 +195,7 @@ describe("auth.singpass", () => {
 
   describe("callback", () => {
     it("rejects a callback that omits the issuer before token exchange", async () => {
+      // Arrange / Act / Assert
       const login = vi.spyOn(SingpassService, "login")
 
       // Cast so the missing `iss` is a runtime case, not a type error.
@@ -211,6 +212,7 @@ describe("auth.singpass", () => {
     })
 
     it("rejects a callback with an empty issuer before token exchange", async () => {
+      // Arrange / Act / Assert
       const login = vi.spyOn(SingpassService, "login")
 
       const result = caller.callback({
@@ -281,6 +283,7 @@ describe("auth.singpass", () => {
     })
 
     it("keeps token validation errors out of callback logs and the tRPC cause", async () => {
+      // Arrange / Act / Assert
       session.singpass = {
         sessionState: {
           userId: "user-id" as NonNullable<

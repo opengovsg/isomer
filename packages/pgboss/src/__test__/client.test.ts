@@ -23,6 +23,7 @@ describe("client", () => {
   })
   describe("registerPgbossJob", () => {
     it("does not start PgBoss or register a job when cron workers are disabled", async () => {
+      // Arrange / Act / Assert
       env.ENABLE_CRON_WORKERS = false
       const handler = vi.fn().mockResolvedValue(undefined)
 
@@ -40,6 +41,7 @@ describe("client", () => {
     })
 
     it("creates queue, registers worker, and schedules job", async () => {
+      // Arrange / Act / Assert
       const handler = vi.fn().mockResolvedValue(undefined)
 
       const { stop } = await registerPgbossJob(
@@ -75,6 +77,7 @@ describe("client", () => {
     })
 
     it("does not register the job again if already registered", async () => {
+      // Arrange / Act / Assert
       const handler = vi.fn().mockResolvedValue(undefined)
 
       // First registration
@@ -109,6 +112,7 @@ describe("client", () => {
     const MOCK_URL = "http://example.com/heartbeat"
     it("sends heartbeat successfully on first attempt", async () => {
       // Mock fetch to succeed on first attempt with a 200 response
+      // Arrange / Act / Assert
       fetchMock.mockResolvedValueOnce({ ok: true, status: 200 })
       const options: HeartbeatOptions = {
         heartbeatURL: MOCK_URL,
@@ -123,6 +127,7 @@ describe("client", () => {
     })
     it("tries a max of 3 times before failing", async () => {
       // Mock fetch to fail with a 500 response
+      // Arrange / Act / Assert
       fetchMock.mockResolvedValue({ ok: false, status: 500 })
       const options: HeartbeatOptions = {
         heartbeatURL: MOCK_URL,

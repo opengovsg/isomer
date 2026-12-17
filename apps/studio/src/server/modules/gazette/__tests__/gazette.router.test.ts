@@ -786,6 +786,7 @@ describe("gazette.router", async () => {
 
   describe("cancelScheduledPublish", () => {
     it("deletes the resource, blob, and push job atomically and emits both audit events", async () => {
+      // Arrange / Act / Assert
       const { site, collection, user } = await seedToppanWithCollection()
       // S3 tagging is best-effort post-tx — stub so the test stays offline.
       const markCancelled = vi
@@ -890,6 +891,7 @@ describe("gazette.router", async () => {
     })
 
     it("rejects a gazette that is not currently scheduled", async () => {
+      // Arrange / Act / Assert
       const { site, collection } = await seedToppanWithCollection()
       const { collectionLink } = await setupCollectionLink({
         siteId: site.id,
@@ -911,6 +913,7 @@ describe("gazette.router", async () => {
     })
 
     it("tolerates S3 tagging failure (best-effort post-commit)", async () => {
+      // Arrange / Act / Assert
       const { site, collection } = await seedToppanWithCollection()
       vi.spyOn(s3Lib, "markScheduledAssetAsCancelled").mockRejectedValue(
         new Error("S3 unavailable"),
@@ -947,6 +950,7 @@ describe("gazette.router", async () => {
 
   describe("getPresignedPutUrl", () => {
     it("passes the supplied tags through to the underlying signer", async () => {
+      // Arrange / Act / Assert
       const { site, collection } = await seedToppanWithCollection()
       const signedPutSpy = vi
         .spyOn(s3Lib, "generateSignedPutUrl")
@@ -975,6 +979,7 @@ describe("gazette.router", async () => {
     })
 
     it("omits Tagging when no tags supplied", async () => {
+      // Arrange / Act / Assert
       const { site, collection } = await seedToppanWithCollection()
       const signedPutSpy = vi
         .spyOn(s3Lib, "generateSignedPutUrl")
@@ -997,6 +1002,7 @@ describe("gazette.router", async () => {
 
   describe("getPresignedGetUrl", () => {
     it("returns the signed URL for the gazette bucket", async () => {
+      // Arrange / Act / Assert
       const { site } = await seedToppanWithCollection()
       const signedGetSpy = vi
         .spyOn(s3Lib, "generateSignedGetUrl")
@@ -1014,6 +1020,7 @@ describe("gazette.router", async () => {
     })
 
     it("rejects a fileKey starting with a leading slash (path traversal guard)", async () => {
+      // Arrange / Act / Assert
       const { site } = await seedToppanWithCollection()
 
       await expect(
@@ -1025,6 +1032,7 @@ describe("gazette.router", async () => {
     })
 
     it("rejects a fileKey containing a `..` segment", async () => {
+      // Arrange / Act / Assert
       const { site } = await seedToppanWithCollection()
 
       await expect(
@@ -1126,6 +1134,7 @@ describe("gazette.router", async () => {
     })
 
     it("deletes a gazette within the 15-minute grace period", async () => {
+      // Arrange / Act / Assert
       const { site, collection, user } = await seedToppanWithCollection()
       const publishedAt = subMinutes(FIXED_NOW, 10) // 10 minutes ago
 
@@ -1164,6 +1173,7 @@ describe("gazette.router", async () => {
     })
 
     it("deletes a gazette published exactly 15 minutes ago", async () => {
+      // Arrange / Act / Assert
       const { site, collection, user } = await seedToppanWithCollection()
       const publishedAt = subMinutes(FIXED_NOW, 15) // exactly 15 minutes ago
 
@@ -1189,6 +1199,7 @@ describe("gazette.router", async () => {
     })
 
     it("rejects deletion after the 30-minute grace period", async () => {
+      // Arrange / Act / Assert
       const { site, collection, user } = await seedToppanWithCollection()
       const publishedAt = subMinutes(FIXED_NOW, 31) // 31 minutes ago
 
@@ -1227,6 +1238,7 @@ describe("gazette.router", async () => {
     })
 
     it("rejects deletion for non-Toppan, non-admin users", async () => {
+      // Arrange / Act / Assert
       const user = await setupUser({
         userId: session.userId ?? undefined,
         email: "user@example.com",
@@ -1259,6 +1271,7 @@ describe("gazette.router", async () => {
     })
 
     it("returns NOT_FOUND when gazette does not exist", async () => {
+      // Arrange / Act / Assert
       const { site } = await seedToppanWithCollection()
 
       await expect(
@@ -1275,6 +1288,7 @@ describe("gazette.router", async () => {
     })
 
     it("returns NOT_FOUND when gazette exists but has no published version", async () => {
+      // Arrange / Act / Assert
       const { site, collection } = await seedToppanWithCollection()
 
       // Create a gazette without a published version
@@ -1298,6 +1312,7 @@ describe("gazette.router", async () => {
     })
 
     it("allows IsomerAdmin Core user to delete gazette", async () => {
+      // Arrange / Act / Assert
       const user = await setupUser({
         userId: session.userId ?? undefined,
         email: "admin@example.com",
@@ -1336,6 +1351,7 @@ describe("gazette.router", async () => {
     // still exists. The cron runs every minute, so in production this is
     // the common case during the grace window — not the exception.
     it("deletes a gazette that still has an unprocessed PushDocumentJob", async () => {
+      // Arrange / Act / Assert
       const { site, collection, user } = await seedToppanWithCollection()
       const publishedAt = subMinutes(FIXED_NOW, 5)
 

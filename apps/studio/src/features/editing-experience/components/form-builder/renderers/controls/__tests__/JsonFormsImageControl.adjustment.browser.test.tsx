@@ -66,6 +66,7 @@ const schema = {
 // the control read `.file` off a null ref and crashed the page.
 describe("JsonFormsImageControl", () => {
   it("renders an empty image field without crashing", () => {
+    // Arrange / Act / Assert
     render(
       <ThemeProvider theme={theme}>
         <JsonForms
@@ -81,6 +82,7 @@ describe("JsonFormsImageControl", () => {
   })
 
   it("offers the image fit choice inline when Adjust is unavailable", async () => {
+    // Arrange / Act / Assert
     const onChange = vi.fn()
     render(
       <ThemeProvider theme={theme}>
@@ -110,6 +112,7 @@ describe("JsonFormsImageControl", () => {
   })
 
   it("offers Replace image for an external image that can't be adjusted", () => {
+    // Arrange / Act / Assert
     render(
       <ThemeProvider theme={theme}>
         <JsonForms

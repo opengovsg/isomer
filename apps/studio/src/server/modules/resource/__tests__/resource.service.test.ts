@@ -34,17 +34,39 @@ import { PAGE_BLOB } from "./constants"
 describe("resource.service", () => {
   // TODO: Implement tests when publish works
   describe.skip("publishPage", () => {
-    it.skip("should trigger a publish automatically on creation of a folder", () => {})
-    it.skip("should trigger a publish automatically on deletion of a folder", () => {})
-    it.skip("should trigger a publish automatically on move of a folder", () => {})
-    it.skip("should trigger a publish automatically on update of a folder's title", () => {})
-    it.skip("should trigger a publish automatically on update of a folder's permalink", () => {})
-    it.skip("should trigger a publish automatically on creation of a collection", () => {})
-    it.skip("should trigger a publish automatically on deletion of a collection", () => {})
-    it.skip("should trigger a publish automatically on update of a collection's title", () => {})
-    it.skip("should trigger a publish automatically on update of a collection's permalink", () => {})
-    it.skip("should trigger a publish automatically on move of a page", () => {})
-    it.skip("should not trigger a publish if there is a currently running publish witin the past minute", () => {})
+    it.skip("should trigger a publish automatically on creation of a folder", () => {
+      /* Arrange / Act / Assert */
+    })
+    it.skip("should trigger a publish automatically on deletion of a folder", () => {
+      /* Arrange / Act / Assert */
+    })
+    it.skip("should trigger a publish automatically on move of a folder", () => {
+      /* Arrange / Act / Assert */
+    })
+    it.skip("should trigger a publish automatically on update of a folder's title", () => {
+      /* Arrange / Act / Assert */
+    })
+    it.skip("should trigger a publish automatically on update of a folder's permalink", () => {
+      /* Arrange / Act / Assert */
+    })
+    it.skip("should trigger a publish automatically on creation of a collection", () => {
+      /* Arrange / Act / Assert */
+    })
+    it.skip("should trigger a publish automatically on deletion of a collection", () => {
+      /* Arrange / Act / Assert */
+    })
+    it.skip("should trigger a publish automatically on update of a collection's title", () => {
+      /* Arrange / Act / Assert */
+    })
+    it.skip("should trigger a publish automatically on update of a collection's permalink", () => {
+      /* Arrange / Act / Assert */
+    })
+    it.skip("should trigger a publish automatically on move of a page", () => {
+      /* Arrange / Act / Assert */
+    })
+    it.skip("should not trigger a publish if there is a currently running publish witin the past minute", () => {
+      /* Arrange / Act / Assert */
+    })
   })
 
   describe("getBatchAncestryWithSelfQuery", () => {
@@ -1783,6 +1805,7 @@ describe("resource.service", () => {
 
   describe("getWithFullPermalink", () => {
     it("returns an empty array when given no resourceIds", async () => {
+      // Arrange / Act / Assert
       const { site } = await setupSite()
 
       const result = await getWithFullPermalink({
@@ -1794,6 +1817,7 @@ describe("resource.service", () => {
     })
 
     it("returns the full permalink for a nested resource in the requested site", async () => {
+      // Arrange / Act / Assert
       const { folder: parent, site } = await setupFolder({
         permalink: "parent-folder",
         title: "Parent folder",
@@ -1825,6 +1849,7 @@ describe("resource.service", () => {
 
     it("does not return resources from another site (site scoping)", async () => {
       // Two distinct sites, each with a page
+      // Arrange / Act / Assert
       const { site: siteA, page: pageA } = await setupPageResource({
         resourceType: ResourceType.Page,
       })

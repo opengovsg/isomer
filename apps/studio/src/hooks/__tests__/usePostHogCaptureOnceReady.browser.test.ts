@@ -5,6 +5,7 @@ import { usePostHogCaptureOnceReady } from "../usePostHogCaptureOnceReady"
 
 describe("usePostHogCaptureOnceReady", () => {
   it("does not fire while not ready", () => {
+    // Arrange / Act / Assert
     const fn = vi.fn()
     renderHook(({ ready }) => usePostHogCaptureOnceReady(ready, fn), {
       initialProps: { ready: false },
@@ -13,6 +14,7 @@ describe("usePostHogCaptureOnceReady", () => {
   })
 
   it("fires exactly once, on the first ready render, and never again", () => {
+    // Arrange / Act / Assert
     const fn = vi.fn()
     const { rerender } = renderHook(
       ({ ready }) => usePostHogCaptureOnceReady(ready, fn),

@@ -21,12 +21,14 @@ const tagCategories = [
 
 describe("getDateFilterDisplayEntries", () => {
   it("returns undefined when the item has no date filter values", () => {
+    // Arrange / Act / Assert
     expect(getDateFilterDisplayEntries(undefined, tagCategories)).toEqual({
       dateFilterDisplayEntries: undefined,
     })
   })
 
   it("returns static entries with status labels and no live status", () => {
+    // Arrange / Act / Assert
     const result = getDateFilterDisplayEntries(
       [{ id: EVENT_DATE_FILTER_ID, date: "2026-09-27" }],
       tagCategories,
@@ -48,6 +50,7 @@ describe("getDateFilterDisplayEntries", () => {
   })
 
   it("drops orphaned entries whose filter no longer exists", () => {
+    // Arrange / Act / Assert
     expect(
       getDateFilterDisplayEntries(
         [{ id: "deleted-filter-id", date: "2026-06-15" }],
@@ -57,6 +60,7 @@ describe("getDateFilterDisplayEntries", () => {
   })
 
   it("formats a same-year range without repeating the year", () => {
+    // Arrange / Act / Assert
     const result = getDateFilterDisplayEntries(
       [
         {
@@ -74,6 +78,7 @@ describe("getDateFilterDisplayEntries", () => {
   })
 
   it("formats a range where date and endDate are the same day as a single date", () => {
+    // Arrange / Act / Assert
     const result = getDateFilterDisplayEntries(
       [
         {
@@ -89,6 +94,7 @@ describe("getDateFilterDisplayEntries", () => {
   })
 
   it("formats a cross-year range with the year on both sides", () => {
+    // Arrange / Act / Assert
     const result = getDateFilterDisplayEntries(
       [
         {
@@ -119,6 +125,7 @@ describe("getDateFilterCardsFromEntries", () => {
   })
 
   it("resolves live status and admin label from static entries", () => {
+    // Arrange / Act / Assert
     const entries = getDateFilterDisplayEntries(
       [{ id: EVENT_DATE_FILTER_ID, date: TODAY }],
       tagCategories,

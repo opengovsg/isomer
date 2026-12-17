@@ -98,6 +98,7 @@ describe("GET /api/polyglot/sso", () => {
   })
 
   it("302s a site Publisher to Polyglot with a valid signed token", async () => {
+    // Arrange / Act / Assert
     const { site } = await setupSite()
     const user = await setupWhitelistedUser()
     await setupPublisherPermissions({ userId: user.id, siteId: site.id })
@@ -115,6 +116,7 @@ describe("GET /api/polyglot/sso", () => {
   it.each([IsomerAdminRole.Core, IsomerAdminRole.Migrator])(
     "lets a %s admin with no site role through",
     async (role) => {
+      // Arrange / Act / Assert
       const { site } = await setupSite()
       const user = await setupWhitelistedUser()
       await setupIsomerAdmin({ userId: user.id, role })
@@ -128,6 +130,7 @@ describe("GET /api/polyglot/sso", () => {
   )
 
   it("falls back for an Isomer admin requesting a nonexistent site", async () => {
+    // Arrange / Act / Assert
     const user = await setupWhitelistedUser()
     await setupIsomerAdmin({ userId: user.id })
     expect(await callRoute({ userId: user.id, siteId: 2147483647 })).toBe(
@@ -142,12 +145,14 @@ describe("GET /api/polyglot/sso", () => {
       }),
     ),
   )("falls back for invalid siteId $siteId", async ({ siteId }) => {
+    // Arrange / Act / Assert
     const user = await setupWhitelistedUser()
     expect(await callRoute({ userId: user.id, siteId })).toBe(POLYGLOT_URL)
     expect(await callRoute({ siteId })).toBe("/sign-in")
   })
 
   it("rejects a non-GET request", async () => {
+    // Arrange / Act / Assert
     const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
       method: "POST",
     })
@@ -156,6 +161,7 @@ describe("GET /api/polyglot/sso", () => {
   })
 
   it("falls back to plain Polyglot for an Editor", async () => {
+    // Arrange / Act / Assert
     const { site } = await setupSite()
     const user = await setupWhitelistedUser()
     await setupEditorPermissions({ userId: user.id, siteId: site.id })
@@ -172,6 +178,7 @@ describe("GET /api/polyglot/sso", () => {
   ])(
     "falls back when SSO is incomplete (key=$keyConfigured, URL=$url)",
     async ({ keyConfigured, url }) => {
+      // Arrange / Act / Assert
       mockEnv.POLYGLOT_SSO_PRIVATE_KEY = keyConfigured
         ? privateKeyPem
         : undefined
@@ -210,6 +217,7 @@ describe("GET /api/polyglot/sso", () => {
   ])(
     "redirects a Publisher whose account is $name to sign-in",
     async ({ setup }) => {
+      // Arrange / Act / Assert
       const { site } = await setupSite()
       const user = await setup()
       await setupPublisherPermissions({ userId: user.id, siteId: site.id })
@@ -221,6 +229,7 @@ describe("GET /api/polyglot/sso", () => {
   )
 
   it("resumes SSO for the selected site after sign-in", async () => {
+    // Arrange / Act / Assert
     const { site } = await setupSite()
 
     const redirect = new URL(

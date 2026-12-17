@@ -5,6 +5,7 @@ import { getMonthOptions } from "../utils"
 describe("getMonthOptions", () => {
   it("returns the current month first, newest to oldest, with no future months", () => {
     // 2026-06-30 08:00 UTC = 2026-06-30 16:00 SGT, so the Singapore month is June.
+    // Arrange / Act / Assert
     const options = getMonthOptions(new Date("2026-06-30T08:00:00.000Z"))
 
     // 12 months inclusive of the current month: June 2026 back to July 2025.
@@ -21,6 +22,7 @@ describe("getMonthOptions", () => {
   it("uses Singapore time at the UTC day boundary", () => {
     // 2026-06-30 17:00 UTC = 2026-07-01 01:00 SGT, so the Singapore month rolls
     // over to July ahead of UTC.
+    // Arrange / Act / Assert
     const options = getMonthOptions(new Date("2026-06-30T17:00:00.000Z"))
 
     expect(options[0]).toEqual({ value: "2026-07", label: "July 2026" })
@@ -29,6 +31,7 @@ describe("getMonthOptions", () => {
   it("caps the option count when maxMonths is smaller than the full window", () => {
     // A site younger than the standard window only offers its own age's worth
     // of months (see getMaxExportableMonths).
+    // Arrange / Act / Assert
     const options = getMonthOptions(new Date("2026-06-30T08:00:00.000Z"), 3)
 
     expect(options).toHaveLength(3)
@@ -37,6 +40,7 @@ describe("getMonthOptions", () => {
   })
 
   it("still returns at least the current month if maxMonths is 0 or negative", () => {
+    // Arrange / Act / Assert
     const options = getMonthOptions(new Date("2026-06-30T08:00:00.000Z"), 0)
 
     expect(options).toHaveLength(1)

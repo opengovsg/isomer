@@ -64,6 +64,7 @@ const PNG = { mimeType: "image/png" }
 // the real output.
 describe("bakeImage composition", () => {
   it("passes a full-crop image through unchanged", async () => {
+    // Arrange / Act / Assert
     const src = await makeImageBlob(2, 1, [RED, BLUE])
     const baked = await bakeImage(src, { crop: FULL_CROP }, PNG)
     const out = await readPixels(baked)
@@ -73,6 +74,7 @@ describe("bakeImage composition", () => {
   })
 
   it("crops: keeping the right half drops the left pixels", async () => {
+    // Arrange / Act / Assert
     const src = await makeImageBlob(4, 1, [RED, GREEN, BLUE, WHITE])
     const baked = await bakeImage(
       src,
@@ -86,6 +88,7 @@ describe("bakeImage composition", () => {
   })
 
   it("throws for a non-bakeable MIME type before touching the canvas", async () => {
+    // Arrange / Act / Assert
     const src = await makeImageBlob(2, 1, [RED, BLUE])
     await expect(
       bakeImage(src, { crop: FULL_CROP }, { mimeType: "image/avif" }),
@@ -93,6 +96,7 @@ describe("bakeImage composition", () => {
   })
 
   it("crops: keeping the bottom half drops the top pixels", async () => {
+    // Arrange / Act / Assert
     const src = await makeImageBlob(1, 4, [RED, GREEN, BLUE, WHITE]) // 1 wide, 4 tall
     const baked = await bakeImage(
       src,
@@ -110,6 +114,7 @@ describe("bakeImage composition", () => {
     // enough for isAnimatedImageBlob to detect, without needing a real
     // decodable image, since bakeImage must reject this before ever calling
     // createImageBitmap.
+    // Arrange / Act / Assert
     const header = new Uint8Array(30) // is-animated needs >= 30 bytes
     header.set([0x52, 0x49, 0x46, 0x46], 0) // "RIFF"
     header.set([0x57, 0x45, 0x42, 0x50], 8) // "WEBP"
@@ -137,6 +142,7 @@ const makeNoisyImageBlob = async (size: number): Promise<Blob> => {
 
 describe("bakeImageWithinSizeLimit", () => {
   it("returns the full-quality bake unchanged when it already fits", async () => {
+    // Arrange / Act / Assert
     const src = await makeNoisyImageBlob(16)
     const fullQuality = await bakeImage(
       src,
@@ -152,6 +158,7 @@ describe("bakeImageWithinSizeLimit", () => {
   })
 
   it("backs off JPEG quality until the bake fits under maxBytes", async () => {
+    // Arrange / Act / Assert
     const src = await makeNoisyImageBlob(64)
     const fullQuality = await bakeImage(
       src,
@@ -172,6 +179,7 @@ describe("bakeImageWithinSizeLimit", () => {
   })
 
   it("returns the full-quality PNG unchanged when still oversize (no quality knob to back off)", async () => {
+    // Arrange / Act / Assert
     const src = await makeNoisyImageBlob(16)
     const fullQuality = await bakeImage(
       src,
@@ -187,6 +195,7 @@ describe("bakeImageWithinSizeLimit", () => {
   })
 
   it("returns its smallest attempt when even the lowest JPEG quality step is still oversize", async () => {
+    // Arrange / Act / Assert
     const src = await makeNoisyImageBlob(64)
     const lowestQuality = await bakeImage(
       src,

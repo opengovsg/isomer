@@ -36,6 +36,7 @@ const renderWithData = (data: unknown, path: string) =>
 
 describe("useAdjustmentConfigForField", () => {
   it("resolves a root-level image field to the block's own config", () => {
+    // Arrange / Act / Assert
     const data = {
       type: "hero",
       variant: "floating",
@@ -51,6 +52,7 @@ describe("useAdjustmentConfigForField", () => {
   })
 
   it("resolves an array-nested card field to the InfoCards config, with fieldHost = the card", () => {
+    // Arrange / Act / Assert
     const card = { imageUrl: "/1/uuid/card.png" }
     const data = {
       type: "infocards",
@@ -69,6 +71,7 @@ describe("useAdjustmentConfigForField", () => {
   })
 
   it("resolves a nested field to the root block even if the item has its own type", () => {
+    // Arrange / Act / Assert
     const card = { type: "card", imageUrl: "/1/uuid/card.png" }
     const data = {
       type: "infocards",
@@ -82,6 +85,7 @@ describe("useAdjustmentConfigForField", () => {
   })
 
   it("reads an array item's index from the path, and none for other hosts", () => {
+    // Arrange / Act / Assert
     const data = {
       type: "infocards",
       variant: "cardsWithImages",
@@ -101,6 +105,7 @@ describe("useAdjustmentConfigForField", () => {
   })
 
   it("returns undefined for a nested, unregistered field", () => {
+    // Arrange / Act / Assert
     const data = {
       type: "infocards",
       variant: "cardsWithImages",
@@ -112,6 +117,7 @@ describe("useAdjustmentConfigForField", () => {
   })
 
   it("treats a link-route image field as the collection thumbnail without an EditorDrawerProvider", () => {
+    // Arrange / Act / Assert
     mockQuery.current = { siteId: "7", linkId: "42" }
     const data = { image: { src: "/7/uuid/thumb.png", alt: "" } }
     const { result } = renderWithData(data, "image.src")
@@ -127,6 +133,7 @@ describe("useAdjustmentConfigForField", () => {
   })
 
   it("does not treat an image field as a thumbnail without context or a linkId", () => {
+    // Arrange / Act / Assert
     const data = { image: { src: "/1/uuid/thumb.png", alt: "" } }
     const { result } = renderWithData(data, "image.src")
 

@@ -4,6 +4,7 @@ import { normalizeProseContentForEditor } from "../normalizeProseContentForEdito
 
 describe("normalizeProseContentForEditor", () => {
   it("should insert an empty paragraph when prose content is empty", () => {
+    // Arrange / Act / Assert
     const content = { type: "prose", content: [] }
 
     expect(normalizeProseContentForEditor(content)).toEqual({
@@ -17,6 +18,7 @@ describe("normalizeProseContentForEditor", () => {
   })
 
   it("should leave valid prose content unchanged", () => {
+    // Arrange / Act / Assert
     const content = {
       type: "prose",
       content: [
@@ -31,12 +33,14 @@ describe("normalizeProseContentForEditor", () => {
   })
 
   it("should leave non-prose data unchanged", () => {
+    // Arrange / Act / Assert
     const content = { type: "callout", content: {} }
 
     expect(normalizeProseContentForEditor(content)).toBe(content)
   })
 
   it("should strip stored empty text nodes, including inside table cells", () => {
+    // Arrange / Act / Assert
     const content = {
       type: "prose",
       content: [

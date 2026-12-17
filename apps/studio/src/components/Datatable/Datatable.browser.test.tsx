@@ -50,6 +50,7 @@ describe("Datatable linked rows", () => {
   afterEach(cleanup)
 
   it("uses a native link overlay while preserving valid table markup", () => {
+    // Arrange / Act / Assert
     render(<LinkedRowTable />)
 
     const link = screen.getByRole("link", { name: "Test page" })

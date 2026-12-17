@@ -275,6 +275,7 @@ describe("Table colgroup", () => {
 
 describe("Table backgroundColor", () => {
   it("paints palette colours on header and body cells", () => {
+    // Arrange / Act / Assert
     const html = renderToStaticMarkup(
       <Table
         type="table"
@@ -345,6 +346,7 @@ describe("Table backgroundColor", () => {
   })
 
   it("renders th and td per cell in a header-column row", () => {
+    // Arrange / Act / Assert
     const html = renderToStaticMarkup(
       <Table
         type="table"

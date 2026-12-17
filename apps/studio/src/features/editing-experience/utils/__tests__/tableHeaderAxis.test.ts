@@ -26,6 +26,7 @@ const mappedTable = ({
 
 describe("hasHeaderRow", () => {
   it("is true when every cell in the top row is a header", () => {
+    // Arrange / Act / Assert
     const table = mappedTable({
       width: 2,
       height: 2,
@@ -36,6 +37,7 @@ describe("hasHeaderRow", () => {
   })
 
   it("is false when the top row is only partly headers", () => {
+    // Arrange / Act / Assert
     const table = mappedTable({
       width: 2,
       height: 2,
@@ -46,6 +48,7 @@ describe("hasHeaderRow", () => {
   })
 
   it("is false when the top row holds no headers at all", () => {
+    // Arrange / Act / Assert
     const table = mappedTable({
       width: 2,
       height: 1,
@@ -56,6 +59,7 @@ describe("hasHeaderRow", () => {
   })
 
   it("is false for a table with no columns", () => {
+    // Arrange / Act / Assert
     expect(
       hasHeaderRow(mappedTable({ width: 0, height: 0, cellTypes: [] })),
     ).toBe(false)
@@ -64,6 +68,7 @@ describe("hasHeaderRow", () => {
 
 describe("hasHeaderColumn", () => {
   it("is true when every cell in the leftmost column is a header", () => {
+    // Arrange / Act / Assert
     const table = mappedTable({
       width: 2,
       height: 2,
@@ -74,6 +79,7 @@ describe("hasHeaderColumn", () => {
   })
 
   it("is false when the leftmost column is only partly headers", () => {
+    // Arrange / Act / Assert
     const table = mappedTable({
       width: 2,
       height: 2,
@@ -84,6 +90,7 @@ describe("hasHeaderColumn", () => {
   })
 
   it("is false for a table with no rows", () => {
+    // Arrange / Act / Assert
     expect(
       hasHeaderColumn(mappedTable({ width: 0, height: 0, cellTypes: [] })),
     ).toBe(false)

@@ -14,6 +14,7 @@ describe("invitationTemplate", () => {
   }
 
   it("should generate correct subject line", () => {
+    // Arrange / Act / Assert
     const template = templates.invitation(mockData)
     expect(template.subject).toBe(
       `[Isomer Studio] Activate your account to edit Isomer sites`,
@@ -21,6 +22,7 @@ describe("invitationTemplate", () => {
   })
 
   it("should generate correct body content for Admin role", () => {
+    // Arrange / Act / Assert
     const template = templates.invitation(mockData)
     expect(template.body).toContain("Hi test@example.com")
     expect(template.body).toContain("Test Site")
@@ -34,6 +36,7 @@ describe("invitationTemplate", () => {
   })
 
   it("should generate correct body content for Publisher role", () => {
+    // Arrange / Act / Assert
     const template = templates.invitation({
       ...mockData,
       role: RoleType.Publisher,
@@ -43,6 +46,7 @@ describe("invitationTemplate", () => {
   })
 
   it("should generate correct body content for Editor role", () => {
+    // Arrange / Act / Assert
     const template = templates.invitation({
       ...mockData,
       role: RoleType.Editor,
@@ -52,6 +56,7 @@ describe("invitationTemplate", () => {
   })
 
   it("should throw error for invalid role", () => {
+    // Arrange / Act / Assert
     expect(() =>
       templates.invitation({
         ...mockData,

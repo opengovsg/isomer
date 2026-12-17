@@ -86,6 +86,7 @@ describe("TipTap table cell backgroundColor", () => {
   })
 
   it("clears backgroundColor when a cell changes between header and body", () => {
+    // Arrange / Act / Assert
     editor = createEditor(
       tableDoc({
         headerColor: "blue",
@@ -119,6 +120,7 @@ describe("TipTap table cell backgroundColor", () => {
   })
 
   it("emits palette data attributes on header and body cells", () => {
+    // Arrange / Act / Assert
     editor = createEditor(
       tableDoc({
         headerColor: "blue",
@@ -132,6 +134,7 @@ describe("TipTap table cell backgroundColor", () => {
   })
 
   it("emits inline background styles on header and body cells", () => {
+    // Arrange / Act / Assert
     editor = createEditor(
       tableDoc({
         headerColor: "green",

@@ -43,6 +43,7 @@ beforeAll(() => {
 
 describe("AdjustmentPreview", () => {
   it("renders the built component inside the builder's wrapPreview", () => {
+    // Arrange / Act / Assert
     const block = { type: "hero", variant: "gradient" } as IsomerComponent
 
     render(

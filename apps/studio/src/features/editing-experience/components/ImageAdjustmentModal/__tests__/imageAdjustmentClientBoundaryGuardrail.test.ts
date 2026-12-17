@@ -60,6 +60,7 @@ describe("imageAdjustment client boundary guardrail", () => {
   // HTML, which exposes `originalKey`, the uncropped original. Resolve it on
   // the server with getFocalObjectPosition and pass `objectPosition` instead.
   it("no client component receives an imageAdjustment", () => {
+    // Arrange / Act / Assert
     const offenders = [...collectClientFiles()]
       .filter((file) => /imageAdjustment/i.test(fs.readFileSync(file, "utf-8")))
       .map((file) => path.relative(COMPONENTS_DIR, file))

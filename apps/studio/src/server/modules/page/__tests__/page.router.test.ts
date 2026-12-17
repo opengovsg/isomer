@@ -75,6 +75,7 @@ describe("page.router", async () => {
 
   describe("getPrefill", () => {
     it("should throw 401 if not logged in", async () => {
+      // Arrange / Act / Assert
       const unauthedSession = applySession()
       const unauthedCaller = createCaller(createMockRequest(unauthedSession))
 
@@ -630,6 +631,7 @@ describe("page.router", async () => {
 
   describe("list", () => {
     it("should throw 401 if not logged in", async () => {
+      // Arrange / Act / Assert
       const unauthedSession = applySession()
       const unauthedCaller = createCaller(createMockRequest(unauthedSession))
 
@@ -673,6 +675,7 @@ describe("page.router", async () => {
 
   describe("getCategories", () => {
     it("should throw 401 if not logged in", async () => {
+      // Arrange / Act / Assert
       const unauthedSession = applySession()
       const unauthedCaller = createCaller(createMockRequest(unauthedSession))
 
@@ -731,6 +734,7 @@ describe("page.router", async () => {
 
   describe("readPage", () => {
     it("should throw 401 if not logged in", async () => {
+      // Arrange / Act / Assert
       const unauthedSession = applySession()
       const unauthedCaller = createCaller(createMockRequest(unauthedSession))
 
@@ -868,6 +872,7 @@ describe("page.router", async () => {
 
   describe("readPageAndBlob", () => {
     it("should throw 401 if not logged in", async () => {
+      // Arrange / Act / Assert
       const unauthedSession = applySession()
       const unauthedCaller = createCaller(createMockRequest(unauthedSession))
 
@@ -1054,6 +1059,7 @@ describe("page.router", async () => {
     })
 
     it("should throw 401 if not logged in reorder", async () => {
+      // Arrange / Act / Assert
       const unauthedSession = applySession()
       const unauthedCaller = createCaller(createMockRequest(unauthedSession))
 
@@ -1901,12 +1907,17 @@ describe("page.router", async () => {
     })
 
     // TODO: Implement tests when permissions are implemented
-    it.skip("should throw 403 if user does not have write access to folder", async () => {})
-    it.skip("should throw 403 if user does not have write access to root", async () => {})
+    it.skip("should throw 403 if user does not have write access to folder", async () => {
+      /* Arrange / Act / Assert */
+    })
+    it.skip("should throw 403 if user does not have write access to root", async () => {
+      /* Arrange / Act / Assert */
+    })
   })
 
   describe("getRootPage", () => {
     it("should throw 401 if not logged in", async () => {
+      // Arrange / Act / Assert
       const unauthedSession = applySession()
       const unauthedCaller = createCaller(createMockRequest(unauthedSession))
 
@@ -1967,13 +1978,18 @@ describe("page.router", async () => {
       )
     })
 
-    it.skip("should throw 403 if user does not have access to site", async () => {})
+    it.skip("should throw 403 if user does not have access to site", async () => {
+      /* Arrange / Act / Assert */
+    })
 
-    it.skip("should throw 403 if user does not have read access to root", async () => {})
+    it.skip("should throw 403 if user does not have read access to root", async () => {
+      /* Arrange / Act / Assert */
+    })
   })
 
   describe("publishPage", () => {
     it("should throw 401 if not logged in", async () => {
+      // Arrange / Act / Assert
       const unauthedSession = applySession()
       const unauthedCaller = createCaller(createMockRequest(unauthedSession))
 
@@ -2374,6 +2390,7 @@ describe("page.router", async () => {
 
     describe("ancestor guard", () => {
       it("should throw if the containing folder's IndexPage has a pending scheduled unpublish, even though it's currently live", async () => {
+        // Arrange / Act / Assert
         const { site, folder } = await setupFolder({})
         const scheduledAt = new Date("2999-01-01T00:00:00Z")
         await setupPageResource({
@@ -2411,6 +2428,7 @@ describe("page.router", async () => {
 
   describe("unpublishPage", () => {
     it("should throw 401 if not logged in", async () => {
+      // Arrange / Act / Assert
       const unauthedSession = applySession()
       const unauthedCaller = createCaller(createMockRequest(unauthedSession))
 
@@ -3078,6 +3096,7 @@ describe("page.router", async () => {
 
   describe("updateMeta", () => {
     it("should throw 401 if not logged in update", async () => {
+      // Arrange / Act / Assert
       const unauthedSession = applySession()
       const unauthedCaller = createCaller(createMockRequest(unauthedSession))
 
@@ -3167,6 +3186,7 @@ describe("page.router", async () => {
       }
 
       it("creates a redirect from the old URL when the permalink changes", async () => {
+        // Arrange / Act / Assert
         const { site, page } = await setupPublishedPage("old-page")
 
         await caller.updateSettings({
@@ -3187,6 +3207,7 @@ describe("page.router", async () => {
       })
 
       it("does not create a redirect for a title-only change", async () => {
+        // Arrange / Act / Assert
         const { site, page } = await setupPublishedPage("stay")
 
         await caller.updateSettings({
@@ -3202,6 +3223,7 @@ describe("page.router", async () => {
       })
 
       it("does not create a redirect when shouldCreateRedirect is false", async () => {
+        // Arrange / Act / Assert
         const { site, page } = await setupPublishedPage("old-page")
 
         await caller.updateSettings({
@@ -3249,6 +3271,7 @@ describe("page.router", async () => {
       })
 
       it("reclaims a redirect pointing back at the page when the URL is renamed onto it", async () => {
+        // Arrange / Act / Assert
         const { site, page } = await setupPublishedPage("old-page")
         // A redirect at the URL the page is about to occupy, pointing back at it
         // — this is the reclaim case, not a shadow, so the rename is allowed.
@@ -3285,6 +3308,7 @@ describe("page.router", async () => {
       })
 
       it("revives a soft-deleted redirect at the old URL instead of duplicating it", async () => {
+        // Arrange / Act / Assert
         const { site, page } = await setupPublishedPage("old-page")
         // A previously soft-deleted redirect already occupies the old source
         // (e.g. it was deleted earlier). The upsert should revive this row, not
@@ -3583,7 +3607,9 @@ describe("page.router", async () => {
       )
     })
 
-    it.skip("should throw 403 if user does not have write access to page", async () => {})
+    it.skip("should throw 403 if user does not have write access to page", async () => {
+      /* Arrange / Act / Assert */
+    })
 
     it("should throw 400 if attempting to update the search page settings", async () => {
       // Arrange
@@ -3617,6 +3643,7 @@ describe("page.router", async () => {
 
   describe("getFullPermalink", () => {
     it("should throw 401 if not logged in", async () => {
+      // Arrange / Act / Assert
       const unauthedSession = applySession()
       const unauthedCaller = createCaller(createMockRequest(unauthedSession))
 
@@ -3726,11 +3753,14 @@ describe("page.router", async () => {
       )
     })
 
-    it.skip("should throw 403 if user does not have read access to page", async () => {})
+    it.skip("should throw 403 if user does not have read access to page", async () => {
+      /* Arrange / Act / Assert */
+    })
   })
 
   describe("getPermalinkTree", () => {
     it("should throw 401 if not logged in", async () => {
+      // Arrange / Act / Assert
       const unauthedSession = applySession()
       const unauthedCaller = createCaller(createMockRequest(unauthedSession))
 
@@ -3836,11 +3866,14 @@ describe("page.router", async () => {
       )
     })
 
-    it.skip("should throw 403 if user does not have read access to root", async () => {})
+    it.skip("should throw 403 if user does not have read access to root", async () => {
+      /* Arrange / Act / Assert */
+    })
   })
 
   describe("createIndexPage", () => {
     it("should throw 401 if not logged in", async () => {
+      // Arrange / Act / Assert
       const unauthedSession = applySession()
       const unauthedCaller = createCaller(createMockRequest(unauthedSession))
 
@@ -4124,6 +4157,7 @@ describe("page.router", async () => {
 
     describe("ancestor guard", () => {
       it("should throw if the containing folder's IndexPage has a pending scheduled unpublish", async () => {
+        // Arrange / Act / Assert
         const { site, folder } = await setupFolder({})
         await setupPageResource({
           siteId: site.id,
@@ -4350,6 +4384,7 @@ describe("page.router", async () => {
       // doesn't depend on its ancestor's publish schedule (only on the
       // ancestor not having a pending scheduled *unpublish*, see the
       // ancestor guard above), so there's nothing for this cancel to strand.
+      // Arrange / Act / Assert
       const { site, folder } = await setupFolder({})
       const { page: indexPage } = await setupPageResource({
         siteId: site.id,
@@ -4398,6 +4433,7 @@ describe("page.router", async () => {
     })
 
     it("should throw 401 if not logged in", async () => {
+      // Arrange / Act / Assert
       const unauthedSession = applySession()
       const unauthedCaller = createCaller(createMockRequest(unauthedSession))
 
@@ -4413,6 +4449,7 @@ describe("page.router", async () => {
     })
 
     it("should throw 403 if user does not have unpublish access", async () => {
+      // Arrange / Act / Assert
       const { site, page } = await setupPageResource({
         resourceType: ResourceType.Page,
         state: ResourceState.Published,
@@ -4439,6 +4476,7 @@ describe("page.router", async () => {
     })
 
     it("should throw if the scheduled time is in the past", async () => {
+      // Arrange / Act / Assert
       const { site, page } = await setupPageResource({
         resourceType: ResourceType.Page,
         state: ResourceState.Published,
@@ -4464,6 +4502,7 @@ describe("page.router", async () => {
     })
 
     it("should throw 404 if pageId refers to the RootPage — otherwise it could be scheduled for unpublish and executed unchecked by the cron", async () => {
+      // Arrange / Act / Assert
       const { site, page } = await setupPageResource({
         resourceType: ResourceType.RootPage,
         state: ResourceState.Published,
@@ -4489,6 +4528,7 @@ describe("page.router", async () => {
     })
 
     it("should throw 404 if pageId refers to a Folder", async () => {
+      // Arrange / Act / Assert
       const { site, folder } = await setupFolder()
       await setupPublisherPermissions({
         userId: session.userId ?? undefined,
@@ -4510,6 +4550,7 @@ describe("page.router", async () => {
     })
 
     it("should throw 404 if pageId refers to a Collection", async () => {
+      // Arrange / Act / Assert
       const { site, collection } = await setupCollection()
       await setupPublisherPermissions({
         userId: session.userId ?? undefined,
@@ -4531,6 +4572,7 @@ describe("page.router", async () => {
     })
 
     it("should throw if the page is not currently published", async () => {
+      // Arrange / Act / Assert
       const { site, page } = await setupPageResource({
         resourceType: ResourceType.Page,
       })
@@ -4554,6 +4596,7 @@ describe("page.router", async () => {
     })
 
     it("should throw if the page already has a scheduled action", async () => {
+      // Arrange / Act / Assert
       const { site, page } = await setupPageResource({
         resourceType: ResourceType.Page,
         state: ResourceState.Published,
@@ -4593,6 +4636,7 @@ describe("page.router", async () => {
       })
 
       it("should throw if a sibling page inside the Folder is still live with no schedule", async () => {
+        // Arrange / Act / Assert
         const { site, folder } = await setupFolder({})
         const { page: indexPage } = await setupPageResource({
           siteId: site.id,
@@ -4630,6 +4674,7 @@ describe("page.router", async () => {
       })
 
       it("should throw if a live sibling is only scheduled to unpublish after this request's scheduled time", async () => {
+        // Arrange / Act / Assert
         const { site, folder } = await setupFolder({})
         const { page: indexPage } = await setupPageResource({
           siteId: site.id,
@@ -4669,6 +4714,7 @@ describe("page.router", async () => {
         // The sibling isn't live right now, but it will be by the time this
         // unpublish fires — closing the loophole where the guard only looked
         // at current liveness, not schedules already on the books.
+        // Arrange / Act / Assert
         const { site, folder } = await setupFolder({})
         const { page: indexPage } = await setupPageResource({
           siteId: site.id,
@@ -4704,6 +4750,7 @@ describe("page.router", async () => {
       })
 
       it("should allow scheduling when a sibling is already unpublished with no incoming schedule", async () => {
+        // Arrange / Act / Assert
         const { site, folder } = await setupFolder({})
         const { page: indexPage } = await setupPageResource({
           siteId: site.id,
@@ -4739,6 +4786,7 @@ describe("page.router", async () => {
       })
 
       it("should allow scheduling when a live sibling is scheduled to unpublish strictly before this request's scheduled time", async () => {
+        // Arrange / Act / Assert
         const { site, folder } = await setupFolder({})
         const { page: indexPage } = await setupPageResource({
           siteId: site.id,
@@ -4782,6 +4830,7 @@ describe("page.router", async () => {
         // unpublish alongside its children at the same instant — the cron's
         // depth-aware ordering (schedulePublishingJob.ts) is what makes this
         // actually safe to execute.
+        // Arrange / Act / Assert
         const { site, folder } = await setupFolder({})
         const { page: indexPage } = await setupPageResource({
           siteId: site.id,
@@ -4917,6 +4966,7 @@ describe("page.router", async () => {
     })
 
     it("should throw 401 if not logged in", async () => {
+      // Arrange / Act / Assert
       const unauthedSession = applySession()
       const unauthedCaller = createCaller(createMockRequest(unauthedSession))
 
@@ -4931,6 +4981,7 @@ describe("page.router", async () => {
     })
 
     it("should throw 403 if user does not have unpublish access", async () => {
+      // Arrange / Act / Assert
       const { site, page } = await setupPageResource({
         resourceType: ResourceType.Page,
         state: ResourceState.Published,
@@ -4959,6 +5010,7 @@ describe("page.router", async () => {
     })
 
     it("should throw if the page has no scheduled unpublish (e.g. scheduled for publish instead)", async () => {
+      // Arrange / Act / Assert
       const { site, page } = await setupPageResource({
         resourceType: ResourceType.Page,
         scheduledAt: futureDate,
@@ -5061,6 +5113,7 @@ describe("page.router", async () => {
       // Cancelling the container's own unpublish doesn't strand the child's
       // schedule — the child still unpublishes on its own, independent of
       // whether the container also goes dark.
+      // Arrange / Act / Assert
       const { site, folder } = await setupFolder({})
       const { page: indexPage } = await setupPageResource({
         siteId: site.id,
@@ -5101,6 +5154,7 @@ describe("page.router", async () => {
       // because this child was already dark, or scheduled to go dark, by
       // then. Cancelling the child's schedule out from under that would
       // leave it live past the ancestor's scheduled unpublish.
+      // Arrange / Act / Assert
       const { site, folder } = await setupFolder({})
       await setupPageResource({
         siteId: site.id,

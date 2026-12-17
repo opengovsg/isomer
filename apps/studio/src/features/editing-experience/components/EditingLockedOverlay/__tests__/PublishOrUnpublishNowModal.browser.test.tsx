@@ -90,6 +90,7 @@ describe("PublishOrUnpublishNowModal redirect-check gating", () => {
   // is false while the warning still shows "Checking…". Gating on isLoading let
   // the user unpublish before the redirect check resolved.
   it("keeps unpublish disabled while the redirect check is pending (incl. an offline-paused fetch)", () => {
+    // Arrange / Act / Assert
     redirectQuery.value = {
       data: undefined,
       isPending: true,
@@ -103,6 +104,7 @@ describe("PublishOrUnpublishNowModal redirect-check gating", () => {
   })
 
   it("enables unpublish once the redirect check resolves", () => {
+    // Arrange / Act / Assert
     redirectQuery.value = {
       data: 2,
       isPending: false,
@@ -118,6 +120,7 @@ describe("PublishOrUnpublishNowModal redirect-check gating", () => {
   // The gate is scoped to unpublish: publish's redirect query is disabled, so it
   // reports isPending forever — gating on bare isPending would freeze publish.
   it("keeps publish enabled even though its disabled redirect query reports pending", () => {
+    // Arrange / Act / Assert
     redirectQuery.value = {
       data: undefined,
       isPending: true,
@@ -136,6 +139,7 @@ describe("PublishOrUnpublishNowModal redirect-count analytics", () => {
   // errored check the modal must tag the count unknown (null), not send the
   // stale value as if it were current.
   it("tags redirect_count null on the success event when the check errored", () => {
+    // Arrange / Act / Assert
     redirectQuery.value = { data: 3, isPending: false, isError: true }
     renderModal("unpublish")
     fireEvent.click(screen.getByRole("button", { name: "Yes, unpublish now" }))

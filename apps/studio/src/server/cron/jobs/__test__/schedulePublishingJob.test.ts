@@ -549,6 +549,7 @@ describe("schedulePublishingJob", async () => {
     })
 
     it("does not call publishPageResource for a resource scheduled for unpublish", async () => {
+      // Arrange / Act / Assert
       const { site, page } = await setupPageResource({
         resourceType: ResourceType.Page,
         state: ResourceState.Published,
@@ -579,6 +580,7 @@ describe("schedulePublishingJob", async () => {
     })
 
     it("resets scheduledAction along with scheduledAt/scheduledBy after processing", async () => {
+      // Arrange / Act / Assert
       const { site, page } = await setupPageResource({
         resourceType: ResourceType.Page,
         state: ResourceState.Published,
@@ -605,6 +607,7 @@ describe("schedulePublishingJob", async () => {
     })
 
     it("sends a failed-unpublish email (not the failed-publish template) when a scheduled unpublish fails", async () => {
+      // Arrange / Act / Assert
       const { site, page } = await setupPageResource({
         resourceType: ResourceType.Page,
         state: ResourceState.Published,
@@ -657,6 +660,7 @@ describe("schedulePublishingJob", async () => {
       // PageAlreadyUnpublishedError for some other reason. There's no
       // dedicated "already unpublished" email/log path anymore; it's
       // treated like any other failure.
+      // Arrange / Act / Assert
       const { site, page } = await setupPageResource({
         resourceType: ResourceType.Page,
         state: ResourceState.Published,

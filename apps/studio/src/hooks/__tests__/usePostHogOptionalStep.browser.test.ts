@@ -12,6 +12,7 @@ beforeEach(() => {
 
 describe("usePostHogOptionalStep", () => {
   it("captures with skipped:true when the step is bypassed", () => {
+    // Arrange / Act / Assert
     renderHook(() =>
       usePostHogOptionalStep({
         event: "my_step",
@@ -26,6 +27,7 @@ describe("usePostHogOptionalStep", () => {
   })
 
   it("captures without skipped when the step is taken", () => {
+    // Arrange / Act / Assert
     renderHook(() =>
       usePostHogOptionalStep({
         event: "my_step",
@@ -37,6 +39,7 @@ describe("usePostHogOptionalStep", () => {
   })
 
   it("pins the site group when siteId is given", () => {
+    // Arrange / Act / Assert
     renderHook(() =>
       usePostHogOptionalStep({
         event: "my_step",
@@ -54,6 +57,7 @@ describe("usePostHogOptionalStep", () => {
   })
 
   it("waits until isReady before capturing", () => {
+    // Arrange / Act / Assert
     const { rerender } = renderHook(
       ({ ready }) =>
         usePostHogOptionalStep({

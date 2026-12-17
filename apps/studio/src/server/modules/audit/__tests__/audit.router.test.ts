@@ -439,6 +439,7 @@ describe("audit.router", async () => {
         // actually persists batch correlation: all its inserted rows carry the
         // same non-null batchId, so the fulfilment worker can wait for them and
         // send a single combined email.
+        // Arrange / Act / Assert
         const { site: siteA } = await setupSite()
         const { site: siteB } = await setupSite()
         await setupAdminPermissions({
@@ -475,6 +476,7 @@ describe("audit.router", async () => {
       it('persists a null batchId for a scope:"site" ask through the real insert path', async () => {
         // The counterpart to the above: a single-site ask must NOT be batched,
         // so its row keeps batchId null and its existing per-row email path.
+        // Arrange / Act / Assert
         const { site } = await setupSite()
         await setupAdminPermissions({ userId: session.userId, siteId: site.id })
 

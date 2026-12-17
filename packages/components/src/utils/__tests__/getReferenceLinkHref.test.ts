@@ -25,6 +25,7 @@ const EXAMPLE_SITEMAP_ARRAY: IsomerSitemap[] = getSitemapAsArray({
 
 describe("getReferenceLinkHref", () => {
   it("should return undefined if referenceLink is undefined", () => {
+    // Arrange / Act / Assert
     const result = getReferenceLinkHref(
       undefined,
       EXAMPLE_SITEMAP_ARRAY,
@@ -34,6 +35,7 @@ describe("getReferenceLinkHref", () => {
   })
 
   it("should return original link if referenceLink is not a reference link", () => {
+    // Arrange / Act / Assert
     const testCases = [
       "https://example.com",
       "https://example.com/page",
@@ -54,6 +56,7 @@ describe("getReferenceLinkHref", () => {
   })
 
   it("should return permalink if referenceLink is a reference link", () => {
+    // Arrange / Act / Assert
     const result = getReferenceLinkHref(
       "[resource:1:2]",
       EXAMPLE_SITEMAP_ARRAY,
@@ -63,6 +66,7 @@ describe("getReferenceLinkHref", () => {
   })
 
   it("should return original link if reference page is not found", () => {
+    // Arrange / Act / Assert
     const result = getReferenceLinkHref(
       "[resource:1:999]",
       EXAMPLE_SITEMAP_ARRAY,
@@ -72,6 +76,7 @@ describe("getReferenceLinkHref", () => {
   })
 
   it("should return asset link if referenceLink is an asset link", () => {
+    // Arrange / Act / Assert
     const result = getReferenceLinkHref(
       "/1/dc2b609a-355e-406c-af6c-003683731e7e/RFP%20Template.docx",
       EXAMPLE_SITEMAP_ARRAY,
@@ -83,6 +88,7 @@ describe("getReferenceLinkHref", () => {
   })
 
   it("should be able to handle unescaped quotes in reference link", () => {
+    // Arrange / Act / Assert
     const unescapedLink = 'https://example.com/unescaped""quotes'
 
     const result = getReferenceLinkHref(

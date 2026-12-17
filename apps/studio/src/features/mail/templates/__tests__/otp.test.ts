@@ -23,6 +23,7 @@ describe("otpTemplate", () => {
   }
 
   it("uses the subject without the token", () => {
+    // Arrange / Act / Assert
     const { subject } = templates.otp(mockData)
 
     expect(subject).toBe("Your Isomer Studio OTP")
@@ -30,6 +31,7 @@ describe("otpTemplate", () => {
   })
 
   it("shows the prefix and the code in separate cells", () => {
+    // Arrange / Act / Assert
     const { body } = templates.otp(mockData)
 
     expect(body).toContain(`>MZS&nbsp;&ndash;</td>`)
@@ -38,6 +40,7 @@ describe("otpTemplate", () => {
   })
 
   it("shows the expiry, the anti-phishing callout and the support contact", () => {
+    // Arrange / Act / Assert
     const { body } = templates.otp(mockData)
 
     expect(body).toContain("expires in <b>10 minutes</b>")
@@ -49,6 +52,7 @@ describe("otpTemplate", () => {
   })
 
   it("links to the sending deployment with the host as the link text", () => {
+    // Arrange / Act / Assert
     const { body } = templates.otp(mockData)
     const url = new URL(getBaseUrl())
 
@@ -60,12 +64,14 @@ describe("otpTemplate", () => {
   })
 
   it("puts the reference and expiry in the preview text", () => {
+    // Arrange / Act / Assert
     const { body } = templates.otp(mockData)
 
     expect(body).toContain("Reference MZS &middot; expires in 10 minutes")
   })
 
   it("has no greeting or sign-off", () => {
+    // Arrange / Act / Assert
     const { body } = templates.otp(mockData)
 
     expect(body).not.toContain("Hi test@example.com")
@@ -73,6 +79,7 @@ describe("otpTemplate", () => {
   })
 
   it("escapes the template arguments", () => {
+    // Arrange / Act / Assert
     const { body } = templates.otp({ ...mockData, otpPrefix: "<b>" })
 
     expect(body).toContain("&lt;b&gt;&nbsp;&ndash;")
@@ -81,6 +88,7 @@ describe("otpTemplate", () => {
 
 describe("renderOtpEmailSubject", () => {
   it("has no environment label in production and when unset", () => {
+    // Arrange / Act / Assert
     expect(renderOtpEmailSubject()).toBe("Your Isomer Studio OTP")
 
     mockEnv.NEXT_PUBLIC_APP_ENV = undefined
@@ -88,6 +96,7 @@ describe("renderOtpEmailSubject", () => {
   })
 
   it("brackets and capitalises non-production environments", () => {
+    // Arrange / Act / Assert
     mockEnv.NEXT_PUBLIC_APP_ENV = "staging"
     expect(renderOtpEmailSubject()).toBe("Your Isomer Studio (Staging) OTP")
 

@@ -76,6 +76,7 @@ describe("PageMoreActionsButton", () => {
   })
 
   it("offers history alongside unpublish and opens the existing editor panel", async () => {
+    // Arrange / Act / Assert
     await openMenu()
 
     expect(screen.getByRole("button", { name: "Unpublish page" })).toBeTruthy()
@@ -89,6 +90,7 @@ describe("PageMoreActionsButton", () => {
   })
 
   it("keeps history available without unpublish permission", async () => {
+    // Arrange / Act / Assert
     mocks.isAllowed = false
     await openMenu()
 
@@ -105,6 +107,7 @@ describe("PageMoreActionsButton", () => {
   })
 
   it("offers history for the root page even when unpublishing is unavailable", async () => {
+    // Arrange / Act / Assert
     mocks.type = ResourceType.RootPage
     await openMenu()
 

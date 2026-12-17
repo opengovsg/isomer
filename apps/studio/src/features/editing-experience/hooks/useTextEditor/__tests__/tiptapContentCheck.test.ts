@@ -11,6 +11,7 @@ const proseEditorExtensions = [
 
 describe("TipTap enableContentCheck", () => {
   it("should not emit contentError for stylized unicode", () => {
+    // Arrange / Act / Assert
     const content = {
       type: "prose",
       content: [
@@ -36,6 +37,7 @@ describe("TipTap enableContentCheck", () => {
   })
 
   it("should not emit contentError for empty prose content after normalization", () => {
+    // Arrange / Act / Assert
     const content = normalizeProseContentForEditor({
       type: "prose",
       content: [],
@@ -56,6 +58,7 @@ describe("TipTap enableContentCheck", () => {
   })
 
   it("should not emit contentError for stored empty text nodes after normalization", () => {
+    // Arrange / Act / Assert
     const content = normalizeProseContentForEditor({
       type: "prose",
       content: [

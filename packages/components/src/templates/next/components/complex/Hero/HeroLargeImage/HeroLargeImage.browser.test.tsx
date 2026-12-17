@@ -6,6 +6,7 @@ import { HeroLargeImage } from "./HeroLargeImage"
 
 describe("hero large image", () => {
   it("applies the focal point to the image", () => {
+    // Arrange / Act / Assert
     const view = render(
       <HeroLargeImage
         type="hero"

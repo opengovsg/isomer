@@ -12,6 +12,7 @@ describe("studioifyRedirectDestination", () => {
     ["a published, slashed page path", "/about/our-team/", "[resource:2:7]"],
     ["the homepage", "/", "[resource:2:1]"],
   ])("restores %s as a page reference", (_, destination, expected) => {
+    // Arrange / Act / Assert
     expect(studioifyRedirectDestination(destination, 2, resourcesMap)).toBe(
       expected
     );
@@ -22,6 +23,7 @@ describe("studioifyRedirectDestination", () => {
     ["an exact redirect", "/old"],
     ["a wildcard redirect", "/old/*"],
   ])("restores the published destination of %s", (_, source) => {
+    // Arrange / Act / Assert
     const destination = publishedRedirectDestination("/about/our-team", source);
     expect(studioifyRedirectDestination(destination, 2, resourcesMap)).toBe(
       "[resource:2:7]"
@@ -32,6 +34,7 @@ describe("studioifyRedirectDestination", () => {
     ["an unknown path", "/missing/"],
     ["an external URL", "https://example.com/about/our-team/"],
   ])("leaves %s unchanged", (_, destination) => {
+    // Arrange / Act / Assert
     expect(studioifyRedirectDestination(destination, 2, resourcesMap)).toBe(
       destination
     );

@@ -20,18 +20,21 @@ const VALID_CONFIG = {
 
 describe("EgazetteAlgoliaSearchSchema", () => {
   it("accepts a valid config", () => {
+    // Arrange / Act / Assert
     expect(Value.Check(EgazetteAlgoliaSearchSchema, VALID_CONFIG)).toBe(true)
   })
 
   it.each(["appId", "searchApiKey", "indexName"] as const)(
     "rejects a config missing %s",
     (key) => {
+      // Arrange / Act / Assert
       const { [key]: _omitted, ...rest } = VALID_CONFIG
       expect(Value.Check(EgazetteAlgoliaSearchSchema, rest)).toBe(false)
     },
   )
 
   it("rejects a config with the wrong type discriminator", () => {
+    // Arrange / Act / Assert
     const config = { ...VALID_CONFIG, type: "searchSG" }
     expect(Value.Check(EgazetteAlgoliaSearchSchema, config)).toBe(false)
   })
@@ -39,12 +42,14 @@ describe("EgazetteAlgoliaSearchSchema", () => {
 
 describe("site.search union", () => {
   it("accepts the egazette-algolia variant", () => {
+    // Arrange / Act / Assert
     expect(
       Value.Check(SimpleIntegrationsSettingsSchema, { search: VALID_CONFIG }),
     ).toBe(true)
   })
 
   it("still accepts the searchSG variant", () => {
+    // Arrange / Act / Assert
     expect(
       Value.Check(SimpleIntegrationsSettingsSchema, {
         search: { type: "searchSG", clientId: "some-client-id" },
@@ -53,6 +58,7 @@ describe("site.search union", () => {
   })
 
   it("still accepts the localSearch variant", () => {
+    // Arrange / Act / Assert
     expect(
       Value.Check(SimpleIntegrationsSettingsSchema, {
         search: { type: "localSearch", searchUrl: "/search" },

@@ -162,6 +162,7 @@ describe("imageAdjustment wiring guardrail", () => {
   // The preview is shared by every component. Anything one component needs
   // belongs in its config's buildPreview, in adjustmentConfigRegistry.ts.
   it("AdjustmentPreview has no component-specific code", () => {
+    // Arrange / Act / Assert
     const source = fs.readFileSync(
       path.join(__dirname, "../AdjustmentPreview.tsx"),
       "utf-8",
@@ -192,6 +193,7 @@ describe("imageAdjustment wiring guardrail", () => {
     })
 
     it(`"${config?.componentType}" is applied in every render branch: ${componentPaths.join(", ")}`, () => {
+      // Arrange / Act / Assert
       expect(config?.focalEnabled).toBe(true)
       const sources = componentPaths.map((componentPath) =>
         fs.readFileSync(path.join(REPO_ROOT, componentPath), "utf-8"),
@@ -221,6 +223,7 @@ describe("imageAdjustment wiring guardrail", () => {
     })
 
     it(`"${config?.componentType}" has a focal-point story: ${storyPaths.join(", ")}`, () => {
+      // Arrange / Act / Assert
       const sources = storyPaths.map((storyPath) =>
         fs.readFileSync(path.join(REPO_ROOT, storyPath), "utf-8"),
       )
@@ -233,6 +236,7 @@ describe("imageAdjustment wiring guardrail", () => {
   // A focalEnabled config missing from FOCAL_WIRING_CONFIGS would skip both
   // checks above.
   it("covers every focalEnabled config in the registry", () => {
+    // Arrange / Act / Assert
     const focalComponentTypes = CONFIGS.filter(
       (config) => config.focalEnabled,
     ).map((config) => config.componentType)

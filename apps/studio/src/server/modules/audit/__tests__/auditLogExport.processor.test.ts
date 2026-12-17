@@ -575,6 +575,7 @@ describe("auditLogExport processor", () => {
     // key past its 1024-byte limit and fail an otherwise-valid export. The key
     // keeps at most the first 100 chars of the (slash-sanitised) name; the
     // requestId in the prefix keeps the key unique regardless of truncation.
+    // Arrange / Act / Assert
     const admin = await setupUser({ email: "long-name@vendor.com.sg" })
     const { site } = await setupSite()
     await setupAdminPermissions({ userId: admin.id, siteId: site.id })
@@ -995,6 +996,7 @@ describe("auditLogExport processor", () => {
       // A transient batch-email failure must NOT permanently suppress the only
       // combined email, and must NOT corrupt the sibling rows' export state:
       // they are already Done before the (cross-row) email is attempted.
+      // Arrange / Act / Assert
       const batchId = randomUUID()
       const admin = await setupUser({ email: "retry-batch@vendor.com.sg" })
       const { site: siteA } = await setupSite()
@@ -1061,6 +1063,7 @@ describe("auditLogExport processor", () => {
       // A permanently-failing send (e.g. a bad recipient) must not be retried
       // indefinitely: after MAX_ATTEMPTS (3) the batch is given up and no later
       // sweep re-attempts it.
+      // Arrange / Act / Assert
       const batchId = randomUUID()
       const admin = await setupUser({ email: "giveup-batch@vendor.com.sg" })
       const { site: siteA } = await setupSite()

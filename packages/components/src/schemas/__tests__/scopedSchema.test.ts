@@ -5,6 +5,7 @@ import { getScopedSchema } from "../scopedSchema"
 describe("getScopedSchema", () => {
   describe("database layout", () => {
     it("should return schema for page.contentPageHeader", () => {
+      // Arrange / Act / Assert
       const schema = getScopedSchema({
         layout: "database",
         scope: "page.contentPageHeader",
@@ -16,6 +17,7 @@ describe("getScopedSchema", () => {
     })
 
     it("should return schema for page.database", () => {
+      // Arrange / Act / Assert
       const schema = getScopedSchema({
         layout: "database",
         scope: "page.database",
@@ -29,6 +31,7 @@ describe("getScopedSchema", () => {
     })
 
     it("should return schema for page", () => {
+      // Arrange / Act / Assert
       const schema = getScopedSchema({
         layout: "database",
         scope: "page",
@@ -44,6 +47,7 @@ describe("getScopedSchema", () => {
 
   describe("content layout", () => {
     it("should return schema for page", () => {
+      // Arrange / Act / Assert
       const schema = getScopedSchema({
         layout: "content",
         scope: "page",
@@ -55,6 +59,7 @@ describe("getScopedSchema", () => {
     })
 
     it("should return schema for page.contentPageHeader", () => {
+      // Arrange / Act / Assert
       const schema = getScopedSchema({
         layout: "content",
         scope: "page.contentPageHeader",
@@ -68,6 +73,7 @@ describe("getScopedSchema", () => {
 
   describe("article layout", () => {
     it("should return schema for page", () => {
+      // Arrange / Act / Assert
       const schema = getScopedSchema({
         layout: "article",
         scope: "page",
@@ -81,6 +87,7 @@ describe("getScopedSchema", () => {
 
   describe("homepage layout", () => {
     it("should return schema for page", () => {
+      // Arrange / Act / Assert
       const schema = getScopedSchema({
         layout: "homepage",
         scope: "page",
@@ -94,6 +101,7 @@ describe("getScopedSchema", () => {
 
   describe("index layout", () => {
     it("should return schema for page", () => {
+      // Arrange / Act / Assert
       const schema = getScopedSchema({
         layout: "index",
         scope: "page",
@@ -107,6 +115,7 @@ describe("getScopedSchema", () => {
 
   describe("collection layout", () => {
     it("should return schema for page", () => {
+      // Arrange / Act / Assert
       const schema = getScopedSchema({
         layout: "collection",
         scope: "page",
@@ -121,6 +130,7 @@ describe("getScopedSchema", () => {
 
   describe("link layout", () => {
     it("should return schema for page", () => {
+      // Arrange / Act / Assert
       const schema = getScopedSchema({
         layout: "link",
         scope: "page",
@@ -134,6 +144,7 @@ describe("getScopedSchema", () => {
 
   describe("exclude functionality", () => {
     it("should exclude specified fields from database page schema", () => {
+      // Arrange / Act / Assert
       const schema = getScopedSchema({
         layout: "database",
         scope: "page",
@@ -148,6 +159,7 @@ describe("getScopedSchema", () => {
     })
 
     it("should exclude multiple fields from database page schema", () => {
+      // Arrange / Act / Assert
       const schema = getScopedSchema({
         layout: "database",
         scope: "page",
@@ -162,6 +174,7 @@ describe("getScopedSchema", () => {
     })
 
     it("should work with content layout and exclude fields", () => {
+      // Arrange / Act / Assert
       const schema = getScopedSchema({
         layout: "content",
         scope: "page",
@@ -175,6 +188,7 @@ describe("getScopedSchema", () => {
     })
 
     it("should work with nested scope and exclude fields", () => {
+      // Arrange / Act / Assert
       const schema = getScopedSchema({
         layout: "database",
         scope: "page.database",
@@ -187,6 +201,7 @@ describe("getScopedSchema", () => {
     })
 
     it("should exclude fields from allOf sub-schemas in collection layout", () => {
+      // Arrange / Act / Assert
       const schema = getScopedSchema({
         layout: "collection",
         scope: "page",
@@ -205,6 +220,7 @@ describe("getScopedSchema", () => {
     })
 
     it("should exclude multiple fields across different allOf sub-schemas in collection layout", () => {
+      // Arrange / Act / Assert
       const schema = getScopedSchema({
         layout: "collection",
         scope: "page",
@@ -224,6 +240,7 @@ describe("getScopedSchema", () => {
     })
 
     it("should preserve non-excluded fields in allOf sub-schemas", () => {
+      // Arrange / Act / Assert
       const schema = getScopedSchema({
         layout: "collection",
         scope: "page",
@@ -242,6 +259,7 @@ describe("getScopedSchema", () => {
     })
 
     it("should remove excluded fields from required array in allOf sub-schemas", () => {
+      // Arrange / Act / Assert
       const schema = getScopedSchema({
         layout: "collection",
         scope: "page",
@@ -260,6 +278,7 @@ describe("getScopedSchema", () => {
     })
 
     it("should remove excluded fields from required array in non-allOf schemas", () => {
+      // Arrange / Act / Assert
       const schema = getScopedSchema({
         layout: "database",
         scope: "page",
@@ -273,6 +292,7 @@ describe("getScopedSchema", () => {
     })
 
     it("should return original schema when exclude is empty array", () => {
+      // Arrange / Act / Assert
       const originalSchema = getScopedSchema({
         layout: "database",
         scope: "page",
@@ -290,6 +310,7 @@ describe("getScopedSchema", () => {
 
   describe("include functionality", () => {
     it("should keep only specified fields in collection layout (allOf)", () => {
+      // Arrange / Act / Assert
       const schema = getScopedSchema({
         layout: "collection",
         scope: "page",
@@ -306,6 +327,7 @@ describe("getScopedSchema", () => {
     })
 
     it("should keep multiple specified fields across allOf sub-schemas", () => {
+      // Arrange / Act / Assert
       const schema = getScopedSchema({
         layout: "collection",
         scope: "page",
@@ -325,6 +347,7 @@ describe("getScopedSchema", () => {
     })
 
     it("should keep only specified fields in flat (non-allOf) schemas", () => {
+      // Arrange / Act / Assert
       const schema = getScopedSchema({
         layout: "database",
         scope: "page",
@@ -338,6 +361,7 @@ describe("getScopedSchema", () => {
     })
 
     it("should filter required array to only included fields", () => {
+      // Arrange / Act / Assert
       const schema = getScopedSchema({
         layout: "collection",
         scope: "page",
@@ -355,6 +379,7 @@ describe("getScopedSchema", () => {
     })
 
     it("should throw when both include and exclude are provided", () => {
+      // Arrange / Act / Assert
       expect(() =>
         getScopedSchema({
           layout: "collection",
@@ -366,6 +391,7 @@ describe("getScopedSchema", () => {
     })
 
     it("should return original schema when include is empty array", () => {
+      // Arrange / Act / Assert
       const originalSchema = getScopedSchema({
         layout: "database",
         scope: "page",

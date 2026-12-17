@@ -1287,6 +1287,7 @@ describe("TableBubbleMenu", () => {
   })
 
   it("clears every cell in a selected row without removing the row", async () => {
+    // Arrange / Act / Assert
     const { editor, findByText, findByRole } = await renderHarness()
 
     selectCells(editor, 3, 5)
@@ -1304,6 +1305,7 @@ describe("TableBubbleMenu", () => {
   })
 
   it("clears every cell in a selected column without removing the column", async () => {
+    // Arrange / Act / Assert
     const { editor, findByText, findByRole } = await renderHarness()
 
     selectCells(editor, 1, 7)
@@ -1323,6 +1325,7 @@ describe("TableBubbleMenu", () => {
   })
 
   it("clears header row content while keeping the header row", async () => {
+    // Arrange / Act / Assert
     const { editor, findByText, findByRole, queryByText } =
       await renderHarness()
 
@@ -1826,6 +1829,7 @@ describe("TableBubbleMenu", () => {
   })
 
   it("clears every cell in a multi-cell block without removing cells", async () => {
+    // Arrange / Act / Assert
     const { editor, findByText, findByRole } = await renderHarness()
 
     selectCells(editor, 3, 7)
@@ -1865,6 +1869,7 @@ describe("TableBubbleMenu", () => {
   })
 
   it("shows Clear contents and Delete table for a whole-table selection", async () => {
+    // Arrange / Act / Assert
     const { editor, findByText, findByRole, queryByText } =
       await renderHarness()
 
@@ -1878,6 +1883,7 @@ describe("TableBubbleMenu", () => {
   })
 
   it("clears every cell in a whole-table selection without removing the table", async () => {
+    // Arrange / Act / Assert
     const { editor, findByText, findByRole } = await renderHarness()
 
     selectCells(editor, 0, 8)
@@ -1932,6 +1938,7 @@ describe("TableBubbleMenu", () => {
   })
 
   it("shows Set background color for a full header row selection", async () => {
+    // Arrange / Act / Assert
     const { editor, findByText, findByRole } = await renderHarness()
 
     selectCells(editor, 0, 2)
@@ -1943,6 +1950,7 @@ describe("TableBubbleMenu", () => {
   })
 
   it("shows Set background color for a mixed header and body selection", async () => {
+    // Arrange / Act / Assert
     const { editor, findByText, findByRole } = await renderHarness()
 
     selectCells(editor, 0, 6)
@@ -1954,6 +1962,7 @@ describe("TableBubbleMenu", () => {
   })
 
   it("clears background colour when toggling header row off", async () => {
+    // Arrange / Act / Assert
     const { editor, findByRole, container } = await renderHarness({
       type: "prose",
       content: [createSeedTable("Coloured header row", "blue")],
@@ -2140,6 +2149,7 @@ describe("TableBubbleMenu", () => {
   })
 
   it("clears a single selected cell without removing the cell", async () => {
+    // Arrange / Act / Assert
     const { editor, findByText, findByRole } = await renderHarness()
 
     selectCells(editor, 6, 6)
@@ -2156,6 +2166,7 @@ describe("TableBubbleMenu", () => {
   })
 
   it("clears a merged cell without splitting it", async () => {
+    // Arrange / Act / Assert
     const { editor } = await renderHarness()
 
     selectCells(editor, 3, 4)
@@ -2179,6 +2190,7 @@ describe("TableBubbleMenu", () => {
   })
 
   it("keeps the cell selection after clearing", async () => {
+    // Arrange / Act / Assert
     const { editor } = await renderHarness()
 
     selectCells(editor, 3, 5)
@@ -2193,6 +2205,7 @@ describe("TableBubbleMenu", () => {
   })
 
   it("clears header column content while preserving header column cells", async () => {
+    // Arrange / Act / Assert
     const { editor } = await renderHarness()
 
     act(() => {
@@ -2220,6 +2233,7 @@ describe("TableBubbleMenu", () => {
   })
 
   it("replaces multi-paragraph cell content with a single empty paragraph", async () => {
+    // Arrange / Act / Assert
     const { editor } = await renderHarness()
 
     selectCells(editor, 6, 6)

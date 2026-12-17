@@ -603,6 +603,7 @@ describe("getFilteredItems", () => {
     })
 
     it("routes date filters by tag category type even when no item has a value", () => {
+      // Arrange / Act / Assert
       const items: ProcessedCollectionCardProps[] = [
         {
           title: "No date value",

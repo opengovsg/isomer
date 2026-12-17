@@ -37,6 +37,7 @@ describe("gazette.service", () => {
 
   describe("assertGazetteAccess", () => {
     it("allows a Toppan-email user", async () => {
+      // Arrange / Act / Assert
       const user = await setupUser({ email: "anyone@toppannext.com" })
       await expect(assertGazetteAccess(user.id)).resolves.toBeUndefined()
     })
@@ -44,18 +45,21 @@ describe("gazette.service", () => {
     it.each(["anyone@open.gov.sg", "anyone@imda.gov.sg"])(
       "allows a whitelisted-domain user (%s)",
       async (email) => {
+        // Arrange / Act / Assert
         const user = await setupUser({ email })
         await expect(assertGazetteAccess(user.id)).resolves.toBeUndefined()
       },
     )
 
     it("allows a Core IsomerAdmin even without a Toppan email", async () => {
+      // Arrange / Act / Assert
       const user = await setupUser({ email: "admin@example.com" })
       await setupIsomerAdmin({ userId: user.id, role: IsomerAdminRole.Core })
       await expect(assertGazetteAccess(user.id)).resolves.toBeUndefined()
     })
 
     it("allows a Migrator IsomerAdmin", async () => {
+      // Arrange / Act / Assert
       const user = await setupUser({ email: "migrator@example.com" })
       await setupIsomerAdmin({
         userId: user.id,
@@ -65,6 +69,7 @@ describe("gazette.service", () => {
     })
 
     it("rejects a user who is neither Toppan nor a qualifying admin", async () => {
+      // Arrange / Act / Assert
       const user = await setupUser({ email: "user@example.com" })
       await expect(assertGazetteAccess(user.id)).rejects.toThrowError(
         new TRPCError({
@@ -75,6 +80,7 @@ describe("gazette.service", () => {
     })
 
     it("throws INTERNAL_SERVER_ERROR if the user row is missing", async () => {
+      // Arrange / Act / Assert
       await expect(
         assertGazetteAccess("11111111-1111-1111-1111-111111111111"),
       ).rejects.toThrowError(new TRPCError({ code: "INTERNAL_SERVER_ERROR" }))
@@ -83,6 +89,7 @@ describe("gazette.service", () => {
 
   describe("copyFileWithNewName", () => {
     it("rejects a sourceKey that does not have the expected /year/cat/sub/file shape", async () => {
+      // Arrange / Act / Assert
       await expect(
         copyFileWithNewName({
           sourceKey: "too/few/parts",
@@ -97,6 +104,7 @@ describe("gazette.service", () => {
     })
 
     it("invokes copyFile with the new key built from the sanitized filename", async () => {
+      // Arrange / Act / Assert
       const copySpy = vi.spyOn(s3Lib, "copyFile").mockResolvedValue({} as never)
 
       const newKey = await copyFileWithNewName({
@@ -117,6 +125,7 @@ describe("gazette.service", () => {
 
   describe("getPresignedPutUrl", () => {
     it("includes Tagging in the signer call when tags are supplied", async () => {
+      // Arrange / Act / Assert
       const signedPutSpy = vi
         .spyOn(s3Lib, "generateSignedPutUrl")
         .mockResolvedValue("https://signed.example/put")
@@ -133,6 +142,7 @@ describe("gazette.service", () => {
     })
 
     it("omits Tagging when no tags supplied", async () => {
+      // Arrange / Act / Assert
       const signedPutSpy = vi
         .spyOn(s3Lib, "generateSignedPutUrl")
         .mockResolvedValue("https://signed.example/put")

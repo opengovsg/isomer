@@ -11,6 +11,7 @@ import {
 describe("utils", () => {
   describe("getPrivacyEnhancedVimeoEmbedUrl", () => {
     it("adds dnt=true when URL has no existing query params", () => {
+      // Arrange / Act / Assert
       expect(
         getPrivacyEnhancedVimeoEmbedUrl(
           "https://player.vimeo.com/video/984159615",
@@ -19,6 +20,7 @@ describe("utils", () => {
     })
 
     it("preserves existing query params while forcing dnt=true", () => {
+      // Arrange / Act / Assert
       expect(
         getPrivacyEnhancedVimeoEmbedUrl(
           "https://player.vimeo.com/video/984159615?h=945031e683",
@@ -27,6 +29,7 @@ describe("utils", () => {
     })
 
     it("overrides existing dnt value to true", () => {
+      // Arrange / Act / Assert
       expect(
         getPrivacyEnhancedVimeoEmbedUrl(
           "https://player.vimeo.com/video/984159615?dnt=false&foo=bar",
@@ -37,6 +40,7 @@ describe("utils", () => {
 
   describe("getPrivacyEnhancedYouTubeEmbedUrl", () => {
     it("rewrites www.youtube.com to www.youtube-nocookie.com for watch URLs", () => {
+      // Arrange / Act / Assert
       const url = new URL("https://www.youtube.com/watch?v=dQw4w9WgXcQ")
       expect(getPrivacyEnhancedYouTubeEmbedUrl(url)).toBe(
         "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ",
@@ -44,6 +48,7 @@ describe("utils", () => {
     })
 
     it("rewrites www.youtube.com to www.youtube-nocookie.com for embed URLs", () => {
+      // Arrange / Act / Assert
       const url = new URL("https://www.youtube.com/embed/dQw4w9WgXcQ")
       expect(getPrivacyEnhancedYouTubeEmbedUrl(url)).toBe(
         "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ",
@@ -51,6 +56,7 @@ describe("utils", () => {
     })
 
     it("rewrites youtube.com (no www) to privacy-enhanced host", () => {
+      // Arrange / Act / Assert
       const url = new URL("https://youtube.com/watch?v=abc123")
       expect(getPrivacyEnhancedYouTubeEmbedUrl(url)).toBe(
         "https://www.youtube-nocookie.com/embed/abc123",
@@ -58,6 +64,7 @@ describe("utils", () => {
     })
 
     it("leaves www.youtube-nocookie.com unchanged for watch URLs", () => {
+      // Arrange / Act / Assert
       const url = new URL("https://www.youtube-nocookie.com/watch?v=abc123")
       expect(getPrivacyEnhancedYouTubeEmbedUrl(url)).toBe(
         "https://www.youtube-nocookie.com/embed/abc123",
@@ -65,6 +72,7 @@ describe("utils", () => {
     })
 
     it("leaves www.youtube-nocookie.com unchanged for embed URLs", () => {
+      // Arrange / Act / Assert
       const url = new URL("https://www.youtube-nocookie.com/embed/abc123")
       expect(getPrivacyEnhancedYouTubeEmbedUrl(url)).toBe(
         "https://www.youtube-nocookie.com/embed/abc123",
@@ -72,6 +80,7 @@ describe("utils", () => {
     })
 
     it("leaves youtube-nocookie.com (no www) unchanged", () => {
+      // Arrange / Act / Assert
       const url = new URL("https://youtube-nocookie.com/embed/abc123")
       expect(getPrivacyEnhancedYouTubeEmbedUrl(url)).toBe(
         "https://youtube-nocookie.com/embed/abc123",
@@ -79,11 +88,13 @@ describe("utils", () => {
     })
 
     it("returns empty string for watch URL without v parameter", () => {
+      // Arrange / Act / Assert
       const url = new URL("https://www.youtube.com/watch")
       expect(getPrivacyEnhancedYouTubeEmbedUrl(url)).toBe("")
     })
 
     it("returns undefined for unsupported path", () => {
+      // Arrange / Act / Assert
       const url = new URL("https://www.youtube.com/feed/subscriptions")
       expect(getPrivacyEnhancedYouTubeEmbedUrl(url)).toBeUndefined()
     })
@@ -91,6 +102,7 @@ describe("utils", () => {
 
   describe("getYouTubeVideoId", () => {
     it("should extract video ID from YouTube watch URLs", () => {
+      // Arrange / Act / Assert
       const testCases = [
         {
           url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
@@ -108,6 +120,7 @@ describe("utils", () => {
     })
 
     it("should extract video ID from YouTube embed URLs", () => {
+      // Arrange / Act / Assert
       const testCases = [
         {
           url: "https://www.youtube.com/embed/dQw4w9WgXcQ",
@@ -137,6 +150,7 @@ describe("utils", () => {
     })
 
     it("should return null for YouTube video-series (playlist) embed URLs", () => {
+      // Arrange / Act / Assert
       const testCases = [
         "https://www.youtube.com/embed/videoseries?list=PLH2CR4s1lqyhblReuK5ULf6cB100TO-VU",
         "https://www.youtube.com/embed/videoseries?si=FyxmgTc4hGelVqNi&list=PLH2CR4s1lqyhblReuK5ULf6cB100TO-VU",
@@ -149,6 +163,7 @@ describe("utils", () => {
     })
 
     it("should return null for non-YouTube URLs", () => {
+      // Arrange / Act / Assert
       const testCases = [
         "https://player.vimeo.com/video/984159615",
         "https://www.facebook.com/plugins/video.php?href=...",
@@ -161,6 +176,7 @@ describe("utils", () => {
     })
 
     it("should return null for invalid URLs", () => {
+      // Arrange / Act / Assert
       const testCases = ["", "not-a-url"]
 
       testCases.forEach((testCase) => {
@@ -171,6 +187,7 @@ describe("utils", () => {
 
   describe("getVimeoVideoId", () => {
     it("should extract video ID from Vimeo embed URLs", () => {
+      // Arrange / Act / Assert
       const testCases = [
         {
           url: "https://player.vimeo.com/video/984159615",
@@ -192,6 +209,7 @@ describe("utils", () => {
     })
 
     it("should return null for non-Vimeo URLs", () => {
+      // Arrange / Act / Assert
       const testCases = [
         "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
         "https://www.youtube.com/embed/dQw4w9WgXcQ",
@@ -206,6 +224,7 @@ describe("utils", () => {
     })
 
     it("should return null for invalid URLs", () => {
+      // Arrange / Act / Assert
       const testCases = ["", "not-a-url"]
 
       testCases.forEach((testCase) => {
@@ -214,6 +233,7 @@ describe("utils", () => {
     })
 
     it("should return null for Vimeo URLs without video path", () => {
+      // Arrange / Act / Assert
       const testCases = [
         "https://player.vimeo.com/",
         "https://player.vimeo.com/showcase/123",
@@ -227,6 +247,7 @@ describe("utils", () => {
 
   describe("isFacebookReelEmbedUrl", () => {
     it("should return true for Facebook Reel embed URLs", () => {
+      // Arrange / Act / Assert
       const testCases = [
         "https://www.facebook.com/plugins/video.php?height=476&href=https%3A%2F%2Fwww.facebook.com%2Freel%2F3028033664054832%2F&show_text=false&width=267&t=0",
         "https://www.facebook.com/plugins/video.php?href=https%3A%2F%2Fwww.facebook.com%2Freel%2F123",
@@ -238,6 +259,7 @@ describe("utils", () => {
     })
 
     it("should return false for regular Facebook video embed URLs", () => {
+      // Arrange / Act / Assert
       const testCases = [
         "https://www.facebook.com/plugins/video.php?height=314&href=https%3A%2F%2Fwww.facebook.com%2Fworldcitiessummit%2Fvideos%2F696071555825049%2F&show_text=false&width=560&t=0",
         "https://www.facebook.com/plugins/video.php?href=https%3A%2F%2Fwww.facebook.com%2Fwatch%2F%3Fv%3D123",
@@ -249,6 +271,7 @@ describe("utils", () => {
     })
 
     it("should return false for non-embed Facebook URLs even when the href points to a reel", () => {
+      // Arrange / Act / Assert
       const testCases = [
         "https://www.facebook.com/?href=https%3A%2F%2Fwww.facebook.com%2Freel%2F123",
         "https://www.facebook.com/reel/123",
@@ -261,6 +284,7 @@ describe("utils", () => {
     })
 
     it("should return false when the href param is missing", () => {
+      // Arrange / Act / Assert
       expect(
         isFacebookReelEmbedUrl(
           "https://www.facebook.com/plugins/video.php?show_text=false",
@@ -269,6 +293,7 @@ describe("utils", () => {
     })
 
     it("should return false for non-Facebook URLs", () => {
+      // Arrange / Act / Assert
       const testCases = [
         "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
         "https://player.vimeo.com/video/984159615",
@@ -280,6 +305,7 @@ describe("utils", () => {
     })
 
     it("should return false for invalid URLs", () => {
+      // Arrange / Act / Assert
       const testCases = ["", "not-a-url"]
 
       testCases.forEach((testCase) => {

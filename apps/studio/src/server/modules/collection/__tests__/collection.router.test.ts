@@ -385,7 +385,9 @@ describe("collection.router", async () => {
       await assertAuditLogRows()
     })
 
-    it.skip("should throw 403 if user does not have write access to the parent folder", async () => {})
+    it.skip("should throw 403 if user does not have write access to the parent folder", async () => {
+      /* Arrange / Act / Assert */
+    })
   })
 
   describe("createCollectionPage", () => {
@@ -651,7 +653,9 @@ describe("collection.router", async () => {
       await assertAuditLogRows()
     })
 
-    it.skip("should throw 403 if user does not have write access to the parent collection", async () => {})
+    it.skip("should throw 403 if user does not have write access to the parent collection", async () => {
+      /* Arrange / Act / Assert */
+    })
   })
 
   describe("list", () => {
@@ -1695,6 +1699,7 @@ describe("collection.router", async () => {
     })
 
     it("should persist dateTagged on the collection link page blob", async () => {
+      // Arrange / Act / Assert
       const { page, site } = await setupPageResource({
         resourceType: "CollectionLink",
       })
@@ -2333,6 +2338,7 @@ describe("collection.router", async () => {
       })
 
       it("should return 0 when tagOptionIds is empty", async () => {
+        // Arrange / Act / Assert
         const { site, indexPage } = await setupCollectionWithIndexPage()
         await setupEditorPermissions({
           userId: session.userId,
@@ -2350,6 +2356,7 @@ describe("collection.router", async () => {
       })
 
       it("should return 1 when a child item lists one of several queried tag options", async () => {
+        // Arrange / Act / Assert
         const { collection, site, indexPage } =
           await setupCollectionWithIndexPage()
         await setupEditorPermissions({
@@ -2374,6 +2381,7 @@ describe("collection.router", async () => {
       })
 
       it("should count a resource once when tagged lists multiple of the queried option ids", async () => {
+        // Arrange / Act / Assert
         const { collection, site, indexPage } =
           await setupCollectionWithIndexPage()
         await setupEditorPermissions({

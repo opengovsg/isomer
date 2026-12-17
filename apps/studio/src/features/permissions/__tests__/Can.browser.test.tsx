@@ -30,6 +30,7 @@ const renderWithAbility = (ui: React.ReactNode) =>
 
 describe("<Can> render-prop contract", () => {
   it("passes a single object exposing `isAllowed`, not a positional boolean", () => {
+    // Arrange / Act / Assert
     let received: unknown
     renderWithAbility(
       <Can do="publish" on="Resource" passThrough>
@@ -45,6 +46,7 @@ describe("<Can> render-prop contract", () => {
   })
 
   it("reports `isAllowed: false` for a denied action", () => {
+    // Arrange / Act / Assert
     let received: unknown
     renderWithAbility(
       <Can do="delete" on="Resource" passThrough>
@@ -61,6 +63,7 @@ describe("<Can> render-prop contract", () => {
 
 describe("<Can> node-child gating", () => {
   it("renders children when the action is allowed", () => {
+    // Arrange / Act / Assert
     renderWithAbility(
       <Can do="publish" on="Resource">
         <span>allowed content</span>
@@ -71,6 +74,7 @@ describe("<Can> node-child gating", () => {
   })
 
   it("hides children when the action is denied", () => {
+    // Arrange / Act / Assert
     renderWithAbility(
       <Can do="delete" on="Resource">
         <span>denied content</span>

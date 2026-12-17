@@ -16,16 +16,19 @@ import {
 describe("cropGeometry", () => {
   describe("clampUnit", () => {
     it("clamps values below 0 to 0", () => {
+      // Arrange / Act / Assert
       expect(clampUnit(-0.5)).toBe(0)
       expect(clampUnit(-100)).toBe(0)
     })
 
     it("clamps values above 1 to 1", () => {
+      // Arrange / Act / Assert
       expect(clampUnit(1.5)).toBe(1)
       expect(clampUnit(100)).toBe(1)
     })
 
     it("passes through values in [0, 1]", () => {
+      // Arrange / Act / Assert
       expect(clampUnit(0)).toBe(0)
       expect(clampUnit(0.5)).toBe(0.5)
       expect(clampUnit(1)).toBe(1)
@@ -34,6 +37,7 @@ describe("cropGeometry", () => {
     it("falls back to 0.5 for NaN instead of propagating it", () => {
       // Regression test: a zero-size preview box produces a 0/0 division
       // upstream, and NaN survives Math.min/Math.max untouched.
+      // Arrange / Act / Assert
       expect(clampUnit(NaN)).toBe(0.5)
       expect(clampUnit(0 / 0)).toBe(0.5)
     })
@@ -41,6 +45,7 @@ describe("cropGeometry", () => {
 
   describe("clampRectToBounds", () => {
     it("enforces MIN_CROP_SIZE lower bound", () => {
+      // Arrange / Act / Assert
       const rect = { x: 0.5, y: 0.5, width: 0.01, height: 0.01 }
       const clamped = clampRectToBounds(rect)
       expect(clamped.width).toBe(MIN_CROP_SIZE)
@@ -48,6 +53,7 @@ describe("cropGeometry", () => {
     })
 
     it("enforces upper bound of 1", () => {
+      // Arrange / Act / Assert
       const rect = { x: 0.5, y: 0.5, width: 1.5, height: 1.5 }
       const clamped = clampRectToBounds(rect)
       expect(clamped.width).toBe(1)
@@ -55,6 +61,7 @@ describe("cropGeometry", () => {
     })
 
     it("shifts x/y when rect would overflow instead of shrinking", () => {
+      // Arrange / Act / Assert
       const rect = { x: 0.8, y: 0.8, width: 0.3, height: 0.3 }
       const clamped = clampRectToBounds(rect)
       // width and height should stay at 0.3 (not shrunk)
@@ -66,6 +73,7 @@ describe("cropGeometry", () => {
     })
 
     it("clamps x/y to [0, 1-size] range", () => {
+      // Arrange / Act / Assert
       const rect = { x: -0.1, y: -0.1, width: 0.2, height: 0.2 }
       const clamped = clampRectToBounds(rect)
       expect(clamped.x).toBe(0)
@@ -73,6 +81,7 @@ describe("cropGeometry", () => {
     })
 
     it("returns normalized rect within unit square", () => {
+      // Arrange / Act / Assert
       const rect = { x: 0.25, y: 0.25, width: 0.5, height: 0.5 }
       const clamped = clampRectToBounds(rect)
       expect(clamped).toEqual(rect)
@@ -81,6 +90,7 @@ describe("cropGeometry", () => {
 
   describe("moveRect", () => {
     it("translates rect by delta", () => {
+      // Arrange / Act / Assert
       const rect = { x: 0.2, y: 0.2, width: 0.3, height: 0.3 }
       const moved = moveRect(rect, 0.1, 0.1)
       expect(moved.x).toBeCloseTo(0.3)
@@ -90,6 +100,7 @@ describe("cropGeometry", () => {
     })
 
     it("clamps at left/top edge", () => {
+      // Arrange / Act / Assert
       const rect = { x: 0.1, y: 0.1, width: 0.3, height: 0.3 }
       const moved = moveRect(rect, -0.2, -0.2)
       expect(moved.x).toBe(0)
@@ -97,6 +108,7 @@ describe("cropGeometry", () => {
     })
 
     it("clamps at right/bottom edge", () => {
+      // Arrange / Act / Assert
       const rect = { x: 0.6, y: 0.6, width: 0.3, height: 0.3 }
       const moved = moveRect(rect, 0.2, 0.2)
       expect(moved.x).toBe(0.7)
@@ -106,6 +118,7 @@ describe("cropGeometry", () => {
     })
 
     it("preserves size while moving", () => {
+      // Arrange / Act / Assert
       const rect = { x: 0.2, y: 0.2, width: 0.5, height: 0.4 }
       const moved = moveRect(rect, 0.1, -0.05)
       expect(moved.width).toBe(0.5)
@@ -115,6 +128,7 @@ describe("cropGeometry", () => {
 
   describe("resizeRectByHandle", () => {
     it("exposes 4 corner handles and 4 edge handles", () => {
+      // Arrange / Act / Assert
       expect(CORNER_HANDLES).toEqual(
         expect.arrayContaining(["nw", "ne", "se", "sw"]),
       )
@@ -122,6 +136,7 @@ describe("cropGeometry", () => {
     })
 
     it("se resizes both dimensions freely, anchored at top-left", () => {
+      // Arrange / Act / Assert
       const rect = { x: 0, y: 0, width: 0.2, height: 0.2 }
       const resized = resizeRectByHandle(rect, "se", 0.7, 0.8, undefined)
       expect(resized.width).toBeCloseTo(0.7)
@@ -131,6 +146,7 @@ describe("cropGeometry", () => {
     })
 
     it("nw resizes both dimensions, anchored at the opposite (bottom-right) corner", () => {
+      // Arrange / Act / Assert
       const rect = { x: 0.3, y: 0.3, width: 0.2, height: 0.2 }
       const resized = resizeRectByHandle(rect, "nw", 0.1, 0.1, undefined)
       // bottom-right corner (0.5, 0.5) must stay fixed
@@ -141,6 +157,7 @@ describe("cropGeometry", () => {
     })
 
     it("e resizes width only, anchored at the left edge", () => {
+      // Arrange / Act / Assert
       const rect = { x: 0.2, y: 0.2, width: 0.2, height: 0.3 }
       const resized = resizeRectByHandle(rect, "e", 0.7, 0.9, undefined)
       expect(resized.x).toBe(0.2)
@@ -150,6 +167,7 @@ describe("cropGeometry", () => {
     })
 
     it("s resizes height only, anchored at the top edge", () => {
+      // Arrange / Act / Assert
       const rect = { x: 0.2, y: 0.2, width: 0.3, height: 0.2 }
       const resized = resizeRectByHandle(rect, "s", 0.1, 0.6, undefined)
       expect(resized.x).toBe(0.2)
@@ -159,6 +177,7 @@ describe("cropGeometry", () => {
     })
 
     it("derives size from the larger axis to preserve a locked ratio (se)", () => {
+      // Arrange / Act / Assert
       const rect = { x: 0, y: 0, width: 0.2, height: 0.2 }
       const ratio = { width: 2, height: 1 } // 2:1 ratio
       const resized = resizeRectByHandle(rect, "se", 0.8, 0.6, ratio)
@@ -174,6 +193,7 @@ describe("cropGeometry", () => {
       // Regression test: width/height used to be clamped to MIN_CROP_SIZE
       // independently, which could change the locked ratio for a very
       // elongated one near the image edge (little room left to grow into).
+      // Arrange / Act / Assert
       const rect = { x: 0.95, y: 0, width: 0.05, height: 0.05 }
       const ratio = { width: 10, height: 1 } // very wide 10:1 ratio
       const resized = resizeRectByHandle(rect, "se", 1, 1, ratio)
@@ -183,6 +203,7 @@ describe("cropGeometry", () => {
     it("resizes from vertical pointer movement alone, not just horizontal", () => {
       // Regression test: resizing used to derive size from horizontal
       // displacement only, so a drag that's mostly vertical did nothing.
+      // Arrange / Act / Assert
       const rect = { x: 0, y: 0, width: 0.2, height: 0.2 }
       const ratio = { width: 1, height: 2 } // 1:2 (tall) ratio
       // Pointer barely moves horizontally (0.21, just past the current edge)
@@ -193,6 +214,7 @@ describe("cropGeometry", () => {
     })
 
     it("preserves a locked ratio for nw, anchored at the opposite corner", () => {
+      // Arrange / Act / Assert
       const rect = { x: 0.3, y: 0.3, width: 0.2, height: 0.2 }
       const ratio = { width: 2, height: 1 }
       const resized = resizeRectByHandle(rect, "nw", 0.0, 0.0, ratio)
@@ -202,6 +224,7 @@ describe("cropGeometry", () => {
     })
 
     it("clamps the ratio-derived dimension when it would overflow the image bounds", () => {
+      // Arrange / Act / Assert
       const rect = { x: 0.1, y: 0.6, width: 0.2, height: 0.2 }
       const ratio = { width: 1, height: 1 } // square
       const resized = resizeRectByHandle(rect, "se", 0.95, 0.95, ratio)
@@ -213,6 +236,7 @@ describe("cropGeometry", () => {
     })
 
     it("enforces MIN_CROP_SIZE", () => {
+      // Arrange / Act / Assert
       const rect = { x: 0.5, y: 0.5, width: 0.2, height: 0.2 }
       const resized = resizeRectByHandle(rect, "se", 0.51, 0.51, undefined)
       expect(resized.width).toBeGreaterThanOrEqual(MIN_CROP_SIZE)
@@ -220,6 +244,7 @@ describe("cropGeometry", () => {
     })
 
     it("clamps pointer coordinates outside [0, 1]", () => {
+      // Arrange / Act / Assert
       const rect = { x: 0.3, y: 0.3, width: 0.2, height: 0.2 }
       const resized = resizeRectByHandle(rect, "se", 2, 2, undefined)
       expect(resized.x + resized.width).toBeLessThanOrEqual(1)
@@ -228,6 +253,7 @@ describe("cropGeometry", () => {
 
     it("compensates for a non-square source so the BAKED pixel ratio matches lockedRatio, not the normalized rect", () => {
       // 3:2 source locked to a 1:1 crop.
+      // Arrange / Act / Assert
       const rect = { x: 0, y: 0, width: 0.2, height: 0.2 }
       const ratio = { width: 1, height: 1 }
       const imageAspect = 3 / 2
@@ -245,6 +271,7 @@ describe("cropGeometry", () => {
     })
 
     it("defaults imageAspect to 1 (prior square-only behavior unchanged)", () => {
+      // Arrange / Act / Assert
       const rect = { x: 0, y: 0, width: 0.2, height: 0.2 }
       const ratio = { width: 2, height: 1 }
       const withDefault = resizeRectByHandle(rect, "se", 0.8, 0.6, ratio)
@@ -255,11 +282,13 @@ describe("cropGeometry", () => {
 
   describe("defaultCropRect", () => {
     it("returns full image when no lockedRatio", () => {
+      // Arrange / Act / Assert
       const rect = defaultCropRect(undefined)
       expect(rect).toEqual({ x: 0, y: 0, width: 1, height: 1 })
     })
 
     it("centers a wide ratio (2:1) filling width", () => {
+      // Arrange / Act / Assert
       const ratio = { width: 2, height: 1 }
       const rect = defaultCropRect(ratio)
       expect(rect.width).toBe(1)
@@ -269,6 +298,7 @@ describe("cropGeometry", () => {
     })
 
     it("centers a tall ratio (1:2) filling height", () => {
+      // Arrange / Act / Assert
       const ratio = { width: 1, height: 2 }
       const rect = defaultCropRect(ratio)
       expect(rect.height).toBe(1)
@@ -278,6 +308,7 @@ describe("cropGeometry", () => {
     })
 
     it("centers a square ratio", () => {
+      // Arrange / Act / Assert
       const ratio = { width: 1, height: 1 }
       const rect = defaultCropRect(ratio)
       expect(rect.width).toBe(1)
@@ -287,6 +318,7 @@ describe("cropGeometry", () => {
     })
 
     it("centers a 16:9 ratio", () => {
+      // Arrange / Act / Assert
       const ratio = { width: 16, height: 9 }
       const rect = defaultCropRect(ratio)
       // 16/9 = 1.778
@@ -299,6 +331,7 @@ describe("cropGeometry", () => {
 
     it("compensates for a non-square source so the BAKED pixel ratio matches lockedRatio", () => {
       // 3:2 source locked to a 1:1 crop.
+      // Arrange / Act / Assert
       const ratio = { width: 1, height: 1 }
       const imageAspect = 3 / 2
       const rect = defaultCropRect(ratio, imageAspect)
@@ -308,6 +341,7 @@ describe("cropGeometry", () => {
     })
 
     it("defaults imageAspect to 1 (prior square-only behavior unchanged)", () => {
+      // Arrange / Act / Assert
       const ratio = { width: 16, height: 9 }
       const withDefault = defaultCropRect(ratio)
       const withExplicitOne = defaultCropRect(ratio, 1)
@@ -317,6 +351,7 @@ describe("cropGeometry", () => {
 
   describe("clientDeltaToNormalized", () => {
     it("converts pixel delta to normalized delta", () => {
+      // Arrange / Act / Assert
       const boxRect = { width: 400, height: 300 }
       const normalized = clientDeltaToNormalized(100, 150, boxRect)
       expect(normalized.dx).toBeCloseTo(0.25)
@@ -324,6 +359,7 @@ describe("cropGeometry", () => {
     })
 
     it("guards against zero width", () => {
+      // Arrange / Act / Assert
       const boxRect = { width: 0, height: 300 }
       const normalized = clientDeltaToNormalized(100, 150, boxRect)
       expect(normalized.dx).toBe(0)
@@ -331,6 +367,7 @@ describe("cropGeometry", () => {
     })
 
     it("guards against zero height", () => {
+      // Arrange / Act / Assert
       const boxRect = { width: 400, height: 0 }
       const normalized = clientDeltaToNormalized(100, 150, boxRect)
       expect(normalized.dx).toBeCloseTo(0.25)
@@ -338,6 +375,7 @@ describe("cropGeometry", () => {
     })
 
     it("handles negative deltas", () => {
+      // Arrange / Act / Assert
       const boxRect = { width: 400, height: 300 }
       const normalized = clientDeltaToNormalized(-50, -75, boxRect)
       expect(normalized.dx).toBeCloseTo(-0.125)
@@ -345,6 +383,7 @@ describe("cropGeometry", () => {
     })
 
     it("handles zero delta", () => {
+      // Arrange / Act / Assert
       const boxRect = { width: 400, height: 300 }
       const normalized = clientDeltaToNormalized(0, 0, boxRect)
       expect(normalized.dx).toBe(0)
@@ -354,12 +393,14 @@ describe("cropGeometry", () => {
 
   describe("getContainedImageBounds", () => {
     it("fills the box exactly when aspect ratios match", () => {
+      // Arrange / Act / Assert
       const bounds = getContainedImageBounds({ width: 400, height: 300 }, 4 / 3)
       expect(bounds).toEqual({ x: 0, y: 0, width: 1, height: 1 })
     })
 
     it("pillarboxes (blank left/right) when the image is narrower than the box", () => {
       // 2:1 box, 1:2 image.
+      // Arrange / Act / Assert
       const bounds = getContainedImageBounds({ width: 400, height: 200 }, 0.5)
       expect(bounds.y).toBe(0)
       expect(bounds.height).toBe(1)
@@ -369,6 +410,7 @@ describe("cropGeometry", () => {
 
     it("letterboxes (blank top/bottom) when the image is wider than the box", () => {
       // Square box, 4:1 image.
+      // Arrange / Act / Assert
       const bounds = getContainedImageBounds({ width: 300, height: 300 }, 4)
       expect(bounds.x).toBe(0)
       expect(bounds.width).toBe(1)
@@ -377,6 +419,7 @@ describe("cropGeometry", () => {
     })
 
     it("falls back to the full box when dimensions are unknown", () => {
+      // Arrange / Act / Assert
       expect(getContainedImageBounds({ width: 0, height: 0 }, 1)).toEqual({
         x: 0,
         y: 0,

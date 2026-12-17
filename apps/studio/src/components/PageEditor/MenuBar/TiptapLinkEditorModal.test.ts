@@ -52,6 +52,7 @@ describe("getLinkText", () => {
   afterEach(() => editor.destroy())
 
   it("returns the link's own text when only part of the link is highlighted", () => {
+    // Arrange / Act / Assert
     editor = createEditor()
     const { from } = findLinkRange(editor)
 

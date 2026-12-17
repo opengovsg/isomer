@@ -32,6 +32,7 @@ function pathsDeclaredInCi(): string[] {
 
 describe("e2e-tests CI matrix", () => {
   it("declares every tests/e2e feature directory and root test file exactly once", () => {
+    // Arrange / Act / Assert
     expect(
       pathsDeclaredInCi(),
       "A tests/e2e directory or root test file isn't listed in any `paths:` " +

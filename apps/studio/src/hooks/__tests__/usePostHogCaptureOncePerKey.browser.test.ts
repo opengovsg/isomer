@@ -5,6 +5,7 @@ import { usePostHogCaptureOncePerKey } from "../usePostHogCaptureOncePerKey"
 
 describe("usePostHogCaptureOncePerKey", () => {
   it("fires once per distinct key but suppresses a revisited key", () => {
+    // Arrange / Act / Assert
     const fn = vi.fn()
     const { rerender } = renderHook(
       ({ key }) => usePostHogCaptureOncePerKey(key, fn),
@@ -20,6 +21,7 @@ describe("usePostHogCaptureOncePerKey", () => {
   })
 
   it("ignores null/undefined keys", () => {
+    // Arrange / Act / Assert
     const fn = vi.fn()
     renderHook(({ key }) => usePostHogCaptureOncePerKey(key, fn), {
       initialProps: { key: null as string | null },

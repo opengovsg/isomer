@@ -112,6 +112,7 @@ const headerRowAndColumnTable = () =>
 
 describe("shouldNormalizeHeaderTypesAfterDrag", () => {
   it("skips row-drag normalization when only a header column is set", () => {
+    // Arrange / Act / Assert
     expect(
       shouldNormalizeHeaderTypesAfterDrag("row", {
         preserveHeaderRow: false,

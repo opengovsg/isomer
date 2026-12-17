@@ -50,6 +50,7 @@ describe("TableSizePicker", () => {
   })
 
   it("does not show the size grid until the button is clicked", () => {
+    // Arrange / Act / Assert
     renderHarness()
     expect(screen.queryByRole("group", { name: "Select table size" })).toBe(
       null,
@@ -57,6 +58,7 @@ describe("TableSizePicker", () => {
   })
 
   it("opens the size grid popover on click", async () => {
+    // Arrange / Act / Assert
     renderHarness()
 
     fireEvent.click(screen.getByRole("button", { name: "Table" }))
@@ -71,6 +73,7 @@ describe("TableSizePicker", () => {
   })
 
   it("highlights the top-left rectangle up to the hovered cell and labels it", async () => {
+    // Arrange / Act / Assert
     renderHarness()
 
     fireEvent.click(screen.getByRole("button", { name: "Table" }))
@@ -103,6 +106,7 @@ describe("TableSizePicker", () => {
   })
 
   it("inserts a table with the clicked dimensions and closes the popover", async () => {
+    // Arrange / Act / Assert
     renderHarness()
 
     fireEvent.click(screen.getByRole("button", { name: "Table" }))
@@ -126,6 +130,7 @@ describe("TableSizePicker", () => {
   })
 
   it("shows a delete-table button instead of the grid picker once a table is active", async () => {
+    // Arrange / Act / Assert
     renderHarness()
 
     fireEvent.click(screen.getByRole("button", { name: "Table" }))
@@ -153,6 +158,7 @@ describe("TableSizePicker", () => {
   })
 
   it("shows the delete-table button in its active (highlighted) state, matching the old Table button's behaviour while inside a table", async () => {
+    // Arrange / Act / Assert
     renderHarness()
 
     // Neutral baseline: the button's own background before a table exists.

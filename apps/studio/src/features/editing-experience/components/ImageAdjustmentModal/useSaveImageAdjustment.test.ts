@@ -13,6 +13,7 @@ import {
 describe("useSaveImageAdjustment pure helpers", () => {
   describe("resolveOriginalKey", () => {
     it("returns draft.originalKey when it exists", () => {
+      // Arrange / Act / Assert
       const currentSrc = "/path/to/baked.jpg"
       const draft = {
         originalKey: "path/to/original.png",
@@ -25,6 +26,7 @@ describe("useSaveImageAdjustment pure helpers", () => {
     })
 
     it("strips leading slash from currentSrc when originalKey is not set", () => {
+      // Arrange / Act / Assert
       const currentSrc = "/path/to/original.jpg"
       const draft = {
         originalKey: undefined,
@@ -35,6 +37,7 @@ describe("useSaveImageAdjustment pure helpers", () => {
     })
 
     it("handles currentSrc without leading slash", () => {
+      // Arrange / Act / Assert
       const currentSrc = "path/to/original.jpg"
       const draft = {
         originalKey: undefined,
@@ -47,16 +50,19 @@ describe("useSaveImageAdjustment pure helpers", () => {
 
   describe("chooseBakeMime", () => {
     it("returns the original MIME type for bakeable formats (JPEG)", () => {
+      // Arrange / Act / Assert
       expect(chooseBakeMime("image/jpeg", "1/uuid/photo.jpg")).toBe(
         "image/jpeg",
       )
     })
 
     it("returns the original MIME type for bakeable formats (PNG)", () => {
+      // Arrange / Act / Assert
       expect(chooseBakeMime("image/png", "1/uuid/photo.png")).toBe("image/png")
     })
 
     it("returns the original MIME type for bakeable formats (WebP)", () => {
+      // Arrange / Act / Assert
       expect(chooseBakeMime("image/webp", "1/uuid/photo.webp")).toBe(
         "image/webp",
       )
@@ -65,16 +71,19 @@ describe("useSaveImageAdjustment pure helpers", () => {
     // The bug on staging: the CDN served a real PNG as "binary/octet-stream",
     // which blocked saving. Fall back to the server-validated key extension.
     it("falls back to the key extension when the type is generic (octet-stream)", () => {
+      // Arrange / Act / Assert
       expect(chooseBakeMime("binary/octet-stream", "1/uuid/photo.png")).toBe(
         "image/png",
       )
     })
 
     it("falls back to the key extension for the .jpg alias", () => {
+      // Arrange / Act / Assert
       expect(chooseBakeMime("", "1/uuid/photo.jpg")).toBe("image/jpeg")
     })
 
     it("throws when both the type and key extension are non-bakeable", () => {
+      // Arrange / Act / Assert
       expect(() => chooseBakeMime("image/gif", "1/uuid/anim.gif")).toThrow(
         /can't be adjusted/,
       )
@@ -90,12 +99,14 @@ describe("useSaveImageAdjustment pure helpers", () => {
     })
 
     it("tags its failure with a reason code for analytics", () => {
+      // Arrange / Act / Assert
       expect(() => chooseBakeMime("image/gif", "1/uuid/anim.gif")).toThrow(
         expect.objectContaining({ reason: "unsupported_format" }),
       )
     })
 
     it("throws for a generic type with a non-image extension", () => {
+      // Arrange / Act / Assert
       expect(() =>
         chooseBakeMime("binary/octet-stream", "1/uuid/doc.pdf"),
       ).toThrow(/can't be adjusted/)
@@ -104,36 +115,42 @@ describe("useSaveImageAdjustment pure helpers", () => {
 
   describe("validateCropBounds", () => {
     it("accepts a full-image crop", () => {
+      // Arrange / Act / Assert
       expect(() =>
         validateCropBounds({ x: 0, y: 0, width: 1, height: 1 }),
       ).not.toThrow()
     })
 
     it("accepts a crop that exactly touches the far edges", () => {
+      // Arrange / Act / Assert
       expect(() =>
         validateCropBounds({ x: 0.5, y: 0.5, width: 0.5, height: 0.5 }),
       ).not.toThrow()
     })
 
     it("throws when x + width exceeds 1", () => {
+      // Arrange / Act / Assert
       expect(() =>
         validateCropBounds({ x: 0.2, y: 0, width: 1, height: 1 }),
       ).toThrow()
     })
 
     it("throws when y + height exceeds 1", () => {
+      // Arrange / Act / Assert
       expect(() =>
         validateCropBounds({ x: 0, y: 0.3, width: 1, height: 0.8 }),
       ).toThrow()
     })
 
     it("throws for a zero-width crop", () => {
+      // Arrange / Act / Assert
       expect(() =>
         validateCropBounds({ x: 0, y: 0, width: 0, height: 1 }),
       ).toThrow()
     })
 
     it("throws for a zero-height crop", () => {
+      // Arrange / Act / Assert
       expect(() =>
         validateCropBounds({ x: 0, y: 0, width: 1, height: 0 }),
       ).toThrow()
@@ -157,6 +174,7 @@ describe("fetchImageBlob", () => {
     ({ ok: false, status, blob: () => Promise.resolve(new Blob()) }) as Response
 
   it("returns the pristine original when ?original is available (no fallback)", async () => {
+    // Arrange / Act / Assert
     const blob = new Blob(["png"], { type: "image/png" })
     const fetchMock = vi.fn().mockResolvedValueOnce(okResponse(blob))
     vi.stubGlobal("fetch", fetchMock)
@@ -169,6 +187,7 @@ describe("fetchImageBlob", () => {
   })
 
   it("appends original=true to existing queries and keeps encoded keys fetchable", async () => {
+    // Arrange / Act / Assert
     const fetchMock = vi.fn().mockResolvedValue(okResponse(new Blob()))
     vi.stubGlobal("fetch", fetchMock)
 
@@ -180,6 +199,7 @@ describe("fetchImageBlob", () => {
   })
 
   it("falls back to the plain URL requesting webp when ?original is gated (403)", async () => {
+    // Arrange / Act / Assert
     const webp = new Blob(["webp"], { type: "image/webp" })
     const fetchMock = vi
       .fn()
@@ -199,6 +219,7 @@ describe("fetchImageBlob", () => {
   })
 
   it("requests only a prefix when maxBytes is given", async () => {
+    // Arrange / Act / Assert
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(errResponse(403))
@@ -217,6 +238,7 @@ describe("fetchImageBlob", () => {
   })
 
   it("throws when both the original and the fallback are gated", async () => {
+    // Arrange / Act / Assert
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(errResponse(403))
@@ -232,6 +254,7 @@ describe("fetchImageBlob", () => {
     // Regression: a CORS-opaque error response makes the cors fetch reject
     // rather than resolve with !ok. The fallback must still run (a bare
     // `await fetch(original)` would abort before reaching it).
+    // Arrange / Act / Assert
     const webp = new Blob(["webp"], { type: "image/webp" })
     const fetchMock = vi
       .fn()
@@ -246,6 +269,7 @@ describe("fetchImageBlob", () => {
   })
 
   it("throws when ?original throws and the fallback also throws", async () => {
+    // Arrange / Act / Assert
     const fetchMock = vi
       .fn()
       .mockRejectedValueOnce(new TypeError("Failed to fetch"))
@@ -266,6 +290,7 @@ describe("fetchImageBlob", () => {
 // it run its full budget.
 describe("save deadline mechanics", () => {
   it("fetch rejects with the AbortController's own reason once aborted", async () => {
+    // Arrange / Act / Assert
     const controller = new AbortController()
     const reason = new Error("Saving took too long. Please try again.")
     controller.abort(reason)
@@ -276,6 +301,7 @@ describe("save deadline mechanics", () => {
   })
 
   it("stops a backOff loop once aborted, instead of exhausting all retries", async () => {
+    // Arrange / Act / Assert
     const controller = new AbortController()
     const reason = new Error("Saving took too long. Please try again.")
     let attempts = 0

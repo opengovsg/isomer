@@ -16,6 +16,7 @@ describe("Polyglot sidebar visibility", () => {
     { role: RoleType.Editor, visible: false },
     { role: undefined, visible: false },
   ])("returns $visible for role $role", ({ role, visible }) => {
+    // Arrange / Act / Assert
     useQuery.mockReturnValue({ data: role ? [{ role }] : undefined })
     const { result } = renderHook(() => useCanUsePolyglot(5))
     expect(useQuery).toHaveBeenCalledWith({ siteId: 5, resourceId: null })

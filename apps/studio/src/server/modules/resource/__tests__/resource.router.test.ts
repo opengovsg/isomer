@@ -162,7 +162,9 @@ describe("resource.router", async () => {
       )
     })
 
-    it.skip("should throw 403 if user does not have read access to resource", async () => {})
+    it.skip("should throw 403 if user does not have read access to resource", async () => {
+      /* Arrange / Act / Assert */
+    })
   })
 
   describe("getFolderChildrenOf", () => {
@@ -493,7 +495,9 @@ describe("resource.router", async () => {
       )
     })
 
-    it.skip("should throw 403 if user does not have read access to resource", async () => {})
+    it.skip("should throw 403 if user does not have read access to resource", async () => {
+      /* Arrange / Act / Assert */
+    })
   })
 
   describe("getChildrenOf", () => {
@@ -1062,7 +1066,9 @@ describe("resource.router", async () => {
       )
     })
 
-    it.skip("should throw 403 if user does not have read access to resource", async () => {})
+    it.skip("should throw 403 if user does not have read access to resource", async () => {
+      /* Arrange / Act / Assert */
+    })
   })
 
   describe("getNestedFolderChildrenOf", () => {
@@ -1156,7 +1162,9 @@ describe("resource.router", async () => {
       )
     })
 
-    it.skip("should throw 403 if user does not have read access to resource", async () => {})
+    it.skip("should throw 403 if user does not have read access to resource", async () => {
+      /* Arrange / Act / Assert */
+    })
 
     it("should return nested folder children (e.g. folders within folders)", async () => {
       // Arrange
@@ -1894,9 +1902,13 @@ describe("resource.router", async () => {
       )
     })
 
-    it.skip("should throw 403 if user does not have write access to destination resource", async () => {})
+    it.skip("should throw 403 if user does not have write access to destination resource", async () => {
+      /* Arrange / Act / Assert */
+    })
 
-    it.skip("should throw 403 if user does not have write access to origin resource", async () => {})
+    it.skip("should throw 403 if user does not have write access to origin resource", async () => {
+      /* Arrange / Act / Assert */
+    })
 
     describe("redirect on move", () => {
       const setup = async () => {
@@ -1921,6 +1933,7 @@ describe("resource.router", async () => {
           .execute()
 
       it("creates a redirect from the old URL for a published page", async () => {
+        // Arrange / Act / Assert
         const { site, rootPage, folder } = await setup()
         const { page } = await setupPageResource({
           siteId: site.id,
@@ -1947,6 +1960,7 @@ describe("resource.router", async () => {
       })
 
       it("does not create a redirect when shouldCreateRedirect is false", async () => {
+        // Arrange / Act / Assert
         const { site, rootPage, folder } = await setup()
         const { page } = await setupPageResource({
           siteId: site.id,
@@ -1968,6 +1982,7 @@ describe("resource.router", async () => {
       })
 
       it("does not create a redirect for an unpublished page", async () => {
+        // Arrange / Act / Assert
         const { site, rootPage, folder } = await setup()
         const { page } = await setupPageResource({
           siteId: site.id,
@@ -1988,6 +2003,7 @@ describe("resource.router", async () => {
       })
 
       it("soft-deletes a redirect pointing back at the page when it reclaims that URL", async () => {
+        // Arrange / Act / Assert
         const { site, rootPage, folder } = await setup()
         const { page } = await setupPageResource({
           siteId: site.id,
@@ -2062,6 +2078,7 @@ describe("resource.router", async () => {
       })
 
       it("allows moving an unpublished page onto a path with a live redirect", async () => {
+        // Arrange / Act / Assert
         const { site, rootPage, folder } = await setup()
         const { page } = await setupPageResource({
           siteId: site.id,
@@ -2093,6 +2110,7 @@ describe("resource.router", async () => {
 
       it("creates a redirect from the old URL for a published CollectionPage", async () => {
         // Locks in the CollectionPage branch of the redirect orchestration.
+        // Arrange / Act / Assert
         const { site, collection: srcCollection } = await setupCollection({
           permalink: "src-collection",
         })
@@ -2146,6 +2164,7 @@ describe("resource.router", async () => {
         }
 
         it("creates a wildcard redirect from the old path for a published folder", async () => {
+          // Arrange / Act / Assert
           const { site, sourceFolder, destinationFolder } =
             await setupMoveWithPublishedChild()
 
@@ -2165,6 +2184,7 @@ describe("resource.router", async () => {
         })
 
         it("still blocks the move when a descendant would be shadowed, even when shouldCreateRedirect is false", async () => {
+          // Arrange / Act / Assert
           const { site, rootPage, sourceFolder, destinationFolder } =
             await setupMoveWithPublishedChild()
           await db
@@ -2196,6 +2216,7 @@ describe("resource.router", async () => {
 
     describe("scheduled-unpublish destination guard", () => {
       it("throws when moving a published page into a folder whose IndexPage has a pending scheduled unpublish", async () => {
+        // Arrange / Act / Assert
         const { site, folder: destinationFolder } = await setupFolder({
           permalink: "destination",
         })
@@ -2233,6 +2254,7 @@ describe("resource.router", async () => {
       })
 
       it("throws when moving a published page into a destination folder whose own IndexPage is unlocked but whose ancestor has a pending scheduled unpublish", async () => {
+        // Arrange / Act / Assert
         const { site, folder: grandparentFolder } = await setupFolder({
           permalink: "grandparent",
         })
@@ -2282,6 +2304,7 @@ describe("resource.router", async () => {
       })
 
       it("throws when moving a folder with a live descendant (but no publishedVersionId of its own) into such a destination", async () => {
+        // Arrange / Act / Assert
         const { site, folder: destinationFolder } = await setupFolder({
           permalink: "destination",
         })
@@ -2323,6 +2346,7 @@ describe("resource.router", async () => {
       })
 
       it("allows moving a published page into a folder with no pending schedule", async () => {
+        // Arrange / Act / Assert
         const { site, folder: destinationFolder } = await setupFolder({
           permalink: "destination",
         })
@@ -2348,6 +2372,7 @@ describe("resource.router", async () => {
       })
 
       it("allows moving an unpublished/draft page into a folder with a pending scheduled unpublish", async () => {
+        // Arrange / Act / Assert
         const { site, folder: destinationFolder } = await setupFolder({
           permalink: "destination",
         })
@@ -2381,6 +2406,7 @@ describe("resource.router", async () => {
       })
 
       it("throws when moving a page that isn't live yet but is scheduled to publish, into a folder with a pending scheduled unpublish", async () => {
+        // Arrange / Act / Assert
         const { site, folder: destinationFolder } = await setupFolder({
           permalink: "destination",
         })
@@ -2419,6 +2445,7 @@ describe("resource.router", async () => {
       })
 
       it("allows moving into a folder whose IndexPage has a pending scheduled publish (wrong direction)", async () => {
+        // Arrange / Act / Assert
         const { site, folder: destinationFolder } = await setupFolder({
           permalink: "destination",
         })
@@ -2452,6 +2479,7 @@ describe("resource.router", async () => {
       })
 
       it("is unaffected when moving into the root (no destinationResourceId)", async () => {
+        // Arrange / Act / Assert
         const { site, folder: originFolder } = await setupFolder({
           permalink: "origin",
         })
@@ -2485,6 +2513,7 @@ describe("resource.router", async () => {
 
   describe("getMoveLockInfo", () => {
     it("should throw 401 if not logged in", async () => {
+      // Arrange / Act / Assert
       const unauthedSession = applySession()
       const unauthedCaller = createCaller(createMockRequest(unauthedSession))
 
@@ -2500,6 +2529,7 @@ describe("resource.router", async () => {
     })
 
     it("returns isBlocked: true for the same scenario the move mutation blocks", async () => {
+      // Arrange / Act / Assert
       const { site, folder: destinationFolder } = await setupFolder({
         permalink: "destination",
       })
@@ -2535,6 +2565,7 @@ describe("resource.router", async () => {
     })
 
     it("returns isBlocked: false for a folder with no pending schedule", async () => {
+      // Arrange / Act / Assert
       const { site, folder: destinationFolder } = await setupFolder({
         permalink: "destination",
       })
@@ -2560,6 +2591,7 @@ describe("resource.router", async () => {
     })
 
     it("returns isBlocked: false when moving into the root (no destinationResourceId)", async () => {
+      // Arrange / Act / Assert
       const { site, folder: originFolder } = await setupFolder({
         permalink: "origin",
       })
@@ -2846,7 +2878,9 @@ describe("resource.router", async () => {
       )
     })
 
-    it.skip("should throw 403 if user does not have read access to resource", async () => {})
+    it.skip("should throw 403 if user does not have read access to resource", async () => {
+      /* Arrange / Act / Assert */
+    })
 
     it("should only count rows matching the statusFilter", async () => {
       // Arrange
@@ -3505,7 +3539,9 @@ describe("resource.router", async () => {
       )
     })
 
-    it.skip("should throw 403 if user does not have read access to the resource", async () => {})
+    it.skip("should throw 403 if user does not have read access to the resource", async () => {
+      /* Arrange / Act / Assert */
+    })
 
     describe("statusFilter", () => {
       it("should return only leaf rows matching 'live' when statusFilter is ['live']", async () => {
@@ -4187,6 +4223,7 @@ describe("resource.router", async () => {
     })
 
     it("should block deleting a collection whose IndexPage is still published", async () => {
+      // Arrange / Act / Assert
       const { site, collection } = await setupCollection({})
       await setupAdminPermissions({
         userId: session.userId,
@@ -4853,7 +4890,9 @@ describe("resource.router", async () => {
       )
     })
 
-    it.skip("should throw 403 if user does not have read access to the resource", async () => {})
+    it.skip("should throw 403 if user does not have read access to the resource", async () => {
+      /* Arrange / Act / Assert */
+    })
   })
 
   describe("getWithFullPermalink", () => {
@@ -4969,7 +5008,9 @@ describe("resource.router", async () => {
       )
     })
 
-    it.skip("should throw 403 if user does not have read access to the resource", async () => {})
+    it.skip("should throw 403 if user does not have read access to the resource", async () => {
+      /* Arrange / Act / Assert */
+    })
   })
 
   describe("getAncestryStack", () => {
@@ -5180,7 +5221,9 @@ describe("resource.router", async () => {
       )
     })
 
-    it.skip("should throw 403 if user does not have read access to the resource", async () => {})
+    it.skip("should throw 403 if user does not have read access to the resource", async () => {
+      /* Arrange / Act / Assert */
+    })
   })
 
   describe("getBatchAncestryWithSelf", () => {
@@ -5313,7 +5356,9 @@ describe("resource.router", async () => {
       await expect(result).rejects.toMatchObject({ code: "BAD_REQUEST" })
     })
 
-    it.skip("should throw 403 if user does not have read access to the resources", async () => {})
+    it.skip("should throw 403 if user does not have read access to the resources", async () => {
+      /* Arrange / Act / Assert */
+    })
   })
 
   describe("search", () => {
@@ -5362,7 +5407,9 @@ describe("resource.router", async () => {
       )
     })
 
-    it.skip("should throw 403 if user does not have read access to resource", async () => {})
+    it.skip("should throw 403 if user does not have read access to resource", async () => {
+      /* Arrange / Act / Assert */
+    })
 
     it("should return empty results if no resources exist", async () => {
       // Arrange
@@ -6539,7 +6586,9 @@ describe("resource.router", async () => {
       await expect(result).rejects.toMatchObject({ code: "BAD_REQUEST" })
     })
 
-    it.skip("should throw 403 if user does not have read access to the resources", async () => {})
+    it.skip("should throw 403 if user does not have read access to the resources", async () => {
+      /* Arrange / Act / Assert */
+    })
   })
 
   describe("getIndexPage", () => {

@@ -15,6 +15,7 @@ const buildDoc = (bodyHtml: string): Document => {
 
 describe("resolveRoute", () => {
   it("resolves a route to the correct nested node", () => {
+    // Arrange / Act / Assert
     const doc = buildDoc(
       "<div><p>first</p><p>second</p></div><section>third</section>",
     )
@@ -25,11 +26,13 @@ describe("resolveRoute", () => {
   })
 
   it("returns null for an out-of-bounds route", () => {
+    // Arrange / Act / Assert
     const doc = buildDoc("<div></div>")
     expect(resolveRoute(doc.body, [0, 5])).toBeNull()
   })
 
   it("returns null for an empty route pointing past the root's own children", () => {
+    // Arrange / Act / Assert
     const doc = buildDoc("")
     expect(resolveRoute(doc.body, [0])).toBeNull()
   })
@@ -43,6 +46,7 @@ describe("applyDiffHighlights", () => {
   })
 
   it("adds the highlight class and a badge to the resolved element", () => {
+    // Arrange / Act / Assert
     applyDiffHighlights(doc, [{ route: [0, 0], kind: "added" }])
 
     const p = doc.querySelector("p")
@@ -52,6 +56,7 @@ describe("applyDiffHighlights", () => {
   })
 
   it("applies the correct class per highlight kind", () => {
+    // Arrange / Act / Assert
     applyDiffHighlights(doc, [
       { route: [0, 0], kind: "removed" },
       { route: [0, 1], kind: "modified" },
@@ -67,6 +72,7 @@ describe("applyDiffHighlights", () => {
   })
 
   it("silently skips a route that doesn't resolve to a node", () => {
+    // Arrange / Act / Assert
     expect(() =>
       applyDiffHighlights(doc, [{ route: [9, 9], kind: "added" }]),
     ).not.toThrow()
@@ -74,6 +80,7 @@ describe("applyDiffHighlights", () => {
   })
 
   it("injects the highlight stylesheet into the document head exactly once", () => {
+    // Arrange / Act / Assert
     applyDiffHighlights(doc, [{ route: [0, 0], kind: "added" }])
     applyDiffHighlights(doc, [{ route: [0, 1], kind: "removed" }])
 
@@ -83,6 +90,7 @@ describe("applyDiffHighlights", () => {
   })
 
   it("highlights the parent element when a route resolves to a text node", () => {
+    // Arrange / Act / Assert
     const textDoc = buildDoc("<p>hello</p>")
     // body.childNodes: [0: p]
     // p.childNodes: [0: text node "hello"]
@@ -95,6 +103,7 @@ describe("applyDiffHighlights", () => {
   })
 
   it("does not insert a duplicate badge when applied twice for the same route and kind", () => {
+    // Arrange / Act / Assert
     applyDiffHighlights(doc, [{ route: [0, 0], kind: "added" }])
     applyDiffHighlights(doc, [{ route: [0, 0], kind: "added" }])
 
@@ -103,6 +112,7 @@ describe("applyDiffHighlights", () => {
   })
 
   it("replaces the previous highlight and badge when the same route is re-applied with a different kind", () => {
+    // Arrange / Act / Assert
     applyDiffHighlights(doc, [{ route: [0, 0], kind: "removed" }])
     applyDiffHighlights(doc, [{ route: [0, 0], kind: "modified" }])
 
@@ -118,6 +128,7 @@ describe("applyDiffHighlights", () => {
     // div.childNodes: [0: p(first), 1: p(second)]
     // Highlighting the div first inserts a badge as its first child; if
     // routes were resolved lazily, [0, 1] would then point at p(first).
+    // Arrange / Act / Assert
     applyDiffHighlights(doc, [
       { route: [0], kind: "modified" },
       { route: [0, 1], kind: "added" },
@@ -131,6 +142,7 @@ describe("applyDiffHighlights", () => {
   })
 
   it("marks the badge as aria-hidden so screen readers skip it", () => {
+    // Arrange / Act / Assert
     applyDiffHighlights(doc, [{ route: [0, 0], kind: "added" }])
 
     const badge = doc.querySelector(".isomer-diff-badge")
@@ -149,6 +161,7 @@ describe("applyDiffHighlights positioning (real jsdom document)", () => {
   })
 
   it("sets position: relative on an element with no explicit position", () => {
+    // Arrange / Act / Assert
     document.body.innerHTML = "<p>hello</p>"
 
     applyDiffHighlights(document, [{ route: [0, 0], kind: "added" }])
@@ -158,6 +171,7 @@ describe("applyDiffHighlights positioning (real jsdom document)", () => {
   })
 
   it("leaves an element's existing non-static position untouched", () => {
+    // Arrange / Act / Assert
     document.body.innerHTML = '<p style="position: absolute;">hello</p>'
 
     applyDiffHighlights(document, [{ route: [0, 0], kind: "added" }])
@@ -169,6 +183,7 @@ describe("applyDiffHighlights positioning (real jsdom document)", () => {
 
 describe("setHighlightsVisible", () => {
   it("toggles a class on the document body", () => {
+    // Arrange / Act / Assert
     const doc = buildDoc("<p>hello</p>")
 
     setHighlightsVisible(doc, false)

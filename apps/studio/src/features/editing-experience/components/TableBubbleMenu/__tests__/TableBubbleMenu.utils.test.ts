@@ -62,6 +62,7 @@ describe("getTableSelectionKind", () => {
   }
 
   it("classifies selections that span the entire table before either axis", () => {
+    // Arrange / Act / Assert
     expect(
       getTableSelectionKind({
         ...partialSelection,
@@ -114,6 +115,7 @@ describe("getTableSelectionKind", () => {
       expected: "column",
     },
   ])("classifies an axis selection as $expected", ({ facts, expected }) => {
+    // Arrange / Act / Assert
     expect(getTableSelectionKind({ ...partialSelection, ...facts })).toBe(
       expected,
     )
@@ -131,6 +133,7 @@ describe("getTableSelectionKind", () => {
   ])(
     "classifies a single selected node as $expected",
     ({ selectedCellIsMerged, expected }) => {
+      // Arrange / Act / Assert
       expect(
         getTableSelectionKind({
           ...partialSelection,
@@ -142,6 +145,7 @@ describe("getTableSelectionKind", () => {
   )
 
   it("classifies the remaining selection shape as multi-cell", () => {
+    // Arrange / Act / Assert
     expect(getTableSelectionKind(partialSelection)).toBe("multi-cell")
   })
 })
@@ -598,6 +602,7 @@ describe("selectionIncludesHeaderRow", () => {
   ]
 
   it("is true when the selection overlaps a header row at the top", () => {
+    // Arrange / Act / Assert
     expect(
       selectionIncludesHeaderRow(
         overlapRect({
@@ -612,6 +617,7 @@ describe("selectionIncludesHeaderRow", () => {
   })
 
   it("is false when the selection starts below the header row", () => {
+    // Arrange / Act / Assert
     expect(
       selectionIncludesHeaderRow(
         overlapRect({
@@ -626,6 +632,7 @@ describe("selectionIncludesHeaderRow", () => {
   })
 
   it("is false when the top row is ordinary body cells", () => {
+    // Arrange / Act / Assert
     expect(
       selectionIncludesHeaderRow(
         overlapRect({
@@ -651,6 +658,7 @@ describe("selectionIncludesHeaderColumn", () => {
   ]
 
   it("is true when the selection overlaps a header column at the left", () => {
+    // Arrange / Act / Assert
     expect(
       selectionIncludesHeaderColumn(
         overlapRect({
@@ -665,6 +673,7 @@ describe("selectionIncludesHeaderColumn", () => {
   })
 
   it("is false when the selection starts to the right of the header column", () => {
+    // Arrange / Act / Assert
     expect(
       selectionIncludesHeaderColumn(
         overlapRect({
@@ -679,6 +688,7 @@ describe("selectionIncludesHeaderColumn", () => {
   })
 
   it("is false when only the first row is headers (header row, not column)", () => {
+    // Arrange / Act / Assert
     expect(
       selectionIncludesHeaderColumn(
         overlapRect({
@@ -706,6 +716,7 @@ describe("getRowMovePlan", () => {
   ])(
     "moves the adjacent row $direction past the block",
     ({ direction, expected }) => {
+      // Arrange / Act / Assert
       expect(
         getRowMovePlan({ top: 1, bottom: 3, tableHeight: 4 }, direction),
       ).toEqual(expected)
@@ -713,6 +724,7 @@ describe("getRowMovePlan", () => {
   )
 
   it("does not move beyond the top or bottom table edge", () => {
+    // Arrange / Act / Assert
     expect(
       getRowMovePlan({ top: 0, bottom: 2, tableHeight: 4 }, "up"),
     ).toBeNull()
@@ -740,6 +752,7 @@ describe("getMovedBlockCellCorners", () => {
   const plan = { from: 0, to: 1, newStart: 1, span: 2 }
 
   it("selects top-left to bottom-right for a moved row block", () => {
+    // Arrange / Act / Assert
     const map = tableMap({ width: 4, height: 3 })
     expect(getMovedBlockCellCorners(map, emptyTable, plan, "row")).toEqual({
       anchor: 4,
@@ -748,6 +761,7 @@ describe("getMovedBlockCellCorners", () => {
   })
 
   it("selects bottom-left to top-right for a moved column block", () => {
+    // Arrange / Act / Assert
     const map = tableMap({ width: 4, height: 3 })
     expect(getMovedBlockCellCorners(map, emptyTable, plan, "column")).toEqual({
       anchor: 9,
@@ -769,6 +783,7 @@ describe("getColumnMovePlan", () => {
   ])(
     "moves the adjacent column $direction past the block",
     ({ direction, expected }) => {
+      // Arrange / Act / Assert
       expect(
         getColumnMovePlan({ left: 1, right: 3, tableWidth: 4 }, direction),
       ).toEqual(expected)
@@ -776,6 +791,7 @@ describe("getColumnMovePlan", () => {
   )
 
   it("does not move beyond the left or right table edge", () => {
+    // Arrange / Act / Assert
     expect(
       getColumnMovePlan({ left: 0, right: 2, tableWidth: 4 }, "left"),
     ).toBeNull()

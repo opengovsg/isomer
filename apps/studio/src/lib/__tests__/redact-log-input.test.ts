@@ -82,6 +82,7 @@ describe("redactLogInput", () => {
   })
 
   it("omits content and blocks without serializing their values", () => {
+    // Arrange / Act / Assert
     const content = {
       toJSON: () => {
         throw new Error("Unexpected serialization")

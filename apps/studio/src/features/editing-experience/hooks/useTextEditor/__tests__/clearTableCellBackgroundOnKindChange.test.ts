@@ -84,6 +84,7 @@ const readCellColors = (doc: ProseMirrorNode) => {
 
 describe("appendClearBackgroundOnCellKindChange", () => {
   it("clears backgroundColor on cells that changed kind in the transaction", () => {
+    // Arrange / Act / Assert
     const beforeDoc = createTableDoc([
       [{ type: "tableHeader", backgroundColor: "blue" }],
       [{ type: "tableCell", backgroundColor: "pink" }],

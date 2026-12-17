@@ -55,6 +55,7 @@ const createSiteWithChildren = (children: IsomerSitemap[]) =>
 
 describe("getCollectionItems", () => {
   it("renders a link to a file using its reference URL and title", () => {
+    // Arrange / Act / Assert
     const ref = "https://example.com/report.pdf"
     const site = createSiteWithChildren([
       createArticleChild({ layout: "link", ref, title: "Annual report" }),
@@ -72,6 +73,7 @@ describe("getCollectionItems", () => {
 
   describe("showThumbnail is undefined", () => {
     it("should not include image when showThumbnail is undefined, even if item has an image", () => {
+      // Arrange / Act / Assert
       const itemImage = { src: "/images/thumbnail.png", alt: "Thumbnail" }
       const site = createSiteWithChildren([
         createArticleChild({ image: itemImage }),
@@ -89,6 +91,7 @@ describe("getCollectionItems", () => {
     })
 
     it("should not include image when showThumbnail is undefined and item has no image", () => {
+      // Arrange / Act / Assert
       const site = createSiteWithChildren([
         createArticleChild({ image: undefined }),
       ])
@@ -107,6 +110,7 @@ describe("getCollectionItems", () => {
 
   describe("showThumbnail with fallback 'logo'", () => {
     it("should use the item image when item has an image with a non-empty src", () => {
+      // Arrange / Act / Assert
       const itemImage = { src: "/images/thumbnail.png", alt: "Thumbnail" }
       const site = createSiteWithChildren([
         createArticleChild({ image: itemImage }),
@@ -125,6 +129,7 @@ describe("getCollectionItems", () => {
     })
 
     it("should fall back to site logo when item has no image", () => {
+      // Arrange / Act / Assert
       const site = createSiteWithChildren([
         createArticleChild({ image: undefined }),
       ])
@@ -141,6 +146,7 @@ describe("getCollectionItems", () => {
     })
 
     it("should fall back to site logo when item image has an empty src", () => {
+      // Arrange / Act / Assert
       const site = createSiteWithChildren([
         createArticleChild({ image: { src: "", alt: "" } }),
       ])
@@ -157,6 +163,7 @@ describe("getCollectionItems", () => {
     })
 
     it("should fall back to site logo when item image has an empty src but non-empty alt", () => {
+      // Arrange / Act / Assert
       const site = createSiteWithChildren([
         createArticleChild({ image: { src: "", alt: "Some alt text" } }),
       ])
@@ -173,6 +180,7 @@ describe("getCollectionItems", () => {
     })
 
     it("should ignore item firstImage when fallback is 'logo'", () => {
+      // Arrange / Act / Assert
       const firstImage = { src: "/images/first.png", alt: "First image" }
       const site = createSiteWithChildren([
         createArticleChild({ image: undefined, firstImage }),
@@ -192,6 +200,7 @@ describe("getCollectionItems", () => {
 
   describe("showThumbnail with fallback 'first-image'", () => {
     it("should use the item image when item has an image with a non-empty src, ignoring firstImage", () => {
+      // Arrange / Act / Assert
       const itemImage = { src: "/images/thumbnail.png", alt: "Thumbnail" }
       const firstImage = { src: "/images/first.png", alt: "First image" }
       const site = createSiteWithChildren([
@@ -211,6 +220,7 @@ describe("getCollectionItems", () => {
     })
 
     it("derives isContainNeeded from the item's own imageFit and forwards imageAdjustment", () => {
+      // Arrange / Act / Assert
       const focal = { x: 0.5, y: 0.25 }
       const itemImage = {
         src: "/images/thumbnail.png",
@@ -239,6 +249,7 @@ describe("getCollectionItems", () => {
     })
 
     it("should fall back to firstImage when item has no image but has a firstImage", () => {
+      // Arrange / Act / Assert
       const firstImage = { src: "/images/first.png", alt: "First image" }
       const site = createSiteWithChildren([
         createArticleChild({ image: undefined, firstImage }),
@@ -256,6 +267,7 @@ describe("getCollectionItems", () => {
     })
 
     it("should fall back to firstImage when item image has an empty src", () => {
+      // Arrange / Act / Assert
       const firstImage = { src: "/images/first.png", alt: "First image" }
       const site = createSiteWithChildren([
         createArticleChild({ image: { src: "", alt: "" }, firstImage }),
@@ -273,6 +285,7 @@ describe("getCollectionItems", () => {
     })
 
     it("should fall back to site logo when item has no image and no firstImage", () => {
+      // Arrange / Act / Assert
       const site = createSiteWithChildren([
         createArticleChild({ image: undefined, firstImage: undefined }),
       ])
@@ -289,6 +302,7 @@ describe("getCollectionItems", () => {
     })
 
     it("should fall back to site logo when firstImage has an empty src", () => {
+      // Arrange / Act / Assert
       const site = createSiteWithChildren([
         createArticleChild({
           image: undefined,
@@ -310,6 +324,7 @@ describe("getCollectionItems", () => {
 
   describe("mixed items with showThumbnail", () => {
     it("should resolve images per-item with fallback 'logo'", () => {
+      // Arrange / Act / Assert
       const itemImage = { src: "/images/thumbnail.png", alt: "Thumbnail" }
       const site = createSiteWithChildren([
         createArticleChild({
@@ -339,6 +354,7 @@ describe("getCollectionItems", () => {
     })
 
     it("should resolve images per-item with fallback 'first-image'", () => {
+      // Arrange / Act / Assert
       const itemImage = { src: "/images/thumbnail.png", alt: "Thumbnail" }
       const firstImage = { src: "/images/first.png", alt: "First image" }
       const site = createSiteWithChildren([

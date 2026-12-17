@@ -122,7 +122,6 @@ describe("user.service", () => {
       await setupAdminPermissions({ userId: user.id, siteId })
 
       // Act
-
       const result = db.transaction().execute((tx) => {
         return createUserWithPermission({
           byUserId: creatorUserId,

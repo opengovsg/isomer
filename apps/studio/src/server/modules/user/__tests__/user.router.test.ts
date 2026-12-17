@@ -529,8 +529,12 @@ describe("user.router", () => {
     })
 
     // Skip for now as we aren't working on multiple users creation yet
-    it.skip("should create multiple users successfully if user is admin", async () => {})
-    it.skip("should not create any users if one of the emails is invalid", async () => {})
+    it.skip("should create multiple users successfully if user is admin", async () => {
+      /* Arrange / Act / Assert */
+    })
+    it.skip("should not create any users if one of the emails is invalid", async () => {
+      /* Arrange / Act / Assert */
+    })
   })
 
   describe("delete", () => {

@@ -175,6 +175,7 @@ const getCaptionButton = async (name?: string | RegExp) =>
 
 describe("TableCaption", () => {
   it("renders an Add caption button when the table has no caption", async () => {
+    // Arrange / Act / Assert
     renderHarness({ type: "prose", content: [tableContent("")] })
 
     expect(await getCaptionButton("Add table caption")).toHaveTextContent(
@@ -227,6 +228,7 @@ describe("TableCaption", () => {
   })
 
   it("renders Add caption for legacy and current default placeholder captions", async () => {
+    // Arrange / Act / Assert
     renderHarness({
       type: "prose",
       content: [
@@ -254,6 +256,7 @@ describe("TableCaption", () => {
   })
 
   it("renders the caption text inline with an Edit button when a real caption exists", async () => {
+    // Arrange / Act / Assert
     renderHarness({
       type: "prose",
       content: [tableContent("Existing caption")],
@@ -267,6 +270,7 @@ describe("TableCaption", () => {
   })
 
   it("wraps long caption text across multiple lines", async () => {
+    // Arrange / Act / Assert
     const longCaption =
       "This is a very long table caption that should wrap onto multiple lines when rendered above the table in the editor"
 
@@ -281,6 +285,7 @@ describe("TableCaption", () => {
   })
 
   it("shows the default placeholder caption for newly inserted tables", async () => {
+    // Arrange / Act / Assert
     const { getEditor } = renderHarness({ type: "prose", content: [] })
 
     await waitFor(() => {
@@ -302,6 +307,7 @@ describe("TableCaption", () => {
   })
 
   it("opens the table settings modal and saves a new caption", async () => {
+    // Arrange / Act / Assert
     const { getEditor } = renderHarness({
       type: "prose",
       content: [tableContent("")],
@@ -323,6 +329,7 @@ describe("TableCaption", () => {
   })
 
   it("opens the modal pre-filled with the placeholder caption text", async () => {
+    // Arrange / Act / Assert
     renderHarness({
       type: "prose",
       content: [tableContent(DEFAULT_TABLE_CAPTION)],
@@ -336,6 +343,7 @@ describe("TableCaption", () => {
   })
 
   it("opens the modal pre-filled when editing an existing caption", async () => {
+    // Arrange / Act / Assert
     renderHarness({
       type: "prose",
       content: [tableContent("Existing caption")],
@@ -349,6 +357,7 @@ describe("TableCaption", () => {
   })
 
   it("updates the caption when saving changes in the modal", async () => {
+    // Arrange / Act / Assert
     const { getEditor } = renderHarness({
       type: "prose",
       content: [tableContent("Old caption")],
@@ -370,6 +379,7 @@ describe("TableCaption", () => {
   })
 
   it("does not save when closing the modal without saving", async () => {
+    // Arrange / Act / Assert
     const { getEditor } = renderHarness({
       type: "prose",
       content: [tableContent("Kept caption")],
@@ -394,6 +404,7 @@ describe("TableCaption", () => {
   })
 
   it("renders one caption control per table and scopes edits to the correct table instance", async () => {
+    // Arrange / Act / Assert
     const { getEditor } = renderHarness({
       type: "prose",
       content: [

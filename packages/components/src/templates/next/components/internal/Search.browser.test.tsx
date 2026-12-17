@@ -5,6 +5,7 @@ import { SearchField } from "./Search"
 
 describe("SearchField", () => {
   it("uses only the field group focus indicator", () => {
+    // Arrange / Act / Assert
     const { getByRole } = render(<SearchField aria-label="Search" />)
     const input = getByRole("searchbox")
     const fieldGroup = input.parentElement

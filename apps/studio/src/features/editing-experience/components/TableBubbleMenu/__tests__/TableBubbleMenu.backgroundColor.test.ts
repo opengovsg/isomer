@@ -133,6 +133,7 @@ const createEditor = (doc: ProseMirrorNode, selection: CellSelection) => {
 
 describe("getSelectionBackgroundColorState", () => {
   it("reports uniform colour on header-only selections", () => {
+    // Arrange / Act / Assert
     const doc = createTableDoc([
       [
         { type: "tableHeader", backgroundColor: "blue" },
@@ -147,6 +148,7 @@ describe("getSelectionBackgroundColorState", () => {
   })
 
   it("reports uniform colour on body-only selections", () => {
+    // Arrange / Act / Assert
     const doc = createTableDoc([[{ type: "tableCell" }, { type: "tableCell" }]])
     expect(getSelectionBackgroundColorState(selectCells(doc, 0, 1))).toEqual({
       isUniform: true,
@@ -155,6 +157,7 @@ describe("getSelectionBackgroundColorState", () => {
   })
 
   it("reports uniform colour on mixed header and body selections", () => {
+    // Arrange / Act / Assert
     const doc = createTableDoc([
       [{ type: "tableHeader" }, { type: "tableHeader" }],
       [{ type: "tableCell" }, { type: "tableCell" }],
@@ -166,6 +169,7 @@ describe("getSelectionBackgroundColorState", () => {
   })
 
   it("reports isUniform false when selected cells have different colours", () => {
+    // Arrange / Act / Assert
     const doc = createTableDoc([
       [
         { type: "tableCell", backgroundColor: "blue" },
@@ -182,6 +186,7 @@ describe("getSelectionBackgroundColorState", () => {
 
 describe("setSelectedCellsBackgroundColor", () => {
   it("sets backgroundColor on every selected body cell", () => {
+    // Arrange / Act / Assert
     const doc = createTableDoc([
       [{ type: "tableHeader" }, { type: "tableHeader" }],
       [{ type: "tableCell" }, { type: "tableCell" }],
@@ -200,6 +205,7 @@ describe("setSelectedCellsBackgroundColor", () => {
   })
 
   it("sets backgroundColor on header-only selections", () => {
+    // Arrange / Act / Assert
     const doc = createTableDoc([
       [{ type: "tableHeader" }, { type: "tableHeader" }],
     ])
@@ -214,6 +220,7 @@ describe("setSelectedCellsBackgroundColor", () => {
   })
 
   it("sets backgroundColor on mixed header and body selections", () => {
+    // Arrange / Act / Assert
     const doc = createTableDoc([
       [{ type: "tableHeader" }, { type: "tableHeader" }],
       [{ type: "tableCell" }, { type: "tableCell" }],
@@ -231,6 +238,7 @@ describe("setSelectedCellsBackgroundColor", () => {
   })
 
   it("clears backgroundColor on selected cells", () => {
+    // Arrange / Act / Assert
     const doc = createTableDoc([
       [
         { type: "tableCell", backgroundColor: "purple" },

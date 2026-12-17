@@ -5,6 +5,7 @@ import { isPhoneNumber } from "../isPhoneNumber"
 describe("isPhoneNumber", () => {
   describe("basic validation", () => {
     it("should return true for valid international phone numbers", () => {
+      // Arrange / Act / Assert
       const validPhones = [
         "+1234567890",
         "+44123456789",
@@ -20,6 +21,7 @@ describe("isPhoneNumber", () => {
     })
 
     it("should return false for invalid phone numbers", () => {
+      // Arrange / Act / Assert
       const invalidPhones = [
         "",
         " ",
@@ -38,6 +40,7 @@ describe("isPhoneNumber", () => {
 
     // edge case related to runtime validation
     it("should return false for non-string inputs", () => {
+      // Arrange / Act / Assert
       const invalidInputs = [null, undefined, 12345678, {}, [], true, false]
 
       invalidInputs.forEach((input) => {
@@ -48,6 +51,7 @@ describe("isPhoneNumber", () => {
 
   describe("whitespace handling", () => {
     it("should handle phone numbers with whitespace", () => {
+      // Arrange / Act / Assert
       const phonesWithWhitespace = [
         " +1234567890 ",
         " +44 123 456 789 ",
@@ -63,6 +67,7 @@ describe("isPhoneNumber", () => {
     })
 
     it("should handle phone numbers with various whitespace characters", () => {
+      // Arrange / Act / Assert
       const phonesWithWhitespace = [
         "\t+1234567890\t",
         "\n+44123456789\n",
@@ -78,6 +83,7 @@ describe("isPhoneNumber", () => {
 
     it("should handle phone numbers with hyphens and other separators", () => {
       // The implementation now removes common phone number separators
+      // Arrange / Act / Assert
       const phonesWithSeparators = [
         "+1-234-567-8900",
         "+44-123-456-789",
@@ -99,6 +105,7 @@ describe("isPhoneNumber", () => {
 
   describe("edge cases", () => {
     it("should handle empty strings and whitespace-only strings", () => {
+      // Arrange / Act / Assert
       const emptyInputs = ["", " ", "  ", "\t", "\n", "\t\n"]
 
       emptyInputs.forEach((input) => {
@@ -107,6 +114,7 @@ describe("isPhoneNumber", () => {
     })
 
     it("should handle very long strings", () => {
+      // Arrange / Act / Assert
       const longString = "1".repeat(100)
       expect(isPhoneNumber(longString)).toBe(false)
     })

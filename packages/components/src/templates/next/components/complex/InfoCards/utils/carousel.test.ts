@@ -42,6 +42,7 @@ describe("pageStartIndex", () => {
   })
 
   it("returns zero when cards per page is not positive", () => {
+    // Arrange / Act / Assert
     expect(
       pageStartIndex({ pageIndex: 1, cardsPerPage: 0, cardCount: 7 }),
     ).toBe(0)

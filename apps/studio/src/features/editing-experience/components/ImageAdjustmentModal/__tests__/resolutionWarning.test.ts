@@ -6,12 +6,14 @@ describe("computeLowResWarning", () => {
   const fullCrop = { x: 0, y: 0, width: 1, height: 1 }
 
   it("returns undefined until the image has loaded (no natural size)", () => {
+    // Arrange / Act / Assert
     expect(
       computeLowResWarning({ maxRenderedWidthPx: 1280, crop: fullCrop }),
     ).toBeUndefined()
   })
 
   it("returns undefined for components with no configured frame size", () => {
+    // Arrange / Act / Assert
     expect(
       computeLowResWarning({
         naturalSize: { width: 100, height: 100 },
@@ -21,6 +23,7 @@ describe("computeLowResWarning", () => {
   })
 
   it("does not warn when the crop fills the frame at 1x", () => {
+    // Arrange / Act / Assert
     expect(
       computeLowResWarning({
         naturalSize: { width: 2000, height: 1200 },
@@ -31,6 +34,7 @@ describe("computeLowResWarning", () => {
   })
 
   it("warns when the whole image is narrower than the frame", () => {
+    // Arrange / Act / Assert
     expect(
       computeLowResWarning({
         naturalSize: { width: 800, height: 600 },
@@ -41,6 +45,7 @@ describe("computeLowResWarning", () => {
   })
 
   it("warns when a tight crop drops the effective width below the frame", () => {
+    // Arrange / Act / Assert
     expect(
       computeLowResWarning({
         naturalSize: { width: 2000, height: 1200 },
@@ -52,6 +57,7 @@ describe("computeLowResWarning", () => {
 
   // PR #3621 review: the Image column is ~943px wide just below `lg`.
   it("warns on a crop that fills the old 768 floor but not the real frame", () => {
+    // Arrange / Act / Assert
     expect(
       computeLowResWarning({
         naturalSize: { width: 900, height: 600 },
@@ -62,6 +68,7 @@ describe("computeLowResWarning", () => {
   })
 
   it("falls back to the full-image default crop when none is set yet", () => {
+    // Arrange / Act / Assert
     expect(
       computeLowResWarning({
         naturalSize: { width: 500, height: 500 },
@@ -72,6 +79,7 @@ describe("computeLowResWarning", () => {
 
   describe("cover: either axis short upscales (reports the worst)", () => {
     it("warns on a wide-but-short crop via the height axis", () => {
+      // Arrange / Act / Assert
       expect(
         computeLowResWarning({
           naturalSize: { width: 2000, height: 300 },
@@ -85,6 +93,7 @@ describe("computeLowResWarning", () => {
 
     it("reports the axis that falls furthest short", () => {
       // Width needs 1.6x upscaling, height 1.52x.
+      // Arrange / Act / Assert
       expect(
         computeLowResWarning({
           naturalSize: { width: 800, height: 300 },
@@ -105,6 +114,7 @@ describe("computeLowResWarning", () => {
     }
 
     it("does not warn on a wide landscape crop (fills the width)", () => {
+      // Arrange / Act / Assert
       expect(
         computeLowResWarning({
           naturalSize: { width: 1200, height: 400 },
@@ -116,6 +126,7 @@ describe("computeLowResWarning", () => {
 
     it("does not warn on a tall portrait crop (fills the height)", () => {
       // A width-only check would warn here, since 500 < 960.
+      // Arrange / Act / Assert
       expect(
         computeLowResWarning({
           naturalSize: { width: 500, height: 1500 },
@@ -127,6 +138,7 @@ describe("computeLowResWarning", () => {
 
     it("warns on a genuinely small crop, reporting the binding axis", () => {
       // Width needs 1.92x, height 1.52x. Contain upscales by the smaller.
+      // Arrange / Act / Assert
       expect(
         computeLowResWarning({
           naturalSize: { width: 500, height: 300 },
@@ -139,6 +151,7 @@ describe("computeLowResWarning", () => {
 
   it("falls back to the locked-ratio default crop when none is set yet", () => {
     // The default 5:6 crop of a 300x180 image is 150px wide.
+    // Arrange / Act / Assert
     expect(
       computeLowResWarning({
         naturalSize: { width: 300, height: 180 },

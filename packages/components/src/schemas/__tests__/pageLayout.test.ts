@@ -4,6 +4,7 @@ import { IsomerPageSchema } from "~/types/schema"
 
 describe("page layouts", () => {
   it("accepts file URLs through link layouts and rejects the removed file layout", () => {
+    // Arrange / Act / Assert
     const page = {
       version: "0.1.0",
       layout: "link",

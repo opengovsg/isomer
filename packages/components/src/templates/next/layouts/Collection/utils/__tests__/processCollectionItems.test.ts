@@ -34,6 +34,7 @@ describe("processCollectionItems", () => {
   // object via destructuring without including date-filter fields, silently
   // dropping them.
   it("carries dateTagged and dateFilterDisplayEntries through to the processed item", () => {
+    // Arrange / Act / Assert
     const dateTagged = [{ id: "event-date-filter", date: "2026-09-27" }]
     const dateFilterDisplayEntries = [
       {
@@ -54,6 +55,7 @@ describe("processCollectionItems", () => {
   })
 
   it("leaves dateTagged and dateFilterDisplayEntries undefined when the item has none", () => {
+    // Arrange / Act / Assert
     const [result] = processCollectionItems([createArticleItem()])
 
     expect(result?.dateTagged).toBeUndefined()

@@ -89,6 +89,7 @@ const hoverPublishButton = async () => {
 
 describe("PublishButton permission gating", () => {
   it("renders the Publish button for publishers", () => {
+    // Arrange / Act / Assert
     renderForRole(RoleType.Publisher)
     expect(
       screen.queryByRole("button", { name: "Publish options" }),
@@ -96,6 +97,7 @@ describe("PublishButton permission gating", () => {
   })
 
   it("renders the Publish button for admins", () => {
+    // Arrange / Act / Assert
     renderForRole(RoleType.Admin)
     expect(
       screen.queryByRole("button", { name: "Publish options" }),
@@ -107,6 +109,7 @@ describe("PublishButton permission gating", () => {
   // positional boolean made `allowed` an always-truthy object, leaking the button
   // to editors regardless of their permissions.
   it("renders the Publish button disabled for editors", () => {
+    // Arrange / Act / Assert
     renderForRole(RoleType.Editor)
     const button = screen.queryByRole("button", { name: "Publish options" })
     expect(button).not.toBeNull()
@@ -116,6 +119,7 @@ describe("PublishButton permission gating", () => {
 
 describe("PublishButton tooltip", () => {
   it("shows the publish hint when the button is enabled", async () => {
+    // Arrange / Act / Assert
     renderForRole(RoleType.Publisher)
     await hoverPublishButton()
     expect(await screen.findByRole("tooltip")).toHaveTextContent(
@@ -124,6 +128,7 @@ describe("PublishButton tooltip", () => {
   })
 
   it("shows the permission reason instead of the hint for editors", async () => {
+    // Arrange / Act / Assert
     renderForRole(RoleType.Editor)
     await hoverPublishButton()
     const tooltip = await screen.findByRole("tooltip")
@@ -134,6 +139,7 @@ describe("PublishButton tooltip", () => {
   })
 
   it("shows the disabled reason instead of the hint when nothing is pending", async () => {
+    // Arrange / Act / Assert
     currPage.value = { draftBlobId: null, scheduledAt: null }
     renderForRole(RoleType.Publisher)
     await hoverPublishButton()

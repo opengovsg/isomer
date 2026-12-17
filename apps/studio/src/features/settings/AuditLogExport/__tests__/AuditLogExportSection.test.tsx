@@ -83,11 +83,13 @@ describe("AuditLogExportSection", () => {
   })
 
   it("does not render for non-admins", () => {
+    // Arrange / Act / Assert
     renderWith(editorAbility)
     expect(screen.queryByRole("heading", { name: "Audit logs" })).toBeNull()
   })
 
   it("renders the heading, the link to User management, and an enabled submit for admins", () => {
+    // Arrange / Act / Assert
     renderWith(adminAbility)
     expect(screen.queryByRole("heading", { name: "Audit logs" })).not.toBeNull()
     expect(
@@ -100,6 +102,7 @@ describe("AuditLogExportSection", () => {
   })
 
   it("defaults the export scope to 'This site only'", () => {
+    // Arrange / Act / Assert
     renderWith(adminAbility)
     const siteOnly = screen.getByRole("radio", { name: "This site only" })
     const allSites = screen.getByRole("radio", {
@@ -114,6 +117,7 @@ describe("AuditLogExportSection", () => {
   // to the most recent (current, partial) month is what proves the payload is
   // wired through correctly.
   it("submits the current month, the Activity report type, and the default 'site' scope with the site id", async () => {
+    // Arrange / Act / Assert
     renderWith(adminAbility)
 
     fireEvent.click(screen.getByRole("button", { name: "Export logs" }))
@@ -133,6 +137,7 @@ describe("AuditLogExportSection", () => {
   // The site's own id is always sent regardless of scope — the server
   // ignores it and resolves the caller's admin sites itself for "allSites".
   it("submits scope 'allSites' when that radio is picked", async () => {
+    // Arrange / Act / Assert
     renderWith(adminAbility)
 
     fireEvent.click(
@@ -149,6 +154,7 @@ describe("AuditLogExportSection", () => {
   // accepts duplicate asks idempotently (ADR docs/adr/0005) — so the error
   // surface only exists for genuine rejections like an out-of-window month.
   it("surfaces the server error message on failure", async () => {
+    // Arrange / Act / Assert
     renderWith(adminAbility)
 
     fireEvent.click(screen.getByRole("button", { name: "Export logs" }))
@@ -169,6 +175,7 @@ describe("AuditLogExportSection", () => {
   // A duplicate ask is a success, not an error: submitting the same form
   // twice issues two identical mutations and the success handler runs for each.
   it("treats a repeated identical submission as a plain success", async () => {
+    // Arrange / Act / Assert
     renderWith(adminAbility)
 
     // First ask.
