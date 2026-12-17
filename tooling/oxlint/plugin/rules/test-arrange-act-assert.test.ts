@@ -211,7 +211,7 @@ tester.run("isomer/test-arrange-act-assert", testArrangeActAssertRule, {
       it("blank line between markers", () => {
         // Arrange: nothing to set up
 
-        // Act — run it
+        // Act (run it)
         const result = fn()
 
         // Assert: the value
