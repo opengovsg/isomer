@@ -240,39 +240,44 @@ function hasBlankLineBetween(
   return /\n[ \t]*\n/.test(source.slice(from, to))
 }
 
-function isCommentLine(line: string): boolean {
-  const trimmed = line.trim()
-  return (
-    trimmed.startsWith("//") ||
-    trimmed.startsWith("/*") ||
-    trimmed.startsWith("*") ||
-    trimmed.startsWith("*/")
-  )
-}
-
-// A later marker needs a blank line above it, or above the note comments
-// attached to it. A blank line earlier in the test does not count.
-function hasBlankLineAboveMarker(
+function hasBlankLineImmediatelyAbove(
   source: string,
-  commentStart: number,
+  position: number,
 ): boolean {
-  const lineStart = source.lastIndexOf("\n", commentStart - 1) + 1
+  const lineStart = source.lastIndexOf("\n", position - 1) + 1
   if (lineStart === 0) {
     return false
   }
 
   const prevNewline = lineStart - 1
   const prevLineStart = source.lastIndexOf("\n", prevNewline - 1) + 1
-  const prevLine = source.slice(prevLineStart, prevNewline)
-  if (prevLine.trim() === "") {
-    return true
+  return source.slice(prevLineStart, prevNewline).trim() === ""
+}
+
+// A later marker needs a blank line above it, or above the note comments
+// attached to it. Notes are the parsed comments directly above the marker,
+// including a block comment whose interior lines have no leading star.
+function attachedNoteStart(
+  source: string,
+  comments: ESTree.Comment[],
+  index: number,
+): number {
+  const marker = comments[index]
+  let start = marker?.start ?? 0
+
+  for (let cursor = index - 1; cursor >= 0; cursor -= 1) {
+    const note = comments[cursor]
+    const next = comments[cursor + 1]
+    if (!note || !next || phasesFromComment(note.value).length > 0) {
+      break
+    }
+    if (hasBlankLineBetween(source, note.end, next.start)) {
+      break
+    }
+    start = note.start
   }
 
-  if (isCommentLine(prevLine) && phasesFromComment(prevLine).length === 0) {
-    return hasBlankLineAboveMarker(source, prevLineStart)
-  }
-
-  return false
+  return start
 }
 
 function markersInOrder(phases: AaaPhase[]): boolean {
@@ -367,7 +372,10 @@ export const testArrangeActAssertRule = defineRule({
 
             if (
               phases.length > 0 &&
-              !hasBlankLineAboveMarker(source, comment.start)
+              !hasBlankLineImmediatelyAbove(
+                source,
+                attachedNoteStart(source, comments, index),
+              )
             ) {
               context.report({
                 loc: comment.loc,
