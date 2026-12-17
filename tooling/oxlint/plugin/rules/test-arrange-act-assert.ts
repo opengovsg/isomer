@@ -195,17 +195,25 @@ function commentLines(raw: string): string[] {
 }
 
 function phaseFromSegment(segment: string): AaaPhase | null {
-  const trimmed = segment.trim()
-  if (/^Arrange\b/.test(trimmed)) {
-    return "arrange"
+  const match = /^(Arrange|Act|Assert)\b(.*)$/.exec(segment.trim())
+  if (!match) {
+    return null
   }
-  if (/^Assert\b/.test(trimmed)) {
-    return "assert"
+
+  const rest = match[2].trim()
+  // "Assert the code" is a sentence. "Assert:" and "Assert —" are marker notes.
+  if (rest !== "" && !/^[:—–-]/.test(rest)) {
+    return null
   }
-  if (/^Act\b/.test(trimmed)) {
-    return "act"
+
+  switch (match[1]) {
+    case "Arrange":
+      return "arrange"
+    case "Assert":
+      return "assert"
+    default:
+      return "act"
   }
-  return null
 }
 
 function phasesFromComment(rawValue: string): AaaPhase[] {
@@ -336,8 +344,17 @@ export const testArrangeActAssertRule = defineRule({
             phases.push(...phasesInComment)
             previousMarkerEnd = comment.end
 
-            const nextStart = comments[index + 1]?.start ?? group.followingStart
-            if (hasBlankLineBetween(source, comment.end, nextStart)) {
+            const nextComment = comments[index + 1]
+            const nextIsMarker =
+              nextComment !== undefined &&
+              phasesFromComment(nextComment.value).length > 0
+            const nextStart = nextComment?.start ?? group.followingStart
+            // A blank line is required before a later marker. It is only an
+            // error when it separates this marker from the code it marks.
+            if (
+              !nextIsMarker &&
+              hasBlankLineBetween(source, comment.end, nextStart)
+            ) {
               context.report({
                 loc: comment.loc,
                 messageId: "markerBlankLine",
