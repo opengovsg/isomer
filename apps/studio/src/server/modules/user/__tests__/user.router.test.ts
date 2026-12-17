@@ -1395,6 +1395,7 @@ describe("user.router", () => {
         siteId,
         isDeleted: false, // assuming being granted new permissions
       })
+
       // Act
       const result = await caller.count({ siteId })
 

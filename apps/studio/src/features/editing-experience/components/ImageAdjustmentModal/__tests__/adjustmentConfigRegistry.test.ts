@@ -406,6 +406,7 @@ describe("resolveAdjustmentConfig", () => {
       const html = previewHtml(
         buildPreview(config, { block, fieldHost: block }),
       )
+
       // Act
       const htmlWithAlt = previewHtml(
         buildPreview(config, { block: withAlt, fieldHost: withAlt }),

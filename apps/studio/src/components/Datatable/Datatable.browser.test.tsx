@@ -54,6 +54,7 @@ describe("Datatable linked rows", () => {
     render(<LinkedRowTable />)
 
     const link = screen.getByRole("link", { name: "Test page" })
+
     // Act
     const row = link.closest("tr")
 

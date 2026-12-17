@@ -60,6 +60,7 @@ describe("getSanitizedIframeWithTitle", () => {
         RETURN_DOM_FRAGMENT: true,
       },
     )
+
     // Act
     const unrelated = unrelatedFragment?.firstChild as HTMLIFrameElement | null
 

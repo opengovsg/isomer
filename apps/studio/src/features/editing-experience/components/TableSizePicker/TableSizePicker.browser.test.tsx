@@ -86,6 +86,7 @@ describe("TableSizePicker", () => {
     const targetCell = await screen.findByRole("button", {
       name: "3 by 4 table",
     })
+
     // Act
     fireEvent.mouseEnter(targetCell)
 

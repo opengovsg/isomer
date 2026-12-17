@@ -337,6 +337,7 @@ describe("Table backgroundColor", () => {
     )
 
     const openTags = [...html.matchAll(/<(th|td)\b[^>]*>/g)].map((m) => m[0])
+
     // Act
     const [thPink, thBlue, tdGreen, tdBlue] = openTags
 
@@ -383,6 +384,7 @@ describe("Table backgroundColor", () => {
     )
 
     const cellTags = [...html.matchAll(/<(th|td)\b/g)].map((match) => match[1])
+
     // Act
     const openTags = [...html.matchAll(/<(th|td)\b[^>]*>/g)].map((m) => m[0])
 

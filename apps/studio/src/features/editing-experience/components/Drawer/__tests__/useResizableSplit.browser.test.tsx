@@ -46,6 +46,7 @@ describe("useResizableSplit", () => {
 
     fireEvent.pointerDown(separator, { clientX: left + 500 })
     fireEvent.pointerMove(window, { clientX: left + 300 })
+
     // Act
     fireEvent.pointerUp(window)
 
@@ -60,6 +61,7 @@ describe("useResizableSplit", () => {
 
     fireEvent.pointerDown(separator, { clientX: left + 500 })
     fireEvent.pointerUp(window)
+
     // Act
     fireEvent.pointerMove(window, { clientX: left + 200 })
 
@@ -72,6 +74,7 @@ describe("useResizableSplit", () => {
     const { separator, left } = renderSplit()
 
     fireEvent.pointerDown(separator, { clientX: left + 500 })
+
     // Act
     fireEvent.pointerMove(window, { clientX: left - 100 })
 

@@ -271,6 +271,7 @@ describe("auditLogExport.query", () => {
         siteId: site.id,
         auditLogDateRange,
       })
+
       // Act
       const emails = rows.map((r) => r.Email).sort()
 
@@ -1148,6 +1149,7 @@ describe("auditLogExport.query", () => {
           siteId: site.id,
           auditLogDateRange,
         })
+
         // Act
         const times = rows
           .filter((r) => r['"Event type"'] === AuditLogEvent.Login)
@@ -1176,6 +1178,7 @@ describe("auditLogExport.query", () => {
           siteId: site.id,
           auditLogDateRange,
         })
+
         // Act
         const logoutTimes = rows
           .filter((r) => r['"Event type"'] === AuditLogEvent.Logout)
@@ -1266,6 +1269,7 @@ describe("auditLogExport.query", () => {
 
       const csv = toCsv(rows)
       // Papa Parse uses CRLF line endings by default; split on either.
+
       // Act
       const lines = csv.split(/\r\n|\n/)
 

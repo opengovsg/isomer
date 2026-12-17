@@ -28,6 +28,7 @@ describe("usePostHogCaptureOnceReady", () => {
     rerender({ ready: true })
     rerender({ ready: true })
     rerender({ ready: false })
+
     // Act
     rerender({ ready: true })
 

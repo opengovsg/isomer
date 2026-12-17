@@ -97,6 +97,7 @@ describe("appendClearBackgroundOnCellKindChange", () => {
 
     const state = EditorState.create({ doc: afterDoc })
     const transaction = state.tr
+
     // Act
     appendClearBackgroundOnCellKindChange(beforeDoc, transaction)
 

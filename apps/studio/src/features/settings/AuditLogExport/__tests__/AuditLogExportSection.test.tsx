@@ -135,6 +135,7 @@ describe("AuditLogExportSection", () => {
     fireEvent.click(screen.getByRole("button", { name: "Export logs" }))
 
     await waitFor(() => expect(mutate).toHaveBeenCalledTimes(1))
+
     // Act
     const [payload] = mutate.mock.calls[0] as [
       { scope: string; siteId: number; month: string; reportType: string },
@@ -161,6 +162,7 @@ describe("AuditLogExportSection", () => {
     fireEvent.click(screen.getByRole("button", { name: "Export logs" }))
 
     await waitFor(() => expect(mutate).toHaveBeenCalledTimes(1))
+
     // Act
     const [payload] = mutate.mock.calls[0] as [{ scope: string }]
 

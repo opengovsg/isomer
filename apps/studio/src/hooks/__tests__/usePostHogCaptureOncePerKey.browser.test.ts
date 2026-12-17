@@ -13,6 +13,7 @@ describe("usePostHogCaptureOncePerKey", () => {
     )
 
     rerender({ key: "b" })
+
     // Act
     rerender({ key: "a" }) // revisit — already seen
 

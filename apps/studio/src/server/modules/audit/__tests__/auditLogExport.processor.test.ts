@@ -1122,6 +1122,7 @@ describe("auditLogExport processor", () => {
       // sweeps 2 and 3 re-attempt it. That exhausts MAX_ATTEMPTS.
       await processPendingAuditLogExports()
       await processPendingAuditLogExports()
+
       // Act
       await processPendingAuditLogExports()
 

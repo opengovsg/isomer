@@ -250,6 +250,7 @@ describe("fetchImageBlob", () => {
     await fetchImageBlob("/1/uuid/photo.png", undefined, 1024)
 
     const originalInit = fetchMock.mock.calls[0]?.[1] as RequestInit | undefined
+
     // Act
     const fallbackInit = fetchMock.mock.calls[1]?.[1] as RequestInit | undefined
 

@@ -1312,6 +1312,7 @@ describe("TableBubbleMenu", () => {
     await activateTableBubbleMenu(findByRole)
 
     const clearRow = await findByText("Clear contents")
+
     // Act
     act(() => {
       clearRow.click()
@@ -1338,6 +1339,7 @@ describe("TableBubbleMenu", () => {
     await activateTableBubbleMenu(findByRole)
 
     const clearColumn = await findByText("Clear contents")
+
     // Act
     act(() => {
       clearColumn.click()
@@ -1365,6 +1367,7 @@ describe("TableBubbleMenu", () => {
     await activateTableBubbleMenu(findByRole)
 
     const clearRow = await findByText("Clear contents")
+
     // Act
     act(() => {
       clearRow.click()
@@ -1530,6 +1533,7 @@ describe("TableBubbleMenu", () => {
     expect(rowCellCount(editor, 1)).toBe(1)
 
     selectRowAtCell(editor, 3)
+
     // Act
     await activateTableBubbleMenu(findByRole)
 
@@ -1890,6 +1894,7 @@ describe("TableBubbleMenu", () => {
     await activateTableBubbleMenu(findByRole)
 
     const clearBlock = await findByText("Clear contents")
+
     // Act
     act(() => {
       clearBlock.click()
@@ -1928,6 +1933,7 @@ describe("TableBubbleMenu", () => {
       await renderHarness()
 
     selectCells(editor, 0, 8)
+
     // Act
     await activateTableBubbleMenu(findByRole)
 
@@ -1946,6 +1952,7 @@ describe("TableBubbleMenu", () => {
     await activateTableBubbleMenu(findByRole)
 
     const clearTable = await findByText("Clear contents")
+
     // Act
     act(() => {
       clearTable.click()
@@ -2001,6 +2008,7 @@ describe("TableBubbleMenu", () => {
 
     selectCells(editor, 0, 2)
     await activateTableBubbleMenu(findByRole)
+
     // Act
     await findByText("Add row below")
 
@@ -2015,6 +2023,7 @@ describe("TableBubbleMenu", () => {
 
     selectCells(editor, 0, 6)
     await activateTableBubbleMenu(findByRole)
+
     // Act
     await findByText("Add column left")
 
@@ -2031,6 +2040,7 @@ describe("TableBubbleMenu", () => {
     })
 
     selectCells(editor, 0, 0)
+
     // Act
     act(() => {
       editor.chain().focus().toggleHeaderRow().run()
@@ -2245,6 +2255,7 @@ describe("TableBubbleMenu", () => {
     const { editor } = await renderHarness()
 
     selectCells(editor, 3, 4)
+
     // Act
     act(() => {
       editor.chain().focus().mergeCells().run()
@@ -2306,6 +2317,7 @@ describe("TableBubbleMenu", () => {
     act(() => {
       editor.chain().focus().toggleHeaderColumn().run()
     })
+
     // Act
     selectCells(editor, 0, 6)
 
@@ -2337,6 +2349,7 @@ describe("TableBubbleMenu", () => {
     const { editor } = await renderHarness()
 
     selectCells(editor, 6, 6)
+
     // Act
     insertParagraphInCell(editor, 6, "Second paragraph")
 
