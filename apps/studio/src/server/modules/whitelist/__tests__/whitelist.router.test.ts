@@ -98,6 +98,7 @@ describe("whitelist.router", async () => {
       const { site } = await setupSite()
       await setUpWhitelist({ email: "another-test@mock.com" })
       await setupAdminPermissions({ userId: session.userId, siteId: site.id })
+
       // Act
       const result = await caller.isEmailWhitelisted({
         siteId: site.id,
@@ -138,6 +139,7 @@ describe("whitelist.router", async () => {
 
     it("should throw 403 if user is not an Isomer Core Admin or Migrator", async () => {
       // Arrange - user is not set up as IsomerAdmin, so should be rejected
+
       // Act
       const result = caller.whitelistEmails({
         adminEmails: ["admin@test.com"],

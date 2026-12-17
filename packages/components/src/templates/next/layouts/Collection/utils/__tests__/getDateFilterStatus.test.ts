@@ -76,6 +76,7 @@ describe("getDateFilterStatus", () => {
   it("uses the current date in Asia/Singapore", () => {
     // Arrange
     vi.useRealTimers()
+
     // Act
     const todayInSg = getSingaporeDateYYYYMMDD()
 

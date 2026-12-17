@@ -105,6 +105,7 @@ describe("auditLogExport.query", () => {
     it("round-trips SGT calendar-date bounds through the canonical form", () => {
       // Arrange / Act
       const range = formatAuditLogDateRange("2026-04-01", "2026-05-01")
+
       // Assert
       expect(range).toBe("[2026-04-01,2026-05-01)")
       expect(parseAuditLogDateRange(range)).toEqual({
@@ -194,6 +195,7 @@ describe("auditLogExport.query", () => {
     it("maps the SGT calendar-date bounds to SGT-midnight UTC instants", () => {
       // Arrange / Act
       const { rangeStart, rangeEnd } = getExportRange("[2024-03-01,2024-04-01)")
+
       // 2024-03-01 00:00 SGT === 2024-02-29 16:00 UTC
       // Assert
       expect(rangeStart.toISOString()).toBe("2024-02-29T16:00:00.000Z")
@@ -306,6 +308,7 @@ describe("auditLogExport.query", () => {
         siteId: site.id,
         auditLogDateRange,
       })
+
       // Assert
       expect(rows.map((r) => r.Email)).toEqual(["agency@agency.gov.sg"])
     })
@@ -327,6 +330,7 @@ describe("auditLogExport.query", () => {
         siteId: site.id,
         auditLogDateRange,
       })
+
       // Assert
       expect(rows).toHaveLength(0)
     })
@@ -385,6 +389,7 @@ describe("auditLogExport.query", () => {
         siteId: site.id,
         auditLogDateRange,
       })
+
       // Assert
       expect(rows.map((r) => r.Email).sort()).toEqual([
         "in-month@agency.gov.sg",
@@ -413,6 +418,7 @@ describe("auditLogExport.query", () => {
         siteId: site.id,
         auditLogDateRange,
       })
+
       // Assert
       expect(rows).toHaveLength(1)
       // String-alias columns keep their quotes in the key (matches the
@@ -560,6 +566,7 @@ describe("auditLogExport.query", () => {
         siteId: site.id,
         auditLogDateRange,
       })
+
       // Assert
       expect(rows).toHaveLength(1)
       expect(rows[0]?.Description).toBe('"March Page" (Page 98) created')
@@ -630,6 +637,7 @@ describe("auditLogExport.query", () => {
       const deleteRows = rows.filter(
         (r) => r['"Event type"'] === AuditLogEvent.PermissionDelete,
       )
+
       // Assert
       expect(deleteRows).toHaveLength(1)
       expect(deleteRows[0]?.Description).toBe(
@@ -663,6 +671,7 @@ describe("auditLogExport.query", () => {
       const createRows = rows.filter(
         (r) => r['"Event type"'] === AuditLogEvent.PermissionCreate,
       )
+
       // Assert
       expect(createRows).toHaveLength(1)
       expect(createRows[0]?.Description).toBe(
@@ -726,6 +735,7 @@ describe("auditLogExport.query", () => {
       const loginRows = rows.filter(
         (r) => r['"Event type"'] === AuditLogEvent.Login,
       )
+
       // Assert
       expect(loginRows).toHaveLength(1)
       expect(loginRows[0]?.Description).toBe(
@@ -789,6 +799,7 @@ describe("auditLogExport.query", () => {
       const loginRows = rows.filter(
         (r) => r['"Event type"'] === AuditLogEvent.Login,
       )
+
       // Assert
       expect(loginRows.map((r) => r.Description)).toEqual([
         "Login attempt by active@agency.gov.sg from IP address 10.0.0.1",
@@ -843,13 +854,16 @@ describe("auditLogExport.query", () => {
       const loginRows = rows.filter(
         (r) => r['"Event type"'] === AuditLogEvent.Login,
       )
+
       // Assert
       expect(loginRows).toHaveLength(0)
+
       // The PermissionCreate event itself still appears in the report.
       // Arrange / Act
       const createRows = rows.filter(
         (r) => r['"Event type"'] === AuditLogEvent.PermissionCreate,
       )
+
       // Assert
       expect(createRows).toHaveLength(1)
     })
@@ -876,6 +890,7 @@ describe("auditLogExport.query", () => {
         siteId: site.id,
         auditLogDateRange,
       })
+
       // Assert
       expect(rows).toHaveLength(0)
     })
@@ -1053,6 +1068,7 @@ describe("auditLogExport.query", () => {
           siteId: site.id,
           auditLogDateRange,
         })
+
         // Assert
         expect(rows.map((r) => r['"Event type"'])).toEqual([
           AuditLogEvent.Login,
@@ -1078,6 +1094,7 @@ describe("auditLogExport.query", () => {
           siteId: site.id,
           auditLogDateRange,
         })
+
         // Assert
         expect(rows).toHaveLength(0)
       })
@@ -1101,6 +1118,7 @@ describe("auditLogExport.query", () => {
           siteId: site.id,
           auditLogDateRange,
         })
+
         // Assert
         expect(rows).toHaveLength(0)
       })
@@ -1134,6 +1152,7 @@ describe("auditLogExport.query", () => {
         const times = rows
           .filter((r) => r['"Event type"'] === AuditLogEvent.Login)
           .map((r) => r['"Date and time"'].getTime())
+
         // Assert
         expect(times).toEqual([T_05.getTime(), T_25.getTime()])
       })
@@ -1161,6 +1180,7 @@ describe("auditLogExport.query", () => {
         const logoutTimes = rows
           .filter((r) => r['"Event type"'] === AuditLogEvent.Logout)
           .map((r) => r['"Date and time"'].getTime())
+
         // Assert
         expect(logoutTimes).toEqual([T_10.getTime()])
       })
@@ -1183,6 +1203,7 @@ describe("auditLogExport.query", () => {
           siteId: site.id,
           auditLogDateRange,
         })
+
         // Assert
         expect(rows).toHaveLength(0)
       })

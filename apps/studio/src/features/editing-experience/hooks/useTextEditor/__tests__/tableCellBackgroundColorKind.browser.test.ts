@@ -129,6 +129,7 @@ describe("TipTap table cell backgroundColor", () => {
         bodyColor: "pink",
       }),
     )
+
     // Act
     const html = editor.getHTML()
 

@@ -67,8 +67,10 @@ describe("bakeImage composition", () => {
     // Arrange
     const src = await makeImageBlob(2, 1, [RED, BLUE])
     const baked = await bakeImage(src, { crop: FULL_CROP }, PNG)
+
     // Act
     const out = await readPixels(baked)
+
     // Assert
     expect([out.width, out.height]).toEqual([2, 1])
     expect(out.at(0, 0)).toEqual(RED)
@@ -83,8 +85,10 @@ describe("bakeImage composition", () => {
       { crop: { x: 0.5, y: 0, width: 0.5, height: 1 } },
       PNG,
     )
+
     // Act
     const out = await readPixels(baked)
+
     // Assert
     expect([out.width, out.height]).toEqual([2, 1])
     expect(out.at(0, 0)).toEqual(BLUE)
@@ -94,6 +98,7 @@ describe("bakeImage composition", () => {
   it("throws for a non-bakeable MIME type before touching the canvas", async () => {
     // Arrange / Act
     const src = await makeImageBlob(2, 1, [RED, BLUE])
+
     // Assert
     await expect(
       bakeImage(src, { crop: FULL_CROP }, { mimeType: "image/avif" }),
@@ -108,8 +113,10 @@ describe("bakeImage composition", () => {
       { crop: { x: 0, y: 0.5, width: 1, height: 0.5 } },
       PNG,
     )
+
     // Act
     const out = await readPixels(baked)
+
     // Assert
     expect([out.width, out.height]).toEqual([1, 2])
     expect(out.at(0, 0)).toEqual(BLUE)
@@ -127,6 +134,7 @@ describe("bakeImage composition", () => {
     header.set([0x57, 0x45, 0x42, 0x50], 8) // "WEBP"
     header.set([0x56, 0x50, 0x38, 0x58], 12) // "VP8X"
     header[20] = 0x02 // animation flag
+
     // Act
     const animatedWebp = new Blob([header], { type: "image/webp" })
 
@@ -158,12 +166,14 @@ describe("bakeImageWithinSizeLimit", () => {
       { crop: FULL_CROP },
       { mimeType: "image/jpeg" },
     )
+
     // Act
     const result = await bakeImageWithinSizeLimit(
       src,
       { crop: FULL_CROP },
       { mimeType: "image/jpeg", maxBytes: fullQuality.size },
     )
+
     // Assert
     expect(result.size).toBe(fullQuality.size)
   })
@@ -179,12 +189,14 @@ describe("bakeImageWithinSizeLimit", () => {
     // A threshold between full quality and the lowest backoff step's size --
     // only reachable by actually backing off, not by the full-quality bake.
     const maxBytes = Math.floor(fullQuality.size * 0.7)
+
     // Act
     const result = await bakeImageWithinSizeLimit(
       src,
       { crop: FULL_CROP },
       { mimeType: "image/jpeg", maxBytes },
     )
+
     // Assert
     expect(result.type).toBe("image/jpeg")
     expect(result.size).toBeLessThanOrEqual(maxBytes)
@@ -199,12 +211,14 @@ describe("bakeImageWithinSizeLimit", () => {
       { crop: FULL_CROP },
       { mimeType: "image/png" },
     )
+
     // Act
     const result = await bakeImageWithinSizeLimit(
       src,
       { crop: FULL_CROP },
       { mimeType: "image/png", maxBytes: 1 },
     )
+
     // Assert
     expect(result.size).toBe(fullQuality.size)
   })
@@ -217,12 +231,14 @@ describe("bakeImageWithinSizeLimit", () => {
       { crop: FULL_CROP },
       { mimeType: "image/jpeg", quality: 0.4 },
     )
+
     // Act
     const result = await bakeImageWithinSizeLimit(
       src,
       { crop: FULL_CROP },
       { mimeType: "image/jpeg", maxBytes: 1 },
     )
+
     // Assert
     expect(result.size).toBe(lowestQuality.size)
   })

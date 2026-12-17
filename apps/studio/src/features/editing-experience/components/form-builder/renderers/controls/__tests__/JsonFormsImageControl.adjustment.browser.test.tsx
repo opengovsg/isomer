@@ -78,6 +78,7 @@ describe("JsonFormsImageControl", () => {
         />
       </ThemeProvider>,
     )
+
     // Assert
     expect(screen.getByTestId("file-attachment")).toBeInTheDocument()
   })
@@ -85,6 +86,7 @@ describe("JsonFormsImageControl", () => {
   it("offers the image fit choice inline when Adjust is unavailable", async () => {
     // Arrange
     const onChange = vi.fn()
+
     // Act
     render(
       <ThemeProvider theme={theme}>
@@ -97,6 +99,7 @@ describe("JsonFormsImageControl", () => {
         />
       </ThemeProvider>,
     )
+
     // Assert
     expect(
       screen.getByRole("radiogroup", { name: "Image display" }),
@@ -127,6 +130,7 @@ describe("JsonFormsImageControl", () => {
         />
       </ThemeProvider>,
     )
+
     // Assert
     expect(screen.getByText("Replace image")).toBeInTheDocument()
     expect(screen.queryByText("Edit image")).not.toBeInTheDocument()

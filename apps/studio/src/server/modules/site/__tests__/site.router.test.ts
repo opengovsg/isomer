@@ -506,6 +506,7 @@ describe("site.router", async () => {
         userId: session.userId,
         siteId: site.id,
       })
+
       // Act
       const result = caller.updateSiteConfig({
         siteName: MOCK_SITE_NAME,
@@ -950,6 +951,7 @@ describe("site.router", async () => {
         userId: session.userId,
         siteId: site.id,
       })
+
       // Act
       const result = caller.updateSiteIntegrations({
         siteId: site.id,

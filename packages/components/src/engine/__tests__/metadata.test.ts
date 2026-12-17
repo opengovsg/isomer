@@ -265,6 +265,7 @@ describe("getSiteJsonLd", () => {
         },
       ],
     }
+
     // Act
     const jsonLd = getSerializedJsonLd({
       site: {

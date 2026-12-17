@@ -1032,36 +1032,46 @@ describe("TableBubbleMenu", () => {
 
     // Arrange: body row, not the top row
     selectCells(editor, 3, 5)
+
     // Act
     await activateTableBubbleMenu(findByRole)
+
     // Assert
     expect(queryByRole("switch", { name: "Header row" })).toBeNull()
 
     // Arrange: exact header / top row
     selectCells(editor, 0, 2)
+
     // Act
     await activateTableBubbleMenu(findByRole)
+
     // Assert
     expect(await findByRole("switch", { name: "Header row" })).toBeChecked()
 
     // Arrange: top row + body row (overlaps top row but is not exactly it)
     selectCells(editor, 0, 5)
+
     // Act
     await activateTableBubbleMenu(findByRole)
+
     // Assert
     expect(queryByRole("switch", { name: "Header row" })).toBeNull()
 
     // Arrange: middle column, not the leftmost column
     selectCells(editor, 1, 7)
+
     // Act
     await activateTableBubbleMenu(findByRole)
+
     // Assert
     expect(queryByRole("switch", { name: "Header column" })).toBeNull()
 
     // Arrange: exact leftmost column
     selectCells(editor, 0, 6)
+
     // Act
     await activateTableBubbleMenu(findByRole)
+
     // Assert
     expect(
       await findByRole("switch", { name: "Header column" }),
@@ -1069,8 +1079,10 @@ describe("TableBubbleMenu", () => {
 
     // Arrange: leftmost + next column (overlaps leftmost but is not exactly it)
     selectCells(editor, 0, 7)
+
     // Act
     await activateTableBubbleMenu(findByRole)
+
     // Assert
     expect(queryByRole("switch", { name: "Header column" })).toBeNull()
   })
@@ -1292,8 +1304,10 @@ describe("TableBubbleMenu", () => {
 
     // Act
     selectCells(editor, 3, 5)
+
     // Assert
     expect(rowTextsAt(editor, 1)).toEqual(["Row 1, A", "Row 1, B", "Row 1, C"])
+
     // Arrange
     await activateTableBubbleMenu(findByRole)
 
@@ -1315,9 +1329,11 @@ describe("TableBubbleMenu", () => {
 
     // Act
     selectCells(editor, 1, 7)
+
     // Assert
     expect(firstRowTexts(editor)).toEqual(["Column A", "Column B", "Column C"])
     expect(rowTextsAt(editor, 1)).toEqual(["Row 1, A", "Row 1, B", "Row 1, C"])
+
     // Arrange
     await activateTableBubbleMenu(findByRole)
 
@@ -1341,8 +1357,10 @@ describe("TableBubbleMenu", () => {
 
     // Act
     selectCells(editor, 0, 2)
+
     // Assert
     expect(firstRowTexts(editor)).toEqual(["Column A", "Column B", "Column C"])
+
     // Arrange
     await activateTableBubbleMenu(findByRole)
 
@@ -1359,8 +1377,10 @@ describe("TableBubbleMenu", () => {
     // Header axes withhold Delete row even after clearing.
     // Arrange
     selectCells(editor, 0, 2)
+
     // Act
     await activateTableBubbleMenu(findByRole)
+
     // Assert
     expect(await findByText("Clear contents")).toBeTruthy()
     expect(queryByText("Delete row")).toBeNull()
@@ -1372,8 +1392,10 @@ describe("TableBubbleMenu", () => {
 
     // Arrange: full header row
     selectCells(editor, 0, 2)
+
     // Act
     await activateTableBubbleMenu(findByRole)
+
     // Assert
     const headerToggle = await findByRole("switch", { name: "Header row" })
     expect(headerToggle).toBeChecked()
@@ -1386,8 +1408,10 @@ describe("TableBubbleMenu", () => {
 
     // Arrange: header row + body row
     selectCells(editor, 0, 5)
+
     // Act
     await activateTableBubbleMenu(findByRole)
+
     // Assert
     expect(queryByRole("switch", { name: "Header row" })).toBeNull()
     expect(queryByText("Add row above")).toBeNull()
@@ -1430,8 +1454,10 @@ describe("TableBubbleMenu", () => {
 
     // Arrange: leftmost column before header column is enabled
     selectCells(editor, 0, 6)
+
     // Act
     await activateTableBubbleMenu(findByRole)
+
     // Assert
     expect(
       await findByRole("switch", { name: "Header column" }),
@@ -1444,6 +1470,7 @@ describe("TableBubbleMenu", () => {
     act(() => {
       editor.chain().focus().toggleHeaderColumn().run()
     })
+
     // Assert
     expect(await findByRole("switch", { name: "Header column" })).toBeChecked()
     expect(queryByText("Add column left")).toBeNull()
@@ -1454,8 +1481,10 @@ describe("TableBubbleMenu", () => {
 
     // Arrange: header column + next column
     selectCells(editor, 0, 7)
+
     // Act
     await activateTableBubbleMenu(findByRole)
+
     // Assert
     expect(queryByRole("switch", { name: "Header column" })).toBeNull()
     expect(queryByText("Delete column")).toBeNull()
@@ -1852,9 +1881,11 @@ describe("TableBubbleMenu", () => {
 
     // Act
     selectCells(editor, 3, 7)
+
     // Assert
     expect(rowTextsAt(editor, 1)).toEqual(["Row 1, A", "Row 1, B", "Row 1, C"])
     expect(rowTextsAt(editor, 2)).toEqual(["Row 2, A", "Row 2, B", "Row 2, C"])
+
     // Arrange
     await activateTableBubbleMenu(findByRole)
 
@@ -2009,8 +2040,10 @@ describe("TableBubbleMenu", () => {
     expect(
       container.querySelector("td[data-background-color='blue']"),
     ).toBeNull()
+
     // Arrange / Act
     await activateTableBubbleMenu(findByRole)
+
     // Assert
     expect(
       container.querySelector("td.selectedCell[data-background-color='blue']"),
@@ -2189,12 +2222,14 @@ describe("TableBubbleMenu", () => {
 
     // Act
     selectCells(editor, 6, 6)
+
     // Assert
     expect(rowTextsAt(editor, 2)).toEqual(["Row 2, A", "Row 2, B", "Row 2, C"])
 
     // Arrange
     await activateTableBubbleMenu(findByRole)
     const clearCell = await findByText("Clear contents")
+
     // Act
     act(() => {
       clearCell.click()
@@ -2214,15 +2249,19 @@ describe("TableBubbleMenu", () => {
     act(() => {
       editor.chain().focus().mergeCells().run()
     })
+
     // Assert
     expect(rowCellCount(editor, 1)).toBe(2)
+
     // Arrange / Act
     const mergedCell = editor.state.doc.nodeAt(nthCellPos(editor, 3))
+
     // Assert
     expect(mergedCell?.attrs.colspan).toBe(2)
 
     // Arrange
     selectCells(editor, 3, 3)
+
     // Act
     act(() => {
       clearSelectedCells(editor)
@@ -2231,8 +2270,10 @@ describe("TableBubbleMenu", () => {
     // Assert
     expect(rowCellCount(editor, 1)).toBe(2)
     expect(rowTextsAt(editor, 1)).toEqual(["", "Row 1, C"])
+
     // Arrange / Act
     const clearedMergedCell = editor.state.doc.nodeAt(nthCellPos(editor, 3))
+
     // Assert
     expect(clearedMergedCell?.attrs.colspan).toBe(2)
     expect(clearedMergedCell?.attrs.rowspan).toBe(1)
@@ -2244,6 +2285,7 @@ describe("TableBubbleMenu", () => {
 
     // Act
     selectCells(editor, 3, 5)
+
     // Assert
     expect(cellSelectionIndices(editor)).toEqual({ start: 3, end: 5 })
 
@@ -2266,6 +2308,7 @@ describe("TableBubbleMenu", () => {
     })
     // Act
     selectCells(editor, 0, 6)
+
     // Assert
     expect(columnCellTypesAt(editor, 0)).toEqual([
       "tableHeader",
@@ -2296,6 +2339,7 @@ describe("TableBubbleMenu", () => {
     selectCells(editor, 6, 6)
     // Act
     insertParagraphInCell(editor, 6, "Second paragraph")
+
     // Assert
     expect(cellBlockCountAt(editor, 6)).toBe(2)
     expect(rowTextsAt(editor, 2)[0]).toContain("Row 2, A")
@@ -2303,6 +2347,7 @@ describe("TableBubbleMenu", () => {
 
     // Arrange
     selectCells(editor, 6, 6)
+
     // Act
     act(() => {
       clearSelectedCells(editor)

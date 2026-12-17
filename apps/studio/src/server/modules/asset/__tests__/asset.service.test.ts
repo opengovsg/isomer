@@ -66,6 +66,7 @@ describe("asset.service", () => {
     it("should return inline with filename from key segment", () => {
       // Arrange / Act
       const result = getContentDispositionForKey("1/abc-uuid/test.png")
+
       // Assert
       expect(result).toBe(`inline; filename=test.png`)
     })
@@ -73,6 +74,7 @@ describe("asset.service", () => {
     it("should encode non-latin1 characters via RFC 5987 with a latin1 fallback", () => {
       // Arrange / Act
       const result = getContentDispositionForKey("1/abc/测试文件.pdf")
+
       // filename= fallback for legacy clients, plus a correctly-encoded filename*
       // Assert
       expect(result).toBe(
@@ -317,6 +319,7 @@ describe("asset.service", () => {
       const result = parseAssetUrlToKey(
         `https://${ASSET_DOMAIN}/36/${UUID}/picture.png`,
       )
+
       // Assert
       expect(result).toBe(`36/${UUID}/picture.png`)
     })
@@ -326,6 +329,7 @@ describe("asset.service", () => {
       const result = parseAssetUrlToKey(
         `https://${ASSET_DOMAIN}/36/${UUID}/my%20file.png`,
       )
+
       // Assert
       expect(result).toBe(`36/${UUID}/my file.png`)
     })
@@ -335,6 +339,7 @@ describe("asset.service", () => {
       const result = parseAssetUrlToKey(
         `https://${ASSET_DOMAIN}/36/${UUID}/my%23file.png`,
       )
+
       // Assert
       expect(result).toBe(`36/${UUID}/my#file.png`)
     })
@@ -353,6 +358,7 @@ describe("asset.service", () => {
       const result = parseAssetUrlToKey(
         `https://${ASSET_DOMAIN}/36/${UUID}/my#file.png`,
       )
+
       // Assert
       expect(result).toBe(`36/${UUID}/my#file.png`)
     })
@@ -364,6 +370,7 @@ describe("asset.service", () => {
       const result = parseAssetUrlToKey(
         `https://${ASSET_DOMAIN}/36/${UUID}/picture.png?download=1`,
       )
+
       // Assert
       expect(result).toBe(`36/${UUID}/picture.png`)
     })
@@ -377,6 +384,7 @@ describe("asset.service", () => {
       const result = parseAssetUrlToKey(
         `https://${ASSET_DOMAIN}/36/${UUID}/cover-100%.png`,
       )
+
       // Assert
       expect(result).toBe(`36/${UUID}/cover-100%.png`)
     })
@@ -386,6 +394,7 @@ describe("asset.service", () => {
       const result = parseAssetUrlToKey(
         `https://${ASSET_DOMAIN}/36/${UUID}/caf%C3%A9.png`,
       )
+
       // Assert
       expect(result).toBe(`36/${UUID}/café.png`)
     })
@@ -395,6 +404,7 @@ describe("asset.service", () => {
       const result = parseAssetUrlToKey(
         `  https://${ASSET_DOMAIN}/36/${UUID}/file.png  `,
       )
+
       // Assert
       expect(result).toBe(`36/${UUID}/file.png`)
     })
@@ -414,6 +424,7 @@ describe("asset.service", () => {
       const result = parseAssetUrlToKey(
         `https://evil.example.com/36/${UUID}/picture.png`,
       )
+
       // Assert
       expect(result).toBeNull()
     })
@@ -423,6 +434,7 @@ describe("asset.service", () => {
       const result = parseAssetUrlToKey(
         `https://${ASSET_DOMAIN}/36/${UUID}/nested/picture.png`,
       )
+
       // Assert
       expect(result).toBeNull()
     })
@@ -432,6 +444,7 @@ describe("asset.service", () => {
       const result = parseAssetUrlToKey(
         `https://${ASSET_DOMAIN}/36/uuid/picture.png`,
       )
+
       // Assert
       expect(result).toBeNull()
     })
@@ -846,6 +859,7 @@ describe("asset.service", () => {
         ext: "png",
         siteId: 36,
       })
+
       // Assert
       expect(key).toMatch(
         /^36\/11111111-1111-1111-1111-111111111111\/source-[0-9a-f-]{36}\.png$/i,
@@ -860,6 +874,7 @@ describe("asset.service", () => {
         ext: "png",
         siteId: 36,
       })
+
       // Assert
       expect(key).toMatch(
         /^36\/11111111-1111-1111-1111-111111111111\/image-[0-9a-f-]{36}\.png$/i,

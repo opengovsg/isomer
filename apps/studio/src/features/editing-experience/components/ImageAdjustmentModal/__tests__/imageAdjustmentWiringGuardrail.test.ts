@@ -167,6 +167,7 @@ describe("imageAdjustment wiring guardrail", () => {
       path.join(__dirname, "../AdjustmentPreview.tsx"),
       "utf-8",
     )
+
     // Act
     const valueImports = Array.from(
       source.matchAll(
@@ -177,6 +178,7 @@ describe("imageAdjustment wiring guardrail", () => {
       .map((name) => name.trim())
       .filter(Boolean)
       .toSorted()
+
     // Assert
     expect(valueImports).toEqual(["getFocalObjectPosition", "renderComponent"])
     expect(source).not.toMatch(/imageAlt|imageFit|auto-rows-max/)
@@ -197,17 +199,21 @@ describe("imageAdjustment wiring guardrail", () => {
     it(`"${config?.componentType}" is applied in every render branch: ${componentPaths.join(", ")}`, () => {
       // Assert
       expect(config?.focalEnabled).toBe(true)
+
       // Arrange / Act
       const sources = componentPaths.map((componentPath) =>
         fs.readFileSync(path.join(REPO_ROOT, componentPath), "utf-8"),
       )
+
       // Assert
       expect(sources.every((source) => /imageAdjustment/i.test(source))).toBe(
         true,
       )
+
       // The renderer must read the key the schema emits, then apply it.
       // Arrange / Act
       const key = siblingKey ?? `${config?.imageField}ImageAdjustment`
+
       // Assert
       expect(sources.some((source) => source.includes(key))).toBe(true)
       expect(
@@ -233,6 +239,7 @@ describe("imageAdjustment wiring guardrail", () => {
       const sources = storyPaths.map((storyPath) =>
         fs.readFileSync(path.join(REPO_ROOT, storyPath), "utf-8"),
       )
+
       // Assert
       expect(sources.some((source) => source.includes("imageAdjustment"))).toBe(
         true,

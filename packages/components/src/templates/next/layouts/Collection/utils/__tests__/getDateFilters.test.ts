@@ -140,6 +140,7 @@ describe("getDateFilters", () => {
         },
       },
     ]
+
     // Act
     const items: ProcessedCollectionCardProps[] = [
       {

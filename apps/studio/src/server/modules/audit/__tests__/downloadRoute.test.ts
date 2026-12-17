@@ -256,6 +256,7 @@ describe("GET /api/audit-log-exports/download", () => {
   it("redirects to the expired page for an invalid / unsealable token", async () => {
     // Arrange / Act
     const res = await callRoute({ token: "not-a-real-token" })
+
     // Assert
     expect(res.statusCode).toBe(302)
     expect(res._getRedirectUrl()).toBe(EXPIRED_PAGE_PATH)
@@ -267,8 +268,10 @@ describe("GET /api/audit-log-exports/download", () => {
     // indistinguishable from any other failure.
     // Arrange
     const token = await sealAuditLogExportToken("999999999")
+
     // Act
     const res = await callRoute({ token })
+
     // Assert
     expect(res.statusCode).toBe(302)
     expect(res._getRedirectUrl()).toBe(EXPIRED_PAGE_PATH)
@@ -283,8 +286,10 @@ describe("GET /api/audit-log-exports/download", () => {
       { userId: "some-user" },
       { password: { "1": SESSION_SECRET } },
     )
+
     // Act
     const res = await callRoute({ token: sessionBlob })
+
     // Assert
     expect(res.statusCode).toBe(302)
     expect(res._getRedirectUrl()).toBe(EXPIRED_PAGE_PATH)
@@ -294,6 +299,7 @@ describe("GET /api/audit-log-exports/download", () => {
   it("rejects non-GET methods with 405", async () => {
     // Arrange / Act
     const res = await callRoute({ token: "x" }, "POST")
+
     // Assert
     expect(res.statusCode).toBe(405)
   })
@@ -301,12 +307,14 @@ describe("GET /api/audit-log-exports/download", () => {
   it("redirects to the expired page when token is missing or repeated", async () => {
     // Arrange / Act
     const missing = await callRoute({})
+
     // Assert
     expect(missing.statusCode).toBe(302)
     expect(missing._getRedirectUrl()).toBe(EXPIRED_PAGE_PATH)
 
     // Arrange / Act
     const repeated = await callRoute({ token: ["a", "b"] })
+
     // Assert
     expect(repeated.statusCode).toBe(302)
     expect(repeated._getRedirectUrl()).toBe(EXPIRED_PAGE_PATH)

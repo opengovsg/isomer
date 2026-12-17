@@ -252,6 +252,7 @@ describe("TableCaption", () => {
     const buttons = await screen.findAllByRole("button", {
       name: "Add table caption",
     })
+
     // Assert
     expect(buttons).toHaveLength(2)
     for (const button of buttons) {
@@ -268,6 +269,7 @@ describe("TableCaption", () => {
 
     // Act
     const captionText = await screen.findByText("Existing caption")
+
     // Assert
     expect(captionText).toBeInTheDocument()
     expect(await getCaptionButton("Edit table caption")).toHaveTextContent(
@@ -287,6 +289,7 @@ describe("TableCaption", () => {
 
     // Act
     const captionText = await screen.findByText(longCaption)
+
     // Assert
     expect(captionText).toHaveStyle({ whiteSpace: "normal" })
     expect(captionText).toHaveStyle({ wordBreak: "break-word" })
@@ -310,6 +313,7 @@ describe("TableCaption", () => {
     await waitFor(() => {
       expect(screen.getByText(DEFAULT_TABLE_CAPTION)).toBeInTheDocument()
     })
+
     // Assert
     expect(
       await screen.findByRole("button", { name: "Add table caption" }),
@@ -335,6 +339,7 @@ describe("TableCaption", () => {
     await waitFor(() => {
       expect(screen.queryByText("Table settings")).not.toBeInTheDocument()
     })
+
     // Assert
     expect(getTableCaptions(getEditor()!)).toEqual(["A new caption"])
     expect(screen.getByText("A new caption")).toBeInTheDocument()
@@ -392,6 +397,7 @@ describe("TableCaption", () => {
     await waitFor(() => {
       expect(getTableCaptions(getEditor()!)).toEqual(["Updated caption"])
     })
+
     // Assert
     expect(screen.getByText("Updated caption")).toBeInTheDocument()
   })
@@ -418,6 +424,7 @@ describe("TableCaption", () => {
     await waitFor(() => {
       expect(screen.queryByText("Table settings")).not.toBeInTheDocument()
     })
+
     // Assert
     expect(getTableCaptions(getEditor()!)).toEqual(["Kept caption"])
     expect(screen.getByText("Kept caption")).toBeInTheDocument()
@@ -439,6 +446,7 @@ describe("TableCaption", () => {
 
     // Assert
     expect(await screen.findByText("First table caption")).toBeInTheDocument()
+
     // Arrange
     const addSecond = await screen.findByRole("button", {
       name: "Add table caption",
@@ -459,12 +467,15 @@ describe("TableCaption", () => {
         "Second table caption",
       ])
     })
+
     // Assert
     expect(screen.getByText("Second table caption")).toBeInTheDocument()
+
     // Arrange / Act
     const editButtons = await screen.findAllByRole("button", {
       name: "Edit table caption",
     })
+
     // Assert
     expect(editButtons).toHaveLength(2)
     for (const editButton of editButtons) {

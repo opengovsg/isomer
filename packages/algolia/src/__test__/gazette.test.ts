@@ -12,6 +12,7 @@ describe("getContentDispositionForTitle", () => {
       "Government Gazette No. 1",
       "2024/category/sub/file.pdf",
     )
+
     // Assert
     expect(result).toBe(`inline; filename="Government Gazette No. 1.pdf"`)
   })
@@ -19,6 +20,7 @@ describe("getContentDispositionForTitle", () => {
   it("should encode non-latin1 titles via RFC 5987 with a latin1 fallback", () => {
     // Arrange / Act
     const result = getContentDispositionForTitle("测试文件", "1/abc/doc.pdf")
+
     // Assert
     expect(result).toBe(
       `inline; filename="????.pdf"; filename*=UTF-8''%E6%B5%8B%E8%AF%95%E6%96%87%E4%BB%B6.pdf`,
@@ -28,6 +30,7 @@ describe("getContentDispositionForTitle", () => {
   it("should omit the extension when the key has none", () => {
     // Arrange / Act
     const result = getContentDispositionForTitle("My Title", "1/abc/blob")
+
     // Assert
     expect(result).toBe(`inline; filename="My Title"`)
   })
@@ -37,6 +40,7 @@ describe("getContentDispositionForTitle", () => {
     // "A/B\\C" to "C"; path separators must be replaced before it is called.
     // Arrange / Act
     const result = getContentDispositionForTitle("A/B\\C", "1/abc/doc.pdf")
+
     // Assert
     expect(result).toBe(`inline; filename=A-B-C.pdf`)
   })
@@ -50,6 +54,7 @@ describe("getContentDispositionForTitle", () => {
       "O'Brien (No. 1)*",
       "1/abc/doc.pdf",
     )
+
     // Assert
     expect(result).toBe(`inline; filename="O'Brien (No. 1)*.pdf"`)
   })

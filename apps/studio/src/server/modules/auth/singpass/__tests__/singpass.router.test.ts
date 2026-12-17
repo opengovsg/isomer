@@ -309,6 +309,7 @@ describe("auth.singpass", () => {
       )
       const logger = LoggerModule.createBaseLogger({ path: "callback-test" })
       const logError = vi.spyOn(logger, "error").mockImplementation(() => {})
+
       // Act
       vi.spyOn(LoggerModule, "createBaseLogger").mockReturnValue(logger)
 

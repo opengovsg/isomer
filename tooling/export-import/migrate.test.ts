@@ -25,6 +25,7 @@ describe("studioifyRedirectDestination", () => {
   ])("restores the published destination of %s", (_, source) => {
     // Arrange / Act
     const destination = publishedRedirectDestination("/about/our-team", source);
+
     // Assert
     expect(studioifyRedirectDestination(destination, 2, resourcesMap)).toBe(
       "[resource:2:7]"

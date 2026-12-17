@@ -3222,6 +3222,7 @@ describe("page.router", async () => {
 
         // Act
         const redirects = await liveRedirects(site.id)
+
         // Assert
         expect(redirects).toHaveLength(1)
         expect(redirects[0]!.source).toBe("/old-page")
@@ -3329,11 +3330,14 @@ describe("page.router", async () => {
           .where("siteId", "=", site.id)
           .where("source", "=", "/new-page")
           .executeTakeFirstOrThrow()
+
         // Assert
         expect(reclaimed.deletedAt).not.toBeNull()
+
         // ...and the old URL gets its own redirect.
         // Arrange / Act
         const live = await liveRedirects(site.id)
+
         // Assert
         expect(live).toHaveLength(1)
         expect(live[0]!.source).toBe("/old-page")
@@ -3373,6 +3377,7 @@ describe("page.router", async () => {
           .where("siteId", "=", site.id)
           .where("source", "=", "/old-page")
           .execute()
+
         // Assert
         expect(rows).toHaveLength(1)
         expect(rows[0]!.id).toBe(stale.id)
@@ -3773,6 +3778,7 @@ describe("page.router", async () => {
       const { page, site } = await setupPageResource({
         resourceType: "RootPage",
       })
+
       // Act
       const result = caller.getFullPermalink({
         siteId: site.id,
@@ -4099,6 +4105,7 @@ describe("page.router", async () => {
         userId: session.userId ?? undefined,
         siteId: site.id,
       })
+
       // Act
       const scheduleCaller = caller.schedulePage({
         siteId: site.id,
@@ -4143,6 +4150,7 @@ describe("page.router", async () => {
         userId: session.userId ?? undefined,
         siteId: site.id,
       })
+
       // Act
       const scheduleCaller = caller.schedulePage({
         siteId: site.id,
@@ -4316,6 +4324,7 @@ describe("page.router", async () => {
         userId: session.userId ?? undefined,
         siteId: site.id,
       })
+
       // Act
       const scheduleCaller = caller.cancelSchedulePage({
         siteId: site.id,
@@ -4445,6 +4454,7 @@ describe("page.router", async () => {
         scheduledBy: session.userId,
         scheduledAction: ScheduledAction.Publish,
       })
+
       // Act
       await setupPublisherPermissions({
         userId: session.userId ?? undefined,
@@ -4849,6 +4859,7 @@ describe("page.router", async () => {
           .where("id", "=", indexPage.id)
           .selectAll()
           .executeTakeFirstOrThrow()
+
         // Assert
         expect(updated.scheduledAt).toEqual(futureDate)
       })
@@ -4891,6 +4902,7 @@ describe("page.router", async () => {
           .where("id", "=", indexPage.id)
           .selectAll()
           .executeTakeFirstOrThrow()
+
         // Assert
         expect(updated.scheduledAt).toEqual(futureDate)
       })
@@ -4937,6 +4949,7 @@ describe("page.router", async () => {
           .where("id", "=", indexPage.id)
           .selectAll()
           .executeTakeFirstOrThrow()
+
         // Assert
         expect(updated.scheduledAt).toEqual(futureDate)
       })
@@ -5214,6 +5227,7 @@ describe("page.router", async () => {
         scheduledBy: session.userId,
         scheduledAction: ScheduledAction.Unpublish,
       })
+
       // Act
       await setupPublisherPermissions({
         userId: session.userId ?? undefined,

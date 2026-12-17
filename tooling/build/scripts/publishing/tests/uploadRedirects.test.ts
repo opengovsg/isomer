@@ -182,6 +182,7 @@ describe("partitionRedirects", () => {
       { source: "/news/*", destination: "/newsroom" },
       { source: "/promotions/*", destination: "https://x.gov.sg/g" },
     ])
+
     // Assert
     expect(exact.map((r) => r.source)).toEqual(["/faq"])
     expect(manifestEntries.map((r) => r.source)).toEqual([
@@ -195,6 +196,7 @@ describe("partitionRedirects", () => {
     const { exact, manifestEntries } = partitionRedirects([
       { source: "/a", destination: "/b" },
     ])
+
     // Assert
     expect(exact).toHaveLength(1)
     expect(manifestEntries).toHaveLength(0)
@@ -203,6 +205,7 @@ describe("partitionRedirects", () => {
   it("returns empty arrays when input is empty", () => {
     // Arrange / Act
     const { exact, manifestEntries } = partitionRedirects([])
+
     // Assert
     expect(exact).toHaveLength(0)
     expect(manifestEntries).toHaveLength(0)
@@ -239,11 +242,13 @@ describe("buildManifest", () => {
     it("keeps the first destination and warns instead of silently overwriting", () => {
       // Arrange
       const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined)
+
       // Act
       const result = buildManifest([
         { source: "/news/*", destination: "/newsroom" },
         { source: "/news/*", destination: "/second-wins-if-not-guarded" },
       ])
+
       // Assert
       expect(result.redirects["/news/*"]).toBe("/newsroom")
       expect(warn).toHaveBeenCalledWith(expect.stringContaining("/news/*"))

@@ -818,6 +818,7 @@ describe("gazette.router", async () => {
         .where("resourceId", "=", String(gazetteId))
         .selectAll()
         .execute()
+
       // Assert
       expect(pushJobBefore).toHaveLength(1)
 
@@ -840,6 +841,7 @@ describe("gazette.router", async () => {
         .where("id", "=", String(gazetteId))
         .selectAll()
         .execute()
+
       // Assert
       expect(resourceAfter).toHaveLength(0)
 
@@ -851,6 +853,7 @@ describe("gazette.router", async () => {
             .selectAll()
             .execute()
         : []
+
       // Assert
       expect(blobAfter).toHaveLength(0)
 
@@ -860,6 +863,7 @@ describe("gazette.router", async () => {
         .where("resourceId", "=", String(gazetteId))
         .selectAll()
         .execute()
+
       // Assert
       expect(pushJobAfter).toHaveLength(0)
 
@@ -873,8 +877,10 @@ describe("gazette.router", async () => {
             .where("id", ">", lastIdBeforeCancel.maxId)
             .execute()
         : await newAuditLogsQuery.execute()
+
       // Act
       const eventTypes = newAuditLogs.map((l) => l.eventType)
+
       // Assert
       expect(eventTypes).toContain(AuditLogEvent.CancelSchedulePublish)
       expect(eventTypes).toContain(AuditLogEvent.ResourceDelete)
@@ -886,6 +892,7 @@ describe("gazette.router", async () => {
       const cancelLog = newAuditLogs.find(
         (l) => l.eventType === AuditLogEvent.CancelSchedulePublish,
       )
+
       // Act
       const delta = cancelLog?.delta as {
         before: {
@@ -895,6 +902,7 @@ describe("gazette.router", async () => {
         }
         after: null
       }
+
       // Assert
       expect(delta.before.resourceId).toBe(String(gazetteId))
       expect(delta.before.scheduledAt).not.toBeNull()
@@ -908,6 +916,7 @@ describe("gazette.router", async () => {
     it("rejects a gazette that is not currently scheduled", async () => {
       // Arrange
       const { site, collection } = await seedToppanWithCollection()
+
       // Act
       const { collectionLink } = await setupCollectionLink({
         siteId: site.id,
@@ -964,6 +973,7 @@ describe("gazette.router", async () => {
         .where("id", "=", String(gazetteId))
         .selectAll()
         .execute()
+
       // Assert
       expect(resourceAfter).toHaveLength(0)
     })
@@ -995,8 +1005,10 @@ describe("gazette.router", async () => {
         /^2026\/Government Gazette\/Public\/notice-1\.pdf$/,
       )
       expect(signedPutSpy).toHaveBeenCalledTimes(1)
+
       // Arrange / Act
       const signerArgs = signedPutSpy.mock.calls[0]![0]
+
       // Tags must reach the signer so S3's PutObject persists them; this is
       // the gazette-only deviation from the asset bucket signer.
       // Assert
@@ -1022,6 +1034,7 @@ describe("gazette.router", async () => {
 
       // Act
       const signerArgs = signedPutSpy.mock.calls[0]![0]
+
       // Assert
       expect(signerArgs.Tagging).toBeUndefined()
     })
@@ -1044,8 +1057,10 @@ describe("gazette.router", async () => {
       // Assert
       expect(result.presignedGetUrl).toBe("https://signed.example/get")
       expect(signedGetSpy).toHaveBeenCalledTimes(1)
+
       // Arrange / Act
       const args = signedGetSpy.mock.calls[0]![0]
+
       // Assert
       expect(args.Key).toBe("2026/Government Gazette/Public/notice-1.pdf")
     })
@@ -1190,6 +1205,7 @@ describe("gazette.router", async () => {
         .where("id", "=", String(gazetteId))
         .selectAll()
         .executeTakeFirst()
+
       // Assert
       expect(resource).toBeUndefined()
 
@@ -1200,6 +1216,7 @@ describe("gazette.router", async () => {
         .where("eventType", "=", AuditLogEvent.ResourceDelete)
         .selectAll()
         .execute()
+
       // Assert
       expect(auditLogs).toHaveLength(1)
 
@@ -1233,6 +1250,7 @@ describe("gazette.router", async () => {
         .where("id", "=", String(gazetteId))
         .selectAll()
         .executeTakeFirst()
+
       // Assert
       expect(resource).toBeUndefined()
     })
@@ -1271,6 +1289,7 @@ describe("gazette.router", async () => {
         .where("id", "=", String(gazetteId))
         .selectAll()
         .executeTakeFirst()
+
       // Assert
       expect(resource).toBeDefined()
 
@@ -1392,6 +1411,7 @@ describe("gazette.router", async () => {
         .where("id", "=", String(gazetteId))
         .selectAll()
         .executeTakeFirst()
+
       // Assert
       expect(resource).toBeUndefined()
     })
@@ -1432,6 +1452,7 @@ describe("gazette.router", async () => {
         .where("id", "=", String(gazetteId))
         .selectAll()
         .executeTakeFirst()
+
       // Assert
       expect(resource).toBeUndefined()
 
@@ -1441,6 +1462,7 @@ describe("gazette.router", async () => {
         .where("resourceId", "=", String(gazetteId))
         .selectAll()
         .execute()
+
       // Assert
       expect(pushJobs).toHaveLength(0)
     })

@@ -23,6 +23,7 @@ describe("useSaveImageAdjustment pure helpers", () => {
 
       // Act
       const result = resolveOriginalKey(currentSrc, draft)
+
       // Assert
       expect(result).toBe("path/to/original.png")
     })
@@ -36,6 +37,7 @@ describe("useSaveImageAdjustment pure helpers", () => {
 
       // Act
       const result = resolveOriginalKey(currentSrc, draft)
+
       // Assert
       expect(result).toBe("path/to/original.jpg")
     })
@@ -49,6 +51,7 @@ describe("useSaveImageAdjustment pure helpers", () => {
 
       // Act
       const result = resolveOriginalKey(currentSrc, draft)
+
       // Assert
       expect(result).toBe("path/to/original.jpg")
     })
@@ -223,11 +226,14 @@ describe("fetchImageBlob", () => {
     // Assert
     expect(result).toBe(webp)
     expect(fetchMock).toHaveBeenCalledTimes(2)
+
     // The fallback must force webp — avif (the browser default) isn't bakeable.
     // Arrange
     const fallbackUrl = fetchMock.mock.calls[1]?.[0] as string
+
     // Act
     const fallbackInit = fetchMock.mock.calls[1]?.[1] as RequestInit | undefined
+
     // Assert
     expect(fallbackUrl).not.toContain("original=true")
     expect(fallbackInit?.headers).toMatchObject({ Accept: "image/webp" })
@@ -246,6 +252,7 @@ describe("fetchImageBlob", () => {
     const originalInit = fetchMock.mock.calls[0]?.[1] as RequestInit | undefined
     // Act
     const fallbackInit = fetchMock.mock.calls[1]?.[1] as RequestInit | undefined
+
     // Assert
     expect(originalInit?.headers).toMatchObject({ Range: "bytes=0-1023" })
     expect(fallbackInit?.headers).toMatchObject({
@@ -260,6 +267,7 @@ describe("fetchImageBlob", () => {
       .fn()
       .mockResolvedValueOnce(errResponse(403))
       .mockResolvedValueOnce(errResponse(403))
+
     // Act
     vi.stubGlobal("fetch", fetchMock)
 
@@ -295,6 +303,7 @@ describe("fetchImageBlob", () => {
       .fn()
       .mockRejectedValueOnce(new TypeError("Failed to fetch"))
       .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+
     // Act
     vi.stubGlobal("fetch", fetchMock)
 
@@ -316,6 +325,7 @@ describe("save deadline mechanics", () => {
     // Arrange
     const controller = new AbortController()
     const reason = new Error("Saving took too long. Please try again.")
+
     // Act
     controller.abort(reason)
 

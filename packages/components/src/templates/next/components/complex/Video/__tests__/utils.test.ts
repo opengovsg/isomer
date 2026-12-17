@@ -42,6 +42,7 @@ describe("utils", () => {
     it("rewrites www.youtube.com to www.youtube-nocookie.com for watch URLs", () => {
       // Arrange / Act
       const url = new URL("https://www.youtube.com/watch?v=dQw4w9WgXcQ")
+
       // Assert
       expect(getPrivacyEnhancedYouTubeEmbedUrl(url)).toBe(
         "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ",
@@ -51,6 +52,7 @@ describe("utils", () => {
     it("rewrites www.youtube.com to www.youtube-nocookie.com for embed URLs", () => {
       // Arrange / Act
       const url = new URL("https://www.youtube.com/embed/dQw4w9WgXcQ")
+
       // Assert
       expect(getPrivacyEnhancedYouTubeEmbedUrl(url)).toBe(
         "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ",
@@ -60,6 +62,7 @@ describe("utils", () => {
     it("rewrites youtube.com (no www) to privacy-enhanced host", () => {
       // Arrange / Act
       const url = new URL("https://youtube.com/watch?v=abc123")
+
       // Assert
       expect(getPrivacyEnhancedYouTubeEmbedUrl(url)).toBe(
         "https://www.youtube-nocookie.com/embed/abc123",
@@ -69,6 +72,7 @@ describe("utils", () => {
     it("leaves www.youtube-nocookie.com unchanged for watch URLs", () => {
       // Arrange / Act
       const url = new URL("https://www.youtube-nocookie.com/watch?v=abc123")
+
       // Assert
       expect(getPrivacyEnhancedYouTubeEmbedUrl(url)).toBe(
         "https://www.youtube-nocookie.com/embed/abc123",
@@ -78,6 +82,7 @@ describe("utils", () => {
     it("leaves www.youtube-nocookie.com unchanged for embed URLs", () => {
       // Arrange / Act
       const url = new URL("https://www.youtube-nocookie.com/embed/abc123")
+
       // Assert
       expect(getPrivacyEnhancedYouTubeEmbedUrl(url)).toBe(
         "https://www.youtube-nocookie.com/embed/abc123",
@@ -87,6 +92,7 @@ describe("utils", () => {
     it("leaves youtube-nocookie.com (no www) unchanged", () => {
       // Arrange / Act
       const url = new URL("https://youtube-nocookie.com/embed/abc123")
+
       // Assert
       expect(getPrivacyEnhancedYouTubeEmbedUrl(url)).toBe(
         "https://youtube-nocookie.com/embed/abc123",
@@ -96,6 +102,7 @@ describe("utils", () => {
     it("returns empty string for watch URL without v parameter", () => {
       // Arrange / Act
       const url = new URL("https://www.youtube.com/watch")
+
       // Assert
       expect(getPrivacyEnhancedYouTubeEmbedUrl(url)).toBe("")
     })
@@ -103,6 +110,7 @@ describe("utils", () => {
     it("returns undefined for unsupported path", () => {
       // Arrange / Act
       const url = new URL("https://www.youtube.com/feed/subscriptions")
+
       // Assert
       expect(getPrivacyEnhancedYouTubeEmbedUrl(url)).toBeUndefined()
     })

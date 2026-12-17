@@ -20,6 +20,7 @@ describe("usePostHogOptionalStep", () => {
         properties: { site_id: 1 },
       }),
     )
+
     // Assert
     expect(capture).toHaveBeenCalledWith("my_step", {
       site_id: 1,
@@ -36,6 +37,7 @@ describe("usePostHogOptionalStep", () => {
         properties: { site_id: 1 },
       }),
     )
+
     // Assert
     expect(capture).toHaveBeenCalledWith("my_step", { site_id: 1 })
   })
@@ -50,6 +52,7 @@ describe("usePostHogOptionalStep", () => {
         properties: { redirect_count: 0 },
       }),
     )
+
     // Assert
     expect(capture).toHaveBeenCalledWith("my_step", {
       site_id: "1",
@@ -70,11 +73,13 @@ describe("usePostHogOptionalStep", () => {
         }),
       { initialProps: { ready: false } },
     )
+
     // Assert
     expect(capture).not.toHaveBeenCalled()
 
     // Arrange / Act
     rerender({ ready: true })
+
     // Assert
     expect(capture).toHaveBeenCalledTimes(1)
   })

@@ -17,6 +17,7 @@ describe("getMonthOptions", () => {
 
     // Arrange / Act
     const values = options.map((o) => o.value)
+
     // Assert
     expect(values.every((v) => v <= "2026-06")).toBe(true)
     expect(/^\d{4}-(0[1-9]|1[0-2])$/.test(values[0]!)).toBe(true)

@@ -42,6 +42,7 @@ describe("useAdjustmentConfigForField", () => {
       variant: "floating",
       backgroundUrl: "/1/uuid/file.png",
     }
+
     // Act
     const { result } = renderWithData(data, "backgroundUrl")
 
@@ -61,6 +62,7 @@ describe("useAdjustmentConfigForField", () => {
       variant: "cardsWithImages",
       cards: [card],
     }
+
     // Act
     const { result } = renderWithData(data, "cards.0.imageUrl")
 
@@ -82,6 +84,7 @@ describe("useAdjustmentConfigForField", () => {
       variant: "cardsWithImages",
       cards: [card],
     }
+
     // Act
     const { result } = renderWithData(data, "cards.0.imageUrl")
 
@@ -118,6 +121,7 @@ describe("useAdjustmentConfigForField", () => {
       variant: "cardsWithImages",
       cards: [{ imageUrl: "/1/uuid/card.png", someOtherField: "x" }],
     }
+
     // Act
     const { result } = renderWithData(data, "cards.0.someOtherField")
 
@@ -130,6 +134,7 @@ describe("useAdjustmentConfigForField", () => {
     mockQuery.current = { siteId: "7", linkId: "42" }
     const data = { image: { src: "/7/uuid/thumb.png", alt: "" } }
     const { result } = renderWithData(data, "image.src")
+
     // Act
     mockQuery.current = { siteId: "1" }
 
@@ -146,6 +151,7 @@ describe("useAdjustmentConfigForField", () => {
   it("does not treat an image field as a thumbnail without context or a linkId", () => {
     // Arrange
     const data = { image: { src: "/1/uuid/thumb.png", alt: "" } }
+
     // Act
     const { result } = renderWithData(data, "image.src")
 

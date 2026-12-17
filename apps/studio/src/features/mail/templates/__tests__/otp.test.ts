@@ -57,6 +57,7 @@ describe("otpTemplate", () => {
   it("links to the sending deployment with the host as the link text", () => {
     // Arrange
     const { body } = templates.otp(mockData)
+
     // Act
     const url = new URL(getBaseUrl())
 
@@ -101,6 +102,7 @@ describe("renderOtpEmailSubject", () => {
 
     // Arrange / Act
     mockEnv.NEXT_PUBLIC_APP_ENV = undefined
+
     // Assert
     expect(renderOtpEmailSubject()).toBe("Your Isomer Studio OTP")
   })
@@ -108,11 +110,13 @@ describe("renderOtpEmailSubject", () => {
   it("brackets and capitalises non-production environments", () => {
     // Arrange / Act
     mockEnv.NEXT_PUBLIC_APP_ENV = "staging"
+
     // Assert
     expect(renderOtpEmailSubject()).toBe("Your Isomer Studio (Staging) OTP")
 
     // Arrange / Act
     mockEnv.NEXT_PUBLIC_APP_ENV = "development"
+
     // Assert
     expect(renderOtpEmailSubject()).toBe("Your Isomer Studio (Development) OTP")
   })

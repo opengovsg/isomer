@@ -85,6 +85,7 @@ describe("AuditLogExportSection", () => {
   it("does not render for non-admins", () => {
     // Arrange / Act
     renderWith(editorAbility)
+
     // Assert
     expect(screen.queryByRole("heading", { name: "Audit logs" })).toBeNull()
   })
@@ -92,6 +93,7 @@ describe("AuditLogExportSection", () => {
   it("renders the heading, the link to User management, and an enabled submit for admins", () => {
     // Arrange / Act
     renderWith(adminAbility)
+
     // Assert
     expect(screen.queryByRole("heading", { name: "Audit logs" })).not.toBeNull()
     expect(
@@ -99,8 +101,10 @@ describe("AuditLogExportSection", () => {
         .getByRole("link", { name: "User management" })
         .getAttribute("href"),
     ).toBe(`/sites/${SITE_ID}/users`)
+
     // Arrange / Act
     const submit = screen.getByRole("button", { name: "Export logs" })
+
     // Assert
     expect((submit as HTMLButtonElement).disabled).toBe(false)
   })
@@ -109,10 +113,12 @@ describe("AuditLogExportSection", () => {
     // Arrange
     renderWith(adminAbility)
     const siteOnly = screen.getByRole("radio", { name: "This site only" })
+
     // Act
     const allSites = screen.getByRole("radio", {
       name: "All sites I have Admin access to",
     })
+
     // Assert
     expect((siteOnly as HTMLInputElement).checked).toBe(true)
     expect((allSites as HTMLInputElement).checked).toBe(false)
@@ -133,6 +139,7 @@ describe("AuditLogExportSection", () => {
     const [payload] = mutate.mock.calls[0] as [
       { scope: string; siteId: number; month: string; reportType: string },
     ]
+
     // Assert
     expect(payload).toEqual({
       scope: AuditLogExportScope.Site,
@@ -156,6 +163,7 @@ describe("AuditLogExportSection", () => {
     await waitFor(() => expect(mutate).toHaveBeenCalledTimes(1))
     // Act
     const [payload] = mutate.mock.calls[0] as [{ scope: string }]
+
     // Assert
     expect(payload).toMatchObject({ scope: "allSites", siteId: 42 })
   })
@@ -199,6 +207,7 @@ describe("AuditLogExportSection", () => {
     // The success handler also reports the requested log type to PostHog.
     // Act
     await waitFor(() => expect(posthogCapture).toHaveBeenCalledTimes(1))
+
     // Assert
     expect(posthogCapture).toHaveBeenCalledWith(
       "audit_log_requested",
@@ -211,8 +220,10 @@ describe("AuditLogExportSection", () => {
     // Ask again, identically.
     // Arrange
     fireEvent.click(screen.getByRole("button", { name: "Export logs" }))
+
     // Act
     await waitFor(() => expect(mutate).toHaveBeenCalledTimes(2))
+
     // Identical payload both times — the duplicate is sent as-is; the server
     // idempotent-accepts it rather than erroring.
     // Assert

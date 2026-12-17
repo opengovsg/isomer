@@ -604,6 +604,7 @@ describe("schedulePublishingJob", async () => {
         .where("id", "=", page.id)
         .selectAll()
         .executeTakeFirstOrThrow()
+
       // Assert
       expect(updated.scheduledAt).toBeNull()
       expect(updated.scheduledBy).toBeNull()
@@ -656,6 +657,7 @@ describe("schedulePublishingJob", async () => {
         .where("id", "=", page.id)
         .selectAll()
         .executeTakeFirstOrThrow()
+
       // Assert
       expect(updated.publishedVersionId).not.toBeNull()
     })

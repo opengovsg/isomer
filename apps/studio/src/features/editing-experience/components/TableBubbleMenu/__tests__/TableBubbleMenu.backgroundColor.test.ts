@@ -151,6 +151,7 @@ describe("getSelectionBackgroundColorState", () => {
   it("reports uniform colour on body-only selections", () => {
     // Arrange / Act
     const doc = createTableDoc([[{ type: "tableCell" }, { type: "tableCell" }]])
+
     // Assert
     expect(getSelectionBackgroundColorState(selectCells(doc, 0, 1))).toEqual({
       isUniform: true,
@@ -164,6 +165,7 @@ describe("getSelectionBackgroundColorState", () => {
       [{ type: "tableHeader" }, { type: "tableHeader" }],
       [{ type: "tableCell" }, { type: "tableCell" }],
     ])
+
     // Assert
     expect(getSelectionBackgroundColorState(selectCells(doc, 0, 3))).toEqual({
       isUniform: true,

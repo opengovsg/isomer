@@ -59,6 +59,7 @@ describe("Datatable linked rows", () => {
 
     // Assert
     expect(row).not.toBeNull()
+
     // Arrange / Act
     if (!row) throw new Error("Expected link to be inside a table row")
 
@@ -71,8 +72,10 @@ describe("Datatable linked rows", () => {
 
     // Arrange
     const overlayStyles = getComputedStyle(link, "::before")
+
     // Act
     const rowBounds = row.getBoundingClientRect()
+
     // Assert
     expect(overlayStyles.position).toBe("absolute")
     expect(Number.parseFloat(overlayStyles.width)).toBeCloseTo(

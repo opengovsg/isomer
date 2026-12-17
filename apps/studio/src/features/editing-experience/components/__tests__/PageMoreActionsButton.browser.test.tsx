@@ -81,6 +81,7 @@ describe("PageMoreActionsButton", () => {
 
     // Assert
     expect(screen.getByRole("button", { name: "Unpublish page" })).toBeTruthy()
+
     // Arrange / Act
     fireEvent.click(screen.getByRole("button", { name: "View history" }))
 
@@ -95,6 +96,7 @@ describe("PageMoreActionsButton", () => {
   it("keeps history available without unpublish permission", async () => {
     // Arrange
     mocks.isAllowed = false
+
     // Act
     await openMenu()
 
@@ -114,6 +116,7 @@ describe("PageMoreActionsButton", () => {
   it("offers history for the root page even when unpublishing is unavailable", async () => {
     // Arrange
     mocks.type = ResourceType.RootPage
+
     // Act
     await openMenu()
 

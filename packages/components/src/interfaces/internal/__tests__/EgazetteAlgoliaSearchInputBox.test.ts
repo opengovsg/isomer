@@ -29,6 +29,7 @@ describe("EgazetteAlgoliaSearchSchema", () => {
     (key) => {
       // Arrange / Act
       const { [key]: _omitted, ...rest } = VALID_CONFIG
+
       // Assert
       expect(Value.Check(EgazetteAlgoliaSearchSchema, rest)).toBe(false)
     },
@@ -37,6 +38,7 @@ describe("EgazetteAlgoliaSearchSchema", () => {
   it("rejects a config with the wrong type discriminator", () => {
     // Arrange / Act
     const config = { ...VALID_CONFIG, type: "searchSG" }
+
     // Assert
     expect(Value.Check(EgazetteAlgoliaSearchSchema, config)).toBe(false)
   })

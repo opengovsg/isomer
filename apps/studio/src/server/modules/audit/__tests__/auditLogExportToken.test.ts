@@ -33,12 +33,14 @@ describe("auditLogExportToken", () => {
   it("roundtrips: unseal returns the exact requestId that was sealed", async () => {
     // Arrange / Act
     const token = await sealAuditLogExportToken("12345")
+
     // Assert
     expect(token).toBeTypeOf("string")
     expect(token.length).toBeGreaterThan(0)
 
     // Arrange / Act
     const requestId = await unsealAuditLogExportToken(token)
+
     // Assert
     expect(requestId).toBe("12345")
   })
@@ -58,6 +60,7 @@ describe("auditLogExportToken", () => {
       { purpose: "audit-log-export", requestId: "12345" },
       { password: { "1": "some-other-secret-at-least-32-chars-longX" } },
     )
+
     // Assert
     expect(await unsealAuditLogExportToken(foreignToken)).toBeNull()
   })
@@ -70,6 +73,7 @@ describe("auditLogExportToken", () => {
       { purpose: "something-else", requestId: "12345" },
       { password: IRON_PASSWORD },
     )
+
     // Assert
     expect(await unsealAuditLogExportToken(wrongPurpose)).toBeNull()
   })
@@ -84,6 +88,7 @@ describe("auditLogExportToken", () => {
       { userId: "some-user-id" },
       { password: IRON_PASSWORD },
     )
+
     // Assert
     expect(await unsealAuditLogExportToken(sessionBlob)).toBeNull()
   })
@@ -105,6 +110,7 @@ describe("auditLogExportToken", () => {
       { purpose: "audit-log-export", requestId: 12345 },
       { password: IRON_PASSWORD },
     )
+
     // Assert
     expect(await unsealAuditLogExportToken(token)).toBeNull()
   })

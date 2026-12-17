@@ -236,11 +236,13 @@ describe("resolveAdjustmentConfig", () => {
         maxColumns: "3",
         cards: [originalCard, { imageUrl: "/other.png" }],
       }
+
       // Act
       const preview = buildPreview(withImages, {
         block,
         fieldHost: originalCard,
       })!.component as Record<string, unknown>
+
       // Assert
       expect(preview.cards).toEqual([
         { imageUrl: "/edited.png", imageFit: "cover" },
@@ -266,6 +268,7 @@ describe("resolveAdjustmentConfig", () => {
         layout: "content",
         cards: [cardA, cardB, cardC],
       }
+
       // Act
       const html = previewHtml(
         buildPreview(withImages, { block, fieldHost: cardB }),
@@ -289,6 +292,7 @@ describe("resolveAdjustmentConfig", () => {
         layout: "content",
         cards: [card],
       }
+
       // Act
       const html = previewHtml(
         buildPreview(fullImage, { block, fieldHost: card }),
@@ -309,6 +313,7 @@ describe("resolveAdjustmentConfig", () => {
         layout: "content",
         cards: [card, card],
       }
+
       // Act
       const html = previewHtml(
         buildPreview(withImages, {
@@ -336,6 +341,7 @@ describe("resolveAdjustmentConfig", () => {
         cards: [card, { imageUrl: "/b.png", imageAlt: "b", title: "Card 2" }],
       }
       const built = buildPreview(withImages, { block, fieldHost: card })
+
       // Act
       const preview = built!.component as Record<string, unknown>
 
@@ -345,6 +351,7 @@ describe("resolveAdjustmentConfig", () => {
 
       // Arrange / Act
       const html = previewHtml(built, "homepage")
+
       // Assert
       expect(html).toMatch(/class="[^"]*\bauto-rows-max\b/)
       expect(html).not.toContain('aria-roledescription="carousel"')
@@ -470,6 +477,7 @@ describe("resolveAdjustmentConfig", () => {
       it(`${label} sets maxRenderedHeightPx (${expectedHeight})`, () => {
         // Arrange / Act
         const config = resolveAdjustmentConfig({ block, fieldName })
+
         // Assert
         expect(config?.cropMode).toBe("custom")
         expect(config?.maxRenderedHeightPx).toBe(expectedHeight)
@@ -497,6 +505,7 @@ describe("resolveAdjustmentConfig", () => {
       it(`${label} resolves "${expected}"`, () => {
         // Arrange / Act
         const config = resolveAdjustmentConfig({ block, fieldName: "imageSrc" })
+
         // Assert
         expect(config?.componentType).toBe(expected)
       })
@@ -577,6 +586,7 @@ describe("resolveAdjustmentConfig", () => {
         carousel: { layout: "gradient" },
         slides: [first, second, third],
       }
+
       // Act
       const config = resolveAdjustmentConfig({
         block,
@@ -585,12 +595,14 @@ describe("resolveAdjustmentConfig", () => {
 
       // Assert
       expect(config?.skipRealComponentPreview).toBeFalsy()
+
       // Arrange / Act
       const built = buildPreview(config, {
         block,
         fieldHost: second,
         itemIndex: 1,
       })
+
       // Assert
       expect(built?.component).toMatchObject({
         slides: [
@@ -631,6 +643,7 @@ describe("resolveAdjustmentConfig", () => {
         block: { type: "image" },
         fieldName: "src",
       })
+
       // Assert
       expect(image?.cropMode).toBe("custom")
       expect(image?.focalEnabled).toBe(false)
@@ -643,6 +656,7 @@ describe("resolveAdjustmentConfig", () => {
         block: { type: "imagegallery" },
         fieldName: "src",
       })
+
       // Assert
       expect(gallery?.cropMode).toBe("custom")
       expect(gallery?.focalEnabled).toBe(false)
@@ -675,6 +689,7 @@ describe("resolveAdjustmentConfig", () => {
         fieldName: "src",
         context: { isCollectionThumbnail: true },
       })
+
       // Assert
       expect(config).toBeDefined()
       expect(config?.cropMode).toBe("custom")
@@ -718,6 +733,7 @@ describe("resolveAdjustmentConfig", () => {
           collectionVariant: "collection",
         },
       })
+
       // Assert
       expect(aspectRatiosFor(config!)).toEqual([
         { width: 5, height: 4 },
@@ -733,6 +749,7 @@ describe("resolveAdjustmentConfig", () => {
         fieldName: "src",
         context: { isCollectionThumbnail: true, collectionVariant: "blog" },
       })
+
       // Assert
       expect(aspectRatiosFor(config!)).toEqual([
         { width: 2, height: 1 },

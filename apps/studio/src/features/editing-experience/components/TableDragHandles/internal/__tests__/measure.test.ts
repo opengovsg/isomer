@@ -39,6 +39,7 @@ describe("reconcileGeometries", () => {
   it("keeps the previous array when nothing moved", () => {
     // Arrange
     const previous = [geometry(1, [10, 30]), geometry(9, [100])]
+
     // Act
     const next = [geometry(1, [10, 30]), geometry(9, [100])]
 
@@ -57,6 +58,7 @@ describe("reconcileGeometries", () => {
   it("publishes the fresh measurement when any table moved", () => {
     // Arrange
     const previous = [geometry(1, [10, 30]), geometry(9, [100])]
+
     // Act
     const next = [geometry(1, [10, 30]), geometry(9, [140])]
 
@@ -67,6 +69,7 @@ describe("reconcileGeometries", () => {
   it("publishes everything fresh when a table is added or removed", () => {
     // Arrange
     const previous = [geometry(1, [10])]
+
     // Act
     const added = [geometry(1, [10]), geometry(9, [100])]
 
@@ -78,6 +81,7 @@ describe("reconcileGeometries", () => {
   it("treats a table that changed document position as moved", () => {
     // Arrange
     const previous = [geometry(1, [10])]
+
     // Act
     const next = [geometry(5, [10])]
 
@@ -88,6 +92,7 @@ describe("reconcileGeometries", () => {
   it("treats a slot becoming unmeasured as a move", () => {
     // Arrange
     const previous = [geometry(1, [10, 30])]
+
     // Act
     const next: TableGeometry[] = [
       { pos: 1, rowRects: [rect(10), null], colRects: [rect(10)] },
@@ -104,6 +109,7 @@ describe("reconcileGeometries", () => {
       rowRects: [null, rect(30)],
       colRects: [null],
     })
+
     // Act
     const previous = [unmeasured()]
 
@@ -114,6 +120,7 @@ describe("reconcileGeometries", () => {
   it("treats a row being added to a table as a move", () => {
     // Arrange
     const previous = [geometry(1, [10, 30])]
+
     // Act
     const next = [geometry(1, [10, 30, 50])]
 

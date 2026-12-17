@@ -139,6 +139,7 @@ describe("ResourceSelector ancestry recovery", () => {
 
       // Act
       const alert = await screen.findByRole("alert")
+
       // Assert
       expect(alert.textContent).toContain(
         "We couldn't load your pages and folders.",
@@ -152,12 +153,14 @@ describe("ResourceSelector ancestry recovery", () => {
       // Arrange
       shouldFail = false
       fireEvent.click(screen.getByRole("button", { name: "Retry" }))
+
       // Act
       await waitFor(() =>
         expect(
           ancestryRequests.filter((ids) => ids.includes(failedId)),
         ).toHaveLength(2),
       )
+
       // Assert
       expect(
         screen.queryByRole("button", {
@@ -167,10 +170,12 @@ describe("ResourceSelector ancestry recovery", () => {
 
       // Arrange
       retryResponse.resolve()
+
       // Act
       await screen.findByRole("button", {
         name: `Folder ${failedId} /folder-${failedId}`,
       })
+
       // Assert
       expect(screen.getAllByRole("button", { name: /^Folder / })).toHaveLength(
         items.length,

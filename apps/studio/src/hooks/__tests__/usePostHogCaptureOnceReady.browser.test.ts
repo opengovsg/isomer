@@ -7,10 +7,12 @@ describe("usePostHogCaptureOnceReady", () => {
   it("does not fire while not ready", () => {
     // Arrange
     const fn = vi.fn()
+
     // Act
     renderHook(({ ready }) => usePostHogCaptureOnceReady(ready, fn), {
       initialProps: { ready: false },
     })
+
     // Assert
     expect(fn).not.toHaveBeenCalled()
   })

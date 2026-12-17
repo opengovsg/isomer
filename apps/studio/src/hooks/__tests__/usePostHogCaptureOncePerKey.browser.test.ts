@@ -25,10 +25,12 @@ describe("usePostHogCaptureOncePerKey", () => {
   it("ignores null/undefined keys", () => {
     // Arrange
     const fn = vi.fn()
+
     // Act
     renderHook(({ key }) => usePostHogCaptureOncePerKey(key, fn), {
       initialProps: { key: null as string | null },
     })
+
     // Assert
     expect(fn).not.toHaveBeenCalled()
   })

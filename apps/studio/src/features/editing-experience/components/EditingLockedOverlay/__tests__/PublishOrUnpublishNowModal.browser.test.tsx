@@ -97,8 +97,10 @@ describe("PublishOrUnpublishNowModal redirect-check gating", () => {
       isLoading: false, // paused, not fetching — the offline case
       isError: false,
     }
+
     // Act
     renderModal("unpublish")
+
     // Assert
     expect(
       screen.getByRole("button", { name: "Yes, unpublish now" }),
@@ -113,8 +115,10 @@ describe("PublishOrUnpublishNowModal redirect-check gating", () => {
       isLoading: false,
       isError: false,
     }
+
     // Act
     renderModal("unpublish")
+
     // Assert
     expect(
       screen.getByRole("button", { name: "Yes, unpublish now" }),
@@ -131,8 +135,10 @@ describe("PublishOrUnpublishNowModal redirect-check gating", () => {
       isLoading: false,
       isError: false,
     }
+
     // Act
     renderModal("publish")
+
     // Assert
     expect(
       screen.getByRole("button", { name: "Yes, publish now" }),
@@ -148,8 +154,10 @@ describe("PublishOrUnpublishNowModal redirect-count analytics", () => {
     // Arrange
     redirectQuery.value = { data: 3, isPending: false, isError: true }
     renderModal("unpublish")
+
     // Act
     fireEvent.click(screen.getByRole("button", { name: "Yes, unpublish now" }))
+
     // Assert
     expect(posthog.capture).toHaveBeenCalledWith(
       "page_unpublished",

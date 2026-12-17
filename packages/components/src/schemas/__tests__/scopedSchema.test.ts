@@ -272,6 +272,7 @@ describe("getScopedSchema", () => {
       const allProperties = schema.allOf.flatMap((s: Record<string, unknown>) =>
         s.properties ? Object.keys(s.properties) : [],
       )
+
       // Assert
       expect(allProperties).toContain("variant")
       expect(allProperties).not.toContain("subtitle")
@@ -348,6 +349,7 @@ describe("getScopedSchema", () => {
       const allProperties = schema.allOf.flatMap((s: Record<string, unknown>) =>
         s.properties ? Object.keys(s.properties) : [],
       )
+
       // Assert
       expect(allProperties).toEqual(["subtitle"])
     })
@@ -368,6 +370,7 @@ describe("getScopedSchema", () => {
       const allProperties = schema.allOf.flatMap((s: Record<string, unknown>) =>
         s.properties ? Object.keys(s.properties) : [],
       )
+
       // Assert
       expect(allProperties).toContain("subtitle")
       expect(allProperties).toContain("variant")

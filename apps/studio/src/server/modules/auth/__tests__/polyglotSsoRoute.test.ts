@@ -136,8 +136,10 @@ describe("GET /api/polyglot/sso", () => {
   it("falls back for an Isomer admin requesting a nonexistent site", async () => {
     // Arrange
     const user = await setupWhitelistedUser()
+
     // Act
     await setupIsomerAdmin({ userId: user.id })
+
     // Assert
     expect(await callRoute({ userId: user.id, siteId: 2147483647 })).toBe(
       POLYGLOT_URL,
@@ -153,6 +155,7 @@ describe("GET /api/polyglot/sso", () => {
   )("falls back for invalid siteId $siteId", async ({ siteId }) => {
     // Arrange / Act
     const user = await setupWhitelistedUser()
+
     // Assert
     expect(await callRoute({ userId: user.id, siteId })).toBe(POLYGLOT_URL)
     expect(await callRoute({ siteId })).toBe("/sign-in")
@@ -163,8 +166,10 @@ describe("GET /api/polyglot/sso", () => {
     const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
       method: "POST",
     })
+
     // Act
     await handler(req, res)
+
     // Assert
     expect(res._getStatusCode()).toBe(405)
   })
@@ -173,6 +178,7 @@ describe("GET /api/polyglot/sso", () => {
     // Arrange
     const { site } = await setupSite()
     const user = await setupWhitelistedUser()
+
     // Act
     await setupEditorPermissions({ userId: user.id, siteId: site.id })
 
@@ -196,6 +202,7 @@ describe("GET /api/polyglot/sso", () => {
       mockEnv.POLYGLOT_STUDIO_URL = url
       const { site } = await setupSite()
       const user = await setupWhitelistedUser()
+
       // Act
       await setupPublisherPermissions({ userId: user.id, siteId: site.id })
 
@@ -233,6 +240,7 @@ describe("GET /api/polyglot/sso", () => {
       // Arrange
       const { site } = await setupSite()
       const user = await setup()
+
       // Act
       await setupPublisherPermissions({ userId: user.id, siteId: site.id })
 
@@ -252,6 +260,7 @@ describe("GET /api/polyglot/sso", () => {
       await callRoute({ siteId: site.id }),
       "https://studio.example",
     )
+
     // Assert
     expect(redirect.pathname).toBe("/sign-in")
     expect(redirect.searchParams.get("callbackUrl")).toBe(

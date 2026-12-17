@@ -29,11 +29,13 @@ describe("getPresignedPutUrlSchema", () => {
           it(`should accept valid image extension: ${extension}`, () => {
             // Arrange
             const fileName = `test-image${extension}`
+
             // Act
             const result = getPresignedPutUrlSchema.safeParse({
               ...validBaseData,
               fileName,
             })
+
             // Assert
             expect(result.success).toBe(true)
           })
@@ -45,6 +47,7 @@ describe("getPresignedPutUrlSchema", () => {
           ...validBaseData,
           fileName: "test-image.svg",
         })
+
         // Assert
         expect(result.success).toBe(false)
       })
@@ -55,11 +58,13 @@ describe("getPresignedPutUrlSchema", () => {
           it(`should accept valid file extension: ${extension}`, () => {
             // Arrange
             const fileName = `test-file${extension}`
+
             // Act
             const result = getPresignedPutUrlSchema.safeParse({
               ...validBaseData,
               fileName,
             })
+
             // Assert
             expect(result.success).toBe(true)
           })
@@ -281,6 +286,7 @@ describe("getPresignedPutUrlSchema", () => {
           ...validBaseData,
           // fileName is missing
         })
+
         // Assert
         expect(result.success).toBe(false)
         if (!result.success) {
@@ -294,6 +300,7 @@ describe("getPresignedPutUrlSchema", () => {
           ...validBaseData,
           fileName: "",
         })
+
         // Assert
         expect(result.success).toBe(false)
       })
@@ -377,6 +384,7 @@ describe("getPresignedPutUrlForBakeSchema", () => {
       ...baseInput,
       fileSize: MAX_IMG_FILE_SIZE_BYTES + 1,
     })
+
     // Assert
     expect(result.success).toBe(false)
   })
@@ -387,6 +395,7 @@ describe("getPresignedPutUrlForBakeSchema", () => {
       ...baseInput,
       fileSize: MAX_IMG_FILE_SIZE_BYTES,
     })
+
     // Assert
     expect(result.success).toBe(true)
   })
@@ -398,6 +407,7 @@ describe("getPresignedPutUrlForBakeSchema", () => {
       originalKey: "a".repeat(1025),
       fileSize: 1000,
     })
+
     // Assert
     expect(result.success).toBe(false)
   })

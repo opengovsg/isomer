@@ -599,10 +599,13 @@ describe("auditLogExport processor", () => {
 
     // Act
     const row = await getRequest(request.id)
+
     // Assert
     expect(row.status).toBe("Done")
+
     // Arrange / Act
     const expectedSlug = longName.replace(/[/\\]/g, "-").slice(0, 100)
+
     // Assert
     expect(row.objectKey).toBe(
       `audit-log-exports/${site.id}/${request.id}/${expectedSlug}-activity-2024-03-01-to-2024-03-31.csv`,
@@ -1029,24 +1032,29 @@ describe("auditLogExport processor", () => {
       // Sweep 1: both rows reach Done, the batch email is attempted and fails.
       // Act
       await processPendingAuditLogExports()
+
       // Assert
       expect(mockSendAuditLogExportBatchReadyEmail).toHaveBeenCalledTimes(1)
 
       // Arrange
       const siteIds = [siteA.id, siteB.id]
+
       // Act
       const rowsAfterFailure = await db
         .selectFrom("AuditLogExportRequest")
         .where("siteId", "in", siteIds)
         .selectAll()
         .execute()
+
       // Rows stay Done (not reverted to Pending/Failed)...
       // Assert
       expect(rowsAfterFailure.every((r) => r.status === "Done")).toBe(true)
+
       // ...and the batch claim is released (emailedAt back to null) so a later
       // sweep can retry.
       // Arrange / Act
       const batchAfterFailure = await getBatch(batchId)
+
       // Assert
       expect(batchAfterFailure.emailedAt).toBeNull()
       expect(batchAfterFailure.emailAttempts).toBe(1)
@@ -1055,6 +1063,7 @@ describe("auditLogExport processor", () => {
       // un-emailed batch and resends successfully.
       // Arrange / Act
       await processPendingAuditLogExports()
+
       // Assert
       expect(mockSendAuditLogExportBatchReadyEmail).toHaveBeenCalledTimes(2)
 
@@ -1064,10 +1073,13 @@ describe("auditLogExport processor", () => {
         .where("siteId", "in", siteIds)
         .selectAll()
         .execute()
+
       // Assert
       expect(rowsAfterRetry.every((r) => r.status === "Done")).toBe(true)
+
       // Arrange / Act
       const batchAfterRetry = await getBatch(batchId)
+
       // Assert
       expect(batchAfterRetry.emailedAt).not.toBeNull()
       expect(batchAfterRetry.emailAttempts).toBe(2)
@@ -1112,6 +1124,7 @@ describe("auditLogExport processor", () => {
       await processPendingAuditLogExports()
       // Act
       await processPendingAuditLogExports()
+
       // Assert
       expect(mockSendAuditLogExportBatchReadyEmail).toHaveBeenCalledTimes(3)
 
@@ -1119,6 +1132,7 @@ describe("auditLogExport processor", () => {
       // stamped so it drops out of the ready-to-email backstop.
       // Arrange / Act
       await processPendingAuditLogExports()
+
       // Assert
       expect(mockSendAuditLogExportBatchReadyEmail).toHaveBeenCalledTimes(3)
 
@@ -1128,12 +1142,15 @@ describe("auditLogExport processor", () => {
         .where("siteId", "in", [siteA.id, siteB.id])
         .selectAll()
         .execute()
+
       // The exports themselves succeeded and stay Done.
       // Assert
       expect(rows.every((r) => r.status === "Done")).toBe(true)
+
       // The batch is stamped (given up) and charged exactly MAX_ATTEMPTS.
       // Arrange / Act
       const batch = await getBatch(batchId)
+
       // Assert
       expect(batch.emailedAt).not.toBeNull()
       expect(batch.emailAttempts).toBe(3)

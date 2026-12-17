@@ -8,11 +8,13 @@ describe("SearchField", () => {
     // Arrange
     const { getByRole } = render(<SearchField aria-label="Search" />)
     const input = getByRole("searchbox")
+
     // Act
     const fieldGroup = input.parentElement
 
     // Assert
     expect(fieldGroup).not.toBeNull()
+
     // Arrange
     if (!fieldGroup) {
       throw new Error("Expected the search input to have a field group")

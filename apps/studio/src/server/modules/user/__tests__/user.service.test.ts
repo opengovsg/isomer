@@ -30,6 +30,7 @@ describe("user.service", () => {
 
       // Act
       const result = await isUserDeleted(email)
+
       // Assert
       expect(result).toBe(false)
     })
@@ -45,6 +46,7 @@ describe("user.service", () => {
 
       // Act
       const result = await isUserDeleted(email)
+
       // Assert
       expect(result).toBe(true)
     })
@@ -83,6 +85,7 @@ describe("user.service", () => {
           tx,
         })
       })
+
       // Assert
       await expect(result).rejects.toThrow(
         new TRPCError({
@@ -131,6 +134,7 @@ describe("user.service", () => {
           tx,
         })
       })
+
       // Assert
       await expect(result).rejects.toThrow(
         new TRPCError({
@@ -249,6 +253,7 @@ describe("user.service", () => {
           tx,
         })
       })
+
       // Assert
       await expect(result).rejects.toThrow(
         new TRPCError({
@@ -347,6 +352,7 @@ describe("user.service", () => {
           tx,
         })
       })
+
       // Assert
       expect(result).toEqual(expect.anything())
 
@@ -400,6 +406,7 @@ describe("user.service", () => {
             tx,
           })
         })
+
       // Assert: Verify user in database
       const dbUserResult = await db
         .selectFrom("User")
@@ -485,6 +492,7 @@ describe("user.service", () => {
             tx,
           })
         })
+
       // Assert: Verify user in database
       const dbUserResult = await db
         .selectFrom("User")

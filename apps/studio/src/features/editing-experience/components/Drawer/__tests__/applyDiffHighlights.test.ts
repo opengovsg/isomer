@@ -19,10 +19,12 @@ describe("resolveRoute", () => {
     const doc = buildDoc(
       "<div><p>first</p><p>second</p></div><section>third</section>",
     )
+
     // body.childNodes: [0: div, 1: section]
     // div.childNodes: [0: p(first), 1: p(second)]
     // Act
     const node = resolveRoute(doc.body, [0, 1])
+
     // Assert
     expect(node?.textContent).toBe("second")
   })
@@ -30,6 +32,7 @@ describe("resolveRoute", () => {
   it("returns null for an out-of-bounds route", () => {
     // Arrange / Act
     const doc = buildDoc("<div></div>")
+
     // Assert
     expect(resolveRoute(doc.body, [0, 5])).toBeNull()
   })
@@ -37,6 +40,7 @@ describe("resolveRoute", () => {
   it("returns null for an empty route pointing past the root's own children", () => {
     // Arrange / Act
     const doc = buildDoc("")
+
     // Assert
     expect(resolveRoute(doc.body, [0])).toBeNull()
   })
@@ -55,6 +59,7 @@ describe("applyDiffHighlights", () => {
 
     // Act
     const p = doc.querySelector("p")
+
     // Assert
     expect(p?.classList.contains("isomer-diff-highlight")).toBe(true)
     expect(p?.classList.contains("isomer-diff-highlight--added")).toBe(true)
@@ -70,6 +75,7 @@ describe("applyDiffHighlights", () => {
 
     // Act
     const [first, second] = doc.querySelectorAll("p")
+
     // Assert
     expect(first?.classList.contains("isomer-diff-highlight--removed")).toBe(
       true,
@@ -90,6 +96,7 @@ describe("applyDiffHighlights", () => {
   it("injects the highlight stylesheet into the document head exactly once", () => {
     // Arrange
     applyDiffHighlights(doc, [{ route: [0, 0], kind: "added" }])
+
     // Act
     applyDiffHighlights(doc, [{ route: [0, 1], kind: "removed" }])
 
@@ -108,6 +115,7 @@ describe("applyDiffHighlights", () => {
 
     // Act
     const p = textDoc.querySelector("p")
+
     // Assert
     expect(p?.classList.contains("isomer-diff-highlight")).toBe(true)
     expect(p?.classList.contains("isomer-diff-highlight--added")).toBe(true)
@@ -121,6 +129,7 @@ describe("applyDiffHighlights", () => {
 
     // Act
     const p = doc.querySelector("p")
+
     // Assert
     expect(p?.querySelectorAll(".isomer-diff-badge")).toHaveLength(1)
   })
@@ -132,6 +141,7 @@ describe("applyDiffHighlights", () => {
 
     // Act
     const p = doc.querySelector("p")
+
     // Assert
     expect(p?.classList.contains("isomer-diff-highlight--modified")).toBe(true)
     expect(p?.classList.contains("isomer-diff-highlight--removed")).toBe(false)
@@ -152,6 +162,7 @@ describe("applyDiffHighlights", () => {
 
     // Act
     const [first, second] = doc.querySelectorAll("p")
+
     // Assert
     expect(first?.classList.contains("isomer-diff-highlight")).toBe(false)
     expect(second?.classList.contains("isomer-diff-highlight--added")).toBe(
@@ -165,6 +176,7 @@ describe("applyDiffHighlights", () => {
 
     // Act
     const badge = doc.querySelector(".isomer-diff-badge")
+
     // Assert
     expect(badge?.getAttribute("aria-hidden")).toBe("true")
   })
@@ -188,6 +200,7 @@ describe("applyDiffHighlights positioning (real jsdom document)", () => {
 
     // Act
     const p = document.querySelector("p")
+
     // Assert
     expect(p?.style.position).toBe("relative")
   })
@@ -200,6 +213,7 @@ describe("applyDiffHighlights positioning (real jsdom document)", () => {
 
     // Act
     const p = document.querySelector("p")
+
     // Assert
     expect(p?.style.position).toBe("absolute")
   })
@@ -212,11 +226,13 @@ describe("setHighlightsVisible", () => {
 
     // Act
     setHighlightsVisible(doc, false)
+
     // Assert
     expect(doc.body.classList.contains("isomer-diff-hidden")).toBe(true)
 
     // Arrange / Act
     setHighlightsVisible(doc, true)
+
     // Assert
     expect(doc.body.classList.contains("isomer-diff-hidden")).toBe(false)
   })

@@ -300,6 +300,7 @@ describe("buildFeedXml", () => {
     expect(xml).toContain(
       '<atom:link href="https://www.isomer.gov.sg/newsroom/rss.xml" rel="self" type="application/rss+xml" />',
     )
+
     // Assert — items
     expect(xml.match(/<item>/g)).toHaveLength(3)
     expect(xml).toContain(

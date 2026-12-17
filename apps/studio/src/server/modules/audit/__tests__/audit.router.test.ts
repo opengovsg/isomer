@@ -457,6 +457,7 @@ describe("audit.router", async () => {
           month: VALID_MONTH,
           reportType: "Activity",
         })
+
         // Assert
         expect(result).toHaveLength(2)
 
@@ -465,14 +466,17 @@ describe("audit.router", async () => {
           getRequestRows({ siteId: siteA.id, userId: session.userId! }),
           getRequestRows({ siteId: siteB.id, userId: session.userId! }),
         ])
+
         // Assert
         expect(rowsA).toHaveLength(1)
         expect(rowsB).toHaveLength(1)
 
         // Arrange
         const batchIdA = rowsA[0]?.batchId
+
         // Act
         const batchIdB = rowsB[0]?.batchId
+
         // Assert
         expect(batchIdA).toEqual(expect.any(String))
         expect(batchIdA).toBeTruthy()
@@ -499,6 +503,7 @@ describe("audit.router", async () => {
           siteId: site.id,
           userId: session.userId!,
         })
+
         // Assert
         expect(rows).toHaveLength(1)
         expect(rows[0]?.batchId).toBeNull()

@@ -116,6 +116,7 @@ describe("isPhoneNumber", () => {
     it("should handle very long strings", () => {
       // Arrange / Act
       const longString = "1".repeat(100)
+
       // Assert
       expect(isPhoneNumber(longString)).toBe(false)
     })

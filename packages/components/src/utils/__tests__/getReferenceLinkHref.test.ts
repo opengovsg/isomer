@@ -31,6 +31,7 @@ describe("getReferenceLinkHref", () => {
       EXAMPLE_SITEMAP_ARRAY,
       "https://assets.example.com",
     )
+
     // Assert
     expect(result).toBeUndefined()
   })
@@ -63,6 +64,7 @@ describe("getReferenceLinkHref", () => {
       EXAMPLE_SITEMAP_ARRAY,
       "https://assets.example.com",
     )
+
     // Assert
     expect(result).toBe("/page-1")
   })
@@ -74,6 +76,7 @@ describe("getReferenceLinkHref", () => {
       EXAMPLE_SITEMAP_ARRAY,
       "https://assets.example.com",
     )
+
     // Assert
     expect(result).toBe("[resource:1:999]")
   })
@@ -85,6 +88,7 @@ describe("getReferenceLinkHref", () => {
       EXAMPLE_SITEMAP_ARRAY,
       "https://assets.example.com",
     )
+
     // Assert
     expect(result).toBe(
       "https://assets.example.com/1/dc2b609a-355e-406c-af6c-003683731e7e/RFP%20Template.docx",

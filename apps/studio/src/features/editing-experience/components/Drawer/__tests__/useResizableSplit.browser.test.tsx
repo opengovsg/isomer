@@ -74,11 +74,13 @@ describe("useResizableSplit", () => {
     fireEvent.pointerDown(separator, { clientX: left + 500 })
     // Act
     fireEvent.pointerMove(window, { clientX: left - 100 })
+
     // Assert
     expect(separator.getAttribute("aria-valuenow")).toBe("10")
 
     // Arrange / Act
     fireEvent.pointerMove(window, { clientX: left + CONTAINER_WIDTH + 100 })
+
     // Assert
     expect(separator.getAttribute("aria-valuenow")).toBe("90")
   })
@@ -89,13 +91,16 @@ describe("useResizableSplit", () => {
 
     // Act
     fireEvent.keyDown(separator, { key: "ArrowLeft" })
+
     // Assert
     expect(separator.getAttribute("aria-valuenow")).toBe("45")
 
     // Arrange
     fireEvent.keyDown(separator, { key: "ArrowRight" })
+
     // Act
     fireEvent.keyDown(separator, { key: "ArrowRight" })
+
     // Assert
     expect(separator.getAttribute("aria-valuenow")).toBe("55")
   })

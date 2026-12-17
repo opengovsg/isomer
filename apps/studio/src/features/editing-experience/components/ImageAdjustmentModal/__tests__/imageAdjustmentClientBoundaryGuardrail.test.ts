@@ -64,6 +64,7 @@ describe("imageAdjustment client boundary guardrail", () => {
     const offenders = [...collectClientFiles()]
       .filter((file) => /imageAdjustment/i.test(fs.readFileSync(file, "utf-8")))
       .map((file) => path.relative(COMPONENTS_DIR, file))
+
     // Assert
     expect(offenders).toEqual([])
   })

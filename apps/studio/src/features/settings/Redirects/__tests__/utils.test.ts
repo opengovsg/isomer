@@ -126,6 +126,7 @@ describe("getDestinationDisplay", () => {
     const infoByDestination = new Map<string, ResolvedDestination>([
       ["[resource:1:2]", { permalink: "/about/contact", warn: false }],
     ])
+
     // Assert
     expect(
       getDestinationDisplay("[resource:1:2]", "/old", infoByDestination),
@@ -140,6 +141,7 @@ describe("getDestinationDisplay", () => {
     const infoByDestination = new Map<string, ResolvedDestination>([
       ["[resource:1:2]", { permalink: "/about/contact/", warn: false }],
     ])
+
     // Assert
     expect(
       getDestinationDisplay("[resource:1:2]", "/old", infoByDestination),
@@ -151,6 +153,7 @@ describe("getDestinationDisplay", () => {
     const infoByDestination = new Map<string, ResolvedDestination>([
       ["[resource:1:2]", { permalink: "/", warn: false }],
     ])
+
     // Assert
     expect(
       getDestinationDisplay("[resource:1:2]", "/old", infoByDestination),
@@ -162,6 +165,7 @@ describe("getDestinationDisplay", () => {
     const infoByDestination = new Map<string, ResolvedDestination>([
       ["[resource:1:2]", { permalink: "/about/contact", warn: false }],
     ])
+
     // Assert
     expect(
       getDestinationDisplay("[resource:1:2]", "/old/*", infoByDestination),
@@ -173,6 +177,7 @@ describe("getDestinationDisplay", () => {
     const infoByDestination = new Map<string, ResolvedDestination>([
       ["[resource:1:2]", { permalink: "/about/contact/", warn: false }],
     ])
+
     // Assert
     expect(
       getDestinationDisplay("[resource:1:2]", "/old/*", infoByDestination),
@@ -184,6 +189,7 @@ describe("getDestinationDisplay", () => {
     const infoByDestination = new Map<string, ResolvedDestination>([
       ["[resource:1:2]", { permalink: "/", warn: false }],
     ])
+
     // Assert
     expect(
       getDestinationDisplay("[resource:1:2]", "/old/*", infoByDestination),
@@ -195,6 +201,7 @@ describe("getDestinationDisplay", () => {
     const infoByDestination = new Map<string, ResolvedDestination>([
       ["[resource:1:2]", { permalink: null, warn: true }],
     ])
+
     // Assert
     expect(
       getDestinationDisplay("[resource:1:2]", "/old", infoByDestination),
@@ -211,6 +218,7 @@ describe("shouldWarnDestination", () => {
       ["[resource:1:2]", { permalink: null, warn: true }],
       ["/unpublished", { permalink: null, warn: true }],
     ])
+
     // Assert
     expect(shouldWarnDestination("[resource:1:2]", infoByDestination)).toBe(
       true,
@@ -223,6 +231,7 @@ describe("shouldWarnDestination", () => {
     const infoByDestination = new Map<string, ResolvedDestination>([
       ["[resource:1:2]", { permalink: "/about/contact", warn: false }],
     ])
+
     // Assert
     expect(shouldWarnDestination("[resource:1:2]", infoByDestination)).toBe(
       false,

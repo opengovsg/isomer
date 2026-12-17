@@ -52,6 +52,7 @@ describe("TableSizePicker", () => {
   it("does not show the size grid until the button is clicked", () => {
     // Arrange / Act
     renderHarness()
+
     // Assert
     expect(screen.queryByRole("group", { name: "Select table size" })).toBe(
       null,
@@ -132,11 +133,13 @@ describe("TableSizePicker", () => {
 
     // Act
     const rows = screen.getAllByRole("row")
+
     // Assert
     expect(rows).toHaveLength(3)
 
     // Arrange / Act
     const headerCells = screen.getAllByRole("columnheader")
+
     // Assert
     expect(headerCells).toHaveLength(4)
   })
@@ -168,6 +171,7 @@ describe("TableSizePicker", () => {
     await waitFor(() => {
       expect(screen.queryByRole("row")).toBe(null)
     })
+
     // Assert
     expect(
       await screen.findByRole("button", { name: "Table" }),
@@ -193,6 +197,7 @@ describe("TableSizePicker", () => {
     const deleteButton = await screen.findByRole("button", {
       name: "Delete table",
     })
+
     // Assert
     expect(getComputedStyle(deleteButton).backgroundColor).not.toBe(
       neutralBackground,

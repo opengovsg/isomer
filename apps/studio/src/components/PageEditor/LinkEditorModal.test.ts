@@ -10,6 +10,7 @@ describe("linkEditorSchema", () => {
       linkText: "Isomer",
       linkHref: "https://isomer.gov.sg",
     })
+
     // Assert
     expect(result.success).toBe(true)
   })
@@ -20,6 +21,7 @@ describe("linkEditorSchema", () => {
       linkText: "",
       linkHref: "https://isomer.gov.sg",
     })
+
     // Assert
     expect(result.success).toBe(false)
   })
@@ -30,6 +32,7 @@ describe("linkEditorSchema", () => {
       linkText: "Isomer",
       linkHref: "",
     })
+
     // Assert
     expect(result.success).toBe(false)
   })
@@ -40,6 +43,7 @@ describe("linkEditorSchema", () => {
       linkText: "Isomer",
       linkHref: "  https://isomer.gov.sg  ",
     })
+
     // Assert
     expect(result.success).toBe(true)
     if (result.success) {
@@ -53,6 +57,7 @@ describe("linkEditorSchema", () => {
       linkText: "Isomer",
       linkHref: "   ",
     })
+
     // Assert
     expect(result.success).toBe(false)
   })
@@ -63,6 +68,7 @@ describe("linkEditorSchema", () => {
       linkText: "Isomer",
       linkHref: "https://example.com/foo\tbar\nbaz",
     })
+
     // Assert
     expect(result.success).toBe(true)
   })
@@ -73,6 +79,7 @@ describe("linkEditorSchema", () => {
       linkText: "Isomer",
       linkHref: "https://",
     })
+
     // Assert
     expect(result.success).toBe(false)
   })
@@ -83,6 +90,7 @@ describe("linkEditorSchema", () => {
       linkText: "Isomer",
       linkHref: "mailto:",
     })
+
     // Assert
     expect(result.success).toBe(false)
   })
@@ -93,6 +101,7 @@ describe("linkEditorSchema", () => {
       linkText: "Isomer",
       linkHref: "https://exa mple.com",
     })
+
     // Assert
     expect(result.success).toBe(false)
   })
@@ -103,6 +112,7 @@ describe("linkEditorSchema", () => {
       linkText: "Isomer",
       linkHref: "mailto:foo@example.com",
     })
+
     // Assert
     expect(result.success).toBe(true)
   })
@@ -113,6 +123,7 @@ describe("linkEditorSchema", () => {
       linkText: "Isomer",
       linkHref: "[resource:1:2]",
     })
+
     // Assert
     expect(result.success).toBe(true)
   })
@@ -123,6 +134,7 @@ describe("linkEditorSchema", () => {
       linkText: "Isomer",
       linkHref: "/123/550e8400-e29b-41d4-a716-446655440000/file.pdf",
     })
+
     // Assert
     expect(result.success).toBe(true)
   })
@@ -139,6 +151,7 @@ describe("linkEditorSchema", () => {
         linkText: "Isomer",
         linkHref,
       })
+
       // Assert
       expect(result.success).toBe(false)
     },
@@ -162,6 +175,7 @@ describe("linkEditorSchema", () => {
       linkText: "Isomer",
       linkHref,
     })
+
     // Assert
     expect(result.success).toBe(false)
   })

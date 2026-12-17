@@ -769,8 +769,10 @@ describe("resource.service", () => {
     it("should return the nav bar for the given site", async () => {
       // Arrange
       const { site } = await setupSite()
+
       // Act
       const result = await getNavBar(db, site.id)
+
       // Assert
       expect(result).toBeDefined()
       expect(result.siteId).toBe(site.id)
@@ -779,6 +781,7 @@ describe("resource.service", () => {
     it("should throw an error if the `siteId` is not found", async () => {
       // Act
       const result = getNavBar(db, 99999)
+
       // Assert
       await expect(result).rejects.toThrow()
     })
@@ -788,8 +791,10 @@ describe("resource.service", () => {
     it("should return the footer for the given site", async () => {
       // Arrange
       const { site } = await setupSite()
+
       // Act
       const result = await getFooter(db, site.id)
+
       // Assert
       expect(result).toBeDefined()
       expect(result.siteId).toBe(site.id)
@@ -798,6 +803,7 @@ describe("resource.service", () => {
     it("should throw an error if the `siteId` is not found", async () => {
       // Act
       const result = getFooter(db, 99999)
+
       // Assert
       await expect(result).rejects.toThrow()
     })
@@ -822,8 +828,10 @@ describe("resource.service", () => {
     it("should throw an error if the `resourceId` doesn't exist", async () => {
       // Arrange
       const { site } = await setupSite()
+
       // Act
       const result = getLocalisedSitemap(site.id, 99999)
+
       // Assert
       await expect(result).rejects.toThrow()
     })
@@ -841,6 +849,7 @@ describe("resource.service", () => {
         state: ResourceState.Draft, // explicitly set to draft
         siteId: site.id,
       })
+
       // Act
       const result = await getLocalisedSitemap(site.id, Number(childPage.id))
 
@@ -867,6 +876,7 @@ describe("resource.service", () => {
         userId: (await setupUser({})).id,
         siteId: site.id,
       })
+
       // Act
       const result = await getLocalisedSitemap(site.id, Number(childPage.id))
 
@@ -1857,10 +1867,12 @@ describe("resource.service", () => {
       const { site: siteA, page: pageA } = await setupPageResource({
         resourceType: ResourceType.Page,
       })
+
       // Act
       const { site: siteB, page: pageB } = await setupPageResource({
         resourceType: ResourceType.Page,
       })
+
       // Assert
       expect(siteA.id).not.toBe(siteB.id)
 
@@ -1871,6 +1883,7 @@ describe("resource.service", () => {
         resourceIds: [pageB.id],
         siteId: siteA.id,
       })
+
       // Assert
       expect(crossSite).toEqual([])
 
@@ -1880,6 +1893,7 @@ describe("resource.service", () => {
         resourceIds: [pageA.id],
         siteId: siteA.id,
       })
+
       // Assert
       expect(sameSite).toHaveLength(1)
       expect(sameSite[0]?.id).toBe(pageA.id)

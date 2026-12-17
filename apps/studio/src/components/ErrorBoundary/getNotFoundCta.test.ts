@@ -24,6 +24,7 @@ describe("getNotFoundCta", () => {
 
   it("should link to all sites when the failing route is the site dashboard itself", () => {
     // Arrange: getRootPage throws NOT_FOUND on /sites/[siteId] with no RootPage row.
+
     // Act
     const result = getNotFoundCta("/sites/[siteId]", "1")
 

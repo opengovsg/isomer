@@ -201,6 +201,7 @@ describe("move", () => {
   it("holds position when the container cannot be measured", () => {
     // Arrange
     const pending = run(pressOn(1))
+
     // Act
     const dragging = draggingRow1()
 

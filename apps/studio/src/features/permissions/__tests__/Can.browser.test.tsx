@@ -32,6 +32,7 @@ describe("<Can> render-prop contract", () => {
   it("passes a single object exposing `isAllowed`, not a positional boolean", () => {
     // Arrange
     let received: unknown
+
     // Act
     renderWithAbility(
       <Can do="publish" on="Resource" passThrough>
@@ -50,6 +51,7 @@ describe("<Can> render-prop contract", () => {
   it("reports `isAllowed: false` for a denied action", () => {
     // Arrange
     let received: unknown
+
     // Act
     renderWithAbility(
       <Can do="delete" on="Resource" passThrough>

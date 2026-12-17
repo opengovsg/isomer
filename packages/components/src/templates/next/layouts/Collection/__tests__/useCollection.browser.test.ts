@@ -23,6 +23,7 @@ describe("useCollection", () => {
   describe("appliedFilters", () => {
     it("returns empty array when filters param is absent", () => {
       // Arrange — no filters param in URL (set in beforeEach)
+
       // Act
       const { result } = renderHook(() => useCollection({ items: [] }))
 

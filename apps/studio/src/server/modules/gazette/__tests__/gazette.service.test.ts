@@ -39,6 +39,7 @@ describe("gazette.service", () => {
     it("allows a Toppan-email user", async () => {
       // Arrange / Act
       const user = await setupUser({ email: "anyone@toppannext.com" })
+
       // Assert
       await expect(assertGazetteAccess(user.id)).resolves.toBeUndefined()
     })
@@ -48,6 +49,7 @@ describe("gazette.service", () => {
       async (email) => {
         // Arrange / Act
         const user = await setupUser({ email })
+
         // Assert
         await expect(assertGazetteAccess(user.id)).resolves.toBeUndefined()
       },
@@ -56,8 +58,10 @@ describe("gazette.service", () => {
     it("allows a Core IsomerAdmin even without a Toppan email", async () => {
       // Arrange
       const user = await setupUser({ email: "admin@example.com" })
+
       // Act
       await setupIsomerAdmin({ userId: user.id, role: IsomerAdminRole.Core })
+
       // Assert
       await expect(assertGazetteAccess(user.id)).resolves.toBeUndefined()
     })
@@ -65,11 +69,13 @@ describe("gazette.service", () => {
     it("allows a Migrator IsomerAdmin", async () => {
       // Arrange
       const user = await setupUser({ email: "migrator@example.com" })
+
       // Act
       await setupIsomerAdmin({
         userId: user.id,
         role: IsomerAdminRole.Migrator,
       })
+
       // Assert
       await expect(assertGazetteAccess(user.id)).resolves.toBeUndefined()
     })
@@ -77,6 +83,7 @@ describe("gazette.service", () => {
     it("rejects a user who is neither Toppan nor a qualifying admin", async () => {
       // Arrange / Act
       const user = await setupUser({ email: "user@example.com" })
+
       // Assert
       await expect(assertGazetteAccess(user.id)).rejects.toThrowError(
         new TRPCError({
@@ -126,8 +133,10 @@ describe("gazette.service", () => {
         "2026/Government Gazette/Public/renamed-weird-name.pdf",
       )
       expect(copySpy).toHaveBeenCalledTimes(1)
+
       // Arrange / Act
       const args = copySpy.mock.calls[0]![0]
+
       // Assert
       expect(args.SourceKey).toBe("2026/Government Gazette/Public/original.pdf")
       expect(args.DestKey).toBe(newKey)
@@ -149,6 +158,7 @@ describe("gazette.service", () => {
 
       // Act
       const args = signedPutSpy.mock.calls[0]![0]
+
       // Assert
       expect(args.Tagging).toContain("scheduledAt=1700000000000")
       expect(args.ContentLength).toBe(1234)
@@ -167,6 +177,7 @@ describe("gazette.service", () => {
 
       // Act
       const args = signedPutSpy.mock.calls[0]![0]
+
       // Assert
       expect(args.Tagging).toBeUndefined()
     })

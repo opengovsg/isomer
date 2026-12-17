@@ -64,10 +64,13 @@ describe("client", () => {
       // verify that the schedule was created in the database
       // Arrange / Act
       const existingSchedules = await globalForPgboss.pgBoss!.getSchedules()
+
       // Assert
       expect(existingSchedules.length).toBe(1)
+
       // Arrange / Act
       const schedule = existingSchedules[0]
+
       // Assert
       expect(schedule!.cron).toBe("* * * * *")
       expect(schedule!.name).toBe("test-job")
@@ -75,6 +78,7 @@ describe("client", () => {
       // verify that the queue was created in the database
       // Arrange / Act
       const queue = await globalForPgboss.pgBoss!.getQueue("test-job")
+
       // Assert
       expect(queue).toBeDefined()
 
@@ -83,8 +87,10 @@ describe("client", () => {
       const offWorkSpy = vi
         .spyOn(globalForPgboss.pgBoss!, "offWork")
         .mockResolvedValue()
+
       // Act
       await stop()
+
       // Assert
       expect(offWorkSpy).toHaveBeenCalledTimes(1)
     })
@@ -107,6 +113,7 @@ describe("client", () => {
       // Verify that only one schedule exists in the database
       // Act
       const existingSchedules = await globalForPgboss.pgBoss!.getSchedules()
+
       // Assert
       expect(existingSchedules.length).toBe(1)
 
@@ -115,8 +122,10 @@ describe("client", () => {
       const offWorkSpy = vi
         .spyOn(globalForPgboss.pgBoss!, "offWork")
         .mockResolvedValue()
+
       // Act
       await stop()
+
       // Assert
       expect(offWorkSpy).toHaveBeenCalledTimes(1)
     })

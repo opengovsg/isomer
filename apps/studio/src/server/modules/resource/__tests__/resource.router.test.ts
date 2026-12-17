@@ -1953,6 +1953,7 @@ describe("resource.router", async () => {
 
         // Act
         const redirects = await liveRedirects(site.id)
+
         // Assert
         expect(redirects).toHaveLength(1)
         expect(redirects[0]!.source).toBe("/old-page")
@@ -2043,6 +2044,7 @@ describe("resource.router", async () => {
           .where("siteId", "=", site.id)
           .where("source", "=", "/dest/old-page")
           .executeTakeFirstOrThrow()
+
         // Assert
         expect(reclaimed.deletedAt).not.toBeNull()
       })
@@ -2095,6 +2097,7 @@ describe("resource.router", async () => {
           permalink: "old-page",
           state: ResourceState.Draft,
         })
+
         // Act
         await db
           .insertInto("Redirect")
@@ -2146,6 +2149,7 @@ describe("resource.router", async () => {
 
         // Act
         const redirects = await liveRedirects(site.id)
+
         // Assert
         expect(redirects).toHaveLength(1)
         expect(redirects[0]!.source).toBe("/src-collection/old-article")
@@ -2189,6 +2193,7 @@ describe("resource.router", async () => {
 
           // Act
           const redirects = await liveRedirects(site.id)
+
           // Assert
           expect(redirects).toHaveLength(1)
           expect(redirects[0]!.source).toBe("/src-folder/*")
@@ -2220,12 +2225,14 @@ describe("resource.router", async () => {
 
           // Assert
           await expect(result).rejects.toMatchObject({ code: "CONFLICT" })
+
           // Arrange / Act
           const stillThere = await db
             .selectFrom("Resource")
             .select("parentId")
             .where("id", "=", sourceFolder.id)
             .executeTakeFirstOrThrow()
+
           // Assert
           expect(String(stillThere.parentId)).toBe(String(rootPage.id))
         })
@@ -2381,6 +2388,7 @@ describe("resource.router", async () => {
           state: ResourceState.Published,
           userId: session.userId,
         })
+
         // Act
         await setupAdminPermissions({
           userId: session.userId,
@@ -2417,6 +2425,7 @@ describe("resource.router", async () => {
           resourceType: ResourceType.Page,
           permalink: "page-to-move",
         })
+
         // Act
         await setupAdminPermissions({
           userId: session.userId,
@@ -2494,6 +2503,7 @@ describe("resource.router", async () => {
           state: ResourceState.Published,
           userId: session.userId,
         })
+
         // Act
         await setupAdminPermissions({
           userId: session.userId,
@@ -2527,6 +2537,7 @@ describe("resource.router", async () => {
           state: ResourceState.Published,
           userId: session.userId,
         })
+
         // Act
         await setupAdminPermissions({
           userId: session.userId,
@@ -4293,11 +4304,13 @@ describe("resource.router", async () => {
             "This collection has live pages inside it — unpublish them before deleting",
         }),
       )
+
       // Arrange / Act
       const actual = await db
         .selectFrom("Resource")
         .where("id", "=", collection.id)
         .executeTakeFirst()
+
       // Assert
       expect(actual).not.toBeUndefined()
     })
