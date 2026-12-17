@@ -370,5 +370,21 @@ tester.run("isomer/test-arrange-act-assert", testArrangeActAssertRule, {
       `,
       errors: [{ messageId: "markerBlankLine" }],
     },
+    {
+      code: `
+        it("no blank line above later markers", () => {
+          // Arrange
+          const x = 1
+          // Act
+          const result = fn(x)
+          // Assert
+          expect(result).toBe(1)
+        })
+      `,
+      errors: [
+        { messageId: "markerLeadingBlank" },
+        { messageId: "markerLeadingBlank" },
+      ],
+    },
   ],
 })

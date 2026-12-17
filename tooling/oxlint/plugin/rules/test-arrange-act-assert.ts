@@ -260,6 +260,8 @@ export const testArrangeActAssertRule = defineRule({
         "AAA markers must stay in Arrange → Act → Assert order within a cycle (found {{phases}}). After Assert, another cycle may start with Arrange or Act.",
       markerBlankLine:
         "Remove the blank line after this Arrange / Act / Assert comment so it sits on the line directly above the code it marks.",
+      markerLeadingBlank:
+        "Add a blank line above this Arrange / Act / Assert comment.",
     },
   },
   create(context) {
@@ -308,6 +310,7 @@ export const testArrangeActAssertRule = defineRule({
 
         const source = sourceCode.getText()
         const phases: AaaPhase[] = []
+        let previousMarkerEnd = 0
 
         for (const group of commentGroups(callback)) {
           const { comments } = group
@@ -320,7 +323,18 @@ export const testArrangeActAssertRule = defineRule({
               continue
             }
 
+            if (
+              phases.length > 0 &&
+              !hasBlankLineBetween(source, previousMarkerEnd, comment.start)
+            ) {
+              context.report({
+                loc: comment.loc,
+                messageId: "markerLeadingBlank",
+              })
+            }
+
             phases.push(...phasesInComment)
+            previousMarkerEnd = comment.end
 
             const nextStart = comments[index + 1]?.start ?? group.followingStart
             if (hasBlankLineBetween(source, comment.end, nextStart)) {
