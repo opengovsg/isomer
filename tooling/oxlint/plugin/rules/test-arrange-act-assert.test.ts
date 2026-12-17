@@ -214,9 +214,19 @@ tester.run("isomer/test-arrange-act-assert", testArrangeActAssertRule, {
         // Act (run it)
         const result = fn()
 
-        // Assert: the value
+        // Assert — the value
         // Assert the code, not the wording
         expect(result).toBe(1)
+      })
+    `,
+    `
+      it("a note stays attached to the next marker", () => {
+        // Arrange
+        const a = 1
+
+        // the call
+        // Act — run it
+        fn(a)
       })
     `,
   ],
@@ -397,6 +407,19 @@ tester.run("isomer/test-arrange-act-assert", testArrangeActAssertRule, {
         { messageId: "markerLeadingBlank" },
         { messageId: "markerLeadingBlank" },
       ],
+    },
+    {
+      code: `
+        it("an earlier blank line does not count", () => {
+          // Arrange
+          const a = 1
+
+          const b = 2
+          // Act
+          fn(a, b)
+        })
+      `,
+      errors: [{ messageId: "markerLeadingBlank" }],
     },
   ],
 })

@@ -201,8 +201,9 @@ function phaseFromSegment(segment: string): AaaPhase | null {
   }
 
   const rest = (match[2] ?? "").trim()
-  // "Assert the code" is a sentence. "Assert:", "Assert —", and "Assert (...)" are notes.
-  if (rest !== "" && !/^[-:—–(]/.test(rest)) {
+  // "Assert the code" and "Assert-style" are not markers.
+  // "Assert:", "Assert —", "Assert (...)", and "Act - note" are.
+  if (rest !== "" && !/^(?:[:—–(]|-\s)/.test(rest)) {
     return null
   }
 
@@ -237,6 +238,41 @@ function hasBlankLineBetween(
   to: number,
 ): boolean {
   return /\n[ \t]*\n/.test(source.slice(from, to))
+}
+
+function isCommentLine(line: string): boolean {
+  const trimmed = line.trim()
+  return (
+    trimmed.startsWith("//") ||
+    trimmed.startsWith("/*") ||
+    trimmed.startsWith("*") ||
+    trimmed.startsWith("*/")
+  )
+}
+
+// A later marker needs a blank line above it, or above the note comments
+// attached to it. A blank line earlier in the test does not count.
+function hasBlankLineAboveMarker(
+  source: string,
+  commentStart: number,
+): boolean {
+  const lineStart = source.lastIndexOf("\n", commentStart - 1) + 1
+  if (lineStart === 0) {
+    return false
+  }
+
+  const prevNewline = lineStart - 1
+  const prevLineStart = source.lastIndexOf("\n", prevNewline - 1) + 1
+  const prevLine = source.slice(prevLineStart, prevNewline)
+  if (prevLine.trim() === "") {
+    return true
+  }
+
+  if (isCommentLine(prevLine) && phasesFromComment(prevLine).length === 0) {
+    return hasBlankLineAboveMarker(source, prevLineStart)
+  }
+
+  return false
 }
 
 function markersInOrder(phases: AaaPhase[]): boolean {
@@ -318,8 +354,6 @@ export const testArrangeActAssertRule = defineRule({
 
         const source = sourceCode.getText()
         const phases: AaaPhase[] = []
-        let previousMarkerEnd = 0
-
         for (const group of commentGroups(callback)) {
           const { comments } = group
           for (let index = 0; index < comments.length; index += 1) {
@@ -333,7 +367,7 @@ export const testArrangeActAssertRule = defineRule({
 
             if (
               phases.length > 0 &&
-              !hasBlankLineBetween(source, previousMarkerEnd, comment.start)
+              !hasBlankLineAboveMarker(source, comment.start)
             ) {
               context.report({
                 loc: comment.loc,
@@ -342,7 +376,6 @@ export const testArrangeActAssertRule = defineRule({
             }
 
             phases.push(...phasesInComment)
-            previousMarkerEnd = comment.end
 
             const nextComment = comments[index + 1]
             const nextIsMarker =
