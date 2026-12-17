@@ -82,13 +82,14 @@ describe("redactLogInput", () => {
   })
 
   it("omits content and blocks without serializing their values", () => {
-    // Arrange / Act / Assert
+    // Arrange / Act
     const content = {
       toJSON: () => {
         throw new Error("Unexpected serialization")
       },
     }
 
+    // Assert
     expect(
       redactLogInput({
         content: "draft",

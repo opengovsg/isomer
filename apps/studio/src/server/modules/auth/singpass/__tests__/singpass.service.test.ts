@@ -122,7 +122,7 @@ describe("login", () => {
   ])(
     "logs only safe fields when $name fails",
     async ({ error, singpassError }) => {
-      // Arrange / Act / Assert
+      // Arrange
       const logger = { info: vi.fn(), error: vi.fn(), warn: vi.fn() }
       const { privateJwk } = await createEphemeralDpopKey()
       // getAuthorizationUrl above caches a client for a different issuer.
@@ -134,6 +134,7 @@ describe("login", () => {
         .spyOn(issuer.FAPI2Client.prototype, "callback")
         .mockRejectedValue(error)
 
+      // Act
       const result = login({
         code: "code",
         codeVerifier: "verifier",
@@ -144,6 +145,7 @@ describe("login", () => {
         logger,
       })
 
+      // Assert
       await expect(result).rejects.toBe(error)
       expect(callback).toHaveBeenCalledWith(
         expect.any(String),

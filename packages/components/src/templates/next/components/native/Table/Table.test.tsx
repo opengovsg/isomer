@@ -275,7 +275,7 @@ describe("Table colgroup", () => {
 
 describe("Table backgroundColor", () => {
   it("paints palette colours on header and body cells", () => {
-    // Arrange / Act / Assert
+    // Arrange
     const html = renderToStaticMarkup(
       <Table
         type="table"
@@ -337,8 +337,10 @@ describe("Table backgroundColor", () => {
     )
 
     const openTags = [...html.matchAll(/<(th|td)\b[^>]*>/g)].map((m) => m[0])
+    // Act
     const [thPink, thBlue, tdGreen, tdBlue] = openTags
 
+    // Assert
     expect(thPink).toContain("background-color:#F7EBF1")
     expect(thBlue).toContain("background-color:#EBECF7")
     expect(tdGreen).toContain("background-color:#E9F6EC")
@@ -346,7 +348,7 @@ describe("Table backgroundColor", () => {
   })
 
   it("renders th and td per cell in a header-column row", () => {
-    // Arrange / Act / Assert
+    // Arrange
     const html = renderToStaticMarkup(
       <Table
         type="table"
@@ -381,8 +383,10 @@ describe("Table backgroundColor", () => {
     )
 
     const cellTags = [...html.matchAll(/<(th|td)\b/g)].map((match) => match[1])
+    // Act
     const openTags = [...html.matchAll(/<(th|td)\b[^>]*>/g)].map((m) => m[0])
 
+    // Assert
     expect(cellTags).toEqual(["th", "td"])
     expect(openTags[0]).toContain("prose-label-md-bold")
     expect(openTags[1]).not.toContain("prose-label-md-bold")

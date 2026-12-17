@@ -19,7 +19,7 @@ describe("useTextEditor", () => {
   })
 
   it("passes enableContentCheck and onContentError to useEditor", () => {
-    // Arrange / Act / Assert
+    // Arrange
     const handleChange = vi.fn()
     const onContentError = vi.fn()
     const data: JSONContent = {
@@ -27,8 +27,10 @@ describe("useTextEditor", () => {
       content: [{ type: "paragraph" }],
     }
 
+    // Act
     renderHook(() => useTextEditor({ data, handleChange, onContentError }))
 
+    // Assert
     expect(useEditorMock).toHaveBeenCalledWith(
       expect.objectContaining({
         enableContentCheck: true,
@@ -39,12 +41,14 @@ describe("useTextEditor", () => {
   })
 
   it("normalizes empty prose content before passing it to useEditor", () => {
-    // Arrange / Act / Assert
+    // Arrange
     const handleChange = vi.fn()
     const data: JSONContent = { type: "prose", content: [] }
 
+    // Act
     renderHook(() => useTextEditor({ data, handleChange }))
 
+    // Assert
     expect(useEditorMock).toHaveBeenCalledWith(
       expect.objectContaining({
         content: normalizeProseContentForEditor(data),

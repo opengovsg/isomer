@@ -41,69 +41,76 @@ const requiredTextCategory: CollectionTags[number] = {
 
 describe("validateRequiredDateFilters", () => {
   it("returns valid when there are no date filters", () => {
-    // Arrange / Act / Assert
+    // Arrange / Act
     const result = validateRequiredDateFilters([], undefined)
 
+    // Assert
     expect(result.isValid).toBe(true)
     expect(result.unfilledRequiredDateFilters).toEqual([])
   })
 
   it("returns valid when no date filters are required", () => {
-    // Arrange / Act / Assert
+    // Arrange / Act
     const result = validateRequiredDateFilters([optionalDateFilter], undefined)
 
+    // Assert
     expect(result.isValid).toBe(true)
     expect(result.unfilledRequiredDateFilters).toEqual([])
   })
 
   it("returns valid when a required date filter has a value", () => {
-    // Arrange / Act / Assert
+    // Arrange / Act
     const result = validateRequiredDateFilters(
       [requiredDateFilter],
       [{ id: REQUIRED_DATE_FILTER_ID, date: "2026-06-15" }],
     )
 
+    // Assert
     expect(result.isValid).toBe(true)
     expect(result.unfilledRequiredDateFilters).toEqual([])
   })
 
   it("returns invalid when a required date filter has no value at all", () => {
-    // Arrange / Act / Assert
+    // Arrange / Act
     const result = validateRequiredDateFilters([requiredDateFilter], undefined)
 
+    // Assert
     expect(result.isValid).toBe(false)
     expect(result.unfilledRequiredDateFilters).toEqual([requiredDateFilter])
   })
 
   it("returns invalid when the value exists but has no date filled in", () => {
-    // Arrange / Act / Assert
+    // Arrange / Act
     const result = validateRequiredDateFilters(
       [requiredDateFilter],
       [{ id: REQUIRED_DATE_FILTER_ID, date: "" }],
     )
 
+    // Assert
     expect(result.isValid).toBe(false)
     expect(result.unfilledRequiredDateFilters).toEqual([requiredDateFilter])
   })
 
   it("ignores text-type tag categories entirely", () => {
-    // Arrange / Act / Assert
+    // Arrange / Act
     const result = validateRequiredDateFilters(
       [requiredTextCategory],
       undefined,
     )
 
+    // Assert
     expect(result.isValid).toBe(true)
     expect(result.unfilledRequiredDateFilters).toEqual([])
   })
 
   it("returns only unfilled required date filters when multiple are configured", () => {
-    // Arrange / Act / Assert
+    // Arrange / Act
     const result = validateRequiredDateFilters(
       [requiredDateFilter, otherRequiredDateFilter, optionalDateFilter],
       [{ id: REQUIRED_DATE_FILTER_ID, date: "2026-06-15" }],
     )
 
+    // Assert
     expect(result.isValid).toBe(false)
     expect(result.unfilledRequiredDateFilters).toEqual([
       otherRequiredDateFilter,

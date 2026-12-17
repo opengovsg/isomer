@@ -86,7 +86,7 @@ describe("TipTap table cell backgroundColor", () => {
   })
 
   it("clears backgroundColor when a cell changes between header and body", () => {
-    // Arrange / Act / Assert
+    // Arrange
     editor = createEditor(
       tableDoc({
         headerColor: "blue",
@@ -94,8 +94,10 @@ describe("TipTap table cell backgroundColor", () => {
       }),
     )
 
+    // Act
     editor.chain().focus().toggleHeaderRow().run()
 
+    // Assert
     expect(editor.getJSON()).toMatchObject({
       content: [
         {
@@ -120,21 +122,23 @@ describe("TipTap table cell backgroundColor", () => {
   })
 
   it("emits palette data attributes on header and body cells", () => {
-    // Arrange / Act / Assert
+    // Arrange
     editor = createEditor(
       tableDoc({
         headerColor: "blue",
         bodyColor: "pink",
       }),
     )
+    // Act
     const html = editor.getHTML()
 
+    // Assert
     expect(html).toMatch(/<th\b[^>]*data-background-color="blue"/)
     expect(html).toMatch(/<td\b[^>]*data-background-color="pink"/)
   })
 
   it("emits inline background styles on header and body cells", () => {
-    // Arrange / Act / Assert
+    // Arrange
     editor = createEditor(
       tableDoc({
         headerColor: "green",
@@ -142,8 +146,10 @@ describe("TipTap table cell backgroundColor", () => {
       }),
     )
 
+    // Act
     const html = editor.getHTML()
 
+    // Assert
     expect(html).toMatch(/<th\b[^>]*data-background-color="green"/)
     expect(html).toMatch(/<th\b[^>]*style="[^"]*background-color:/)
     expect(html).toMatch(/<td\b[^>]*data-background-color="pink"/)

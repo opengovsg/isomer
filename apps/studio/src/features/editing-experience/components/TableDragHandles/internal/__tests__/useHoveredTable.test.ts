@@ -88,9 +88,10 @@ describe("findHoveredTablePos", () => {
   })
 
   it("picks out the right table when the document has several", () => {
-    // Arrange / Act / Assert
+    // Arrange / Act
     const geometries = [TABLE_A, TABLE_B]
 
+    // Assert
     expect(hoveredAt(200, 130, { geometries })).toBe(7)
     expect(hoveredAt(200, 400, { geometries })).toBe(99)
   })
@@ -101,13 +102,14 @@ describe("findHoveredTablePos", () => {
   })
 
   it("skips a table whose rows have not been measured", () => {
-    // Arrange / Act / Assert
+    // Arrange / Act
     const unmeasured: TableGeometry = {
       pos: 3,
       rowRects: [null, null],
       colRects: [],
     }
 
+    // Assert
     expect(hoveredAt(200, 130, { geometries: [unmeasured, TABLE_A] })).toBe(7)
   })
 

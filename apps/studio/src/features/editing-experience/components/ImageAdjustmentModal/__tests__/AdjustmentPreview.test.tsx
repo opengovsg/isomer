@@ -43,9 +43,10 @@ beforeAll(() => {
 
 describe("AdjustmentPreview", () => {
   it("renders the built component inside the builder's wrapPreview", () => {
-    // Arrange / Act / Assert
+    // Arrange
     const block = { type: "hero", variant: "gradient" } as IsomerComponent
 
+    // Act
     render(
       <AdjustmentPreview
         src="/1/uuid/file.png"
@@ -64,6 +65,7 @@ describe("AdjustmentPreview", () => {
       />,
     )
 
+    // Assert
     expect(screen.getByTestId("wrapper").textContent).toBe("rendered block")
   })
 })

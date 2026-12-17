@@ -1699,7 +1699,7 @@ describe("collection.router", async () => {
     })
 
     it("should persist dateTagged on the collection link page blob", async () => {
-      // Arrange / Act / Assert
+      // Arrange
       const { page, site } = await setupPageResource({
         resourceType: "CollectionLink",
       })
@@ -1713,6 +1713,7 @@ describe("collection.router", async () => {
         },
       ]
 
+      // Act
       const expected = await caller.updateCollectionLink({
         siteId: site.id,
         category: "category",
@@ -1721,6 +1722,7 @@ describe("collection.router", async () => {
         dateTagged,
       })
 
+      // Assert
       expect(
         (expected.content.page as { dateTagged?: typeof dateTagged })
           .dateTagged,
@@ -2338,13 +2340,14 @@ describe("collection.router", async () => {
       })
 
       it("should return 0 when tagOptionIds is empty", async () => {
-        // Arrange / Act / Assert
+        // Arrange
         const { site, indexPage } = await setupCollectionWithIndexPage()
         await setupEditorPermissions({
           userId: session.userId,
           siteId: site.id,
         })
 
+        // Act
         const result = await caller.countFilterUsage({
           type: TAG_CATEGORY_TYPE.Text,
           siteId: site.id,
@@ -2352,11 +2355,12 @@ describe("collection.router", async () => {
           tagOptionIds: [],
         })
 
+        // Assert
         expect(result).toEqual({ count: 0 })
       })
 
       it("should return 1 when a child item lists one of several queried tag options", async () => {
-        // Arrange / Act / Assert
+        // Arrange
         const { collection, site, indexPage } =
           await setupCollectionWithIndexPage()
         await setupEditorPermissions({
@@ -2370,6 +2374,7 @@ describe("collection.router", async () => {
           tagged: [TAG_OPTION_ID],
         })
 
+        // Act
         const result = await caller.countFilterUsage({
           type: TAG_CATEGORY_TYPE.Text,
           siteId: site.id,
@@ -2377,11 +2382,12 @@ describe("collection.router", async () => {
           tagOptionIds: [TAG_OPTION_ID, TAG_OPTION_B],
         })
 
+        // Assert
         expect(result).toEqual({ count: 1 })
       })
 
       it("should count a resource once when tagged lists multiple of the queried option ids", async () => {
-        // Arrange / Act / Assert
+        // Arrange
         const { collection, site, indexPage } =
           await setupCollectionWithIndexPage()
         await setupEditorPermissions({
@@ -2395,6 +2401,7 @@ describe("collection.router", async () => {
           tagged: [TAG_OPTION_ID, TAG_OPTION_B],
         })
 
+        // Act
         const result = await caller.countFilterUsage({
           type: TAG_CATEGORY_TYPE.Text,
           siteId: site.id,
@@ -2402,6 +2409,7 @@ describe("collection.router", async () => {
           tagOptionIds: [TAG_OPTION_ID, TAG_OPTION_B],
         })
 
+        // Assert
         expect(result).toEqual({ count: 1 })
       })
     })

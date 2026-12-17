@@ -105,17 +105,19 @@ const renderForm = (
 
 describe("JsonFormsCombinatorControl", () => {
   it("shows a Variant picker for a normal oneOf", () => {
-    // Arrange / Act / Assert
+    // Arrange / Act
     renderForm(unlockedSchema, { label: "Events" })
 
+    // Assert
     expect(document.body.textContent).toContain("Variant")
     expect(document.body.textContent).toContain("Filter name")
   })
 
   it("skips the Variant picker when format is tag-category-item", () => {
-    // Arrange / Act / Assert
+    // Arrange / Act
     renderForm(lockedSchema, { label: "Events" })
 
+    // Assert
     expect(document.body.textContent).not.toContain("Variant")
     expect(document.body.textContent).toContain("Filter name")
   })

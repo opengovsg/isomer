@@ -1805,19 +1805,21 @@ describe("resource.service", () => {
 
   describe("getWithFullPermalink", () => {
     it("returns an empty array when given no resourceIds", async () => {
-      // Arrange / Act / Assert
+      // Arrange
       const { site } = await setupSite()
 
+      // Act
       const result = await getWithFullPermalink({
         resourceIds: [],
         siteId: site.id,
       })
 
+      // Assert
       expect(result).toEqual([])
     })
 
     it("returns the full permalink for a nested resource in the requested site", async () => {
-      // Arrange / Act / Assert
+      // Arrange
       const { folder: parent, site } = await setupFolder({
         permalink: "parent-folder",
         title: "Parent folder",
@@ -1834,11 +1836,13 @@ describe("resource.service", () => {
         resourceType: ResourceType.Page,
       })
 
+      // Act
       const result = await getWithFullPermalink({
         resourceIds: [page.id],
         siteId: site.id,
       })
 
+      // Assert
       expect(result).toHaveLength(1)
       expect(result[0]).toMatchObject({
         id: page.id,
@@ -1849,28 +1853,34 @@ describe("resource.service", () => {
 
     it("does not return resources from another site (site scoping)", async () => {
       // Two distinct sites, each with a page
-      // Arrange / Act / Assert
+      // Arrange
       const { site: siteA, page: pageA } = await setupPageResource({
         resourceType: ResourceType.Page,
       })
+      // Act
       const { site: siteB, page: pageB } = await setupPageResource({
         resourceType: ResourceType.Page,
       })
+      // Assert
       expect(siteA.id).not.toBe(siteB.id)
 
       // Asking for pageB but scoping by siteA must return nothing — the CTE
       // must not traverse other sites' trees.
+      // Arrange / Act
       const crossSite = await getWithFullPermalink({
         resourceIds: [pageB.id],
         siteId: siteA.id,
       })
+      // Assert
       expect(crossSite).toEqual([])
 
       // Sanity: the same call with the correct siteId still works.
+      // Arrange / Act
       const sameSite = await getWithFullPermalink({
         resourceIds: [pageA.id],
         siteId: siteA.id,
       })
+      // Assert
       expect(sameSite).toHaveLength(1)
       expect(sameSite[0]?.id).toBe(pageA.id)
     })

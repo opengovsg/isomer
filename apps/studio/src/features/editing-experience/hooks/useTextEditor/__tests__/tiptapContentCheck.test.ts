@@ -11,7 +11,7 @@ const proseEditorExtensions = [
 
 describe("TipTap enableContentCheck", () => {
   it("should not emit contentError for stylized unicode", () => {
-    // Arrange / Act / Assert
+    // Arrange
     const content = {
       type: "prose",
       content: [
@@ -23,6 +23,7 @@ describe("TipTap enableContentCheck", () => {
     }
     let contentError: Error | undefined
 
+    // Act
     const editor = new Editor({
       extensions: proseEditorExtensions,
       content,
@@ -32,18 +33,20 @@ describe("TipTap enableContentCheck", () => {
       },
     })
 
+    // Assert
     expect(contentError).toBeUndefined()
     editor.destroy()
   })
 
   it("should not emit contentError for empty prose content after normalization", () => {
-    // Arrange / Act / Assert
+    // Arrange
     const content = normalizeProseContentForEditor({
       type: "prose",
       content: [],
     })
     let contentError: Error | undefined
 
+    // Act
     const editor = new Editor({
       extensions: proseEditorExtensions,
       content,
@@ -53,12 +56,13 @@ describe("TipTap enableContentCheck", () => {
       },
     })
 
+    // Assert
     expect(contentError).toBeUndefined()
     editor.destroy()
   })
 
   it("should not emit contentError for stored empty text nodes after normalization", () => {
-    // Arrange / Act / Assert
+    // Arrange
     const content = normalizeProseContentForEditor({
       type: "prose",
       content: [
@@ -68,6 +72,7 @@ describe("TipTap enableContentCheck", () => {
     })
     let contentError: Error | undefined
 
+    // Act
     const editor = new Editor({
       extensions: proseEditorExtensions,
       content,
@@ -77,6 +82,7 @@ describe("TipTap enableContentCheck", () => {
       },
     })
 
+    // Assert
     expect(contentError).toBeUndefined()
     expect(editor.getText()).toContain("keep")
     editor.destroy()

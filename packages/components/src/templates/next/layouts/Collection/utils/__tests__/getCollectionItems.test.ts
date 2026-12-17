@@ -55,14 +55,16 @@ const createSiteWithChildren = (children: IsomerSitemap[]) =>
 
 describe("getCollectionItems", () => {
   it("renders a link to a file using its reference URL and title", () => {
-    // Arrange / Act / Assert
+    // Arrange
     const ref = "https://example.com/report.pdf"
     const site = createSiteWithChildren([
       createArticleChild({ layout: "link", ref, title: "Annual report" }),
     ])
 
+    // Act
     const items = getCollectionItems({ site, permalink: "/collection" })
 
+    // Assert
     expect(items).toHaveLength(1)
     expect(items[0]).toMatchObject({ variant: "link", url: ref })
     expect(processCollectionItems(items)[0]).toMatchObject({
@@ -73,35 +75,39 @@ describe("getCollectionItems", () => {
 
   describe("showThumbnail is undefined", () => {
     it("should not include image when showThumbnail is undefined, even if item has an image", () => {
-      // Arrange / Act / Assert
+      // Arrange
       const itemImage = { src: "/images/thumbnail.png", alt: "Thumbnail" }
       const site = createSiteWithChildren([
         createArticleChild({ image: itemImage }),
       ])
 
+      // Act
       const result = getCollectionItems({
         site,
         permalink: "/collection",
         showThumbnail: undefined,
       })
 
+      // Assert
       expect(result).toHaveLength(1)
       expect(result[0]!.image).toBeUndefined()
       expect(result[0]!.isContainNeeded).toBe(false)
     })
 
     it("should not include image when showThumbnail is undefined and item has no image", () => {
-      // Arrange / Act / Assert
+      // Arrange
       const site = createSiteWithChildren([
         createArticleChild({ image: undefined }),
       ])
 
+      // Act
       const result = getCollectionItems({
         site,
         permalink: "/collection",
         showThumbnail: undefined,
       })
 
+      // Assert
       expect(result).toHaveLength(1)
       expect(result[0]!.image).toBeUndefined()
       expect(result[0]!.isContainNeeded).toBe(false)
@@ -110,18 +116,20 @@ describe("getCollectionItems", () => {
 
   describe("showThumbnail with fallback 'logo'", () => {
     it("should use the item image when item has an image with a non-empty src", () => {
-      // Arrange / Act / Assert
+      // Arrange
       const itemImage = { src: "/images/thumbnail.png", alt: "Thumbnail" }
       const site = createSiteWithChildren([
         createArticleChild({ image: itemImage }),
       ])
 
+      // Act
       const result = getCollectionItems({
         site,
         permalink: "/collection",
         showThumbnail: { fallback: "logo" },
       })
 
+      // Assert
       expect(result).toHaveLength(1)
       // getItemImage adds isContainNeeded and imageAdjustment to the item image.
       expect(result[0]!.image).toMatchObject(itemImage)
@@ -129,69 +137,77 @@ describe("getCollectionItems", () => {
     })
 
     it("should fall back to site logo when item has no image", () => {
-      // Arrange / Act / Assert
+      // Arrange
       const site = createSiteWithChildren([
         createArticleChild({ image: undefined }),
       ])
 
+      // Act
       const result = getCollectionItems({
         site,
         permalink: "/collection",
         showThumbnail: { fallback: "logo" },
       })
 
+      // Assert
       expect(result).toHaveLength(1)
       expect(result[0]!.image).toEqual(SITE_LOGO_FALLBACK)
       expect(result[0]!.isContainNeeded).toBe(true)
     })
 
     it("should fall back to site logo when item image has an empty src", () => {
-      // Arrange / Act / Assert
+      // Arrange
       const site = createSiteWithChildren([
         createArticleChild({ image: { src: "", alt: "" } }),
       ])
 
+      // Act
       const result = getCollectionItems({
         site,
         permalink: "/collection",
         showThumbnail: { fallback: "logo" },
       })
 
+      // Assert
       expect(result).toHaveLength(1)
       expect(result[0]!.image).toEqual(SITE_LOGO_FALLBACK)
       expect(result[0]!.isContainNeeded).toBe(true)
     })
 
     it("should fall back to site logo when item image has an empty src but non-empty alt", () => {
-      // Arrange / Act / Assert
+      // Arrange
       const site = createSiteWithChildren([
         createArticleChild({ image: { src: "", alt: "Some alt text" } }),
       ])
 
+      // Act
       const result = getCollectionItems({
         site,
         permalink: "/collection",
         showThumbnail: { fallback: "logo" },
       })
 
+      // Assert
       expect(result).toHaveLength(1)
       expect(result[0]!.image).toEqual(SITE_LOGO_FALLBACK)
       expect(result[0]!.isContainNeeded).toBe(true)
     })
 
     it("should ignore item firstImage when fallback is 'logo'", () => {
-      // Arrange / Act / Assert
+      // Arrange
       const firstImage = { src: "/images/first.png", alt: "First image" }
       const site = createSiteWithChildren([
         createArticleChild({ image: undefined, firstImage }),
       ])
 
+      // Act
       const result = getCollectionItems({
         site,
         permalink: "/collection",
         showThumbnail: { fallback: "logo" },
       })
 
+      // Assert
       expect(result).toHaveLength(1)
       expect(result[0]!.image).toEqual(SITE_LOGO_FALLBACK)
       expect(result[0]!.isContainNeeded).toBe(true)
@@ -200,19 +216,21 @@ describe("getCollectionItems", () => {
 
   describe("showThumbnail with fallback 'first-image'", () => {
     it("should use the item image when item has an image with a non-empty src, ignoring firstImage", () => {
-      // Arrange / Act / Assert
+      // Arrange
       const itemImage = { src: "/images/thumbnail.png", alt: "Thumbnail" }
       const firstImage = { src: "/images/first.png", alt: "First image" }
       const site = createSiteWithChildren([
         createArticleChild({ image: itemImage, firstImage }),
       ])
 
+      // Act
       const result = getCollectionItems({
         site,
         permalink: "/collection",
         showThumbnail: { fallback: "first-image" },
       })
 
+      // Assert
       expect(result).toHaveLength(1)
       // getItemImage adds isContainNeeded and imageAdjustment to the item image.
       expect(result[0]!.image).toMatchObject(itemImage)
@@ -220,7 +238,7 @@ describe("getCollectionItems", () => {
     })
 
     it("derives isContainNeeded from the item's own imageFit and forwards imageAdjustment", () => {
-      // Arrange / Act / Assert
+      // Arrange
       const focal = { x: 0.5, y: 0.25 }
       const itemImage = {
         src: "/images/thumbnail.png",
@@ -236,12 +254,14 @@ describe("getCollectionItems", () => {
         createArticleChild({ image: itemImage }),
       ])
 
+      // Act
       const result = getCollectionItems({
         site,
         permalink: "/collection",
         showThumbnail: { fallback: "first-image" },
       })
 
+      // Assert
       expect(result[0]!.isContainNeeded).toBe(true)
       expect(result[0]!.image).toMatchObject({
         imageAdjustment: itemImage.imageAdjustment,
@@ -249,60 +269,66 @@ describe("getCollectionItems", () => {
     })
 
     it("should fall back to firstImage when item has no image but has a firstImage", () => {
-      // Arrange / Act / Assert
+      // Arrange
       const firstImage = { src: "/images/first.png", alt: "First image" }
       const site = createSiteWithChildren([
         createArticleChild({ image: undefined, firstImage }),
       ])
 
+      // Act
       const result = getCollectionItems({
         site,
         permalink: "/collection",
         showThumbnail: { fallback: "first-image" },
       })
 
+      // Assert
       expect(result).toHaveLength(1)
       expect(result[0]!.image).toEqual(firstImage)
       expect(result[0]!.isContainNeeded).toBe(false)
     })
 
     it("should fall back to firstImage when item image has an empty src", () => {
-      // Arrange / Act / Assert
+      // Arrange
       const firstImage = { src: "/images/first.png", alt: "First image" }
       const site = createSiteWithChildren([
         createArticleChild({ image: { src: "", alt: "" }, firstImage }),
       ])
 
+      // Act
       const result = getCollectionItems({
         site,
         permalink: "/collection",
         showThumbnail: { fallback: "first-image" },
       })
 
+      // Assert
       expect(result).toHaveLength(1)
       expect(result[0]!.image).toEqual(firstImage)
       expect(result[0]!.isContainNeeded).toBe(false)
     })
 
     it("should fall back to site logo when item has no image and no firstImage", () => {
-      // Arrange / Act / Assert
+      // Arrange
       const site = createSiteWithChildren([
         createArticleChild({ image: undefined, firstImage: undefined }),
       ])
 
+      // Act
       const result = getCollectionItems({
         site,
         permalink: "/collection",
         showThumbnail: { fallback: "first-image" },
       })
 
+      // Assert
       expect(result).toHaveLength(1)
       expect(result[0]!.image).toEqual(SITE_LOGO_FALLBACK)
       expect(result[0]!.isContainNeeded).toBe(true)
     })
 
     it("should fall back to site logo when firstImage has an empty src", () => {
-      // Arrange / Act / Assert
+      // Arrange
       const site = createSiteWithChildren([
         createArticleChild({
           image: undefined,
@@ -310,12 +336,14 @@ describe("getCollectionItems", () => {
         }),
       ])
 
+      // Act
       const result = getCollectionItems({
         site,
         permalink: "/collection",
         showThumbnail: { fallback: "first-image" },
       })
 
+      // Assert
       expect(result).toHaveLength(1)
       expect(result[0]!.image).toEqual(SITE_LOGO_FALLBACK)
       expect(result[0]!.isContainNeeded).toBe(true)
@@ -324,7 +352,7 @@ describe("getCollectionItems", () => {
 
   describe("mixed items with showThumbnail", () => {
     it("should resolve images per-item with fallback 'logo'", () => {
-      // Arrange / Act / Assert
+      // Arrange
       const itemImage = { src: "/images/thumbnail.png", alt: "Thumbnail" }
       const site = createSiteWithChildren([
         createArticleChild({
@@ -339,12 +367,14 @@ describe("getCollectionItems", () => {
         }),
       ])
 
+      // Act
       const result = getCollectionItems({
         site,
         permalink: "/collection",
         showThumbnail: { fallback: "logo" },
       })
 
+      // Assert
       expect(result).toHaveLength(2)
       // getItemImage adds isContainNeeded and imageAdjustment to the item image.
       expect(result[0]!.image).toMatchObject(itemImage)
@@ -354,7 +384,7 @@ describe("getCollectionItems", () => {
     })
 
     it("should resolve images per-item with fallback 'first-image'", () => {
-      // Arrange / Act / Assert
+      // Arrange
       const itemImage = { src: "/images/thumbnail.png", alt: "Thumbnail" }
       const firstImage = { src: "/images/first.png", alt: "First image" }
       const site = createSiteWithChildren([
@@ -377,12 +407,14 @@ describe("getCollectionItems", () => {
         }),
       ])
 
+      // Act
       const result = getCollectionItems({
         site,
         permalink: "/collection",
         showThumbnail: { fallback: "first-image" },
       })
 
+      // Assert
       expect(result).toHaveLength(3)
       // getItemImage adds isContainNeeded and imageAdjustment to the item image.
       expect(result[0]!.image).toMatchObject(itemImage)

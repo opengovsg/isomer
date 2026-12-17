@@ -52,13 +52,15 @@ describe("getLinkText", () => {
   afterEach(() => editor.destroy())
 
   it("returns the link's own text when only part of the link is highlighted", () => {
-    // Arrange / Act / Assert
+    // Arrange
     editor = createEditor()
     const { from } = findLinkRange(editor)
 
     // Partial highlight starting at the link boundary: select "Pawnbrokers".
+    // Act
     editor.commands.setTextSelection({ from, to: from + "Pawnbrokers".length })
 
+    // Assert
     expect(getLinkText(editor)).toBe(LINK_TEXT)
   })
 })

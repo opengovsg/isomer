@@ -104,7 +104,7 @@ describe("GET /api/audit-log-exports/download", () => {
   })
 
   it("302s to a fresh presigned URL for the row's objectKey (happy path)", async () => {
-    // Arrange / Act / Assert
+    // Arrange
     const { site } = await setupSite()
     const user = await setupUser({ email: "admin@vendor.com.sg" })
     const objectKey = `audit-log-exports/${site.id}/1/access.csv`
@@ -119,8 +119,10 @@ describe("GET /api/audit-log-exports/download", () => {
     })
     const token = await sealAuditLogExportToken(request.id)
 
+    // Act
     const res = await callRoute({ token })
 
+    // Assert
     expect(res.statusCode).toBe(302)
     // The route signed the correct object and redirected to it.
     expect(mockGenerateSignedGetUrl).toHaveBeenCalledTimes(1)
@@ -132,7 +134,7 @@ describe("GET /api/audit-log-exports/download", () => {
   })
 
   it("redirects to the expired page for a Pending (not Done) row", async () => {
-    // Arrange / Act / Assert
+    // Arrange
     const { site } = await setupSite()
     const user = await setupUser({ email: "pending@vendor.com.sg" })
     const request = await seedRequest({
@@ -144,15 +146,17 @@ describe("GET /api/audit-log-exports/download", () => {
     })
     const token = await sealAuditLogExportToken(request.id)
 
+    // Act
     const res = await callRoute({ token })
 
+    // Assert
     expect(res.statusCode).toBe(302)
     expect(res._getRedirectUrl()).toBe(EXPIRED_PAGE_PATH)
     expect(mockGenerateSignedGetUrl).not.toHaveBeenCalled()
   })
 
   it("redirects to the expired page once the Download Window has elapsed", async () => {
-    // Arrange / Act / Assert
+    // Arrange
     const { site } = await setupSite()
     const user = await setupUser({ email: "elapsed@vendor.com.sg" })
     const request = await seedRequest({
@@ -165,15 +169,17 @@ describe("GET /api/audit-log-exports/download", () => {
     })
     const token = await sealAuditLogExportToken(request.id)
 
+    // Act
     const res = await callRoute({ token })
 
+    // Assert
     expect(res.statusCode).toBe(302)
     expect(res._getRedirectUrl()).toBe(EXPIRED_PAGE_PATH)
     expect(mockGenerateSignedGetUrl).not.toHaveBeenCalled()
   })
 
   it("treats the window boundary (completedAt + exactly 3 days) as expired", async () => {
-    // Arrange / Act / Assert
+    // Arrange
     const { site } = await setupSite()
     const user = await setupUser({ email: "boundary@vendor.com.sg" })
     // completedAt is exactly 3 days before now, so windowEnd === now. The
@@ -188,15 +194,17 @@ describe("GET /api/audit-log-exports/download", () => {
     })
     const token = await sealAuditLogExportToken(request.id)
 
+    // Act
     const res = await callRoute({ token })
 
+    // Assert
     expect(res.statusCode).toBe(302)
     expect(res._getRedirectUrl()).toBe(EXPIRED_PAGE_PATH)
     expect(mockGenerateSignedGetUrl).not.toHaveBeenCalled()
   })
 
   it("still serves a row completed just under 3 days ago (inside the window)", async () => {
-    // Arrange / Act / Assert
+    // Arrange
     const { site } = await setupSite()
     const user = await setupUser({ email: "inside@vendor.com.sg" })
     const objectKey = `audit-log-exports/${site.id}/1/access.csv`
@@ -212,14 +220,16 @@ describe("GET /api/audit-log-exports/download", () => {
     })
     const token = await sealAuditLogExportToken(request.id)
 
+    // Act
     const res = await callRoute({ token })
 
+    // Assert
     expect(res.statusCode).toBe(302)
     expect(res._getRedirectUrl()).toContain(objectKey)
   })
 
   it("collapses an S3 presign failure to the expired redirect instead of a 500", async () => {
-    // Arrange / Act / Assert
+    // Arrange
     const { site } = await setupSite()
     const user = await setupUser({ email: "s3down@vendor.com.sg" })
     const objectKey = `audit-log-exports/${site.id}/1/access.csv`
@@ -235,15 +245,18 @@ describe("GET /api/audit-log-exports/download", () => {
     })
     const token = await sealAuditLogExportToken(request.id)
 
+    // Act
     const res = await callRoute({ token })
 
+    // Assert
     expect(res.statusCode).toBe(302)
     expect(res._getRedirectUrl()).toBe(EXPIRED_PAGE_PATH)
   })
 
   it("redirects to the expired page for an invalid / unsealable token", async () => {
-    // Arrange / Act / Assert
+    // Arrange / Act
     const res = await callRoute({ token: "not-a-real-token" })
+    // Assert
     expect(res.statusCode).toBe(302)
     expect(res._getRedirectUrl()).toBe(EXPIRED_PAGE_PATH)
     expect(mockGenerateSignedGetUrl).not.toHaveBeenCalled()
@@ -252,9 +265,11 @@ describe("GET /api/audit-log-exports/download", () => {
   it("redirects to the expired page for a valid token pointing at an unknown row", async () => {
     // A well-sealed token whose requestId does not exist in the DB is
     // indistinguishable from any other failure.
-    // Arrange / Act / Assert
+    // Arrange
     const token = await sealAuditLogExportToken("999999999")
+    // Act
     const res = await callRoute({ token })
+    // Assert
     expect(res.statusCode).toBe(302)
     expect(res._getRedirectUrl()).toBe(EXPIRED_PAGE_PATH)
     expect(mockGenerateSignedGetUrl).not.toHaveBeenCalled()
@@ -263,30 +278,36 @@ describe("GET /api/audit-log-exports/download", () => {
   it("redirects to the expired page for a session-shaped blob sealed with the same key", async () => {
     // Cross-purpose confusion: a session cookie sealed with the shared key
     // must never be redeemed as a download link.
-    // Arrange / Act / Assert
+    // Arrange
     const sessionBlob = await sealData(
       { userId: "some-user" },
       { password: { "1": SESSION_SECRET } },
     )
+    // Act
     const res = await callRoute({ token: sessionBlob })
+    // Assert
     expect(res.statusCode).toBe(302)
     expect(res._getRedirectUrl()).toBe(EXPIRED_PAGE_PATH)
     expect(mockGenerateSignedGetUrl).not.toHaveBeenCalled()
   })
 
   it("rejects non-GET methods with 405", async () => {
-    // Arrange / Act / Assert
+    // Arrange / Act
     const res = await callRoute({ token: "x" }, "POST")
+    // Assert
     expect(res.statusCode).toBe(405)
   })
 
   it("redirects to the expired page when token is missing or repeated", async () => {
-    // Arrange / Act / Assert
+    // Arrange / Act
     const missing = await callRoute({})
+    // Assert
     expect(missing.statusCode).toBe(302)
     expect(missing._getRedirectUrl()).toBe(EXPIRED_PAGE_PATH)
 
+    // Arrange / Act
     const repeated = await callRoute({ token: ["a", "b"] })
+    // Assert
     expect(repeated.statusCode).toBe(302)
     expect(repeated._getRedirectUrl()).toBe(EXPIRED_PAGE_PATH)
   })

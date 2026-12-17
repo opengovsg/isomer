@@ -122,10 +122,11 @@ describe("getDestinationDisplay", () => {
   })
 
   it("resolves a reference to the page's current permalink", () => {
-    // Arrange / Act / Assert
+    // Arrange / Act
     const infoByDestination = new Map<string, ResolvedDestination>([
       ["[resource:1:2]", { permalink: "/about/contact", warn: false }],
     ])
+    // Assert
     expect(
       getDestinationDisplay("[resource:1:2]", "/old", infoByDestination),
     ).toEqual({
@@ -135,60 +136,66 @@ describe("getDestinationDisplay", () => {
   })
 
   it("leaves a permalink that already ends with a slash unchanged", () => {
-    // Arrange / Act / Assert
+    // Arrange / Act
     const infoByDestination = new Map<string, ResolvedDestination>([
       ["[resource:1:2]", { permalink: "/about/contact/", warn: false }],
     ])
+    // Assert
     expect(
       getDestinationDisplay("[resource:1:2]", "/old", infoByDestination),
     ).toEqual({ status: "resolved", label: "/about/contact/" })
   })
 
   it("does not add a trailing slash to the homepage", () => {
-    // Arrange / Act / Assert
+    // Arrange / Act
     const infoByDestination = new Map<string, ResolvedDestination>([
       ["[resource:1:2]", { permalink: "/", warn: false }],
     ])
+    // Assert
     expect(
       getDestinationDisplay("[resource:1:2]", "/old", infoByDestination),
     ).toEqual({ status: "resolved", label: "/" })
   })
 
   it("leaves a wildcard's reference without a trailing slash", () => {
-    // Arrange / Act / Assert
+    // Arrange / Act
     const infoByDestination = new Map<string, ResolvedDestination>([
       ["[resource:1:2]", { permalink: "/about/contact", warn: false }],
     ])
+    // Assert
     expect(
       getDestinationDisplay("[resource:1:2]", "/old/*", infoByDestination),
     ).toEqual({ status: "resolved", label: "/about/contact" })
   })
 
   it("leaves a wildcard's slash-terminated reference unchanged", () => {
-    // Arrange / Act / Assert
+    // Arrange / Act
     const infoByDestination = new Map<string, ResolvedDestination>([
       ["[resource:1:2]", { permalink: "/about/contact/", warn: false }],
     ])
+    // Assert
     expect(
       getDestinationDisplay("[resource:1:2]", "/old/*", infoByDestination),
     ).toEqual({ status: "resolved", label: "/about/contact/" })
   })
 
   it("resolves a wildcard's reference to the homepage as a single slash", () => {
-    // Arrange / Act / Assert
+    // Arrange / Act
     const infoByDestination = new Map<string, ResolvedDestination>([
       ["[resource:1:2]", { permalink: "/", warn: false }],
     ])
+    // Assert
     expect(
       getDestinationDisplay("[resource:1:2]", "/old/*", infoByDestination),
     ).toEqual({ status: "resolved", label: "/" })
   })
 
   it("flags a reference whose page no longer exists as missing", () => {
-    // Arrange / Act / Assert
+    // Arrange / Act
     const infoByDestination = new Map<string, ResolvedDestination>([
       ["[resource:1:2]", { permalink: null, warn: true }],
     ])
+    // Assert
     expect(
       getDestinationDisplay("[resource:1:2]", "/old", infoByDestination),
     ).toEqual({
@@ -199,11 +206,12 @@ describe("getDestinationDisplay", () => {
 
 describe("shouldWarnDestination", () => {
   it("warns when the server flagged the destination as leading nowhere", () => {
-    // Arrange / Act / Assert
+    // Arrange / Act
     const infoByDestination = new Map<string, ResolvedDestination>([
       ["[resource:1:2]", { permalink: null, warn: true }],
       ["/unpublished", { permalink: null, warn: true }],
     ])
+    // Assert
     expect(shouldWarnDestination("[resource:1:2]", infoByDestination)).toBe(
       true,
     )
@@ -211,10 +219,11 @@ describe("shouldWarnDestination", () => {
   })
 
   it("does not warn for a published destination", () => {
-    // Arrange / Act / Assert
+    // Arrange / Act
     const infoByDestination = new Map<string, ResolvedDestination>([
       ["[resource:1:2]", { permalink: "/about/contact", warn: false }],
     ])
+    // Assert
     expect(shouldWarnDestination("[resource:1:2]", infoByDestination)).toBe(
       false,
     )

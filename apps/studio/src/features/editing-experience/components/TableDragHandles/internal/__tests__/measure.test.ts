@@ -8,7 +8,7 @@ describe("coordinate conversion", () => {
   const scroll = { scrollTop: 40, scrollLeft: 15 }
 
   it("converts a pointer into scroll-aware container coordinates", () => {
-    // Arrange / Act / Assert
+    // Arrange / Act
     const result = viewportPointToContainerPoint({
       clientX: 90,
       clientY: 130,
@@ -16,6 +16,7 @@ describe("coordinate conversion", () => {
       ...scroll,
     })
 
+    // Assert
     expect(result).toEqual({ x: 55, y: 70 })
   })
 })
@@ -36,72 +37,87 @@ describe("reconcileGeometries", () => {
   })
 
   it("keeps the previous array when nothing moved", () => {
-    // Arrange / Act / Assert
+    // Arrange
     const previous = [geometry(1, [10, 30]), geometry(9, [100])]
+    // Act
     const next = [geometry(1, [10, 30]), geometry(9, [100])]
 
+    // Assert
     expect(reconcileGeometries(previous, next)).toBe(previous)
   })
 
   it("keeps the previous array when there are no tables", () => {
-    // Arrange / Act / Assert
+    // Arrange / Act
     const previous: TableGeometry[] = []
 
+    // Assert
     expect(reconcileGeometries(previous, [])).toBe(previous)
   })
 
   it("publishes the fresh measurement when any table moved", () => {
-    // Arrange / Act / Assert
+    // Arrange
     const previous = [geometry(1, [10, 30]), geometry(9, [100])]
+    // Act
     const next = [geometry(1, [10, 30]), geometry(9, [140])]
 
+    // Assert
     expect(reconcileGeometries(previous, next)).toBe(next)
   })
 
   it("publishes everything fresh when a table is added or removed", () => {
-    // Arrange / Act / Assert
+    // Arrange
     const previous = [geometry(1, [10])]
+    // Act
     const added = [geometry(1, [10]), geometry(9, [100])]
 
+    // Assert
     expect(reconcileGeometries(previous, added)).toBe(added)
     expect(reconcileGeometries(added, previous)).toBe(previous)
   })
 
   it("treats a table that changed document position as moved", () => {
-    // Arrange / Act / Assert
+    // Arrange
     const previous = [geometry(1, [10])]
+    // Act
     const next = [geometry(5, [10])]
 
+    // Assert
     expect(reconcileGeometries(previous, next)[0]).toBe(next[0])
   })
 
   it("treats a slot becoming unmeasured as a move", () => {
-    // Arrange / Act / Assert
+    // Arrange
     const previous = [geometry(1, [10, 30])]
+    // Act
     const next: TableGeometry[] = [
       { pos: 1, rowRects: [rect(10), null], colRects: [rect(10)] },
     ]
 
+    // Assert
     expect(reconcileGeometries(previous, next)[0]).toBe(next[0])
   })
 
   it("treats matching unmeasured slots as unchanged", () => {
-    // Arrange / Act / Assert
+    // Arrange
     const unmeasured = (): TableGeometry => ({
       pos: 1,
       rowRects: [null, rect(30)],
       colRects: [null],
     })
+    // Act
     const previous = [unmeasured()]
 
+    // Assert
     expect(reconcileGeometries(previous, [unmeasured()])).toBe(previous)
   })
 
   it("treats a row being added to a table as a move", () => {
-    // Arrange / Act / Assert
+    // Arrange
     const previous = [geometry(1, [10, 30])]
+    // Act
     const next = [geometry(1, [10, 30, 50])]
 
+    // Assert
     expect(reconcileGeometries(previous, next)[0]).toBe(next[0])
   })
 })

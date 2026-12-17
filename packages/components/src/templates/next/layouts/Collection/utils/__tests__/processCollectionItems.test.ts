@@ -34,7 +34,7 @@ describe("processCollectionItems", () => {
   // object via destructuring without including date-filter fields, silently
   // dropping them.
   it("carries dateTagged and dateFilterDisplayEntries through to the processed item", () => {
-    // Arrange / Act / Assert
+    // Arrange
     const dateTagged = [{ id: "event-date-filter", date: "2026-09-27" }]
     const dateFilterDisplayEntries = [
       {
@@ -46,18 +46,21 @@ describe("processCollectionItems", () => {
       },
     ]
 
+    // Act
     const [result] = processCollectionItems([
       createArticleItem({ dateTagged, dateFilterDisplayEntries }),
     ])
 
+    // Assert
     expect(result?.dateTagged).toEqual(dateTagged)
     expect(result?.dateFilterDisplayEntries).toEqual(dateFilterDisplayEntries)
   })
 
   it("leaves dateTagged and dateFilterDisplayEntries undefined when the item has none", () => {
-    // Arrange / Act / Assert
+    // Arrange / Act
     const [result] = processCollectionItems([createArticleItem()])
 
+    // Assert
     expect(result?.dateTagged).toBeUndefined()
     expect(result?.dateFilterDisplayEntries).toBeUndefined()
   })

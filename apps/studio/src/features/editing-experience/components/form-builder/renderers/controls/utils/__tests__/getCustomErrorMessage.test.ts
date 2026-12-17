@@ -21,8 +21,9 @@ describe("getCustomErrorMessage", () => {
   })
 
   it("should return the original error message for other errors", () => {
-    // Arrange / Act / Assert
+    // Arrange / Act
     const error = "some other error"
+    // Assert
     expect(getCustomErrorMessage(error)).toBe(error)
   })
 })

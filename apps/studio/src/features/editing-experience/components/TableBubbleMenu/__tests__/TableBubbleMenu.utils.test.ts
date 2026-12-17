@@ -752,8 +752,9 @@ describe("getMovedBlockCellCorners", () => {
   const plan = { from: 0, to: 1, newStart: 1, span: 2 }
 
   it("selects top-left to bottom-right for a moved row block", () => {
-    // Arrange / Act / Assert
+    // Arrange / Act
     const map = tableMap({ width: 4, height: 3 })
+    // Assert
     expect(getMovedBlockCellCorners(map, emptyTable, plan, "row")).toEqual({
       anchor: 4,
       head: 11,
@@ -761,8 +762,9 @@ describe("getMovedBlockCellCorners", () => {
   })
 
   it("selects bottom-left to top-right for a moved column block", () => {
-    // Arrange / Act / Assert
+    // Arrange / Act
     const map = tableMap({ width: 4, height: 3 })
+    // Assert
     expect(getMovedBlockCellCorners(map, emptyTable, plan, "column")).toEqual({
       anchor: 9,
       head: 2,

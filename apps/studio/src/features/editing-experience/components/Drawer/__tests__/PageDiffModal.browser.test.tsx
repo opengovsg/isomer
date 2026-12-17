@@ -158,18 +158,21 @@ describe("PageDiffModal", () => {
   })
 
   it("does not render modal content when closed", () => {
-    // Arrange / Act / Assert
+    // Arrange / Act
     renderModal(false)
+    // Assert
     expect(screen.queryByText("Changes in version 2")).toBeNull()
   })
 
   it("shows the change metadata and a highlight toggle when open", async () => {
-    // Arrange / Act / Assert
+    // Arrange
     renderModal(true)
 
+    // Act
     await waitFor(() => {
       expect(screen.queryByText("Changes in version 2")).not.toBeNull()
     })
+    // Assert
     expect(screen.queryByText("About us")).not.toBeNull()
     expect(
       screen.queryByRole("checkbox", { name: "Highlight changes" }),
@@ -177,12 +180,14 @@ describe("PageDiffModal", () => {
   })
 
   it("shows one version at a time in overlay mode", async () => {
-    // Arrange / Act / Assert
+    // Arrange
     renderModal(true)
     const versionHeader = await screen.findByText("Changes in version 2")
+    // Act
     const currentHeader = screen.getByText("Current Version")
 
     // Side by side by default: both versions and the separator show.
+    // Assert
     expect(versionHeader).toBeVisible()
     expect(currentHeader).toBeVisible()
     expect(
@@ -193,11 +198,14 @@ describe("PageDiffModal", () => {
       "aria-selected",
       "true",
     )
+    // Arrange
     const iframesBefore = Array.from(document.querySelectorAll("iframe"))
 
     screen.getByRole("tab", { name: "Overlay" }).click()
 
+    // Act
     await waitFor(() => expect(currentHeader).not.toBeVisible())
+    // Assert
     expect(screen.getByRole("tab", { name: "Overlay" })).toHaveAttribute(
       "aria-selected",
       "true",
@@ -205,9 +213,12 @@ describe("PageDiffModal", () => {
     expect(versionHeader).toBeVisible()
     expect(screen.queryByRole("separator", { name: "Resize panes" })).toBeNull()
 
+    // Arrange
     screen.getByRole("button", { name: "Current" }).click()
 
+    // Act
     await waitFor(() => expect(currentHeader).toBeVisible())
+    // Assert
     expect(versionHeader).not.toBeVisible()
     // The same previews stay mounted, so the diff still has both documents.
     expect(Array.from(document.querySelectorAll("iframe"))).toEqual(
@@ -216,7 +227,7 @@ describe("PageDiffModal", () => {
   })
 
   it("toggles highlight visibility on the rendered iframes", async () => {
-    // Arrange / Act / Assert
+    // Arrange
     renderModal(true)
 
     await waitFor(() => {
@@ -234,20 +245,25 @@ describe("PageDiffModal", () => {
         (f) => f.contentDocument?.body,
       )
 
+    // Act
     const toggle = screen.getByRole("checkbox", { name: "Highlight changes" })
     // Default is on (per the approved design: highlights are on by default).
+    // Assert
     expect(toggle).toBeChecked()
     // `setHighlightsVisible` toggles this class on each iframe's body —
     // check it directly rather than only the switch's own `checked`
     // property, so this test fails if the wiring to `setHighlightsVisible`
     // is ever broken or removed.
+    // Arrange
     await waitFor(() => {
       expect(
         getBodies().every((b) => !b?.classList.contains("isomer-diff-hidden")),
       ).toBe(true)
     })
 
+    // Act
     toggle.click()
+    // Assert
     expect(toggle).not.toBeChecked()
     await waitFor(() => {
       expect(

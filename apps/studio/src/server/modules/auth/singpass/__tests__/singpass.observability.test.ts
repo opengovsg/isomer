@@ -9,9 +9,10 @@ const opError = (error: string) =>
 
 describe("singpassTrpcErrorCode", () => {
   it("maps a Singpass request timeout to GATEWAY_TIMEOUT", () => {
-    // Arrange / Act / Assert
+    // Arrange / Act
     const error = new errors.RPError("outgoing request timed out after 3500ms")
 
+    // Assert
     expect(singpassTrpcErrorCode(error)).toBe("GATEWAY_TIMEOUT")
   })
 
@@ -32,32 +33,35 @@ describe("singpassTrpcErrorCode", () => {
   })
 
   it("maps a 5xx with no OAuth body ('expected 200 OK, got: 5xx') to SERVICE_UNAVAILABLE", () => {
-    // Arrange / Act / Assert
+    // Arrange / Act
     const error = new errors.OPError({
       error: "expected 200 OK, got: 503 Service Unavailable",
     })
 
+    // Assert
     expect(singpassTrpcErrorCode(error)).toBe("SERVICE_UNAVAILABLE")
   })
 
   it.each(["ECONNRESET", "ENOTFOUND", "ETIMEDOUT"])(
     "maps a dropped/refused connection (%s) to SERVICE_UNAVAILABLE",
     (nodeCode) => {
-      // Arrange / Act / Assert
+      // Arrange / Act
       const error = Object.assign(new Error("socket hang up"), {
         code: nodeCode,
       })
 
+      // Assert
       expect(singpassTrpcErrorCode(error)).toBe("SERVICE_UNAVAILABLE")
     },
   )
 
   it("keeps a 4xx with no OAuth body (our bad request) as INTERNAL_SERVER_ERROR", () => {
-    // Arrange / Act / Assert
+    // Arrange / Act
     const error = new errors.OPError({
       error: "expected 200 OK, got: 400 Bad Request",
     })
 
+    // Assert
     expect(singpassTrpcErrorCode(error)).toBe("INTERNAL_SERVER_ERROR")
   })
 
@@ -70,9 +74,10 @@ describe("singpassTrpcErrorCode", () => {
   )
 
   it("keeps a non-timeout client error (e.g. PKCE) as INTERNAL_SERVER_ERROR", () => {
-    // Arrange / Act / Assert
+    // Arrange / Act
     const error = new errors.RPError("PKCE verification failed")
 
+    // Assert
     expect(singpassTrpcErrorCode(error)).toBe("INTERNAL_SERVER_ERROR")
   })
 

@@ -13,7 +13,7 @@ const imageAdjustment = {
 
 describe("InfoCardImage", () => {
   it("applies the focal point as object-position under imageFit cover", () => {
-    // Arrange / Act / Assert
+    // Arrange / Act
     const html = renderToStaticMarkup(
       <InfoCardImage
         imageUrl="/1/uuid/file.png"
@@ -26,11 +26,12 @@ describe("InfoCardImage", () => {
       />,
     )
 
+    // Assert
     expect(html).toContain("object-position:25% 75%")
   })
 
   it("drops the focal point under imageFit contain (the whole image is letterboxed)", () => {
-    // Arrange / Act / Assert
+    // Arrange / Act
     const html = renderToStaticMarkup(
       <InfoCardImage
         imageUrl="/1/uuid/file.png"
@@ -43,6 +44,7 @@ describe("InfoCardImage", () => {
       />,
     )
 
+    // Assert
     expect(html).not.toContain("object-position")
   })
 })

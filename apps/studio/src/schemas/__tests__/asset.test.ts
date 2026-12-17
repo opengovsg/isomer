@@ -27,22 +27,25 @@ describe("getPresignedPutUrlSchema", () => {
         .filter((ext) => ext !== ".svg")
         .forEach((extension) => {
           it(`should accept valid image extension: ${extension}`, () => {
-            // Arrange / Act / Assert
+            // Arrange
             const fileName = `test-image${extension}`
+            // Act
             const result = getPresignedPutUrlSchema.safeParse({
               ...validBaseData,
               fileName,
             })
+            // Assert
             expect(result.success).toBe(true)
           })
         })
 
       it("should reject .svg files (use uploadSvg endpoint instead)", () => {
-        // Arrange / Act / Assert
+        // Arrange / Act
         const result = getPresignedPutUrlSchema.safeParse({
           ...validBaseData,
           fileName: "test-image.svg",
         })
+        // Assert
         expect(result.success).toBe(false)
       })
 
@@ -50,12 +53,14 @@ describe("getPresignedPutUrlSchema", () => {
       Object.keys(FILE_UPLOAD_ACCEPTED_MIME_TYPE_MAPPING).forEach(
         (extension) => {
           it(`should accept valid file extension: ${extension}`, () => {
-            // Arrange / Act / Assert
+            // Arrange
             const fileName = `test-file${extension}`
+            // Act
             const result = getPresignedPutUrlSchema.safeParse({
               ...validBaseData,
               fileName,
             })
+            // Assert
             expect(result.success).toBe(true)
           })
         },
@@ -271,11 +276,12 @@ describe("getPresignedPutUrlSchema", () => {
 
     describe("required field validation", () => {
       it("should reject when fileName is missing", () => {
-        // Arrange / Act / Assert
+        // Arrange / Act
         const result = getPresignedPutUrlSchema.safeParse({
           ...validBaseData,
           // fileName is missing
         })
+        // Assert
         expect(result.success).toBe(false)
         if (!result.success) {
           expect(result.error.issues[0]?.message).toBe("Missing file name")
@@ -283,11 +289,12 @@ describe("getPresignedPutUrlSchema", () => {
       })
 
       it("should reject when fileName is empty string", () => {
-        // Arrange / Act / Assert
+        // Arrange / Act
         const result = getPresignedPutUrlSchema.safeParse({
           ...validBaseData,
           fileName: "",
         })
+        // Assert
         expect(result.success).toBe(false)
       })
     })
@@ -308,13 +315,14 @@ describe("getPresignedPutUrlSchema", () => {
         "File size must not exceed 50 MB",
       ],
     ])("should reject %s", (_label, fileName, fileSize, message) => {
-      // Arrange / Act / Assert
+      // Arrange / Act
       const result = getPresignedPutUrlSchema.safeParse({
         ...validBaseData,
         fileName,
         fileSize,
       })
 
+      // Assert
       expect(result.success).toBe(false)
       if (!result.success) {
         expect(result.error.issues[0]?.path).toEqual(["fileSize"])
@@ -326,22 +334,24 @@ describe("getPresignedPutUrlSchema", () => {
 
 describe("fileNameAndSizeSchema", () => {
   it("should validate a file without site or resource identifiers", () => {
-    // Arrange / Act / Assert
+    // Arrange / Act
     const result = fileNameAndSizeSchema.safeParse({
       fileName: "test.png",
       fileSize: 1,
     })
 
+    // Assert
     expect(result.success).toBe(true)
   })
 
   it("should apply the file type-specific size limit", () => {
-    // Arrange / Act / Assert
+    // Arrange / Act
     const result = fileNameAndSizeSchema.safeParse({
       fileName: "test.png",
       fileSize: MAX_IMG_FILE_SIZE_BYTES + 1,
     })
 
+    // Assert
     expect(result.success).toBe(false)
     if (!result.success) {
       expect(result.error.issues[0]?.path).toEqual(["fileSize"])
@@ -362,30 +372,33 @@ describe("getPresignedPutUrlForBakeSchema", () => {
   }
 
   it("rejects a fileSize above the image size limit", () => {
-    // Arrange / Act / Assert
+    // Arrange / Act
     const result = getPresignedPutUrlForBakeSchema.safeParse({
       ...baseInput,
       fileSize: MAX_IMG_FILE_SIZE_BYTES + 1,
     })
+    // Assert
     expect(result.success).toBe(false)
   })
 
   it("accepts a fileSize at the image size limit", () => {
-    // Arrange / Act / Assert
+    // Arrange / Act
     const result = getPresignedPutUrlForBakeSchema.safeParse({
       ...baseInput,
       fileSize: MAX_IMG_FILE_SIZE_BYTES,
     })
+    // Assert
     expect(result.success).toBe(true)
   })
 
   it("rejects an originalKey longer than the S3 key limit", () => {
-    // Arrange / Act / Assert
+    // Arrange / Act
     const result = getPresignedPutUrlForBakeSchema.safeParse({
       ...baseInput,
       originalKey: "a".repeat(1025),
       fileSize: 1000,
     })
+    // Assert
     expect(result.success).toBe(false)
   })
 })

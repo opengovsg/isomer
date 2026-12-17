@@ -175,51 +175,57 @@ describe("permissions.service", () => {
 
   describe("buildUserManagementPermissions", () => {
     it("should not allow read when user has no roles", () => {
-      // Arrange / Act / Assert
+      // Arrange / Act
       const perms = buildUserManagementPermissions([])
+      // Assert
       expect(perms.can("read", "UserManagement")).toBe(false)
       expect(perms.can("manage", "UserManagement")).toBe(false)
     })
 
     it("should allow read when user has exactly one role (Editor)", () => {
-      // Arrange / Act / Assert
+      // Arrange / Act
       const perms = buildUserManagementPermissions([{ role: RoleType.Editor }])
+      // Assert
       expect(perms.can("read", "UserManagement")).toBe(true)
       expect(perms.can("manage", "UserManagement")).toBe(false)
     })
 
     it("should allow read when user has exactly one role (Publisher)", () => {
-      // Arrange / Act / Assert
+      // Arrange / Act
       const perms = buildUserManagementPermissions([
         { role: RoleType.Publisher },
       ])
+      // Assert
       expect(perms.can("read", "UserManagement")).toBe(true)
       expect(perms.can("manage", "UserManagement")).toBe(false)
     })
 
     it("should allow read when user has multiple non-admin roles (Editor and Publisher)", () => {
-      // Arrange / Act / Assert
+      // Arrange / Act
       const perms = buildUserManagementPermissions([
         { role: RoleType.Editor },
         { role: RoleType.Publisher },
       ])
+      // Assert
       expect(perms.can("read", "UserManagement")).toBe(true)
       expect(perms.can("manage", "UserManagement")).toBe(false)
     })
 
     it("should allow manage when user has Admin role", () => {
-      // Arrange / Act / Assert
+      // Arrange / Act
       const perms = buildUserManagementPermissions([{ role: RoleType.Admin }])
+      // Assert
       expect(perms.can("read", "UserManagement")).toBe(true)
       expect(perms.can("manage", "UserManagement")).toBe(true)
     })
 
     it("should allow manage when user has multiple roles including Admin", () => {
-      // Arrange / Act / Assert
+      // Arrange / Act
       const perms = buildUserManagementPermissions([
         { role: RoleType.Editor },
         { role: RoleType.Admin },
       ])
+      // Assert
       expect(perms.can("read", "UserManagement")).toBe(true)
       expect(perms.can("manage", "UserManagement")).toBe(true)
     })
@@ -1563,80 +1569,95 @@ describe("isActiveIsomerAdmin", () => {
   })
 
   it("should return true for an active Isomer Admin with no expiry", async () => {
-    // Arrange / Act / Assert
+    // Arrange
     const user = await setupUser({ email: "test@example.com" })
+    // Act
     await setupIsomerAdmin({ userId: user.id, role: IsomerAdminRole.Core })
 
+    // Assert
     expect(await isActiveIsomerAdmin(user.id)).toBe(true)
   })
 
   it("should return true for an active Isomer Admin with a future expiry", async () => {
-    // Arrange / Act / Assert
+    // Arrange
     const user = await setupUser({ email: "test@example.com" })
     const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000)
+    // Act
     await setupIsomerAdmin({ userId: user.id, expiry: tomorrow })
 
+    // Assert
     expect(await isActiveIsomerAdmin(user.id)).toBe(true)
   })
 
   it("should return false for an expired Isomer Admin", async () => {
-    // Arrange / Act / Assert
+    // Arrange
     const user = await setupUser({ email: "test@example.com" })
     const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000)
+    // Act
     await setupIsomerAdmin({ userId: user.id, expiry: yesterday })
 
+    // Assert
     expect(await isActiveIsomerAdmin(user.id)).toBe(false)
   })
 
   it("should return false for an Isomer Admin whose expiry is exactly now", async () => {
-    // Arrange / Act / Assert
+    // Arrange
     const user = await setupUser({ email: "test@example.com" })
     // Set expiry to a moment in the past to simulate just-expired
     const justExpired = new Date(Date.now() - 1000)
+    // Act
     await setupIsomerAdmin({ userId: user.id, expiry: justExpired })
 
+    // Assert
     expect(await isActiveIsomerAdmin(user.id)).toBe(false)
   })
 
   it("should return false for a user with no IsomerAdmin row", async () => {
-    // Arrange / Act / Assert
+    // Arrange / Act
     const user = await setupUser({ email: "test@example.com" })
 
+    // Assert
     expect(await isActiveIsomerAdmin(user.id)).toBe(false)
   })
 
   describe("role filtering", () => {
     it("should return true when the user's role matches the requested roles", async () => {
-      // Arrange / Act / Assert
+      // Arrange
       const user = await setupUser({ email: "test@example.com" })
+      // Act
       await setupIsomerAdmin({ userId: user.id, role: IsomerAdminRole.Core })
 
+      // Assert
       expect(await isActiveIsomerAdmin(user.id, [IsomerAdminRole.Core])).toBe(
         true,
       )
     })
 
     it("should return false when the user's role does not match the requested roles", async () => {
-      // Arrange / Act / Assert
+      // Arrange
       const user = await setupUser({ email: "test@example.com" })
+      // Act
       await setupIsomerAdmin({
         userId: user.id,
         role: IsomerAdminRole.Migrator,
       })
 
+      // Assert
       expect(await isActiveIsomerAdmin(user.id, [IsomerAdminRole.Core])).toBe(
         false,
       )
     })
 
     it("should return true when the user's role is among multiple requested roles", async () => {
-      // Arrange / Act / Assert
+      // Arrange
       const user = await setupUser({ email: "test@example.com" })
+      // Act
       await setupIsomerAdmin({
         userId: user.id,
         role: IsomerAdminRole.Migrator,
       })
 
+      // Assert
       expect(
         await isActiveIsomerAdmin(user.id, [
           IsomerAdminRole.Core,
@@ -1653,10 +1674,12 @@ describe("validateUserIsIsomerAdmin", () => {
   })
 
   it("should not throw for an active Isomer Admin with a matching role", async () => {
-    // Arrange / Act / Assert
+    // Arrange
     const user = await setupUser({ email: "test@example.com" })
+    // Act
     await setupIsomerAdmin({ userId: user.id, role: IsomerAdminRole.Core })
 
+    // Assert
     await expect(
       validateUserIsIsomerAdmin({
         userId: user.id,
@@ -1666,9 +1689,10 @@ describe("validateUserIsIsomerAdmin", () => {
   })
 
   it("should throw FORBIDDEN for a user with no IsomerAdmin row", async () => {
-    // Arrange / Act / Assert
+    // Arrange / Act
     const user = await setupUser({ email: "test@example.com" })
 
+    // Assert
     await expect(
       validateUserIsIsomerAdmin({
         userId: user.id,
@@ -1684,11 +1708,13 @@ describe("validateUserIsIsomerAdmin", () => {
   })
 
   it("should throw FORBIDDEN for an expired Isomer Admin", async () => {
-    // Arrange / Act / Assert
+    // Arrange
     const user = await setupUser({ email: "test@example.com" })
     const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000)
+    // Act
     await setupIsomerAdmin({ userId: user.id, expiry: yesterday })
 
+    // Assert
     await expect(
       validateUserIsIsomerAdmin({
         userId: user.id,
@@ -1704,10 +1730,12 @@ describe("validateUserIsIsomerAdmin", () => {
   })
 
   it("should throw FORBIDDEN when role does not match", async () => {
-    // Arrange / Act / Assert
+    // Arrange
     const user = await setupUser({ email: "test@example.com" })
+    // Act
     await setupIsomerAdmin({ userId: user.id, role: IsomerAdminRole.Migrator })
 
+    // Assert
     await expect(
       validateUserIsIsomerAdmin({
         userId: user.id,

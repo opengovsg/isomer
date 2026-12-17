@@ -13,7 +13,7 @@ import {
 describe("useSaveImageAdjustment pure helpers", () => {
   describe("resolveOriginalKey", () => {
     it("returns draft.originalKey when it exists", () => {
-      // Arrange / Act / Assert
+      // Arrange
       const currentSrc = "/path/to/baked.jpg"
       const draft = {
         originalKey: "path/to/original.png",
@@ -21,29 +21,35 @@ describe("useSaveImageAdjustment pure helpers", () => {
         focal: { x: 0.5, y: 0.5 },
       }
 
+      // Act
       const result = resolveOriginalKey(currentSrc, draft)
+      // Assert
       expect(result).toBe("path/to/original.png")
     })
 
     it("strips leading slash from currentSrc when originalKey is not set", () => {
-      // Arrange / Act / Assert
+      // Arrange
       const currentSrc = "/path/to/original.jpg"
       const draft = {
         originalKey: undefined,
       }
 
+      // Act
       const result = resolveOriginalKey(currentSrc, draft)
+      // Assert
       expect(result).toBe("path/to/original.jpg")
     })
 
     it("handles currentSrc without leading slash", () => {
-      // Arrange / Act / Assert
+      // Arrange
       const currentSrc = "path/to/original.jpg"
       const draft = {
         originalKey: undefined,
       }
 
+      // Act
       const result = resolveOriginalKey(currentSrc, draft)
+      // Assert
       expect(result).toBe("path/to/original.jpg")
     })
   })
@@ -174,32 +180,36 @@ describe("fetchImageBlob", () => {
     ({ ok: false, status, blob: () => Promise.resolve(new Blob()) }) as Response
 
   it("returns the pristine original when ?original is available (no fallback)", async () => {
-    // Arrange / Act / Assert
+    // Arrange
     const blob = new Blob(["png"], { type: "image/png" })
     const fetchMock = vi.fn().mockResolvedValueOnce(okResponse(blob))
     vi.stubGlobal("fetch", fetchMock)
 
+    // Act
     const result = await fetchImageBlob("/1/uuid/photo.png")
 
+    // Assert
     expect(result).toBe(blob)
     expect(fetchMock).toHaveBeenCalledTimes(1)
     expect(fetchMock.mock.calls[0]?.[0]).toContain("?original=true")
   })
 
   it("appends original=true to existing queries and keeps encoded keys fetchable", async () => {
-    // Arrange / Act / Assert
+    // Arrange
     const fetchMock = vi.fn().mockResolvedValue(okResponse(new Blob()))
     vi.stubGlobal("fetch", fetchMock)
 
+    // Act
     await fetchImageBlob("/1/uuid/beach photo.png?v=2")
 
+    // Assert
     expect(fetchMock.mock.calls[0]?.[0]).toBe(
       `${ASSETS_BASE_URL}/1/uuid/beach%20photo.png?v=2&original=true`,
     )
   })
 
   it("falls back to the plain URL requesting webp when ?original is gated (403)", async () => {
-    // Arrange / Act / Assert
+    // Arrange
     const webp = new Blob(["webp"], { type: "image/webp" })
     const fetchMock = vi
       .fn()
@@ -207,19 +217,24 @@ describe("fetchImageBlob", () => {
       .mockResolvedValueOnce(okResponse(webp))
     vi.stubGlobal("fetch", fetchMock)
 
+    // Act
     const result = await fetchImageBlob("/1/uuid/photo.png")
 
+    // Assert
     expect(result).toBe(webp)
     expect(fetchMock).toHaveBeenCalledTimes(2)
     // The fallback must force webp — avif (the browser default) isn't bakeable.
+    // Arrange
     const fallbackUrl = fetchMock.mock.calls[1]?.[0] as string
+    // Act
     const fallbackInit = fetchMock.mock.calls[1]?.[1] as RequestInit | undefined
+    // Assert
     expect(fallbackUrl).not.toContain("original=true")
     expect(fallbackInit?.headers).toMatchObject({ Accept: "image/webp" })
   })
 
   it("requests only a prefix when maxBytes is given", async () => {
-    // Arrange / Act / Assert
+    // Arrange
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(errResponse(403))
@@ -229,7 +244,9 @@ describe("fetchImageBlob", () => {
     await fetchImageBlob("/1/uuid/photo.png", undefined, 1024)
 
     const originalInit = fetchMock.mock.calls[0]?.[1] as RequestInit | undefined
+    // Act
     const fallbackInit = fetchMock.mock.calls[1]?.[1] as RequestInit | undefined
+    // Assert
     expect(originalInit?.headers).toMatchObject({ Range: "bytes=0-1023" })
     expect(fallbackInit?.headers).toMatchObject({
       Accept: "image/webp",
@@ -238,13 +255,15 @@ describe("fetchImageBlob", () => {
   })
 
   it("throws when both the original and the fallback are gated", async () => {
-    // Arrange / Act / Assert
+    // Arrange
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(errResponse(403))
       .mockResolvedValueOnce(errResponse(403))
+    // Act
     vi.stubGlobal("fetch", fetchMock)
 
+    // Assert
     await expect(fetchImageBlob("/1/uuid/photo.png")).rejects.toThrow(
       /Failed to fetch image/,
     )
@@ -254,7 +273,7 @@ describe("fetchImageBlob", () => {
     // Regression: a CORS-opaque error response makes the cors fetch reject
     // rather than resolve with !ok. The fallback must still run (a bare
     // `await fetch(original)` would abort before reaching it).
-    // Arrange / Act / Assert
+    // Arrange
     const webp = new Blob(["webp"], { type: "image/webp" })
     const fetchMock = vi
       .fn()
@@ -262,20 +281,24 @@ describe("fetchImageBlob", () => {
       .mockResolvedValueOnce(okResponse(webp))
     vi.stubGlobal("fetch", fetchMock)
 
+    // Act
     const result = await fetchImageBlob("/1/uuid/photo.png")
 
+    // Assert
     expect(result).toBe(webp)
     expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 
   it("throws when ?original throws and the fallback also throws", async () => {
-    // Arrange / Act / Assert
+    // Arrange
     const fetchMock = vi
       .fn()
       .mockRejectedValueOnce(new TypeError("Failed to fetch"))
       .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+    // Act
     vi.stubGlobal("fetch", fetchMock)
 
+    // Assert
     await expect(fetchImageBlob("/1/uuid/photo.png")).rejects.toThrow(
       /Failed to fetch image/,
     )
@@ -290,30 +313,34 @@ describe("fetchImageBlob", () => {
 // it run its full budget.
 describe("save deadline mechanics", () => {
   it("fetch rejects with the AbortController's own reason once aborted", async () => {
-    // Arrange / Act / Assert
+    // Arrange
     const controller = new AbortController()
     const reason = new Error("Saving took too long. Please try again.")
+    // Act
     controller.abort(reason)
 
+    // Assert
     await expect(
       fetch("https://example.invalid/test", { signal: controller.signal }),
     ).rejects.toBe(reason)
   })
 
   it("stops a backOff loop once aborted, instead of exhausting all retries", async () => {
-    // Arrange / Act / Assert
+    // Arrange
     const controller = new AbortController()
     const reason = new Error("Saving took too long. Please try again.")
     let attempts = 0
 
     setTimeout(() => controller.abort(reason), 15)
 
+    // Act
     const attempt = () => {
       attempts++
       if (controller.signal.aborted) throw controller.signal.reason
       throw new Error("not ready yet")
     }
 
+    // Assert
     await expect(
       backOff(attempt, {
         ...getAssetUploadBackoffOptions({

@@ -4,7 +4,7 @@ import { IsomerPageSchema } from "~/types/schema"
 
 describe("page layouts", () => {
   it("accepts file URLs through link layouts and rejects the removed file layout", () => {
-    // Arrange / Act / Assert
+    // Arrange / Act
     const page = {
       version: "0.1.0",
       layout: "link",
@@ -12,6 +12,7 @@ describe("page layouts", () => {
       content: [],
     }
 
+    // Assert
     expect(Value.Check(IsomerPageSchema, page)).toBe(true)
     expect(Value.Check(IsomerPageSchema, { ...page, layout: "file" })).toBe(
       false,

@@ -6,7 +6,7 @@ import { ImageGallery } from "../ImageGallery"
 describe("ImageGallery", () => {
   // The client component's props are serialised into the page HTML.
   it("does not pass the image adjustment to the client component", () => {
-    // Arrange / Act / Assert
+    // Arrange / Act
     const element = ImageGallery({
       type: "imagegallery",
       site: generateSiteConfig(),
@@ -23,6 +23,7 @@ describe("ImageGallery", () => {
       ],
     })
 
+    // Assert
     expect(JSON.stringify(element.props)).not.toContain("originalKey")
     expect(element.props.images).toEqual([{ src: "/a.png", alt: "A" }])
   })

@@ -76,12 +76,15 @@ describe("PageMoreActionsButton", () => {
   })
 
   it("offers history alongside unpublish and opens the existing editor panel", async () => {
-    // Arrange / Act / Assert
+    // Arrange / Act
     await openMenu()
 
+    // Assert
     expect(screen.getByRole("button", { name: "Unpublish page" })).toBeTruthy()
+    // Arrange / Act
     fireEvent.click(screen.getByRole("button", { name: "View history" }))
 
+    // Assert
     expect(mocks.push).toHaveBeenCalledWith(
       { pathname: "/sites/1/pages/2", query: { history: "true" } },
       undefined,
@@ -90,10 +93,12 @@ describe("PageMoreActionsButton", () => {
   })
 
   it("keeps history available without unpublish permission", async () => {
-    // Arrange / Act / Assert
+    // Arrange
     mocks.isAllowed = false
+    // Act
     await openMenu()
 
+    // Assert
     expect(
       screen
         .getByRole("button", { name: "Unpublish page" })
@@ -107,10 +112,12 @@ describe("PageMoreActionsButton", () => {
   })
 
   it("offers history for the root page even when unpublishing is unavailable", async () => {
-    // Arrange / Act / Assert
+    // Arrange
     mocks.type = ResourceType.RootPage
+    // Act
     await openMenu()
 
+    // Assert
     expect(
       screen
         .getByRole("button", { name: "Unpublish page" })

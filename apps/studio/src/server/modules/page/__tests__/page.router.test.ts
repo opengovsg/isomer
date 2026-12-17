@@ -75,12 +75,14 @@ describe("page.router", async () => {
 
   describe("getPrefill", () => {
     it("should throw 401 if not logged in", async () => {
-      // Arrange / Act / Assert
+      // Arrange
       const unauthedSession = applySession()
       const unauthedCaller = createCaller(createMockRequest(unauthedSession))
 
+      // Act
       const result = unauthedCaller.getPrefill({ siteId: 1, resourceId: "1" })
 
+      // Assert
       await expect(result).rejects.toThrow(
         new TRPCError({ code: "UNAUTHORIZED" }),
       )
@@ -631,12 +633,14 @@ describe("page.router", async () => {
 
   describe("list", () => {
     it("should throw 401 if not logged in", async () => {
-      // Arrange / Act / Assert
+      // Arrange
       const unauthedSession = applySession()
       const unauthedCaller = createCaller(createMockRequest(unauthedSession))
 
+      // Act
       const result = unauthedCaller.list({ siteId: 1 })
 
+      // Assert
       await expect(result).rejects.toThrow(
         new TRPCError({ code: "UNAUTHORIZED" }),
       )
@@ -675,12 +679,14 @@ describe("page.router", async () => {
 
   describe("getCategories", () => {
     it("should throw 401 if not logged in", async () => {
-      // Arrange / Act / Assert
+      // Arrange
       const unauthedSession = applySession()
       const unauthedCaller = createCaller(createMockRequest(unauthedSession))
 
+      // Act
       const result = unauthedCaller.getCategories({ siteId: 1, pageId: 1 })
 
+      // Assert
       await expect(result).rejects.toThrow(
         new TRPCError({ code: "UNAUTHORIZED" }),
       )
@@ -734,12 +740,14 @@ describe("page.router", async () => {
 
   describe("readPage", () => {
     it("should throw 401 if not logged in", async () => {
-      // Arrange / Act / Assert
+      // Arrange
       const unauthedSession = applySession()
       const unauthedCaller = createCaller(createMockRequest(unauthedSession))
 
+      // Act
       const result = unauthedCaller.readPage({ siteId: 1, pageId: 1 })
 
+      // Assert
       await expect(result).rejects.toThrow(
         new TRPCError({ code: "UNAUTHORIZED" }),
       )
@@ -872,12 +880,14 @@ describe("page.router", async () => {
 
   describe("readPageAndBlob", () => {
     it("should throw 401 if not logged in", async () => {
-      // Arrange / Act / Assert
+      // Arrange
       const unauthedSession = applySession()
       const unauthedCaller = createCaller(createMockRequest(unauthedSession))
 
+      // Act
       const result = unauthedCaller.readPageAndBlob({ siteId: 1, pageId: 1 })
 
+      // Assert
       await expect(result).rejects.toThrow(
         new TRPCError({ code: "UNAUTHORIZED" }),
       )
@@ -1059,10 +1069,11 @@ describe("page.router", async () => {
     })
 
     it("should throw 401 if not logged in reorder", async () => {
-      // Arrange / Act / Assert
+      // Arrange
       const unauthedSession = applySession()
       const unauthedCaller = createCaller(createMockRequest(unauthedSession))
 
+      // Act
       const result = unauthedCaller.reorderBlock({
         siteId: 1,
         pageId: 1,
@@ -1071,6 +1082,7 @@ describe("page.router", async () => {
         blocks: pageToReorder.blob.content.content,
       })
 
+      // Assert
       await expect(result).rejects.toThrow(
         new TRPCError({ code: "UNAUTHORIZED" }),
       )
@@ -1917,12 +1929,14 @@ describe("page.router", async () => {
 
   describe("getRootPage", () => {
     it("should throw 401 if not logged in", async () => {
-      // Arrange / Act / Assert
+      // Arrange
       const unauthedSession = applySession()
       const unauthedCaller = createCaller(createMockRequest(unauthedSession))
 
+      // Act
       const result = unauthedCaller.getRootPage({ siteId: 1 })
 
+      // Assert
       await expect(result).rejects.toThrow(
         new TRPCError({ code: "UNAUTHORIZED" }),
       )
@@ -1989,12 +2003,14 @@ describe("page.router", async () => {
 
   describe("publishPage", () => {
     it("should throw 401 if not logged in", async () => {
-      // Arrange / Act / Assert
+      // Arrange
       const unauthedSession = applySession()
       const unauthedCaller = createCaller(createMockRequest(unauthedSession))
 
+      // Act
       const result = unauthedCaller.publishPage({ siteId: 1, pageId: 1 })
 
+      // Assert
       await expect(result).rejects.toThrow(
         new TRPCError({ code: "UNAUTHORIZED" }),
       )
@@ -2390,7 +2406,7 @@ describe("page.router", async () => {
 
     describe("ancestor guard", () => {
       it("should throw if the containing folder's IndexPage has a pending scheduled unpublish, even though it's currently live", async () => {
-        // Arrange / Act / Assert
+        // Arrange
         const { site, folder } = await setupFolder({})
         const scheduledAt = new Date("2999-01-01T00:00:00Z")
         await setupPageResource({
@@ -2414,11 +2430,13 @@ describe("page.router", async () => {
           siteId: site.id,
         })
 
+        // Act
         const result = caller.publishPage({
           siteId: site.id,
           pageId: Number(page.id),
         })
 
+        // Assert
         await expect(result).rejects.toThrow(
           expect.objectContaining({ code: "PRECONDITION_FAILED" }),
         )
@@ -2428,12 +2446,14 @@ describe("page.router", async () => {
 
   describe("unpublishPage", () => {
     it("should throw 401 if not logged in", async () => {
-      // Arrange / Act / Assert
+      // Arrange
       const unauthedSession = applySession()
       const unauthedCaller = createCaller(createMockRequest(unauthedSession))
 
+      // Act
       const result = unauthedCaller.unpublishPage({ siteId: 1, pageId: 1 })
 
+      // Assert
       await expect(result).rejects.toThrow(
         new TRPCError({ code: "UNAUTHORIZED" }),
       )
@@ -3096,16 +3116,18 @@ describe("page.router", async () => {
 
   describe("updateMeta", () => {
     it("should throw 401 if not logged in update", async () => {
-      // Arrange / Act / Assert
+      // Arrange
       const unauthedSession = applySession()
       const unauthedCaller = createCaller(createMockRequest(unauthedSession))
 
+      // Act
       const result = unauthedCaller.updateMeta({
         siteId: 1,
         resourceId: "1",
         meta: "Test Meta",
       })
 
+      // Assert
       await expect(result).rejects.toThrow(
         new TRPCError({ code: "UNAUTHORIZED" }),
       )
@@ -3186,7 +3208,7 @@ describe("page.router", async () => {
       }
 
       it("creates a redirect from the old URL when the permalink changes", async () => {
-        // Arrange / Act / Assert
+        // Arrange
         const { site, page } = await setupPublishedPage("old-page")
 
         await caller.updateSettings({
@@ -3198,7 +3220,9 @@ describe("page.router", async () => {
           shouldCreateRedirect: true,
         })
 
+        // Act
         const redirects = await liveRedirects(site.id)
+        // Assert
         expect(redirects).toHaveLength(1)
         expect(redirects[0]!.source).toBe("/old-page")
         expect(redirects[0]!.destination).toBe(
@@ -3207,9 +3231,10 @@ describe("page.router", async () => {
       })
 
       it("does not create a redirect for a title-only change", async () => {
-        // Arrange / Act / Assert
+        // Arrange
         const { site, page } = await setupPublishedPage("stay")
 
+        // Act
         await caller.updateSettings({
           siteId: site.id,
           pageId: Number(page.id),
@@ -3219,13 +3244,15 @@ describe("page.router", async () => {
           shouldCreateRedirect: true,
         })
 
+        // Assert
         expect(await liveRedirects(site.id)).toHaveLength(0)
       })
 
       it("does not create a redirect when shouldCreateRedirect is false", async () => {
-        // Arrange / Act / Assert
+        // Arrange
         const { site, page } = await setupPublishedPage("old-page")
 
+        // Act
         await caller.updateSettings({
           siteId: site.id,
           pageId: Number(page.id),
@@ -3235,6 +3262,7 @@ describe("page.router", async () => {
           shouldCreateRedirect: false,
         })
 
+        // Assert
         expect(await liveRedirects(site.id)).toHaveLength(0)
       })
 
@@ -3271,7 +3299,7 @@ describe("page.router", async () => {
       })
 
       it("reclaims a redirect pointing back at the page when the URL is renamed onto it", async () => {
-        // Arrange / Act / Assert
+        // Arrange
         const { site, page } = await setupPublishedPage("old-page")
         // A redirect at the URL the page is about to occupy, pointing back at it
         // — this is the reclaim case, not a shadow, so the rename is allowed.
@@ -3294,21 +3322,25 @@ describe("page.router", async () => {
         })
 
         // The self-pointing redirect at /new-page is reclaimed (soft-deleted)...
+        // Act
         const reclaimed = await db
           .selectFrom("Redirect")
           .selectAll()
           .where("siteId", "=", site.id)
           .where("source", "=", "/new-page")
           .executeTakeFirstOrThrow()
+        // Assert
         expect(reclaimed.deletedAt).not.toBeNull()
         // ...and the old URL gets its own redirect.
+        // Arrange / Act
         const live = await liveRedirects(site.id)
+        // Assert
         expect(live).toHaveLength(1)
         expect(live[0]!.source).toBe("/old-page")
       })
 
       it("revives a soft-deleted redirect at the old URL instead of duplicating it", async () => {
-        // Arrange / Act / Assert
+        // Arrange
         const { site, page } = await setupPublishedPage("old-page")
         // A previously soft-deleted redirect already occupies the old source
         // (e.g. it was deleted earlier). The upsert should revive this row, not
@@ -3334,12 +3366,14 @@ describe("page.router", async () => {
         })
 
         // Exactly one row at the old source — the stale one, revived in place.
+        // Act
         const rows = await db
           .selectFrom("Redirect")
           .selectAll()
           .where("siteId", "=", site.id)
           .where("source", "=", "/old-page")
           .execute()
+        // Assert
         expect(rows).toHaveLength(1)
         expect(rows[0]!.id).toBe(stale.id)
         expect(rows[0]!.deletedAt).toBeNull()
@@ -3643,12 +3677,14 @@ describe("page.router", async () => {
 
   describe("getFullPermalink", () => {
     it("should throw 401 if not logged in", async () => {
-      // Arrange / Act / Assert
+      // Arrange
       const unauthedSession = applySession()
       const unauthedCaller = createCaller(createMockRequest(unauthedSession))
 
+      // Act
       const result = unauthedCaller.getFullPermalink({ siteId: 1, pageId: 1 })
 
+      // Assert
       await expect(result).rejects.toThrow(
         new TRPCError({ code: "UNAUTHORIZED" }),
       )
@@ -3760,12 +3796,14 @@ describe("page.router", async () => {
 
   describe("getPermalinkTree", () => {
     it("should throw 401 if not logged in", async () => {
-      // Arrange / Act / Assert
+      // Arrange
       const unauthedSession = applySession()
       const unauthedCaller = createCaller(createMockRequest(unauthedSession))
 
+      // Act
       const result = unauthedCaller.getPermalinkTree({ pageId: 1, siteId: 1 })
 
+      // Assert
       await expect(result).rejects.toThrow(
         new TRPCError({ code: "UNAUTHORIZED" }),
       )
@@ -3873,15 +3911,17 @@ describe("page.router", async () => {
 
   describe("createIndexPage", () => {
     it("should throw 401 if not logged in", async () => {
-      // Arrange / Act / Assert
+      // Arrange
       const unauthedSession = applySession()
       const unauthedCaller = createCaller(createMockRequest(unauthedSession))
 
+      // Act
       const result = unauthedCaller.createIndexPage({
         siteId: 1,
         parentId: "1",
       })
 
+      // Assert
       await expect(result).rejects.toThrow(
         new TRPCError({ code: "UNAUTHORIZED" }),
       )
@@ -4157,7 +4197,7 @@ describe("page.router", async () => {
 
     describe("ancestor guard", () => {
       it("should throw if the containing folder's IndexPage has a pending scheduled unpublish", async () => {
-        // Arrange / Act / Assert
+        // Arrange
         const { site, folder } = await setupFolder({})
         await setupPageResource({
           siteId: site.id,
@@ -4180,12 +4220,14 @@ describe("page.router", async () => {
           siteId: site.id,
         })
 
+        // Act
         const result = caller.schedulePage({
           siteId: site.id,
           pageId: Number(page.id),
           scheduledAt: addDays(FIXED_NOW, 1),
         })
 
+        // Assert
         await expect(result).rejects.toThrow(
           expect.objectContaining({ code: "PRECONDITION_FAILED" }),
         )
@@ -4384,7 +4426,7 @@ describe("page.router", async () => {
       // doesn't depend on its ancestor's publish schedule (only on the
       // ancestor not having a pending scheduled *unpublish*, see the
       // ancestor guard above), so there's nothing for this cancel to strand.
-      // Arrange / Act / Assert
+      // Arrange
       const { site, folder } = await setupFolder({})
       const { page: indexPage } = await setupPageResource({
         siteId: site.id,
@@ -4403,11 +4445,13 @@ describe("page.router", async () => {
         scheduledBy: session.userId,
         scheduledAction: ScheduledAction.Publish,
       })
+      // Act
       await setupPublisherPermissions({
         userId: session.userId ?? undefined,
         siteId: site.id,
       })
 
+      // Assert
       await expect(
         caller.cancelSchedulePage({
           siteId: site.id,
@@ -4433,23 +4477,25 @@ describe("page.router", async () => {
     })
 
     it("should throw 401 if not logged in", async () => {
-      // Arrange / Act / Assert
+      // Arrange
       const unauthedSession = applySession()
       const unauthedCaller = createCaller(createMockRequest(unauthedSession))
 
+      // Act
       const result = unauthedCaller.scheduleUnpublish({
         siteId: 1,
         pageId: 1,
         scheduledAt: futureDate,
       })
 
+      // Assert
       await expect(result).rejects.toThrow(
         new TRPCError({ code: "UNAUTHORIZED" }),
       )
     })
 
     it("should throw 403 if user does not have unpublish access", async () => {
-      // Arrange / Act / Assert
+      // Arrange
       const { site, page } = await setupPageResource({
         resourceType: ResourceType.Page,
         state: ResourceState.Published,
@@ -4460,12 +4506,14 @@ describe("page.router", async () => {
         siteId: site.id,
       })
 
+      // Act
       const result = caller.scheduleUnpublish({
         siteId: site.id,
         pageId: Number(page.id),
         scheduledAt: futureDate,
       })
 
+      // Assert
       await expect(result).rejects.toThrow(
         new TRPCError({
           code: "FORBIDDEN",
@@ -4476,7 +4524,7 @@ describe("page.router", async () => {
     })
 
     it("should throw if the scheduled time is in the past", async () => {
-      // Arrange / Act / Assert
+      // Arrange
       const { site, page } = await setupPageResource({
         resourceType: ResourceType.Page,
         state: ResourceState.Published,
@@ -4487,12 +4535,14 @@ describe("page.router", async () => {
         siteId: site.id,
       })
 
+      // Act
       const result = caller.scheduleUnpublish({
         siteId: site.id,
         pageId: Number(page.id),
         scheduledAt: addDays(FIXED_NOW, -1),
       })
 
+      // Assert
       await expect(result).rejects.toThrow(
         new TRPCError({
           code: "BAD_REQUEST",
@@ -4502,7 +4552,7 @@ describe("page.router", async () => {
     })
 
     it("should throw 404 if pageId refers to the RootPage — otherwise it could be scheduled for unpublish and executed unchecked by the cron", async () => {
-      // Arrange / Act / Assert
+      // Arrange
       const { site, page } = await setupPageResource({
         resourceType: ResourceType.RootPage,
         state: ResourceState.Published,
@@ -4513,12 +4563,14 @@ describe("page.router", async () => {
         siteId: site.id,
       })
 
+      // Act
       const result = caller.scheduleUnpublish({
         siteId: site.id,
         pageId: Number(page.id),
         scheduledAt: futureDate,
       })
 
+      // Assert
       await expect(result).rejects.toThrow(
         new TRPCError({
           code: "NOT_FOUND",
@@ -4528,19 +4580,21 @@ describe("page.router", async () => {
     })
 
     it("should throw 404 if pageId refers to a Folder", async () => {
-      // Arrange / Act / Assert
+      // Arrange
       const { site, folder } = await setupFolder()
       await setupPublisherPermissions({
         userId: session.userId ?? undefined,
         siteId: site.id,
       })
 
+      // Act
       const result = caller.scheduleUnpublish({
         siteId: site.id,
         pageId: Number(folder.id),
         scheduledAt: futureDate,
       })
 
+      // Assert
       await expect(result).rejects.toThrow(
         new TRPCError({
           code: "NOT_FOUND",
@@ -4550,19 +4604,21 @@ describe("page.router", async () => {
     })
 
     it("should throw 404 if pageId refers to a Collection", async () => {
-      // Arrange / Act / Assert
+      // Arrange
       const { site, collection } = await setupCollection()
       await setupPublisherPermissions({
         userId: session.userId ?? undefined,
         siteId: site.id,
       })
 
+      // Act
       const result = caller.scheduleUnpublish({
         siteId: site.id,
         pageId: Number(collection.id),
         scheduledAt: futureDate,
       })
 
+      // Assert
       await expect(result).rejects.toThrow(
         new TRPCError({
           code: "NOT_FOUND",
@@ -4572,7 +4628,7 @@ describe("page.router", async () => {
     })
 
     it("should throw if the page is not currently published", async () => {
-      // Arrange / Act / Assert
+      // Arrange
       const { site, page } = await setupPageResource({
         resourceType: ResourceType.Page,
       })
@@ -4581,12 +4637,14 @@ describe("page.router", async () => {
         siteId: site.id,
       })
 
+      // Act
       const result = caller.scheduleUnpublish({
         siteId: site.id,
         pageId: Number(page.id),
         scheduledAt: futureDate,
       })
 
+      // Assert
       await expect(result).rejects.toThrow(
         new TRPCError({
           code: "BAD_REQUEST",
@@ -4596,7 +4654,7 @@ describe("page.router", async () => {
     })
 
     it("should throw if the page already has a scheduled action", async () => {
-      // Arrange / Act / Assert
+      // Arrange
       const { site, page } = await setupPageResource({
         resourceType: ResourceType.Page,
         state: ResourceState.Published,
@@ -4610,12 +4668,14 @@ describe("page.router", async () => {
         siteId: site.id,
       })
 
+      // Act
       const result = caller.scheduleUnpublish({
         siteId: site.id,
         pageId: Number(page.id),
         scheduledAt: futureDate,
       })
 
+      // Assert
       await expect(result).rejects.toThrow(
         expect.objectContaining({ code: "BAD_REQUEST" }),
       )
@@ -4636,7 +4696,7 @@ describe("page.router", async () => {
       })
 
       it("should throw if a sibling page inside the Folder is still live with no schedule", async () => {
-        // Arrange / Act / Assert
+        // Arrange
         const { site, folder } = await setupFolder({})
         const { page: indexPage } = await setupPageResource({
           siteId: site.id,
@@ -4658,12 +4718,14 @@ describe("page.router", async () => {
           siteId: site.id,
         })
 
+        // Act
         const result = caller.scheduleUnpublish({
           siteId: site.id,
           pageId: Number(indexPage.id),
           scheduledAt: futureDate,
         })
 
+        // Assert
         await expect(result).rejects.toThrow(
           new TRPCError({
             code: "PRECONDITION_FAILED",
@@ -4674,7 +4736,7 @@ describe("page.router", async () => {
       })
 
       it("should throw if a live sibling is only scheduled to unpublish after this request's scheduled time", async () => {
-        // Arrange / Act / Assert
+        // Arrange
         const { site, folder } = await setupFolder({})
         const { page: indexPage } = await setupPageResource({
           siteId: site.id,
@@ -4699,12 +4761,14 @@ describe("page.router", async () => {
           siteId: site.id,
         })
 
+        // Act
         const result = caller.scheduleUnpublish({
           siteId: site.id,
           pageId: Number(indexPage.id),
           scheduledAt: futureDate,
         })
 
+        // Assert
         await expect(result).rejects.toThrow(
           expect.objectContaining({ code: "PRECONDITION_FAILED" }),
         )
@@ -4714,7 +4778,7 @@ describe("page.router", async () => {
         // The sibling isn't live right now, but it will be by the time this
         // unpublish fires — closing the loophole where the guard only looked
         // at current liveness, not schedules already on the books.
-        // Arrange / Act / Assert
+        // Arrange
         const { site, folder } = await setupFolder({})
         const { page: indexPage } = await setupPageResource({
           siteId: site.id,
@@ -4738,19 +4802,21 @@ describe("page.router", async () => {
           siteId: site.id,
         })
 
+        // Act
         const result = caller.scheduleUnpublish({
           siteId: site.id,
           pageId: Number(indexPage.id),
           scheduledAt: futureDate,
         })
 
+        // Assert
         await expect(result).rejects.toThrow(
           expect.objectContaining({ code: "PRECONDITION_FAILED" }),
         )
       })
 
       it("should allow scheduling when a sibling is already unpublished with no incoming schedule", async () => {
-        // Arrange / Act / Assert
+        // Arrange
         const { site, folder } = await setupFolder({})
         const { page: indexPage } = await setupPageResource({
           siteId: site.id,
@@ -4777,16 +4843,18 @@ describe("page.router", async () => {
           scheduledAt: futureDate,
         })
 
+        // Act
         const updated = await db
           .selectFrom("Resource")
           .where("id", "=", indexPage.id)
           .selectAll()
           .executeTakeFirstOrThrow()
+        // Assert
         expect(updated.scheduledAt).toEqual(futureDate)
       })
 
       it("should allow scheduling when a live sibling is scheduled to unpublish strictly before this request's scheduled time", async () => {
-        // Arrange / Act / Assert
+        // Arrange
         const { site, folder } = await setupFolder({})
         const { page: indexPage } = await setupPageResource({
           siteId: site.id,
@@ -4817,11 +4885,13 @@ describe("page.router", async () => {
           scheduledAt: futureDate,
         })
 
+        // Act
         const updated = await db
           .selectFrom("Resource")
           .where("id", "=", indexPage.id)
           .selectAll()
           .executeTakeFirstOrThrow()
+        // Assert
         expect(updated.scheduledAt).toEqual(futureDate)
       })
 
@@ -4830,7 +4900,7 @@ describe("page.router", async () => {
         // unpublish alongside its children at the same instant — the cron's
         // depth-aware ordering (schedulePublishingJob.ts) is what makes this
         // actually safe to execute.
-        // Arrange / Act / Assert
+        // Arrange
         const { site, folder } = await setupFolder({})
         const { page: indexPage } = await setupPageResource({
           siteId: site.id,
@@ -4861,11 +4931,13 @@ describe("page.router", async () => {
           scheduledAt: futureDate,
         })
 
+        // Act
         const updated = await db
           .selectFrom("Resource")
           .where("id", "=", indexPage.id)
           .selectAll()
           .executeTakeFirstOrThrow()
+        // Assert
         expect(updated.scheduledAt).toEqual(futureDate)
       })
     })
@@ -4966,22 +5038,24 @@ describe("page.router", async () => {
     })
 
     it("should throw 401 if not logged in", async () => {
-      // Arrange / Act / Assert
+      // Arrange
       const unauthedSession = applySession()
       const unauthedCaller = createCaller(createMockRequest(unauthedSession))
 
+      // Act
       const result = unauthedCaller.cancelScheduleUnpublish({
         siteId: 1,
         pageId: 1,
       })
 
+      // Assert
       await expect(result).rejects.toThrow(
         new TRPCError({ code: "UNAUTHORIZED" }),
       )
     })
 
     it("should throw 403 if user does not have unpublish access", async () => {
-      // Arrange / Act / Assert
+      // Arrange
       const { site, page } = await setupPageResource({
         resourceType: ResourceType.Page,
         state: ResourceState.Published,
@@ -4995,11 +5069,13 @@ describe("page.router", async () => {
         siteId: site.id,
       })
 
+      // Act
       const result = caller.cancelScheduleUnpublish({
         siteId: site.id,
         pageId: Number(page.id),
       })
 
+      // Assert
       await expect(result).rejects.toThrow(
         new TRPCError({
           code: "FORBIDDEN",
@@ -5010,7 +5086,7 @@ describe("page.router", async () => {
     })
 
     it("should throw if the page has no scheduled unpublish (e.g. scheduled for publish instead)", async () => {
-      // Arrange / Act / Assert
+      // Arrange
       const { site, page } = await setupPageResource({
         resourceType: ResourceType.Page,
         scheduledAt: futureDate,
@@ -5022,11 +5098,13 @@ describe("page.router", async () => {
         siteId: site.id,
       })
 
+      // Act
       const result = caller.cancelScheduleUnpublish({
         siteId: site.id,
         pageId: Number(page.id),
       })
 
+      // Assert
       await expect(result).rejects.toThrow(
         new TRPCError({
           code: "BAD_REQUEST",
@@ -5113,7 +5191,7 @@ describe("page.router", async () => {
       // Cancelling the container's own unpublish doesn't strand the child's
       // schedule — the child still unpublishes on its own, independent of
       // whether the container also goes dark.
-      // Arrange / Act / Assert
+      // Arrange
       const { site, folder } = await setupFolder({})
       const { page: indexPage } = await setupPageResource({
         siteId: site.id,
@@ -5136,11 +5214,13 @@ describe("page.router", async () => {
         scheduledBy: session.userId,
         scheduledAction: ScheduledAction.Unpublish,
       })
+      // Act
       await setupPublisherPermissions({
         userId: session.userId ?? undefined,
         siteId: site.id,
       })
 
+      // Assert
       await expect(
         caller.cancelScheduleUnpublish({
           siteId: site.id,
@@ -5154,7 +5234,7 @@ describe("page.router", async () => {
       // because this child was already dark, or scheduled to go dark, by
       // then. Cancelling the child's schedule out from under that would
       // leave it live past the ancestor's scheduled unpublish.
-      // Arrange / Act / Assert
+      // Arrange
       const { site, folder } = await setupFolder({})
       await setupPageResource({
         siteId: site.id,
@@ -5182,11 +5262,13 @@ describe("page.router", async () => {
         siteId: site.id,
       })
 
+      // Act
       const result = caller.cancelScheduleUnpublish({
         siteId: site.id,
         pageId: Number(childPage.id),
       })
 
+      // Assert
       await expect(result).rejects.toThrow(
         expect.objectContaining({ code: "PRECONDITION_FAILED" }),
       )

@@ -6,7 +6,7 @@ import { HeroLargeImage } from "./HeroLargeImage"
 
 describe("hero large image", () => {
   it("applies the focal point to the image", () => {
-    // Arrange / Act / Assert
+    // Arrange / Act
     const view = render(
       <HeroLargeImage
         type="hero"
@@ -23,6 +23,7 @@ describe("hero large image", () => {
       />,
     )
 
+    // Assert
     expect(view.container.querySelector("img")?.style.objectPosition).toBe(
       "0% 100%",
     )

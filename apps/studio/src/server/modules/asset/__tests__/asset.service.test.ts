@@ -64,15 +64,17 @@ describe("asset.service", () => {
 
   describe("getContentDispositionForKey", () => {
     it("should return inline with filename from key segment", () => {
-      // Arrange / Act / Assert
+      // Arrange / Act
       const result = getContentDispositionForKey("1/abc-uuid/test.png")
+      // Assert
       expect(result).toBe(`inline; filename=test.png`)
     })
 
     it("should encode non-latin1 characters via RFC 5987 with a latin1 fallback", () => {
-      // Arrange / Act / Assert
+      // Arrange / Act
       const result = getContentDispositionForKey("1/abc/测试文件.pdf")
       // filename= fallback for legacy clients, plus a correctly-encoded filename*
+      // Assert
       expect(result).toBe(
         `inline; filename="????.pdf"; filename*=UTF-8''%E6%B5%8B%E8%AF%95%E6%96%87%E4%BB%B6.pdf`,
       )
@@ -311,26 +313,29 @@ describe("asset.service", () => {
     const UUID = "11111111-1111-1111-1111-111111111111"
 
     it("should extract the key from a well-formed asset URL", () => {
-      // Arrange / Act / Assert
+      // Arrange / Act
       const result = parseAssetUrlToKey(
         `https://${ASSET_DOMAIN}/36/${UUID}/picture.png`,
       )
+      // Assert
       expect(result).toBe(`36/${UUID}/picture.png`)
     })
 
     it("should decode percent-encoded characters in the path", () => {
-      // Arrange / Act / Assert
+      // Arrange / Act
       const result = parseAssetUrlToKey(
         `https://${ASSET_DOMAIN}/36/${UUID}/my%20file.png`,
       )
+      // Assert
       expect(result).toBe(`36/${UUID}/my file.png`)
     })
 
     it("should extract a percent-encoded '#' from the filename", () => {
-      // Arrange / Act / Assert
+      // Arrange / Act
       const result = parseAssetUrlToKey(
         `https://${ASSET_DOMAIN}/36/${UUID}/my%23file.png`,
       )
+      // Assert
       expect(result).toBe(`36/${UUID}/my#file.png`)
     })
 
@@ -344,20 +349,22 @@ describe("asset.service", () => {
       // filename; the WHATWG URL parser would otherwise treat it as the
       // start of a fragment and drop it and everything after it from
       // `.pathname`.
-      // Arrange / Act / Assert
+      // Arrange / Act
       const result = parseAssetUrlToKey(
         `https://${ASSET_DOMAIN}/36/${UUID}/my#file.png`,
       )
+      // Assert
       expect(result).toBe(`36/${UUID}/my#file.png`)
     })
 
     it("should drop a query string rather than folding it into the key", () => {
       // A real asset key can never contain '?' (filenamify strips it), so
       // a query string on a pasted URL is never part of the filename.
-      // Arrange / Act / Assert
+      // Arrange / Act
       const result = parseAssetUrlToKey(
         `https://${ASSET_DOMAIN}/36/${UUID}/picture.png?download=1`,
       )
+      // Assert
       expect(result).toBe(`36/${UUID}/picture.png`)
     })
 
@@ -366,26 +373,29 @@ describe("asset.service", () => {
       // uploaded "cover-100%.png" produces a URL with a raw '%' that isn't
       // part of a valid escape — decodeURIComponent would throw on the
       // whole string if applied directly.
-      // Arrange / Act / Assert
+      // Arrange / Act
       const result = parseAssetUrlToKey(
         `https://${ASSET_DOMAIN}/36/${UUID}/cover-100%.png`,
       )
+      // Assert
       expect(result).toBe(`36/${UUID}/cover-100%.png`)
     })
 
     it("should decode a multi-byte percent-encoded character", () => {
-      // Arrange / Act / Assert
+      // Arrange / Act
       const result = parseAssetUrlToKey(
         `https://${ASSET_DOMAIN}/36/${UUID}/caf%C3%A9.png`,
       )
+      // Assert
       expect(result).toBe(`36/${UUID}/café.png`)
     })
 
     it("should trim surrounding whitespace before parsing", () => {
-      // Arrange / Act / Assert
+      // Arrange / Act
       const result = parseAssetUrlToKey(
         `  https://${ASSET_DOMAIN}/36/${UUID}/file.png  `,
       )
+      // Assert
       expect(result).toBe(`36/${UUID}/file.png`)
     })
 
@@ -400,26 +410,29 @@ describe("asset.service", () => {
     })
 
     it("should return null when the URL is on a different host", () => {
-      // Arrange / Act / Assert
+      // Arrange / Act
       const result = parseAssetUrlToKey(
         `https://evil.example.com/36/${UUID}/picture.png`,
       )
+      // Assert
       expect(result).toBeNull()
     })
 
     it("should return null when the path has extra segments", () => {
-      // Arrange / Act / Assert
+      // Arrange / Act
       const result = parseAssetUrlToKey(
         `https://${ASSET_DOMAIN}/36/${UUID}/nested/picture.png`,
       )
+      // Assert
       expect(result).toBeNull()
     })
 
     it("should return null when the folder segment is not a UUID", () => {
-      // Arrange / Act / Assert
+      // Arrange / Act
       const result = parseAssetUrlToKey(
         `https://${ASSET_DOMAIN}/36/uuid/picture.png`,
       )
+      // Assert
       expect(result).toBeNull()
     })
   })
@@ -826,26 +839,28 @@ describe("asset.service", () => {
 
     it("derives the leaf name from the original, not a previous bake (no accumulation)", () => {
       // Re-edit: src is a prior bake, but the name comes from the true original.
-      // Arrange / Act / Assert
+      // Arrange / Act
       const key = deriveBakeKey({
         src: `/36/${UUID}/source-${UUID}.png`,
         originalKey: `36/${UUID}/source.png`,
         ext: "png",
         siteId: 36,
       })
+      // Assert
       expect(key).toMatch(
         /^36\/11111111-1111-1111-1111-111111111111\/source-[0-9a-f-]{36}\.png$/i,
       )
     })
 
     it("falls back to 'image' for a legacy baked originalKey with no recoverable name", () => {
-      // Arrange / Act / Assert
+      // Arrange / Act
       const key = deriveBakeKey({
         src: `/36/${UUID}/baked-${UUID}.png`,
         originalKey: `36/${UUID}/baked-${UUID}.png`,
         ext: "png",
         siteId: 36,
       })
+      // Assert
       expect(key).toMatch(
         /^36\/11111111-1111-1111-1111-111111111111\/image-[0-9a-f-]{36}\.png$/i,
       )

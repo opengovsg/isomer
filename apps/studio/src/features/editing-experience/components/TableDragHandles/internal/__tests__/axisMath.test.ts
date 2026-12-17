@@ -72,18 +72,20 @@ describe("collectAxisBoundaries", () => {
   })
 
   it("skips unmeasured slots", () => {
-    // Arrange / Act / Assert
+    // Arrange / Act
     const rects = [ROW_RECTS[0]!, null, ROW_RECTS[2]!]
 
     // The null row contributes nothing, so only two trailing edges survive
     // alongside the first slot's leading edge.
+    // Assert
     expect(collectAxisBoundaries(rects, 0, ROW)).toEqual([100, 120, 160])
   })
 
   it("has no leading edge when the first movable slot is unmeasured", () => {
-    // Arrange / Act / Assert
+    // Arrange / Act
     const rects = [null, ROW_RECTS[1]!, ROW_RECTS[2]!]
 
+    // Assert
     expect(collectAxisBoundaries(rects, 0, ROW)).toEqual([140, 160])
   })
 
@@ -204,12 +206,13 @@ describe("getTableBounds", () => {
   })
 
   it("spans the outermost measured slots when one is missing", () => {
-    // Arrange / Act / Assert
+    // Arrange / Act
     const bounds = getTableBounds({
       ...GEOMETRY,
       rowRects: [ROW_RECTS[0]!, null, ROW_RECTS[3]!],
     })
 
+    // Assert
     expect(bounds).toEqual({ left: 50, top: 100, width: 300, height: 80 })
   })
 
@@ -220,13 +223,14 @@ describe("getTableBounds", () => {
   })
 
   it("collapses to a single slot's size for a one-row, one-column table", () => {
-    // Arrange / Act / Assert
+    // Arrange / Act
     const bounds = getTableBounds({
       ...GEOMETRY,
       rowRects: [ROW_RECTS[0]!],
       colRects: [COL_RECTS[0]!],
     })
 
+    // Assert
     expect(bounds).toEqual({ left: 50, top: 100, width: 100, height: 20 })
   })
 })

@@ -5,7 +5,7 @@ import { shouldShowDate } from "../shouldShowDate"
 
 describe("shouldShowDate", () => {
   it("returns true if any item has date", () => {
-    // Arrange / Act / Assert
+    // Arrange / Act
     const items = [
       {
         title: "Item 1",
@@ -19,11 +19,12 @@ describe("shouldShowDate", () => {
       } as ProcessedCollectionCardProps,
     ]
 
+    // Assert
     expect(shouldShowDate(items)).toBe(true)
   })
 
   it("returns false if no items have date", () => {
-    // Arrange / Act / Assert
+    // Arrange / Act
     const items = [
       {
         title: "Item 1",
@@ -37,6 +38,7 @@ describe("shouldShowDate", () => {
       } as ProcessedCollectionCardProps,
     ]
 
+    // Assert
     expect(shouldShowDate(items)).toBe(false)
   })
 

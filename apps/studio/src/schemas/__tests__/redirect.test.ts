@@ -260,15 +260,17 @@ describe("createRedirectSchema", () => {
       createRedirectSchema.safeParse({ siteId: 1, source, destination: "/x" })
 
     it("accepts a single trailing /*", () => {
-      // Arrange / Act / Assert
+      // Arrange / Act
       const r = parseSource("/news/*")
+      // Assert
       expect(r.success).toBe(true)
       if (r.success) expect(r.data.source).toBe("/news/*")
     })
 
     it("lowercases the path but keeps the /*", () => {
-      // Arrange / Act / Assert
+      // Arrange / Act
       const r = parseSource("/News/Press/*")
+      // Assert
       expect(r.success && r.data.source).toBe("/news/press/*")
     })
 

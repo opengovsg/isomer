@@ -1933,7 +1933,7 @@ describe("resource.router", async () => {
           .execute()
 
       it("creates a redirect from the old URL for a published page", async () => {
-        // Arrange / Act / Assert
+        // Arrange
         const { site, rootPage, folder } = await setup()
         const { page } = await setupPageResource({
           siteId: site.id,
@@ -1951,7 +1951,9 @@ describe("resource.router", async () => {
           shouldCreateRedirect: true,
         })
 
+        // Act
         const redirects = await liveRedirects(site.id)
+        // Assert
         expect(redirects).toHaveLength(1)
         expect(redirects[0]!.source).toBe("/old-page")
         expect(redirects[0]!.destination).toBe(
@@ -1960,7 +1962,7 @@ describe("resource.router", async () => {
       })
 
       it("does not create a redirect when shouldCreateRedirect is false", async () => {
-        // Arrange / Act / Assert
+        // Arrange
         const { site, rootPage, folder } = await setup()
         const { page } = await setupPageResource({
           siteId: site.id,
@@ -1971,6 +1973,7 @@ describe("resource.router", async () => {
           userId: session.userId,
         })
 
+        // Act
         await caller.move({
           siteId: site.id,
           movedResourceId: page.id,
@@ -1978,11 +1981,12 @@ describe("resource.router", async () => {
           shouldCreateRedirect: false,
         })
 
+        // Assert
         expect(await liveRedirects(site.id)).toHaveLength(0)
       })
 
       it("does not create a redirect for an unpublished page", async () => {
-        // Arrange / Act / Assert
+        // Arrange
         const { site, rootPage, folder } = await setup()
         const { page } = await setupPageResource({
           siteId: site.id,
@@ -1992,6 +1996,7 @@ describe("resource.router", async () => {
           state: ResourceState.Draft,
         })
 
+        // Act
         await caller.move({
           siteId: site.id,
           movedResourceId: page.id,
@@ -1999,11 +2004,12 @@ describe("resource.router", async () => {
           shouldCreateRedirect: true,
         })
 
+        // Assert
         expect(await liveRedirects(site.id)).toHaveLength(0)
       })
 
       it("soft-deletes a redirect pointing back at the page when it reclaims that URL", async () => {
-        // Arrange / Act / Assert
+        // Arrange
         const { site, rootPage, folder } = await setup()
         const { page } = await setupPageResource({
           siteId: site.id,
@@ -2030,12 +2036,14 @@ describe("resource.router", async () => {
           shouldCreateRedirect: false,
         })
 
+        // Act
         const reclaimed = await db
           .selectFrom("Redirect")
           .selectAll()
           .where("siteId", "=", site.id)
           .where("source", "=", "/dest/old-page")
           .executeTakeFirstOrThrow()
+        // Assert
         expect(reclaimed.deletedAt).not.toBeNull()
       })
 
@@ -2078,7 +2086,7 @@ describe("resource.router", async () => {
       })
 
       it("allows moving an unpublished page onto a path with a live redirect", async () => {
-        // Arrange / Act / Assert
+        // Arrange
         const { site, rootPage, folder } = await setup()
         const { page } = await setupPageResource({
           siteId: site.id,
@@ -2087,6 +2095,7 @@ describe("resource.router", async () => {
           permalink: "old-page",
           state: ResourceState.Draft,
         })
+        // Act
         await db
           .insertInto("Redirect")
           .values({
@@ -2098,6 +2107,7 @@ describe("resource.router", async () => {
 
         // No live shadow yet (the page isn't published); the eventual publish is
         // guarded separately, so the move is allowed.
+        // Assert
         await expect(
           caller.move({
             siteId: site.id,
@@ -2110,7 +2120,7 @@ describe("resource.router", async () => {
 
       it("creates a redirect from the old URL for a published CollectionPage", async () => {
         // Locks in the CollectionPage branch of the redirect orchestration.
-        // Arrange / Act / Assert
+        // Arrange
         const { site, collection: srcCollection } = await setupCollection({
           permalink: "src-collection",
         })
@@ -2134,7 +2144,9 @@ describe("resource.router", async () => {
           shouldCreateRedirect: true,
         })
 
+        // Act
         const redirects = await liveRedirects(site.id)
+        // Assert
         expect(redirects).toHaveLength(1)
         expect(redirects[0]!.source).toBe("/src-collection/old-article")
         expect(redirects[0]!.destination).toBe(
@@ -2164,7 +2176,7 @@ describe("resource.router", async () => {
         }
 
         it("creates a wildcard redirect from the old path for a published folder", async () => {
-          // Arrange / Act / Assert
+          // Arrange
           const { site, sourceFolder, destinationFolder } =
             await setupMoveWithPublishedChild()
 
@@ -2175,7 +2187,9 @@ describe("resource.router", async () => {
             shouldCreateRedirect: true,
           })
 
+          // Act
           const redirects = await liveRedirects(site.id)
+          // Assert
           expect(redirects).toHaveLength(1)
           expect(redirects[0]!.source).toBe("/src-folder/*")
           expect(redirects[0]!.destination).toBe(
@@ -2184,7 +2198,7 @@ describe("resource.router", async () => {
         })
 
         it("still blocks the move when a descendant would be shadowed, even when shouldCreateRedirect is false", async () => {
-          // Arrange / Act / Assert
+          // Arrange
           const { site, rootPage, sourceFolder, destinationFolder } =
             await setupMoveWithPublishedChild()
           await db
@@ -2196,6 +2210,7 @@ describe("resource.router", async () => {
             })
             .execute()
 
+          // Act
           const result = caller.move({
             siteId: site.id,
             movedResourceId: sourceFolder.id,
@@ -2203,12 +2218,15 @@ describe("resource.router", async () => {
             shouldCreateRedirect: false,
           })
 
+          // Assert
           await expect(result).rejects.toMatchObject({ code: "CONFLICT" })
+          // Arrange / Act
           const stillThere = await db
             .selectFrom("Resource")
             .select("parentId")
             .where("id", "=", sourceFolder.id)
             .executeTakeFirstOrThrow()
+          // Assert
           expect(String(stillThere.parentId)).toBe(String(rootPage.id))
         })
       })
@@ -2216,7 +2234,7 @@ describe("resource.router", async () => {
 
     describe("scheduled-unpublish destination guard", () => {
       it("throws when moving a published page into a folder whose IndexPage has a pending scheduled unpublish", async () => {
-        // Arrange / Act / Assert
+        // Arrange
         const { site, folder: destinationFolder } = await setupFolder({
           permalink: "destination",
         })
@@ -2242,19 +2260,21 @@ describe("resource.router", async () => {
           siteId: site.id,
         })
 
+        // Act
         const result = caller.move({
           siteId: site.id,
           movedResourceId: pageToMove.id,
           destinationResourceId: destinationFolder.id,
         })
 
+        // Assert
         await expect(result).rejects.toThrow(
           expect.objectContaining({ code: "PRECONDITION_FAILED" }),
         )
       })
 
       it("throws when moving a published page into a destination folder whose own IndexPage is unlocked but whose ancestor has a pending scheduled unpublish", async () => {
-        // Arrange / Act / Assert
+        // Arrange
         const { site, folder: grandparentFolder } = await setupFolder({
           permalink: "grandparent",
         })
@@ -2292,19 +2312,21 @@ describe("resource.router", async () => {
           siteId: site.id,
         })
 
+        // Act
         const result = caller.move({
           siteId: site.id,
           movedResourceId: pageToMove.id,
           destinationResourceId: destinationFolder.id,
         })
 
+        // Assert
         await expect(result).rejects.toThrow(
           expect.objectContaining({ code: "PRECONDITION_FAILED" }),
         )
       })
 
       it("throws when moving a folder with a live descendant (but no publishedVersionId of its own) into such a destination", async () => {
-        // Arrange / Act / Assert
+        // Arrange
         const { site, folder: destinationFolder } = await setupFolder({
           permalink: "destination",
         })
@@ -2334,19 +2356,21 @@ describe("resource.router", async () => {
           siteId: site.id,
         })
 
+        // Act
         const result = caller.move({
           siteId: site.id,
           movedResourceId: folderToMove.id,
           destinationResourceId: destinationFolder.id,
         })
 
+        // Assert
         await expect(result).rejects.toThrow(
           expect.objectContaining({ code: "PRECONDITION_FAILED" }),
         )
       })
 
       it("allows moving a published page into a folder with no pending schedule", async () => {
-        // Arrange / Act / Assert
+        // Arrange
         const { site, folder: destinationFolder } = await setupFolder({
           permalink: "destination",
         })
@@ -2357,11 +2381,13 @@ describe("resource.router", async () => {
           state: ResourceState.Published,
           userId: session.userId,
         })
+        // Act
         await setupAdminPermissions({
           userId: session.userId,
           siteId: site.id,
         })
 
+        // Assert
         await expect(
           caller.move({
             siteId: site.id,
@@ -2372,7 +2398,7 @@ describe("resource.router", async () => {
       })
 
       it("allows moving an unpublished/draft page into a folder with a pending scheduled unpublish", async () => {
-        // Arrange / Act / Assert
+        // Arrange
         const { site, folder: destinationFolder } = await setupFolder({
           permalink: "destination",
         })
@@ -2391,11 +2417,13 @@ describe("resource.router", async () => {
           resourceType: ResourceType.Page,
           permalink: "page-to-move",
         })
+        // Act
         await setupAdminPermissions({
           userId: session.userId,
           siteId: site.id,
         })
 
+        // Assert
         await expect(
           caller.move({
             siteId: site.id,
@@ -2406,7 +2434,7 @@ describe("resource.router", async () => {
       })
 
       it("throws when moving a page that isn't live yet but is scheduled to publish, into a folder with a pending scheduled unpublish", async () => {
-        // Arrange / Act / Assert
+        // Arrange
         const { site, folder: destinationFolder } = await setupFolder({
           permalink: "destination",
         })
@@ -2433,19 +2461,21 @@ describe("resource.router", async () => {
           siteId: site.id,
         })
 
+        // Act
         const result = caller.move({
           siteId: site.id,
           movedResourceId: pageToMove.id,
           destinationResourceId: destinationFolder.id,
         })
 
+        // Assert
         await expect(result).rejects.toThrow(
           expect.objectContaining({ code: "PRECONDITION_FAILED" }),
         )
       })
 
       it("allows moving into a folder whose IndexPage has a pending scheduled publish (wrong direction)", async () => {
-        // Arrange / Act / Assert
+        // Arrange
         const { site, folder: destinationFolder } = await setupFolder({
           permalink: "destination",
         })
@@ -2464,11 +2494,13 @@ describe("resource.router", async () => {
           state: ResourceState.Published,
           userId: session.userId,
         })
+        // Act
         await setupAdminPermissions({
           userId: session.userId,
           siteId: site.id,
         })
 
+        // Assert
         await expect(
           caller.move({
             siteId: site.id,
@@ -2479,7 +2511,7 @@ describe("resource.router", async () => {
       })
 
       it("is unaffected when moving into the root (no destinationResourceId)", async () => {
-        // Arrange / Act / Assert
+        // Arrange
         const { site, folder: originFolder } = await setupFolder({
           permalink: "origin",
         })
@@ -2495,11 +2527,13 @@ describe("resource.router", async () => {
           state: ResourceState.Published,
           userId: session.userId,
         })
+        // Act
         await setupAdminPermissions({
           userId: session.userId,
           siteId: site.id,
         })
 
+        // Assert
         await expect(
           caller.move({
             siteId: site.id,
@@ -2513,23 +2547,25 @@ describe("resource.router", async () => {
 
   describe("getMoveLockInfo", () => {
     it("should throw 401 if not logged in", async () => {
-      // Arrange / Act / Assert
+      // Arrange
       const unauthedSession = applySession()
       const unauthedCaller = createCaller(createMockRequest(unauthedSession))
 
+      // Act
       const result = unauthedCaller.getMoveLockInfo({
         siteId: 1,
         movedResourceId: "1",
         destinationResourceId: "2",
       })
 
+      // Assert
       await expect(result).rejects.toThrow(
         new TRPCError({ code: "UNAUTHORIZED" }),
       )
     })
 
     it("returns isBlocked: true for the same scenario the move mutation blocks", async () => {
-      // Arrange / Act / Assert
+      // Arrange
       const { site, folder: destinationFolder } = await setupFolder({
         permalink: "destination",
       })
@@ -2555,17 +2591,19 @@ describe("resource.router", async () => {
         siteId: site.id,
       })
 
+      // Act
       const result = await caller.getMoveLockInfo({
         siteId: site.id,
         movedResourceId: pageToMove.id,
         destinationResourceId: destinationFolder.id,
       })
 
+      // Assert
       expect(result).toEqual({ isBlocked: true })
     })
 
     it("returns isBlocked: false for a folder with no pending schedule", async () => {
-      // Arrange / Act / Assert
+      // Arrange
       const { site, folder: destinationFolder } = await setupFolder({
         permalink: "destination",
       })
@@ -2581,17 +2619,19 @@ describe("resource.router", async () => {
         siteId: site.id,
       })
 
+      // Act
       const result = await caller.getMoveLockInfo({
         siteId: site.id,
         movedResourceId: pageToMove.id,
         destinationResourceId: destinationFolder.id,
       })
 
+      // Assert
       expect(result).toEqual({ isBlocked: false })
     })
 
     it("returns isBlocked: false when moving into the root (no destinationResourceId)", async () => {
-      // Arrange / Act / Assert
+      // Arrange
       const { site, folder: originFolder } = await setupFolder({
         permalink: "origin",
       })
@@ -2612,12 +2652,14 @@ describe("resource.router", async () => {
         siteId: site.id,
       })
 
+      // Act
       const result = await caller.getMoveLockInfo({
         siteId: site.id,
         movedResourceId: pageToMove.id,
         destinationResourceId: null,
       })
 
+      // Assert
       expect(result).toEqual({ isBlocked: false })
     })
   })
@@ -4223,7 +4265,7 @@ describe("resource.router", async () => {
     })
 
     it("should block deleting a collection whose IndexPage is still published", async () => {
-      // Arrange / Act / Assert
+      // Arrange
       const { site, collection } = await setupCollection({})
       await setupAdminPermissions({
         userId: session.userId,
@@ -4237,11 +4279,13 @@ describe("resource.router", async () => {
         userId: session.userId ?? undefined,
       })
 
+      // Act
       const result = caller.delete({
         resourceId: collection.id,
         siteId: site.id,
       })
 
+      // Assert
       await expect(result).rejects.toThrow(
         new TRPCError({
           code: "BAD_REQUEST",
@@ -4249,10 +4293,12 @@ describe("resource.router", async () => {
             "This collection has live pages inside it — unpublish them before deleting",
         }),
       )
+      // Arrange / Act
       const actual = await db
         .selectFrom("Resource")
         .where("id", "=", collection.id)
         .executeTakeFirst()
+      // Assert
       expect(actual).not.toBeUndefined()
     })
 

@@ -490,7 +490,7 @@ describe("sortCollectionItems", () => {
     const filterId = "550e8400-e29b-41d4-a716-446655440000"
 
     it("should sort items by a date filter start date (newest first)", () => {
-      // Arrange / Act / Assert
+      // Arrange
       const items = [
         createItem({
           title: "Oldest",
@@ -506,11 +506,13 @@ describe("sortCollectionItems", () => {
         }),
       ]
 
+      // Act
       const sorted = sortCollectionItems({
         items,
         sortOrder: `date-filter-${filterId}-desc`,
       })
 
+      // Assert
       expect(sorted.map((item) => item.title)).toEqual([
         "Newest",
         "Middle",
@@ -550,7 +552,7 @@ describe("sortCollectionItems", () => {
     })
 
     it("should place items without the date filter value at the end", () => {
-      // Arrange / Act / Assert
+      // Arrange
       const items = [
         createItem({
           title: "No date",
@@ -561,16 +563,18 @@ describe("sortCollectionItems", () => {
         }),
       ]
 
+      // Act
       const sorted = sortCollectionItems({
         items,
         sortOrder: `date-filter-${filterId}-asc`,
       })
 
+      // Assert
       expect(sorted.map((item) => item.title)).toEqual(["Has date", "No date"])
     })
 
     it("should use title A → Z as a tiebreaker for the same date filter date", () => {
-      // Arrange / Act / Assert
+      // Arrange
       const items = [
         createItem({
           title: "Zebra",
@@ -582,16 +586,18 @@ describe("sortCollectionItems", () => {
         }),
       ]
 
+      // Act
       const sorted = sortCollectionItems({
         items,
         sortOrder: `date-filter-${filterId}-desc`,
       })
 
+      // Assert
       expect(sorted.map((item) => item.title)).toEqual(["Alpha", "Zebra"])
     })
 
     it("should sort by last modified when date filter dates and titles are equal", () => {
-      // Arrange / Act / Assert
+      // Arrange
       const items = [
         createItem({
           title: "Same title",
@@ -610,11 +616,13 @@ describe("sortCollectionItems", () => {
         }),
       ]
 
+      // Act
       const sorted = sortCollectionItems({
         items,
         sortOrder: `date-filter-${filterId}-desc`,
       })
 
+      // Assert
       expect(sorted.map((item) => item.lastModified)).toEqual([
         "2025-03-01T12:00:00Z",
         "2025-02-01T12:00:00Z",
@@ -648,7 +656,7 @@ describe("sortCollectionItems", () => {
     })
 
     it("should fall back to publish date when both items lack the date filter value", () => {
-      // Arrange / Act / Assert
+      // Arrange
       const items = [
         createItem({
           title: "Older publish",
@@ -660,11 +668,13 @@ describe("sortCollectionItems", () => {
         }),
       ]
 
+      // Act
       const sorted = sortCollectionItems({
         items,
         sortOrder: `date-filter-${filterId}-desc`,
       })
 
+      // Assert
       expect(sorted.map((item) => item.title)).toEqual([
         "Newer publish",
         "Older publish",

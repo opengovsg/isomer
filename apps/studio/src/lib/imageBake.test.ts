@@ -83,10 +83,12 @@ describe("canBakeImage", () => {
 
 describe("cropRectToPixels", () => {
   it("converts normalized crop to pixel coordinates", () => {
-    // Arrange / Act / Assert
+    // Arrange
     const crop: CropRect = { x: 0.25, y: 0.25, width: 0.5, height: 0.5 }
+    // Act
     const result = cropRectToPixels(crop, 1000, 800)
 
+    // Assert
     expect(result).toEqual({
       sx: 250,
       sy: 200,
@@ -96,10 +98,12 @@ describe("cropRectToPixels", () => {
   })
 
   it("handles full-image crop (0,0,1,1)", () => {
-    // Arrange / Act / Assert
+    // Arrange
     const crop: CropRect = { x: 0, y: 0, width: 1, height: 1 }
+    // Act
     const result = cropRectToPixels(crop, 1000, 800)
 
+    // Assert
     expect(result).toEqual({
       sx: 0,
       sy: 0,
@@ -109,10 +113,12 @@ describe("cropRectToPixels", () => {
   })
 
   it("handles offset crop at 0.5, 0.5", () => {
-    // Arrange / Act / Assert
+    // Arrange
     const crop: CropRect = { x: 0.5, y: 0.5, width: 0.3, height: 0.4 }
+    // Act
     const result = cropRectToPixels(crop, 1000, 800)
 
+    // Assert
     expect(result).toEqual({
       sx: 500,
       sy: 400,
@@ -122,10 +128,12 @@ describe("cropRectToPixels", () => {
   })
 
   it("rounds pixel values correctly", () => {
-    // Arrange / Act / Assert
+    // Arrange
     const crop: CropRect = { x: 0.123, y: 0.456, width: 0.333, height: 0.444 }
+    // Act
     const result = cropRectToPixels(crop, 1000, 1000)
 
+    // Assert
     expect(result).toEqual({
       sx: 123,
       sy: 456,
@@ -135,10 +143,12 @@ describe("cropRectToPixels", () => {
   })
 
   it("handles small source dimensions", () => {
-    // Arrange / Act / Assert
+    // Arrange
     const crop: CropRect = { x: 0.2, y: 0.3, width: 0.6, height: 0.4 }
+    // Act
     const result = cropRectToPixels(crop, 100, 100)
 
+    // Assert
     expect(result).toEqual({
       sx: 20,
       sy: 30,
@@ -151,9 +161,11 @@ describe("cropRectToPixels", () => {
     // Regression test: rounding x and width independently could overflow --
     // a 3px-wide source with x=0.5/width=0.5 independently rounds to sx=2,
     // sw=2 (sx+sw=4, overflowing the 3px source).
-    // Arrange / Act / Assert
+    // Arrange
     const crop: CropRect = { x: 0.5, y: 0.5, width: 0.5, height: 0.5 }
+    // Act
     const result = cropRectToPixels(crop, 3, 3)
+    // Assert
     expect(result.sx + result.sw).toBeLessThanOrEqual(3)
     expect(result.sy + result.sh).toBeLessThanOrEqual(3)
   })
@@ -162,9 +174,11 @@ describe("cropRectToPixels", () => {
     // Regression test: a crop narrower than half a source pixel (e.g. 5% of
     // a 5px-wide source) independently rounded width/height to 0, which
     // reaches canvas as a zero-sized, undraw-able region.
-    // Arrange / Act / Assert
+    // Arrange
     const crop: CropRect = { x: 0, y: 0, width: 0.05, height: 0.05 }
+    // Act
     const result = cropRectToPixels(crop, 5, 5)
+    // Assert
     expect(result.sw).toBeGreaterThanOrEqual(1)
     expect(result.sh).toBeGreaterThanOrEqual(1)
   })
@@ -172,9 +186,11 @@ describe("cropRectToPixels", () => {
   it("keeps a right/bottom-edge crop within the source bounds", () => {
     // A crop whose normalized start is already at (or past) the edge must
     // still clamp to a valid, non-overflowing pixel rect.
-    // Arrange / Act / Assert
+    // Arrange
     const crop: CropRect = { x: 1, y: 1, width: 0.1, height: 0.1 }
+    // Act
     const result = cropRectToPixels(crop, 10, 10)
+    // Assert
     expect(result.sx + result.sw).toBeLessThanOrEqual(10)
     expect(result.sy + result.sh).toBeLessThanOrEqual(10)
     expect(result.sw).toBeGreaterThanOrEqual(1)
@@ -182,9 +198,11 @@ describe("cropRectToPixels", () => {
   })
 
   it("returns a zero-size rect for a zero-area crop, without clamping it to 1px", () => {
-    // Arrange / Act / Assert
+    // Arrange
     const crop: CropRect = { x: 0.5, y: 0.5, width: 0, height: 0 }
+    // Act
     const result = cropRectToPixels(crop, 100, 100)
+    // Assert
     expect(result.sw).toBe(0)
     expect(result.sh).toBe(0)
   })
@@ -216,7 +234,7 @@ describe("isAnimatedImageBlob", () => {
   })
 
   it("is true for an APNG (acTL, then a frame in IDAT and one in fdAT)", async () => {
-    // Arrange / Act / Assert
+    // Arrange / Act
     const apng = Uint8Array.from([
       ...PNG_SIGNATURE,
       ...pngChunk("IHDR", 13),
@@ -226,16 +244,18 @@ describe("isAnimatedImageBlob", () => {
       ...pngChunk("fcTL", 26),
       ...pngChunk("fdAT", 8),
     ])
+    // Assert
     expect(await check(apng)).toBe(true)
   })
 
   it("is false for a static PNG (no acTL)", async () => {
-    // Arrange / Act / Assert
+    // Arrange / Act
     const png = Uint8Array.from([
       ...PNG_SIGNATURE,
       ...pngChunk("IHDR", 13),
       ...pngChunk("IDAT", 4),
     ])
+    // Assert
     expect(await check(png)).toBe(false)
   })
 

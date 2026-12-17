@@ -23,10 +23,11 @@ describe("client", () => {
   })
   describe("registerPgbossJob", () => {
     it("does not start PgBoss or register a job when cron workers are disabled", async () => {
-      // Arrange / Act / Assert
+      // Arrange
       env.ENABLE_CRON_WORKERS = false
       const handler = vi.fn().mockResolvedValue(undefined)
 
+      // Act
       const { stop } = await registerPgbossJob(
         logger,
         "disabled-job",
@@ -34,6 +35,7 @@ describe("client", () => {
         handler,
       )
 
+      // Assert
       expect(globalForPgboss.pgBoss).toBeUndefined()
       expect(globalForPgboss.registeredPgbossJobs).toEqual(new Set())
       expect(handler).not.toHaveBeenCalled()
@@ -41,9 +43,10 @@ describe("client", () => {
     })
 
     it("creates queue, registers worker, and schedules job", async () => {
-      // Arrange / Act / Assert
+      // Arrange
       const handler = vi.fn().mockResolvedValue(undefined)
 
+      // Act
       const { stop } = await registerPgbossJob(
         logger,
         "test-job",
@@ -52,32 +55,42 @@ describe("client", () => {
       )
 
       // expect the global PgBoss instance to have the job registered, as per singleton pattern
+      // Assert
       expect(globalForPgboss.registeredPgbossJobs.has("test-job")).toBe(true)
       expect(globalForPgboss.pgBoss).toBeDefined()
       // the handler should not have been called yet
       expect(handler).not.toHaveBeenCalled()
 
       // verify that the schedule was created in the database
+      // Arrange / Act
       const existingSchedules = await globalForPgboss.pgBoss!.getSchedules()
+      // Assert
       expect(existingSchedules.length).toBe(1)
+      // Arrange / Act
       const schedule = existingSchedules[0]
+      // Assert
       expect(schedule!.cron).toBe("* * * * *")
       expect(schedule!.name).toBe("test-job")
 
       // verify that the queue was created in the database
+      // Arrange / Act
       const queue = await globalForPgboss.pgBoss!.getQueue("test-job")
+      // Assert
       expect(queue).toBeDefined()
 
       // verify that calling stop works
+      // Arrange
       const offWorkSpy = vi
         .spyOn(globalForPgboss.pgBoss!, "offWork")
         .mockResolvedValue()
+      // Act
       await stop()
+      // Assert
       expect(offWorkSpy).toHaveBeenCalledTimes(1)
     })
 
     it("does not register the job again if already registered", async () => {
-      // Arrange / Act / Assert
+      // Arrange
       const handler = vi.fn().mockResolvedValue(undefined)
 
       // First registration
@@ -92,14 +105,19 @@ describe("client", () => {
       )
 
       // Verify that only one schedule exists in the database
+      // Act
       const existingSchedules = await globalForPgboss.pgBoss!.getSchedules()
+      // Assert
       expect(existingSchedules.length).toBe(1)
 
       // Verify that calling stop works
+      // Arrange
       const offWorkSpy = vi
         .spyOn(globalForPgboss.pgBoss!, "offWork")
         .mockResolvedValue()
+      // Act
       await stop()
+      // Assert
       expect(offWorkSpy).toHaveBeenCalledTimes(1)
     })
   })
@@ -112,14 +130,16 @@ describe("client", () => {
     const MOCK_URL = "http://example.com/heartbeat"
     it("sends heartbeat successfully on first attempt", async () => {
       // Mock fetch to succeed on first attempt with a 200 response
-      // Arrange / Act / Assert
+      // Arrange
       fetchMock.mockResolvedValueOnce({ ok: true, status: 200 })
       const options: HeartbeatOptions = {
         heartbeatURL: MOCK_URL,
       }
 
+      // Act
       await sendHeartbeat(logger, "job-123", options)
 
+      // Assert
       expect(fetchMock).toHaveBeenCalledTimes(1)
       expect(fetchMock).toHaveBeenCalledWith(MOCK_URL, {
         method: "POST",
@@ -127,14 +147,16 @@ describe("client", () => {
     })
     it("tries a max of 3 times before failing", async () => {
       // Mock fetch to fail with a 500 response
-      // Arrange / Act / Assert
+      // Arrange
       fetchMock.mockResolvedValue({ ok: false, status: 500 })
       const options: HeartbeatOptions = {
         heartbeatURL: MOCK_URL,
       }
 
+      // Act
       await sendHeartbeat(logger, "job-123", options)
 
+      // Assert
       expect(fetchMock).toHaveBeenCalledTimes(3)
       expect(fetchMock).toHaveBeenCalledWith(MOCK_URL, {
         method: "POST",

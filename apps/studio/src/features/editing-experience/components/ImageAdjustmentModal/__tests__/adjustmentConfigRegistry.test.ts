@@ -224,7 +224,7 @@ describe("resolveAdjustmentConfig", () => {
     })
 
     it("previews only the edited card, keeping maxColumns/variant and dropping section chrome", () => {
-      // Arrange / Act / Assert
+      // Arrange
       const originalCard = { imageUrl: "/old.png" }
       const block = {
         type: "infocards",
@@ -236,10 +236,12 @@ describe("resolveAdjustmentConfig", () => {
         maxColumns: "3",
         cards: [originalCard, { imageUrl: "/other.png" }],
       }
+      // Act
       const preview = buildPreview(withImages, {
         block,
         fieldHost: originalCard,
       })!.component as Record<string, unknown>
+      // Assert
       expect(preview.cards).toEqual([
         { imageUrl: "/edited.png", imageFit: "cover" },
       ])
@@ -253,7 +255,7 @@ describe("resolveAdjustmentConfig", () => {
     })
 
     it("renders only the card being edited (not the first card) for real", () => {
-      // Arrange / Act / Assert
+      // Arrange
       const cardA = { imageUrl: "/a.png", imageAlt: "a", title: "Card A" }
       const cardB = { imageUrl: "/b.png", imageAlt: "b", title: "Card B" }
       const cardC = { imageUrl: "/c.png", imageAlt: "c", title: "Card C" }
@@ -264,10 +266,12 @@ describe("resolveAdjustmentConfig", () => {
         layout: "content",
         cards: [cardA, cardB, cardC],
       }
+      // Act
       const html = previewHtml(
         buildPreview(withImages, { block, fieldHost: cardB }),
       )
 
+      // Assert
       expect(html.match(/<img/g)).toHaveLength(1)
       expect(html).toContain("/edited.png")
       expect(html).toContain("Card B")
@@ -276,7 +280,7 @@ describe("resolveAdjustmentConfig", () => {
     })
 
     it("the full-image variant renders the real title + gradient overlay for real", () => {
-      // Arrange / Act / Assert
+      // Arrange
       const card = { imageUrl: "/a.png", imageAlt: "a", title: "Real title" }
       const block = {
         type: "infocards",
@@ -285,16 +289,18 @@ describe("resolveAdjustmentConfig", () => {
         layout: "content",
         cards: [card],
       }
+      // Act
       const html = previewHtml(
         buildPreview(fullImage, { block, fieldHost: card }),
       )
 
+      // Assert
       expect(html).toContain("Real title")
       expect(html).toContain("bg-gradient-to-t")
     })
 
     it("puts the lone card in a one-column grid and follows the Fit/Fill choice", () => {
-      // Arrange / Act / Assert
+      // Arrange
       const card = { imageUrl: "/a.png", imageAlt: "a", title: "Card" }
       const block = {
         type: "infocards",
@@ -303,6 +309,7 @@ describe("resolveAdjustmentConfig", () => {
         layout: "content",
         cards: [card, card],
       }
+      // Act
       const html = previewHtml(
         buildPreview(withImages, {
           block,
@@ -312,13 +319,14 @@ describe("resolveAdjustmentConfig", () => {
       )
 
       // The wrapper targets the grid by its class, so both must be present.
+      // Assert
       expect(html).toContain("[&amp;_.auto-rows-max]:!grid-cols-1")
       expect(html).toMatch(/class="[^"]*\bauto-rows-max\b/)
       expect(html).toContain("object-contain")
     })
 
     it("forces carousel blocks into a single-column wrap grid without maxColumns", () => {
-      // Arrange / Act / Assert
+      // Arrange
       const card = { imageUrl: "/a.png", imageAlt: "a", title: "Card" }
       const block = {
         type: "infocards",
@@ -328,12 +336,16 @@ describe("resolveAdjustmentConfig", () => {
         cards: [card, { imageUrl: "/b.png", imageAlt: "b", title: "Card 2" }],
       }
       const built = buildPreview(withImages, { block, fieldHost: card })
+      // Act
       const preview = built!.component as Record<string, unknown>
 
+      // Assert
       expect(preview.display).toBe("wrap")
       expect(preview.maxColumns).toBeUndefined()
 
+      // Arrange / Act
       const html = previewHtml(built, "homepage")
+      // Assert
       expect(html).toMatch(/class="[^"]*\bauto-rows-max\b/)
       expect(html).not.toContain('aria-roledescription="carousel"')
     })
@@ -371,7 +383,7 @@ describe("resolveAdjustmentConfig", () => {
     })
 
     it("shows the image in the preview when the alt text is empty, and keeps a real alt", () => {
-      // Arrange / Act / Assert
+      // Arrange
       const config = resolveAdjustmentConfig({
         block: { type: "blockquote" },
         fieldName: "imageSrc",
@@ -387,10 +399,12 @@ describe("resolveAdjustmentConfig", () => {
       const html = previewHtml(
         buildPreview(config, { block, fieldHost: block }),
       )
+      // Act
       const htmlWithAlt = previewHtml(
         buildPreview(config, { block: withAlt, fieldHost: withAlt }),
       )
 
+      // Assert
       expect(html).toContain("<img")
       expect(html).toContain("/edited.png")
       expect(htmlWithAlt).toContain('alt="The minister"')
@@ -454,8 +468,9 @@ describe("resolveAdjustmentConfig", () => {
 
     for (const { label, block, fieldName, expectedHeight } of cases) {
       it(`${label} sets maxRenderedHeightPx (${expectedHeight})`, () => {
-        // Arrange / Act / Assert
+        // Arrange / Act
         const config = resolveAdjustmentConfig({ block, fieldName })
+        // Assert
         expect(config?.cropMode).toBe("custom")
         expect(config?.maxRenderedHeightPx).toBe(expectedHeight)
       })
@@ -480,8 +495,9 @@ describe("resolveAdjustmentConfig", () => {
     ]
     for (const { label, block, expected } of cases) {
       it(`${label} resolves "${expected}"`, () => {
-        // Arrange / Act / Assert
+        // Arrange / Act
         const config = resolveAdjustmentConfig({ block, fieldName: "imageSrc" })
+        // Assert
         expect(config?.componentType).toBe(expected)
       })
     }
@@ -551,7 +567,7 @@ describe("resolveAdjustmentConfig", () => {
     })
 
     it("hero carousel preview shows the edited slide and keeps its siblings", () => {
-      // Arrange / Act / Assert
+      // Arrange
       const first = { title: "First", backgroundUrl: "/first.png" }
       const second = { title: "Second", backgroundUrl: "/second.png" }
       const third = { title: "Third", backgroundUrl: "/third.png" }
@@ -561,17 +577,21 @@ describe("resolveAdjustmentConfig", () => {
         carousel: { layout: "gradient" },
         slides: [first, second, third],
       }
+      // Act
       const config = resolveAdjustmentConfig({
         block,
         fieldName: "backgroundUrl",
       })
 
+      // Assert
       expect(config?.skipRealComponentPreview).toBeFalsy()
+      // Arrange / Act
       const built = buildPreview(config, {
         block,
         fieldHost: second,
         itemIndex: 1,
       })
+      // Assert
       expect(built?.component).toMatchObject({
         slides: [
           first,
@@ -606,21 +626,24 @@ describe("resolveAdjustmentConfig", () => {
     it("free-form or letterboxed (object-contain) components have focal disabled even though cropMode is custom", () => {
       // Native Image block: free-form crop, renders at its own cropped
       // aspect with no frame to cover-fit into.
-      // Arrange / Act / Assert
+      // Arrange / Act
       const image = resolveAdjustmentConfig({
         block: { type: "image" },
         fieldName: "src",
       })
+      // Assert
       expect(image?.cropMode).toBe("custom")
       expect(image?.focalEnabled).toBe(false)
 
       // ImageGallery: frame height/ratio does vary by breakpoint, but it's
       // always object-contain (letterboxed) -- the whole image is shown
       // regardless of frame shape, so there's still nothing to anchor.
+      // Arrange / Act
       const gallery = resolveAdjustmentConfig({
         block: { type: "imagegallery" },
         fieldName: "src",
       })
+      // Assert
       expect(gallery?.cropMode).toBe("custom")
       expect(gallery?.focalEnabled).toBe(false)
     })
@@ -646,12 +669,13 @@ describe("resolveAdjustmentConfig", () => {
     // The page thumbnail has no block, so only the isCollectionThumbnail
     // context flag resolves it.
     it("resolves when isCollectionThumbnail is set, regardless of block shape", () => {
-      // Arrange / Act / Assert
+      // Arrange / Act
       const config = resolveAdjustmentConfig({
         block: { layout: "article" },
         fieldName: "src",
         context: { isCollectionThumbnail: true },
       })
+      // Assert
       expect(config).toBeDefined()
       expect(config?.cropMode).toBe("custom")
       expect(config?.focalEnabled).toBe(true)
@@ -685,7 +709,7 @@ describe("resolveAdjustmentConfig", () => {
       config.previewStates.map((s) => s.aspectRatio)
 
     it("models the 1-column (CollectionCard) layout as a fixed 5:4 frame at every breakpoint", () => {
-      // Arrange / Act / Assert
+      // Arrange / Act
       const config = resolveAdjustmentConfig({
         block: {},
         fieldName: "src",
@@ -694,6 +718,7 @@ describe("resolveAdjustmentConfig", () => {
           collectionVariant: "collection",
         },
       })
+      // Assert
       expect(aspectRatiosFor(config!)).toEqual([
         { width: 5, height: 4 },
         { width: 5, height: 4 },
@@ -702,12 +727,13 @@ describe("resolveAdjustmentConfig", () => {
     })
 
     it("models the 2-column (BlogCard) layout as a fixed 2:1 frame at every breakpoint", () => {
-      // Arrange / Act / Assert
+      // Arrange / Act
       const config = resolveAdjustmentConfig({
         block: {},
         fieldName: "src",
         context: { isCollectionThumbnail: true, collectionVariant: "blog" },
       })
+      // Assert
       expect(aspectRatiosFor(config!)).toEqual([
         { width: 2, height: 1 },
         { width: 2, height: 1 },

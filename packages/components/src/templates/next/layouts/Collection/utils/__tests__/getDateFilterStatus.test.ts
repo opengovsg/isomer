@@ -74,10 +74,12 @@ describe("getDateFilterStatus", () => {
   })
 
   it("uses the current date in Asia/Singapore", () => {
-    // Arrange / Act / Assert
+    // Arrange
     vi.useRealTimers()
+    // Act
     const todayInSg = getSingaporeDateYYYYMMDD()
 
+    // Assert
     expect(getDateFilterStatus({ date: todayInSg })).toEqual(
       DATE_FILTER_STATUS.Ongoing.id,
     )
