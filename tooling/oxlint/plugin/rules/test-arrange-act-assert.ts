@@ -227,7 +227,9 @@ function markersInOrder(phases: AaaPhase[]): boolean {
   let lastRank = -1
   for (const phase of phases) {
     const rank = PHASE_RANK[phase]
-    if (rank < lastRank) {
+    // A finished Assert may start another cycle at Arrange or Act
+    // (Act → Assert → Act → Assert). Within a cycle, rank only stays or rises.
+    if (rank < lastRank && lastRank !== PHASE_RANK.assert) {
       return false
     }
     lastRank = rank
@@ -247,7 +249,7 @@ export const testArrangeActAssertRule = defineRule({
       missingMarkers:
         "Add Arrange / Act / Assert comments to this test body (for example `// Arrange / Act` and `// Assert`).",
       markerOrder:
-        "AAA markers must appear in Arrange → Act → Assert order (found {{phases}}).",
+        "AAA markers must stay in Arrange → Act → Assert order within a cycle (found {{phases}}). After Assert, another cycle may start with Arrange or Act.",
     },
   },
   create(context) {

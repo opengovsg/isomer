@@ -161,6 +161,52 @@ tester.run("isomer/test-arrange-act-assert", testArrangeActAssertRule, {
         // Arrange / Act / Assert
         expect(1).toBe(1))
     `,
+    `
+      it("allows Act Assert Act Assert", () => {
+        // Act
+        const first = fn()
+
+        // Assert
+        expect(first).toBe(1)
+
+        // Act
+        const second = fn()
+
+        // Assert
+        expect(second).toBe(2)
+      })
+    `,
+    `
+      it("allows a new Arrange cycle after Assert", () => {
+        // Arrange
+        const input = setup()
+
+        // Act
+        const first = fn(input)
+
+        // Assert
+        expect(first).toBe(1)
+
+        // Arrange
+        const next = setup()
+
+        // Act
+        const second = fn(next)
+
+        // Assert
+        expect(second).toBe(2)
+      })
+    `,
+    `
+      it("multiline block markers may start a new cycle", () => {
+        /*
+         * Arrange
+         * Assert
+         * Act
+         */
+        fn()
+      })
+    `,
   ],
   invalid: [
     {
@@ -192,14 +238,15 @@ tester.run("isomer/test-arrange-act-assert", testArrangeActAssertRule, {
     },
     {
       code: `
-        it("wrong marker order", () => {
+        it("Arrange after a restarted Act", () => {
           // Assert
           expect(fn()).toBe(1)
 
           // Act
           fn()
 
-          const unused = 1
+          // Arrange
+          setup()
         })
       `,
       errors: [{ messageId: "markerOrder" }],
@@ -238,9 +285,9 @@ tester.run("isomer/test-arrange-act-assert", testArrangeActAssertRule, {
       code: `
         it("multiline block markers out of order", () => {
           /*
+           * Act
            * Arrange
            * Assert
-           * Act
            */
           fn()
         })
