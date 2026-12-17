@@ -223,6 +223,14 @@ function phasesFromComment(rawValue: string): AaaPhase[] {
   return phases
 }
 
+function hasBlankLineBetween(
+  source: string,
+  from: number,
+  to: number,
+): boolean {
+  return /\n[ \t]*\n/.test(source.slice(from, to))
+}
+
 function markersInOrder(phases: AaaPhase[]): boolean {
   let lastRank = -1
   for (const phase of phases) {
@@ -250,38 +258,45 @@ export const testArrangeActAssertRule = defineRule({
         "Add Arrange / Act / Assert comments to this test body (for example `// Arrange / Act` and `// Assert`).",
       markerOrder:
         "AAA markers must stay in Arrange → Act → Assert order within a cycle (found {{phases}}). After Assert, another cycle may start with Arrange or Act.",
+      markerBlankLine:
+        "Remove the blank line after this Arrange / Act / Assert comment so it sits on the line directly above the code it marks.",
     },
   },
   create(context) {
     const { sourceCode } = context
 
-    function collectMarkerPhases(callback: TestFunction): AaaPhase[] {
-      const phases: AaaPhase[] = []
+    function commentGroups(callback: TestFunction): {
+      comments: ESTree.Comment[]
+      followingStart: number
+    }[] {
       const body = callback.body
 
       if (body?.type === "BlockStatement") {
         if (body.body.length === 0) {
-          for (const comment of sourceCode.getCommentsInside(body)) {
-            phases.push(...phasesFromComment(comment.value))
-          }
-          return phases
+          return [
+            {
+              comments: sourceCode.getCommentsInside(body),
+              followingStart: body.end,
+            },
+          ]
         }
 
-        for (const statement of body.body) {
-          for (const comment of sourceCode.getCommentsBefore(statement)) {
-            phases.push(...phasesFromComment(comment.value))
-          }
-        }
-        return phases
+        return body.body.map((statement) => ({
+          comments: sourceCode.getCommentsBefore(statement),
+          followingStart: statement.start,
+        }))
       }
 
       if (body) {
-        for (const comment of sourceCode.getCommentsBefore(body)) {
-          phases.push(...phasesFromComment(comment.value))
-        }
+        return [
+          {
+            comments: sourceCode.getCommentsBefore(body),
+            followingStart: body.start,
+          },
+        ]
       }
 
-      return phases
+      return []
     }
 
     return {
@@ -291,7 +306,31 @@ export const testArrangeActAssertRule = defineRule({
           return
         }
 
-        const phases = collectMarkerPhases(callback)
+        const source = sourceCode.getText()
+        const phases: AaaPhase[] = []
+
+        for (const group of commentGroups(callback)) {
+          const { comments } = group
+          for (let index = 0; index < comments.length; index += 1) {
+            const comment = comments[index]
+            const phasesInComment = comment
+              ? phasesFromComment(comment.value)
+              : []
+            if (!comment || phasesInComment.length === 0) {
+              continue
+            }
+
+            phases.push(...phasesInComment)
+
+            const nextStart = comments[index + 1]?.start ?? group.followingStart
+            if (hasBlankLineBetween(source, comment.end, nextStart)) {
+              context.report({
+                loc: comment.loc,
+                messageId: "markerBlankLine",
+              })
+            }
+          }
+        }
 
         if (phases.length === 0) {
           context.report({

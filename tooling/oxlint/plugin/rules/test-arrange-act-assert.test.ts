@@ -331,5 +331,44 @@ tester.run("isomer/test-arrange-act-assert", testArrangeActAssertRule, {
       `,
       errors: [{ messageId: "missingMarkers" }],
     },
+    {
+      code: `
+        it("blank line after marker", () => {
+          // Act
+
+          const result = fn()
+
+          // Assert
+          expect(result).toBe(1)
+        })
+      `,
+      errors: [{ messageId: "markerBlankLine" }],
+    },
+    {
+      code: `
+        it("blank line after every marker", () => {
+          // Act
+
+          const result = fn()
+
+          // Assert
+
+          expect(result).toBe(1)
+        })
+      `,
+      errors: [
+        { messageId: "markerBlankLine" },
+        { messageId: "markerBlankLine" },
+      ],
+    },
+    {
+      code: `
+        it("blank line in an empty block", () => {
+          // Arrange / Act / Assert
+
+        })
+      `,
+      errors: [{ messageId: "markerBlankLine" }],
+    },
   ],
 })
