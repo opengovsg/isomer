@@ -229,6 +229,18 @@ tester.run("isomer/test-arrange-act-assert", testArrangeActAssertRule, {
         fn(a)
       })
     `,
+    `
+      it("a block note stays attached to the next marker", () => {
+        // Arrange
+        const a = 1
+
+        /*
+         explanation
+        */
+        // Act
+        fn(a)
+      })
+    `,
   ],
   invalid: [
     {
