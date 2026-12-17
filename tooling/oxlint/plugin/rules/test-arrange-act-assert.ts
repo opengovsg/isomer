@@ -200,7 +200,7 @@ function phaseFromSegment(segment: string): AaaPhase | null {
     return null
   }
 
-  const rest = match[2].trim()
+  const rest = (match[2] ?? "").trim()
   // "Assert the code" is a sentence. "Assert:", "Assert —", and "Assert (...)" are notes.
   if (rest !== "" && !/^[-:—–(]/.test(rest)) {
     return null
