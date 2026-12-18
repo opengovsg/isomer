@@ -1,0 +1,91 @@
+import { roleTag, TEST_EMAILS } from "~e2e/helpers/auth"
+import { mockGodmodeSitePublish } from "~e2e/helpers/network"
+import { expectSitePublishAuditLog } from "~e2e/helpers/site.expect"
+import {
+  skipCodeBuildOnPublish,
+  e2eCodeBuildIdForSite,
+  provisionE2ESite,
+  setSiteCodeBuildId,
+} from "~e2e/helpers/site.factory"
+import { ensureUserOnboarded } from "~e2e/helpers/user.factory"
+import { test } from "~e2e/test"
+import { RoleType } from "~prisma/generated/generatedEnums"
+
+let siteId: number
+let unconfiguredSiteId: number
+let unconfiguredSiteName: string
+let retryableSiteId: number
+
+test.describe("core", { tag: roleTag("core") }, () => {
+  test.beforeAll(async () => {
+    const site = await provisionE2ESite({ roles: [RoleType.Admin] })
+    siteId = site.siteId
+    await setSiteCodeBuildId(siteId, e2eCodeBuildIdForSite(siteId))
+
+    const unconfigured = await provisionE2ESite({ roles: [RoleType.Admin] })
+    unconfiguredSiteId = unconfigured.siteId
+    unconfiguredSiteName = unconfigured.siteName
+
+    const retryable = await provisionE2ESite({ roles: [RoleType.Admin] })
+    retryableSiteId = retryable.siteId
+    await setSiteCodeBuildId(
+      retryableSiteId,
+      e2eCodeBuildIdForSite(retryableSiteId),
+    )
+  })
+
+  test.beforeEach(async () => {
+    await ensureUserOnboarded(TEST_EMAILS.core)
+  })
+
+  test("core admin can publish a site from godmode", async ({ godmode }) => {
+    // Arrange
+    await godmode.gotoPublishing(siteId)
+
+    // Act
+    await skipCodeBuildOnPublish(siteId)
+    await godmode.clickPublishForSite(siteId)
+
+    // Assert
+    await godmode.expectSitePublishedToast()
+    await expectSitePublishAuditLog(siteId).toBe(true)
+  })
+
+  test("core admin cannot publish a site without a CodeBuild ID", async ({
+    godmode,
+  }) => {
+    // Arrange
+    await godmode.gotoPublishing()
+
+    // Assert
+    await godmode.expectSiteListed({
+      siteId: unconfiguredSiteId,
+      siteName: unconfiguredSiteName,
+      codeBuildId: "-",
+    })
+    await godmode.expectPublishButtonHidden(unconfiguredSiteId)
+  })
+
+  test("core admin can retry after a failed godmode publish", async ({
+    page,
+    godmode,
+  }) => {
+    const errorMessage = "CodeBuild unavailable"
+
+    // Arrange
+    await mockGodmodeSitePublish(page, { failTimes: 1, errorMessage })
+    await godmode.gotoPublishing(retryableSiteId)
+
+    // Act
+    await godmode.clickPublishForSite(retryableSiteId)
+
+    // Assert
+    await godmode.expectPublishFailedToast(errorMessage)
+
+    // Act
+    await godmode.clickPublishForSite(retryableSiteId)
+
+    // Assert
+    await godmode.expectSitePublishedToast()
+  })
+})
