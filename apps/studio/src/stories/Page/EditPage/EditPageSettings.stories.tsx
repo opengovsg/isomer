@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite"
+import { TRPCError } from "@trpc/server"
+import mockdate from "mockdate"
 import { delay, http, HttpResponse } from "msw"
-import { userEvent, within } from "storybook/test"
+import { expect, userEvent, waitFor, within } from "storybook/test"
 import { assetHandler } from "tests/msw/handlers/asset"
 import { meHandlers } from "tests/msw/handlers/me"
 import { pageHandlers } from "tests/msw/handlers/page"
@@ -25,6 +27,15 @@ const imageHandler = {
         "https://i.natgeofe.com/n/548467d8-c5f1-4551-9f58-6817a8d2c45e/NationalGeographic_2572187_3x2.jpg",
       )
     }),
+  // no external fetch, so the upload's CDN poll resolves on its first try
+  blank: () =>
+    http.get(
+      `${ASSETS_BASE_URL}/MOCK_STORYBOOK_ASSET`,
+      () =>
+        new HttpResponse(new Blob(), {
+          headers: { "Content-Type": "image/png" },
+        }),
+    ),
 }
 
 const COMMON_HANDLERS = [
@@ -145,5 +156,158 @@ export const ImageLoaded: Story = {
       fileInput,
       new File([], "file.jpg", { type: "image/jpeg" }),
     )
+  },
+}
+
+let savedMeta: string | undefined
+
+export const SaveImageAfterUpload: Story = {
+  parameters: {
+    disableMockDate: true,
+    msw: {
+      handlers: [
+        pageHandlers.updateMeta.default((meta) => {
+          savedMeta = meta
+        }),
+        imageHandler.blank(),
+        ...COMMON_HANDLERS,
+      ],
+    },
+  },
+  // JsonForms debounces onChange with lodash, which never fires under a frozen Date
+  beforeEach: () => {
+    mockdate.reset()
+    savedMeta = undefined
+  },
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement)
+    const saveButton = await screen.findByRole("button", {
+      name: "Save changes",
+    })
+    await expect(saveButton).toBeDisabled()
+
+    await userEvent.upload(
+      await screen.findByTestId("file-upload"),
+      new File(["x"], "file.jpg", { type: "image/jpeg" }),
+    )
+    // nothing saves until the button is pressed
+    await waitFor(() => expect(saveButton).toBeEnabled(), { timeout: 10000 })
+    await expect(savedMeta).toBeUndefined()
+
+    await userEvent.click(saveButton)
+    await within(document.body).findByText("Saved page metadata")
+    await expect(JSON.parse(savedMeta ?? "{}")).toMatchObject({
+      image: "/MOCK_STORYBOOK_ASSET",
+    })
+    await waitFor(() => expect(saveButton).toBeDisabled())
+  },
+}
+
+let resolveSave: (() => void) | undefined
+let lockedSaveMeta: string | undefined
+
+export const LocksFieldsWhileSaving: Story = {
+  parameters: {
+    disableMockDate: true,
+    msw: {
+      handlers: [
+        pageHandlers.updateMeta.default((meta) => {
+          lockedSaveMeta = meta
+          return new Promise<void>((resolve) => (resolveSave = resolve))
+        }),
+        ...COMMON_HANDLERS,
+      ],
+    },
+  },
+  beforeEach: () => {
+    mockdate.reset()
+    resolveSave = undefined
+    lockedSaveMeta = undefined
+  },
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement)
+    const description = await screen.findByRole("textbox", {
+      name: /Meta description/i,
+    })
+    const saveButton = screen.getByRole("button", { name: "Save changes" })
+
+    await userEvent.click(description)
+    await userEvent.paste("first")
+    await waitFor(() => expect(saveButton).toBeEnabled())
+    await userEvent.click(saveButton)
+
+    await waitFor(() => expect(description).toBeDisabled())
+    await waitFor(() => expect(resolveSave).toBeDefined())
+    resolveSave?.()
+    await within(document.body).findByText("Saved page metadata")
+    await waitFor(() => expect(description).toBeEnabled())
+    await expect(description).toHaveValue("first")
+    await expect(JSON.parse(lockedSaveMeta ?? "{}")).toMatchObject({
+      description: "first",
+    })
+    await waitFor(() => expect(saveButton).toBeDisabled())
+  },
+}
+
+export const SaveDisabledWhileImageUploads: Story = {
+  parameters: {
+    disableMockDate: true,
+    msw: {
+      handlers: [imageHandler.default("infinite"), ...COMMON_HANDLERS],
+    },
+  },
+  beforeEach: () => {
+    mockdate.reset()
+  },
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement)
+    const description = await screen.findByRole("textbox", {
+      name: /Meta description/i,
+    })
+    const saveButton = screen.getByRole("button", { name: "Save changes" })
+
+    await userEvent.click(description)
+    await userEvent.paste("edited")
+    await waitFor(() => expect(saveButton).toBeEnabled())
+
+    // the CDN poll never resolves, so the upload stays in flight
+    await userEvent.upload(
+      await screen.findByTestId("file-upload"),
+      new File(["x"], "file.jpg", { type: "image/jpeg" }),
+    )
+    await waitFor(() => expect(saveButton).toBeDisabled())
+  },
+}
+
+export const FailedSaveKeepsEdits: Story = {
+  parameters: {
+    disableMockDate: true,
+    msw: {
+      handlers: [
+        pageHandlers.updateMeta.default(() => {
+          throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" })
+        }),
+        ...COMMON_HANDLERS,
+      ],
+    },
+  },
+  beforeEach: () => {
+    mockdate.reset()
+  },
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement)
+    const description = await screen.findByRole("textbox", {
+      name: /Meta description/i,
+    })
+    const saveButton = screen.getByRole("button", { name: "Save changes" })
+
+    await userEvent.click(description)
+    await userEvent.paste("not lost")
+    await waitFor(() => expect(saveButton).toBeEnabled())
+    await userEvent.click(saveButton)
+
+    await within(document.body).findByText("Failed to save page metadata")
+    await expect(description).toHaveValue("not lost")
+    await waitFor(() => expect(saveButton).toBeEnabled())
   },
 }
