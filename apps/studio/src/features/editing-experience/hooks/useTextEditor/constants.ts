@@ -131,6 +131,15 @@ export const PROSE_EXTENSIONS: Extensions = [
     // Drops Tiptap's plain-text numbered-list paste on purpose: it would
     // replace PasteLists' nesting and convert lines PasteLists leaves as text.
     addProseMirrorPlugins: () => [],
+    // The site numbers lists by depth and has no list style, so a pasted
+    // type="a" is dropped rather than saved.
+    addAttributes() {
+      return Object.fromEntries(
+        Object.entries(this.parent?.() ?? {}).filter(
+          ([name]) => name !== "type",
+        ),
+      )
+    },
   }).configure({
     HTMLAttributes: {
       class: "list-decimal",
