@@ -142,7 +142,7 @@ const SearchTemplate: Story = {
     const searchButton = await within(
       canvasElement.ownerDocument.body,
     ).findByPlaceholderText(
-      "Search pages, collections, or folders by name, or choose from the list below",
+      "Search pages, collections, or folders by name or URL, or choose from the list below",
     )
     await userEvent.click(searchButton)
   },

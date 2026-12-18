@@ -3,6 +3,7 @@ import type { PropsWithChildren } from "react"
 import type { SearchResultResource } from "~/server/modules/resource/resource.types"
 import { ModalBody as ChakraModalBody, Text, VStack } from "@chakra-ui/react"
 import { useResourceLocalViewHistory } from "~/hooks/useResourceLocalViewHistory"
+import { tokenizeSearchQuery } from "~/server/modules/resource/resource.utils"
 import { trpc } from "~/utils/trpc"
 import { ResourceType } from "~prisma/generated/generatedEnums"
 
@@ -171,13 +172,13 @@ export const SearchResultsState = ({
   return (
     <ModalBody>
       <HeaderTextAndContent
-        headerText={`${totalResultsCount} search result${totalResultsCount === 1 ? "" : "s"} with "${searchTerm}" in title`}
+        headerText={`${totalResultsCount} search result${totalResultsCount === 1 ? "" : "s"} with "${searchTerm}" in title or URL`}
         shouldShowHint={shouldShowHint}
         content={
           <SearchResults
             siteId={siteId}
             items={items}
-            searchTerms={searchTerm.split(" ")}
+            searchTerms={tokenizeSearchQuery(searchTerm)}
           />
         }
         gap="0.5rem"
