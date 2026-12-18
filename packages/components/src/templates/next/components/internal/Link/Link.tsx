@@ -4,12 +4,7 @@ import type { LinkProps } from "~/interfaces/internal/Link"
 import { tv } from "~/lib/tv"
 import { twMerge } from "~/lib/twMerge"
 import { useLinkComponent } from "~/templates/next/context/LinkComponentContext"
-import { focusRing, focusVisibleHighlight } from "~/utils/tailwind"
-
-const linkStyles = tv({
-  extend: focusRing,
-  base: "",
-})
+import { focusRingClasses, focusVisibleHighlight } from "~/utils/tailwind"
 
 const fvHighlightLinkStyles = tv({
   extend: focusVisibleHighlight,
@@ -30,7 +25,7 @@ export const Link = ({
 }: LinkProps) => {
   const LinkComponent = useLinkComponent()
   const cssStyles = twMerge(
-    isWithFocusVisibleHighlight ? fvHighlightLinkStyles() : linkStyles(),
+    isWithFocusVisibleHighlight ? fvHighlightLinkStyles() : focusRingClasses,
     className,
   )
   const externalLinkProps = isExternal
