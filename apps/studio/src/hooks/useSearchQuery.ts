@@ -17,7 +17,14 @@ export const useSearchQuery = ({
   const [searchValue, setSearchValue] = useState("")
   const debouncedSearchTerm = useDebounce(searchValue, 300)
 
-  const { data, isLoading } = trpc.resource.search.useInfiniteQuery(
+  const {
+    data,
+    isLoading,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
+  } = trpc.resource.search.useInfiniteQuery(
     {
       siteId,
       query: debouncedSearchTerm,
@@ -34,14 +41,31 @@ export const useSearchQuery = ({
     }
   }, [data, onSearchSuccess])
 
-  const matchedResources = useMemo((): SearchResultResource[] => {
-    return data?.pages.flatMap((page) => page.resources) ?? []
+  // An edit between Load mores can shift a match across offset pages; drop
+  // repeats so each match renders once.
+  // ponytail: a shifted match can also be skipped until the next search; move
+  // to keyset pagination if that bites.
+  const matchedResourcePages = useMemo((): SearchResultResource[][] => {
+    const seenIds = new Set<string>()
+    return (data?.pages ?? []).map((page) =>
+      page.resources.filter(({ id }) => {
+        if (seenIds.has(id)) {
+          return false
+        }
+        seenIds.add(id)
+        return true
+      }),
+    )
   }, [data])
 
+  const matchedResources = useMemo(
+    () => matchedResourcePages.flat(),
+    [matchedResourcePages],
+  )
+
   const totalResultsCount = useMemo(() => {
-    return (
-      data?.pages.reduce((acc, page) => acc + (page.totalCount ?? 0), 0) ?? 0
-    )
+    // Every page carries the same total, so summing them overcounts
+    return data?.pages[0]?.totalCount ?? 0
   }, [data])
 
   const recentlyEditedResources = useMemo((): SearchResultResource[] => {
@@ -57,9 +81,14 @@ export const useSearchQuery = ({
     setSearchValue,
     debouncedSearchTerm,
     matchedResources,
+    matchedResourcePages,
     isLoading,
     totalResultsCount,
     recentlyEditedResources,
     clearSearchValue,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
   }
 }

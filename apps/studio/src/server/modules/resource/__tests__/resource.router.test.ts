@@ -6209,6 +6209,60 @@ describe("resource.router", async () => {
       expect(result).toEqual(expected)
     })
 
+    it("should page resources with tied update times in id order without repeats", async () => {
+      // Arrange
+      const { site } = await setupSite()
+      await setupAdminPermissions({
+        userId: session.userId,
+        siteId: site.id,
+      })
+      const pages = []
+      for (let index = 0; index < 11; index++) {
+        const { page } = await setupPageResource({
+          siteId: site.id,
+          resourceType: "Page",
+          permalink: `page-${index + 1}`,
+        })
+        pages.push(page)
+      }
+      // Tie every match on lastUpdatedAt so only the id tiebreak orders them
+      const tiedUpdatedAt = new Date("2024-01-01")
+      await db
+        .updateTable("Resource")
+        .set({ updatedAt: tiedUpdatedAt })
+        .where("siteId", "=", site.id)
+        .execute()
+      await db
+        .updateTable("Blob")
+        .set({ updatedAt: tiedUpdatedAt })
+        .where(
+          "id",
+          "in",
+          pages.flatMap(({ draftBlobId }) => draftBlobId ?? []),
+        )
+        .execute()
+
+      // Act
+      const firstPage = await caller.search({
+        siteId: String(site.id),
+        query: "test",
+      })
+      const secondPage = await caller.search({
+        siteId: String(site.id),
+        query: "test",
+        cursor: firstPage.nextOffset ?? undefined,
+      })
+
+      // Assert
+      const pagedIds = [...firstPage.resources, ...secondPage.resources].map(
+        ({ id }) => id,
+      )
+      const idsAscending = pages
+        .map(({ id }) => id)
+        .toSorted((a, b) => Number(a) - Number(b))
+      expect(pagedIds).toEqual(idsAscending)
+    })
+
     describe("limit", () => {
       it("should return up to 10 most recently edited resources if no limit is provided", async () => {
         // Arrange

@@ -2769,7 +2769,10 @@ export const getSearchResults = async ({
       ) DESC`,
     )
   }
-  orderedResources = orderedResources.orderBy("lastUpdatedAt", "desc")
+  // Tiebreak on id so offset pages neither repeat nor skip rows sharing a timestamp
+  orderedResources = orderedResources
+    .orderBy("lastUpdatedAt", "desc")
+    .orderBy("Resource.id", "asc")
 
   const [resourcesToReturn, totalCountResult] = await Promise.all([
     orderedResources.offset(offset).limit(limit).execute(),
