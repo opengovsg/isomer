@@ -15,13 +15,13 @@ import { TableHeader } from "~/components/Datatable"
 import { Datatable } from "~/components/Datatable/Datatable"
 import { EmptyTablePlaceholder } from "~/components/Datatable/EmptyTablePlaceholder"
 import { LiveStatusBadges } from "~/components/LiveStatusBadges"
+import { ResourceSortMenu } from "~/components/ResourceSortMenu"
 import { useTablePagination } from "~/hooks/useTablePagination"
 import { trpc } from "~/utils/trpc"
 
 import type { ResourceTableData } from "./types"
 import { RESOURCE_TABLE_STATUS_FILTER_OPTIONS } from "./constants"
 import { ResourceFilterMenu } from "./ResourceFilterMenu"
-import { ResourceSortMenu } from "./ResourceSortMenu"
 import { ResourceTableMenu } from "./ResourceTableMenu"
 import { TitleCell } from "./TitleCell"
 
@@ -115,6 +115,8 @@ export const ResourceTable = ({
     },
     {
       placeholderData: keepPreviousData, // Required for table to show previous data while fetching next page
+      // Ranked by last edit, so a save in the editor must show on return
+      staleTime: 0,
     },
   )
   const totalCount = data?.totalCount ?? 0

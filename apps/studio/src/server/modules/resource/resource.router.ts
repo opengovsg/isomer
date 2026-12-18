@@ -51,6 +51,7 @@ import {
 import { validateUserPermissionsForSite } from "../site/site.service"
 import {
   applyResourceOrderBy,
+  paginateChildren,
   applyResourceStatusFilter,
   assertMoveDestinationUnlocked,
   assertResourceNotLive,
@@ -158,7 +159,10 @@ export const resourceRouter = router({
     .input(getChildrenSchema)
     .output(getChildrenOutputSchema)
     .query(
-      async ({ ctx, input: { siteId, resourceId, cursor: offset, limit } }) => {
+      async ({
+        ctx,
+        input: { siteId, resourceId, cursor: offset, limit, orderBy },
+      }) => {
         await bulkValidateUserPermissionsForResources({
           action: "read",
           resourceIds: [resourceId],
@@ -185,35 +189,23 @@ export const resourceRouter = router({
 
         let query = db
           .selectFrom("Resource")
-          .select(["title", "permalink", "type", "id", "parentId"])
           .where("Resource.type", "in", [
             ResourceType.Folder,
             ResourceType.Collection,
           ])
           .where("Resource.siteId", "=", Number(siteId))
-          .orderBy("type", "asc")
-          .orderBy("title", "asc")
-          .offset(offset)
-          .limit(limit + 1)
         if (resourceId === null) {
           query = query.where("parentId", "is", null)
         } else {
           query = query.where("Resource.parentId", "=", String(resourceId))
         }
 
-        const result = await query.execute()
-        if (result.length > limit) {
-          // Dont' return the last element, it's just for checking if there are more
-          result.pop()
-          return {
-            items: result,
-            nextOffset: offset + limit,
-          }
-        }
-        return {
-          items: result,
-          nextOffset: null,
-        }
+        return paginateChildren(
+          orderBy
+            ? applyResourceOrderBy(query, orderBy)
+            : query.orderBy("type", "asc").orderBy("title", "asc"),
+          { offset, limit },
+        )
       },
     ),
 
@@ -223,7 +215,14 @@ export const resourceRouter = router({
     .query(
       async ({
         ctx,
-        input: { resourceId, siteId, cursor: offset, limit, includeSearchPage },
+        input: {
+          resourceId,
+          siteId,
+          cursor: offset,
+          limit,
+          includeSearchPage,
+          orderBy,
+        },
       }) => {
         await bulkValidateUserPermissionsForResources({
           action: "read",
@@ -252,16 +251,8 @@ export const resourceRouter = router({
 
         let query = db
           .selectFrom("Resource")
-          .select(["title", "permalink", "type", "id", "parentId"])
           .where("Resource.type", "in", USER_LINKABLE_RESOURCE_TYPES)
           .where("Resource.siteId", "=", Number(siteId))
-          .$narrowType<{
-            type: (typeof USER_LINKABLE_RESOURCE_TYPES)[number]
-          }>()
-          .orderBy("type", "asc")
-          .orderBy("title", "asc")
-          .offset(offset)
-          .limit(limit + 1)
 
         if (resourceId === null) {
           query = query.where("parentId", "is", null)
@@ -275,19 +266,13 @@ export const resourceRouter = router({
         } else {
           query = query.where("Resource.parentId", "=", String(resourceId))
         }
-        const result = await query.execute()
-        if (result.length > limit) {
-          // Dont' return the last element, it's just for checking if there are more
-          result.pop()
-          return {
-            items: result,
-            nextOffset: offset + limit,
-          }
-        }
-        return {
-          items: result,
-          nextOffset: null,
-        }
+
+        return paginateChildren(
+          orderBy
+            ? applyResourceOrderBy(query, orderBy)
+            : query.orderBy("type", "asc").orderBy("title", "asc"),
+          { offset, limit },
+        )
       },
     ),
 

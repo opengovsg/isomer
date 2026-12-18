@@ -78,16 +78,24 @@ const BackButtonHeader = ({
   )
 }
 
-const SearchResultsHeader = ({
+export const SearchResultsCount = ({
   resultsCount,
+  totalCount,
   searchQuery,
-}: Pick<SuspendableHeaderProps, "searchQuery"> & {
+}: {
   resultsCount: number
+  totalCount: number
+  searchQuery: string
 }) => {
+  // The picker only loads the first page of search results
+  const shown =
+    totalCount > resultsCount
+      ? `Showing ${resultsCount} of ${totalCount} results`
+      : `${resultsCount} result${resultsCount === 1 ? "" : "s"}`
+
   return (
-    <Text textStyle="caption-2" px="0.5rem" pt="0.25rem" pb="0.5rem">
-      {resultsCount} result{resultsCount > 1 ? "s" : ""} with "{searchQuery}" in
-      title
+    <Text textStyle="caption-1" color="base.content.default">
+      {shown} with "{searchQuery}" in title
     </Text>
   )
 }
@@ -105,7 +113,6 @@ interface SuspendableHeaderProps {
   hasParentInStack: boolean
   handleClickBackButton: () => void
   resourceItemsWithAncestryStack: ResourceItemContent[][] | undefined
-  searchQuery: string
   isLoading: boolean
   handleOnClick: ResourceItemProps["handleOnClick"]
   isHomeHighlighted: boolean
@@ -115,7 +122,6 @@ export const SuspendableHeader = ({
   hasParentInStack,
   handleClickBackButton,
   resourceItemsWithAncestryStack,
-  searchQuery,
   handleOnClick,
   isLoading,
   isHomeHighlighted,
@@ -133,10 +139,6 @@ export const SuspendableHeader = ({
       />
     )
 
-  return (
-    <SearchResultsHeader
-      resultsCount={resourceItemsWithAncestryStack.length}
-      searchQuery={searchQuery}
-    />
-  )
+  // The results count sits on the count line above the list instead
+  return null
 }

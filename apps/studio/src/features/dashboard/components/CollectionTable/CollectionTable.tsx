@@ -12,12 +12,12 @@ import { TableHeader } from "~/components/Datatable"
 import { Datatable } from "~/components/Datatable/Datatable"
 import { EmptyTablePlaceholder } from "~/components/Datatable/EmptyTablePlaceholder"
 import { LiveStatusBadges } from "~/components/LiveStatusBadges"
+import { ResourceSortMenu } from "~/components/ResourceSortMenu"
 import { useTablePagination } from "~/hooks/useTablePagination"
 import { trpc } from "~/utils/trpc"
 import { ResourceType } from "~prisma/generated/generatedEnums"
 
 import type { CollectionTableData } from "./types"
-import { ResourceSortMenu } from "../ResourceTable/ResourceSortMenu"
 import { TitleCell } from "../ResourceTable/TitleCell"
 import { CollectionTableMenu } from "./CollectionTableMenu"
 
@@ -112,6 +112,8 @@ export const CollectionTable = ({
     },
     {
       placeholderData: keepPreviousData, // Required for table to show previous data while fetching next page
+      // Ranked by last edit, so a save in the editor must show on return
+      staleTime: 0,
     },
   )
 

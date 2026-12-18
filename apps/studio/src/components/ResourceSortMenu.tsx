@@ -2,7 +2,11 @@ import type { ResourceOrderByOption } from "~/schemas/resource"
 import { HStack, Text } from "@chakra-ui/react"
 import { Menu } from "@opengovsg/design-system-react"
 
-import { RESOURCE_TABLE_SORT_OPTIONS } from "./constants"
+const RESOURCE_TABLE_SORT_OPTIONS: Record<ResourceOrderByOption, string> = {
+  "updated-desc": "Recently edited",
+  "title-asc": "Alphabetical",
+  "permalink-asc": "URL",
+}
 
 interface ResourceSortMenuProps {
   value: ResourceOrderByOption
