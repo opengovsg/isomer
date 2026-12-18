@@ -94,6 +94,11 @@ describe("getTableOfContents", () => {
         title: "Key stats",
         statistics: [{ label: "Metric", value: "100" }],
       },
+      {
+        type: "timeline",
+        title: "Our history",
+        entries: [{ date: "1984", description: "The board is formed." }],
+      },
     ]
     const transformedContent = getTransformedPageContent(content)
 
@@ -106,8 +111,10 @@ describe("getTableOfContents", () => {
       "Info columns",
       "Image with text",
       "Key stats",
+      "Our history",
     ])
     expect(toc.map((t) => t.anchorLink)).toEqual([
+      expect.stringMatching(anchorPattern),
       expect.stringMatching(anchorPattern),
       expect.stringMatching(anchorPattern),
       expect.stringMatching(anchorPattern),

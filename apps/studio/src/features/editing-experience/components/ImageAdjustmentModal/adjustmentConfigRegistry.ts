@@ -435,6 +435,36 @@ const INFOCARDS_WITH_FULL_IMAGE_CONFIG: AdjustmentConfig = {
   },
 }
 
+// Timeline entry image. The frame is 3:2 at every breakpoint (180 by 120),
+// cover-fit by default, with the same "Resize image to fit" option as
+// InfoCards, so it uses the same conditional crop and focal. Array-nested: the
+// real component would render every entry, so use the framed approximation.
+const TIMELINE_CONFIG: AdjustmentConfig = {
+  componentType: "timeline",
+  imageField: "imageSrc",
+  cropMode: "custom",
+  focalEnabled: true,
+  ownsImageFitField: true,
+  skipRealComponentPreview: true,
+  // Warn below the recommended 600×400 upload in preUploadCopy. The frame is
+  // 288×192, so this covers a 2x screen. Crop is free, so height is checked
+  // too.
+  maxRenderedWidthPx: 600,
+  maxRenderedHeightPx: 400,
+  previewStates: responsivePreviewStates({
+    mobile: { width: 3, height: 2 },
+    tablet: { width: 3, height: 2 },
+    desktop: { width: 3, height: 2 },
+  }),
+  preUploadCopy: "Recommended 600 × 400 px.",
+  // TODO(ISOM-2943): placeholder address. Replace with the Timeline image
+  // guide on support.isomer.gov.sg before this merges.
+  preUploadLinks: {
+    guideLabel: "timeline",
+    guideUrl: "https://www.google.com",
+  },
+}
+
 // Native Image block (P2a) — free-form crop. Unlike every framed component, the
 // native image renders at its own (now cropped) aspect ratio with no fixed
 // frame, so the crop is unconstrained (custom) and there's no focal point to
@@ -578,6 +608,7 @@ export const CONFIGS: AdjustmentConfig[] = [
   BLOCKQUOTE_CONFIG,
   INFOCARDS_WITH_IMAGES_CONFIG,
   INFOCARDS_WITH_FULL_IMAGE_CONFIG,
+  TIMELINE_CONFIG,
 ]
 
 /**

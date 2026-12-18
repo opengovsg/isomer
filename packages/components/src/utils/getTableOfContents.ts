@@ -14,7 +14,8 @@ export const getTableOfContents = (
         block.type === "infocols" ||
         block.type === "infopic" ||
         block.type === "keystatistics" ||
-        block.type === "steps") &&
+        block.type === "steps" ||
+        block.type === "timeline") &&
       block.title
     ) {
       return [

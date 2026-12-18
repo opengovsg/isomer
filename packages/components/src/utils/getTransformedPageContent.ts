@@ -45,7 +45,8 @@ export const getTransformedPageContent = (
       block.type === "infocols" ||
       block.type === "infopic" ||
       block.type === "keystatistics" ||
-      block.type === "steps"
+      block.type === "steps" ||
+      block.type === "timeline"
     ) {
       return {
         ...block,
