@@ -51,6 +51,9 @@ const ResourceItemsResults = ({
         <ResourceItem
           key={lastChild.id}
           item={lastChild}
+          fullPermalink={resourceItemWithAncestryStack
+            .map((resource) => resource.permalink)
+            .join("/")}
           isDisabled={isResourceItemDisabled(lastChild)}
           isHighlighted={isResourceIdHighlighted(lastChild.id)}
           handleOnClick={() =>
@@ -113,7 +116,7 @@ interface SuspendableContentProps {
   handleClickResourceItem: (
     resourceItemWithAncestryStack: ResourceItemContent[],
   ) => void
-  isSearchQueryEmpty: boolean
+  isBrowsing: boolean
   searchQuery: string
   clearSearchValue: () => void
   isLoading: boolean
@@ -127,7 +130,7 @@ export const SuspendableContent = ({
   isResourceItemDisabled,
   hasAdditionalLeftPadding,
   handleClickResourceItem,
-  isSearchQueryEmpty,
+  isBrowsing,
   searchQuery,
   clearSearchValue,
   isLoading,
@@ -154,7 +157,7 @@ export const SuspendableContent = ({
 
   const hasNoItems = resourceItemsWithAncestryStack.length === 0
 
-  if (hasNoItems && isSearchQueryEmpty) return <NoItemsInFolderResult />
+  if (hasNoItems && isBrowsing) return <NoItemsInFolderResult />
 
   if (hasNoItems)
     return (

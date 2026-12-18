@@ -10,6 +10,7 @@ import {
 import { Button, ModalCloseButton } from "@opengovsg/design-system-react"
 import { useState } from "react"
 import { ResourceSelector } from "~/components/ResourceSelector"
+import { trpc } from "~/utils/trpc"
 
 interface SelectDestinationPageModalProps {
   isOpen: boolean
@@ -29,22 +30,38 @@ export const SelectDestinationPageModal = ({
   const [selectedResourceId, setSelectedResourceId] = useState<string | null>(
     null,
   )
-  // ResourceSelector already builds the selected resource's full permalink, so
-  // we read it straight off onChange instead of re-fetching it on confirm.
-  const [selectedPermalink, setSelectedPermalink] = useState("")
+  const [isConfirming, setIsConfirming] = useState(false)
+  const [hasConfirmError, setHasConfirmError] = useState(false)
+  const utils = trpc.useUtils()
 
   const handleClose = () => {
     setSelectedResourceId(null)
-    setSelectedPermalink("")
+    setHasConfirmError(false)
     onClose()
   }
 
-  const handleConfirm = () => {
-    if (!selectedResourceId) return
-    // ResourceSelector's permalink has no leading slash; destinations are stored
-    // as rooted paths, and conversion to a reference happens on save.
-    onSelect(`/${selectedPermalink}`)
-    handleClose()
+  const handleConfirm = async () => {
+    if (!selectedResourceId) {
+      return
+    }
+
+    setIsConfirming(true)
+    setHasConfirmError(false)
+    try {
+      // The selector's path is from when the page was clicked, and the page may
+      // have moved since. The server turns this path back into a page on save,
+      // so a stale path could point at nothing or at another page.
+      const { fullPermalink } = await utils.resource.getWithFullPermalink.fetch(
+        { siteId, resourceId: selectedResourceId },
+        { staleTime: 0 },
+      )
+      onSelect(`/${fullPermalink}`)
+      handleClose()
+    } catch {
+      setHasConfirmError(true)
+    } finally {
+      setIsConfirming(false)
+    }
   }
 
   return (
@@ -62,16 +79,31 @@ export const SelectDestinationPageModal = ({
           <ResourceSelector
             interactionType="link"
             siteId={siteId}
-            onChange={(resourceId, fullPermalink) => {
+            onChange={(resourceId) => {
               setSelectedResourceId(resourceId)
-              setSelectedPermalink(fullPermalink)
+              setHasConfirmError(false)
             }}
             selectedResourceId={selectedResourceId ?? undefined}
           />
+          {hasConfirmError && (
+            <Text
+              role="alert"
+              textStyle="caption-2"
+              color="utility.feedback.critical"
+              mt="0.5rem"
+            >
+              We couldn't confirm this page. It may have been moved or deleted,
+              so choose it again.
+            </Text>
+          )}
         </ModalBody>
 
         <ModalFooter>
-          <Button isDisabled={!selectedResourceId} onClick={handleConfirm}>
+          <Button
+            isDisabled={!selectedResourceId}
+            isLoading={isConfirming}
+            onClick={() => void handleConfirm()}
+          >
             Redirect here
           </Button>
         </ModalFooter>
