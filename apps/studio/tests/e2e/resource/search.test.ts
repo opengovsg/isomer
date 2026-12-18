@@ -8,6 +8,7 @@ import { PageEditorPO } from "../fixtures/page-editor.po"
 import {
   seedCollectionWithPage,
   seedFolder,
+  seedFolderWithPage,
   seedRootPage,
 } from "../fixtures/page-seed"
 import { provisionE2ESite } from "../fixtures/site"
@@ -87,6 +88,27 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     // Assert
     await dashboard.expectOnCollection(siteId, collection.id)
     await dashboard.expectPageHeading(collectionTitle)
+  })
+
+  test("admin can show a searched page in its folder", async ({ page }) => {
+    // Arrange
+    const suffix = crypto.randomUUID().slice(0, 8)
+    const pageTitle = `Show In Folder Page ${suffix}`
+    const { folder } = await seedFolderWithPage({
+      siteId,
+      pageTitle,
+      folderTitle: `Show In Folder Parent ${suffix}`,
+    })
+
+    // Act
+    const dashboard = new DashboardPO(page)
+    await dashboard.gotoSite(siteId)
+    await dashboard.searchFor(pageTitle)
+    await dashboard.clickShowInFolder(pageTitle)
+
+    // Assert — the URL check also proves the highlight param was stripped
+    await dashboard.expectOnFolder(siteId, folder.id)
+    await dashboard.expectRowHighlighted(pageTitle)
   })
 
   test("admin does not list the Search system page on the site dashboard", async ({

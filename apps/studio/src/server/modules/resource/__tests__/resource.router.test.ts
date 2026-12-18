@@ -23,6 +23,7 @@ import {
   setUpWhitelist,
 } from "tests/integration/helpers/seed"
 import { USER_VIEWABLE_RESOURCE_TYPES } from "~/constants/resources"
+import { SEARCH_PAGE_PERMALINK } from "~/constants/sitemap"
 import { MAX_BATCH_RESOURCE_IDS } from "~/schemas/resource"
 import * as auditService from "~/server/modules/audit/audit.service"
 import { createCallerFactory } from "~/server/trpc"
@@ -34,7 +35,7 @@ import {
   ScheduledAction,
 } from "~prisma/generated/generatedEnums"
 
-import { db } from "../../database"
+import { db, sql } from "../../database"
 import { resourceRouter } from "../resource.router"
 import { getFullPageById } from "../resource.service"
 
@@ -3853,6 +3854,245 @@ describe("resource.router", async () => {
     })
   })
 
+  describe("getPositionInParent", () => {
+    const TABLE_PAGE_SIZE = 25
+
+    const setUpdatedAt = (resourceId: string, updatedAt: Date) =>
+      db.transaction().execute(async (tx) => {
+        // Skips the moddatetime trigger, which would overwrite updatedAt with now()
+        await sql`SET LOCAL session_replication_role = replica`.execute(tx)
+        await tx
+          .updateTable("Resource")
+          .set({ updatedAt })
+          .where("id", "=", resourceId)
+          .execute()
+      })
+
+    it("should throw 401 if not logged in", async () => {
+      // Arrange
+      const unauthedSession = applySession()
+      const unauthedCaller = createCaller(createMockRequest(unauthedSession))
+
+      // Act
+      const result = unauthedCaller.getPositionInParent({
+        siteId: 1,
+        resourceId: "1",
+      })
+
+      // Assert
+      await expect(result).rejects.toThrow(
+        new TRPCError({ code: "UNAUTHORIZED" }),
+      )
+    })
+
+    it("should throw 403 if user does not have read access to the site", async () => {
+      // Arrange
+      const { site, page } = await setupPageResource({ resourceType: "Page" })
+
+      // Act
+      const result = caller.getPositionInParent({
+        siteId: site.id,
+        resourceId: page.id,
+      })
+
+      // Assert
+      await expect(result).rejects.toThrow(
+        new TRPCError({
+          code: "FORBIDDEN",
+          message:
+            "You do not have sufficient permissions to perform this action",
+        }),
+      )
+    })
+
+    it("should return the index of a resource in a folder, most recently updated first", async () => {
+      // Arrange
+      const { site } = await setupSite()
+      await setupEditorPermissions({ userId: session.userId, siteId: site.id })
+      const { folder } = await setupFolder({ siteId: site.id })
+      await setupFolderMeta({ siteId: site.id, folderId: folder.id })
+      const setupFolderPage = async (permalink: string) =>
+        (
+          await setupPageResource({
+            resourceType: "Page",
+            siteId: site.id,
+            parentId: folder.id,
+            permalink,
+          })
+        ).page
+      const newest = await setupFolderPage("newest")
+      const newer = await setupFolderPage("newer")
+      const target = await setupFolderPage("target")
+      await setUpdatedAt(newest.id, new Date("2024-01-03"))
+      await setUpdatedAt(newer.id, new Date("2024-01-02"))
+      await setUpdatedAt(target.id, new Date("2024-01-01"))
+
+      // Act
+      const result = await caller.getPositionInParent({
+        siteId: site.id,
+        parentId: Number(folder.id),
+        resourceId: target.id,
+      })
+
+      // Assert
+      expect(result).toBe(2)
+    })
+
+    it("should break updatedAt ties by id like listWithoutRoot", async () => {
+      // Arrange
+      const { site } = await setupSite()
+      await setupEditorPermissions({ userId: session.userId, siteId: site.id })
+      const { page: first } = await setupPageResource({
+        resourceType: "Page",
+        siteId: site.id,
+        permalink: "first",
+      })
+      const { page: second } = await setupPageResource({
+        resourceType: "Page",
+        siteId: site.id,
+        permalink: "second",
+      })
+      const sharedUpdatedAt = new Date("2024-01-01")
+      await setUpdatedAt(first.id, sharedUpdatedAt)
+      await setUpdatedAt(second.id, sharedUpdatedAt)
+      const { items } = await caller.listWithoutRoot({ siteId: site.id })
+
+      // Act
+      const result = await caller.getPositionInParent({
+        siteId: site.id,
+        resourceId: second.id,
+      })
+
+      // Assert
+      expect(result).toBe(items.findIndex(({ id }) => id === second.id))
+    })
+
+    it("should return an index past the first table page", async () => {
+      // Arrange
+      const { site } = await setupSite()
+      await setupEditorPermissions({ userId: session.userId, siteId: site.id })
+      const { folder } = await setupFolder({ siteId: site.id })
+      const pages = await Promise.all(
+        Array.from({ length: TABLE_PAGE_SIZE + 1 }, (_, index) =>
+          setupPageResource({
+            resourceType: "Page",
+            siteId: site.id,
+            parentId: folder.id,
+            permalink: `page-${index}`,
+          }),
+        ),
+      )
+      const target = pages[0]!.page
+      await setUpdatedAt(target.id, new Date("2000-01-01"))
+
+      // Act
+      const result = await caller.getPositionInParent({
+        siteId: site.id,
+        parentId: Number(folder.id),
+        resourceId: target.id,
+      })
+
+      // Assert
+      expect(result).toBe(TABLE_PAGE_SIZE)
+    })
+
+    it("should skip resources the site root table does not list", async () => {
+      // Arrange
+      const { site } = await setupSite()
+      await setupEditorPermissions({ userId: session.userId, siteId: site.id })
+      const { page: target } = await setupPageResource({
+        resourceType: "Page",
+        siteId: site.id,
+        permalink: "target",
+      })
+      const { page: rootPage } = await setupPageResource({
+        resourceType: "RootPage",
+        siteId: site.id,
+      })
+      const { page: searchPage } = await setupPageResource({
+        resourceType: "Page",
+        siteId: site.id,
+        permalink: SEARCH_PAGE_PERMALINK,
+      })
+      await setUpdatedAt(target.id, new Date("2024-01-01"))
+      await setUpdatedAt(rootPage.id, new Date("2024-01-02"))
+      await setUpdatedAt(searchPage.id, new Date("2024-01-03"))
+
+      // Act
+      const result = await caller.getPositionInParent({
+        siteId: site.id,
+        resourceId: target.id,
+      })
+
+      // Assert
+      expect(result).toBe(0)
+    })
+
+    it("should return the index of a resource in a collection", async () => {
+      // Arrange
+      const { site } = await setupSite()
+      await setupEditorPermissions({ userId: session.userId, siteId: site.id })
+      const { collection } = await setupCollection({ siteId: site.id })
+      await setupCollectionMeta({
+        siteId: site.id,
+        collectionId: collection.id,
+      })
+      const { page: indexPage } = await setupPageResource({
+        resourceType: "IndexPage",
+        siteId: site.id,
+        parentId: collection.id,
+      })
+      const { collectionLink } = await setupCollectionLink({
+        siteId: site.id,
+        collectionId: collection.id,
+      })
+      const { page: target } = await setupPageResource({
+        resourceType: "CollectionPage",
+        siteId: site.id,
+        parentId: collection.id,
+      })
+      await setUpdatedAt(target.id, new Date("2024-01-01"))
+      await setUpdatedAt(collectionLink.id, new Date("2024-01-02"))
+      await setUpdatedAt(indexPage.id, new Date("2024-01-03"))
+
+      // Act
+      const result = await caller.getPositionInParent({
+        siteId: site.id,
+        parentId: Number(collection.id),
+        resourceId: target.id,
+      })
+
+      // Assert
+      expect(result).toBe(1)
+    })
+
+    it("should return null if the resource is not in the parent", async () => {
+      // Arrange
+      const { site } = await setupSite()
+      await setupEditorPermissions({ userId: session.userId, siteId: site.id })
+      const { folder } = await setupFolder({ siteId: site.id })
+      const { folder: otherFolder } = await setupFolder({
+        siteId: site.id,
+        permalink: "other-folder",
+      })
+      const { page } = await setupPageResource({
+        resourceType: "Page",
+        siteId: site.id,
+        parentId: folder.id,
+      })
+
+      // Act
+      const result = await caller.getPositionInParent({
+        siteId: site.id,
+        parentId: Number(otherFolder.id),
+        resourceId: page.id,
+      })
+
+      // Assert
+      expect(result).toBeNull()
+    })
+  })
+
   describe("delete", () => {
     beforeEach(() => {
       vi.spyOn(auditService, "logResourceEvent").mockClear()
@@ -5420,16 +5660,19 @@ describe("resource.router", async () => {
         resources: [
           {
             ...pick(page, RESOURCE_FIELDS_TO_PICK),
+            parentType: ResourceType.Folder,
             fullPermalink: `${folder1.permalink}/${folder2.permalink}/${page.permalink}`,
             lastUpdatedAt: page.updatedAt,
           },
           {
             ...pick(folder2, RESOURCE_FIELDS_TO_PICK),
+            parentType: ResourceType.Folder,
             fullPermalink: `${folder1.permalink}/${folder2.permalink}`,
             lastUpdatedAt: folder2.updatedAt,
           },
           {
             ...pick(folder1, RESOURCE_FIELDS_TO_PICK),
+            parentType: null,
             fullPermalink: `${folder1.permalink}`,
             lastUpdatedAt: folder1.updatedAt,
           },
@@ -5438,6 +5681,49 @@ describe("resource.router", async () => {
         nextOffset: null,
       }
       expect(result).toEqual(expected)
+    })
+
+    it("should return the parent type of resources", async () => {
+      // Arrange
+      const { site } = await setupSite()
+      await setupAdminPermissions({
+        userId: session.userId,
+        siteId: site.id,
+      })
+      const { folder } = await setupFolder({ siteId: site.id })
+      const { collection } = await setupCollection({ siteId: site.id })
+      const { page: rootPage } = await setupPageResource({
+        resourceType: "Page",
+        siteId: site.id,
+        permalink: "root-page",
+      })
+      const { page: folderPage } = await setupPageResource({
+        resourceType: "Page",
+        siteId: site.id,
+        parentId: folder.id,
+      })
+      const { page: collectionPage } = await setupPageResource({
+        resourceType: "CollectionPage",
+        siteId: site.id,
+        parentId: collection.id,
+      })
+
+      // Act
+      const result = await caller.search({
+        siteId: String(site.id),
+        query: "test",
+        resourceTypes: [ResourceType.Page, ResourceType.CollectionPage],
+      })
+
+      // Assert
+      const parentTypeById = Object.fromEntries(
+        result.resources.map(({ id, parentType }) => [id, parentType]),
+      )
+      expect(parentTypeById).toEqual({
+        [rootPage.id]: null,
+        [folderPage.id]: ResourceType.Folder,
+        [collectionPage.id]: ResourceType.Collection,
+      })
     })
 
     it("should use the draft blob updatedAt datetime if available", async () => {
@@ -5478,11 +5764,13 @@ describe("resource.router", async () => {
         resources: [
           {
             ...pick(page1, RESOURCE_FIELDS_TO_PICK),
+            parentType: null,
             fullPermalink: `${page1.permalink}`,
             lastUpdatedAt: updatedBlob.updatedAt,
           },
           {
             ...pick(page2, RESOURCE_FIELDS_TO_PICK),
+            parentType: null,
             fullPermalink: `${page2.permalink}`,
             lastUpdatedAt: page2.updatedAt,
           },
@@ -5576,6 +5864,7 @@ describe("resource.router", async () => {
         resources: [
           {
             ...pick(page1, RESOURCE_FIELDS_TO_PICK),
+            parentType: null,
             fullPermalink: `${page1.permalink}`,
             lastUpdatedAt: page1.updatedAt,
           },
@@ -5642,6 +5931,7 @@ describe("resource.router", async () => {
         resources: [
           {
             ...pick(page, RESOURCE_FIELDS_TO_PICK),
+            parentType: null,
             fullPermalink: `${page.permalink}`,
             lastUpdatedAt: page.updatedAt,
           },
@@ -5678,6 +5968,7 @@ describe("resource.router", async () => {
         resources: [
           {
             ...pick(page, RESOURCE_FIELDS_TO_PICK),
+            parentType: null,
             fullPermalink: `${page.permalink}`,
             lastUpdatedAt: page.updatedAt,
           },
@@ -5718,11 +6009,13 @@ describe("resource.router", async () => {
         resources: [
           {
             ...pick(page2, RESOURCE_FIELDS_TO_PICK),
+            parentType: null,
             fullPermalink: `${page2.permalink}`,
             lastUpdatedAt: page2.updatedAt,
           },
           {
             ...pick(page1, RESOURCE_FIELDS_TO_PICK),
+            parentType: null,
             fullPermalink: `${page1.permalink}`,
             lastUpdatedAt: page1.updatedAt,
           },
@@ -5765,6 +6058,7 @@ describe("resource.router", async () => {
         resources: [
           {
             ...pick(page, RESOURCE_FIELDS_TO_PICK),
+            parentType: null,
             fullPermalink: `${page.permalink}`,
             lastUpdatedAt: page.updatedAt,
           },
@@ -5807,11 +6101,13 @@ describe("resource.router", async () => {
         resources: [
           {
             ...pick(page2, RESOURCE_FIELDS_TO_PICK),
+            parentType: null,
             fullPermalink: `${page2.permalink}`,
             lastUpdatedAt: page2.updatedAt,
           },
           {
             ...pick(page1, RESOURCE_FIELDS_TO_PICK),
+            parentType: null,
             fullPermalink: `${page1.permalink}`,
             lastUpdatedAt: page1.updatedAt,
           },
@@ -5855,6 +6151,7 @@ describe("resource.router", async () => {
         resources: [
           {
             ...pick(matchingPage, RESOURCE_FIELDS_TO_PICK),
+            parentType: null,
             fullPermalink: `${matchingPage.permalink}`,
             lastUpdatedAt: matchingPage.updatedAt,
           },
@@ -5926,6 +6223,7 @@ describe("resource.router", async () => {
         resources: [
           {
             ...pick(page1, RESOURCE_FIELDS_TO_PICK),
+            parentType: null,
             fullPermalink: `${page1.permalink}`,
             lastUpdatedAt: page1.updatedAt,
           },
@@ -5975,26 +6273,31 @@ describe("resource.router", async () => {
         resources: [
           {
             ...pick(collectionLink, RESOURCE_FIELDS_TO_PICK),
+            parentType: ResourceType.Collection,
             fullPermalink: `${collection1.permalink}/${collectionLink.permalink}`,
             lastUpdatedAt: collectionLink.updatedAt,
           },
           {
             ...pick(collectionPage, RESOURCE_FIELDS_TO_PICK),
+            parentType: null,
             fullPermalink: `${collectionPage.permalink}`,
             lastUpdatedAt: collectionPage.updatedAt,
           },
           {
             ...pick(page1, RESOURCE_FIELDS_TO_PICK),
+            parentType: null,
             fullPermalink: `${page1.permalink}`,
             lastUpdatedAt: page1.updatedAt,
           },
           {
             ...pick(folder1, RESOURCE_FIELDS_TO_PICK),
+            parentType: null,
             fullPermalink: `${folder1.permalink}`,
             lastUpdatedAt: folder1.updatedAt,
           },
           {
             ...pick(collection1, RESOURCE_FIELDS_TO_PICK),
+            parentType: null,
             fullPermalink: `${collection1.permalink}`,
             lastUpdatedAt: collection1.updatedAt,
           },
@@ -6060,6 +6363,7 @@ describe("resource.router", async () => {
         recentlyEdited: [
           {
             ...pick(page1, RESOURCE_FIELDS_TO_PICK),
+            parentType: null,
             fullPermalink: `${page1.permalink}`,
             lastUpdatedAt: page1.updatedAt,
           },
@@ -6094,6 +6398,7 @@ describe("resource.router", async () => {
         recentlyEdited: [
           {
             ...pick(page1, RESOURCE_FIELDS_TO_PICK),
+            parentType: null,
             fullPermalink: `${page1.permalink}`,
             lastUpdatedAt: page1.updatedAt,
           },
@@ -6127,6 +6432,7 @@ describe("resource.router", async () => {
         recentlyEdited: [
           {
             ...pick(page1, RESOURCE_FIELDS_TO_PICK),
+            parentType: null,
             fullPermalink: `${page1.permalink}`,
             lastUpdatedAt: page1.updatedAt,
           },
@@ -6168,11 +6474,13 @@ describe("resource.router", async () => {
         recentlyEdited: [
           {
             ...pick(page2, RESOURCE_FIELDS_TO_PICK),
+            parentType: null,
             fullPermalink: `${page2.permalink}`,
             lastUpdatedAt: page2.updatedAt,
           },
           {
             ...pick(page1, RESOURCE_FIELDS_TO_PICK),
+            parentType: null,
             fullPermalink: `${page1.permalink}`,
             lastUpdatedAt: page1.updatedAt,
           },
@@ -6244,6 +6552,7 @@ describe("resource.router", async () => {
               const { page: pageX } = page
               return {
                 ...pick(pageX, RESOURCE_FIELDS_TO_PICK),
+                parentType: null,
                 fullPermalink: `${pageX.permalink}`,
                 lastUpdatedAt: pageX.updatedAt,
               }
@@ -6290,11 +6599,13 @@ describe("resource.router", async () => {
           resources: [
             {
               ...pick(page3, RESOURCE_FIELDS_TO_PICK),
+              parentType: null,
               fullPermalink: `${page3.permalink}`,
               lastUpdatedAt: page3.updatedAt,
             },
             {
               ...pick(page2, RESOURCE_FIELDS_TO_PICK),
+              parentType: null,
               fullPermalink: `${page2.permalink}`,
               lastUpdatedAt: page2.updatedAt,
             },
@@ -6330,6 +6641,7 @@ describe("resource.router", async () => {
           resources: [
             {
               ...pick(page1, RESOURCE_FIELDS_TO_PICK),
+              parentType: null,
               fullPermalink: `${page1.permalink}`,
               lastUpdatedAt: page1.updatedAt,
             },
@@ -6402,6 +6714,7 @@ describe("resource.router", async () => {
               const { page: pageX } = page
               return {
                 ...pick(pageX, RESOURCE_FIELDS_TO_PICK),
+                parentType: null,
                 fullPermalink: `${pageX.permalink}`,
                 lastUpdatedAt: pageX.updatedAt,
               }
@@ -6454,7 +6767,39 @@ describe("resource.router", async () => {
       expect(result).toEqual([
         {
           ...pick(page, RESOURCE_FIELDS_TO_PICK),
+          parentType: null,
           fullPermalink: `${page.permalink}`,
+          lastUpdatedAt: null,
+        },
+      ])
+    })
+
+    it("should return the parent type of the resources", async () => {
+      // Arrange
+      const { site } = await setupSite()
+      await setupEditorPermissions({
+        userId: session.userId,
+        siteId: site.id,
+      })
+      const { folder } = await setupFolder({ siteId: site.id })
+      const { page } = await setupPageResource({
+        resourceType: "Page",
+        siteId: site.id,
+        parentId: folder.id,
+      })
+
+      // Act
+      const result = await caller.searchWithResourceIds({
+        resourceIds: [page.id],
+        siteId: String(site.id),
+      })
+
+      // Assert
+      expect(result).toEqual([
+        {
+          ...pick(page, RESOURCE_FIELDS_TO_PICK),
+          parentType: ResourceType.Folder,
+          fullPermalink: `${folder.permalink}/${page.permalink}`,
           lastUpdatedAt: null,
         },
       ])

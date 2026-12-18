@@ -110,6 +110,12 @@ export const listResourceSchema = z
   })
   .extend(offsetPaginationSchema.shape)
 
+export const getPositionInParentSchema = z.object({
+  siteId: z.number(),
+  parentId: z.number().optional(),
+  resourceId: bigIntSchema,
+})
+
 export const getFullPermalinkSchema = z.object({
   siteId: z.number(),
   resourceId: bigIntSchema,

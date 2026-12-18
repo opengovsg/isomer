@@ -17,6 +17,7 @@ import { trpc } from "~/utils/trpc"
 import { ResourceType } from "~prisma/generated/generatedEnums"
 
 import type { CollectionTableData } from "./types"
+import { useHighlightedRow } from "../../hooks/useHighlightedRow"
 import { ResourceSortMenu } from "../ResourceTable/ResourceSortMenu"
 import { TitleCell } from "../ResourceTable/TitleCell"
 import { CollectionTableMenu } from "./CollectionTableMenu"
@@ -80,7 +81,39 @@ interface CollectionTableProps {
 export const CollectionTable = ({
   siteId,
   resourceId,
-}: CollectionTableProps): JSX.Element => {
+}: CollectionTableProps): JSX.Element | null => {
+  const { highlightedId, isLocating, pageIndex } = useHighlightedRow({
+    siteId,
+    parentId: resourceId,
+    pageSize: 25,
+  })
+
+  // Mount the table on the highlighted row's page, not page 1
+  if (isLocating) {
+    return null
+  }
+
+  return (
+    <CollectionTableContent
+      siteId={siteId}
+      resourceId={resourceId}
+      highlightedId={highlightedId}
+      initialPageIndex={pageIndex}
+    />
+  )
+}
+
+interface CollectionTableContentProps extends CollectionTableProps {
+  highlightedId: string | null
+  initialPageIndex: number
+}
+
+const CollectionTableContent = ({
+  siteId,
+  resourceId,
+  highlightedId,
+  initialPageIndex,
+}: CollectionTableContentProps): JSX.Element => {
   const [sortOption, setSortOption] =
     useState<ResourceOrderByOption>("updated-desc")
 
@@ -97,7 +130,7 @@ export const CollectionTable = ({
 
   const { limit, onPaginationChange, skip, pagination, pageCount } =
     useTablePagination({
-      pageIndex: 0,
+      pageIndex: initialPageIndex,
       pageSize: 25,
       totalCount: totalRowCount,
     })
@@ -162,6 +195,7 @@ export const CollectionTable = ({
           />
         }
         instance={tableInstance}
+        isRowHighlighted={(row) => row.original.id === highlightedId}
         sx={{
           tableLayout: "auto",
           overflowX: "auto",

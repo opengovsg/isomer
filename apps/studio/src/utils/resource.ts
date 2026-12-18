@@ -43,3 +43,24 @@ export const getFolderHref = (siteId: string, folderId: string) => {
 export const getCollectionHref = (siteId: string, collectionId: string) => {
   return `/sites/${siteId}/collections/${collectionId}`
 }
+
+// The folder/collection table that lists the resource, with its row highlighted
+export const getShowInFolderHref = ({
+  siteId,
+  resourceId,
+  parentId,
+  parentType,
+}: {
+  siteId: string | number
+  resourceId: string
+  parentId: string | null
+  parentType: ResourceType | null
+}) => {
+  const highlightQuery = `?highlight=${resourceId}`
+
+  if (!parentId || !parentType || parentType === ResourceType.RootPage) {
+    return `/sites/${siteId}${highlightQuery}`
+  }
+
+  return `${getLinkToResource({ siteId, type: parentType, resourceId: parentId })}${highlightQuery}`
+}
