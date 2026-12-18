@@ -31,8 +31,12 @@ import { Underline } from "@tiptap/extension-underline"
 import { Plugin, PluginKey } from "@tiptap/pm/state"
 import { selectedRect } from "@tiptap/pm/tables"
 import { ReactNodeViewRenderer, textblockTypeInputRule } from "@tiptap/react"
+import {
+  registerTableEditor,
+  tableCaptionErrorsPlugin,
+  unregisterTableEditor,
+} from "~/features/editing-experience/components/TableCaption/captionValidation"
 import { TableNodeView } from "~/features/editing-experience/components/TableCaption/TableNodeView"
-import { DEFAULT_TABLE_CAPTION } from "~/features/editing-experience/components/TableCaption/utils"
 import {
   insertColumnWidth,
   removeColumnWidths,
@@ -187,7 +191,15 @@ export const IsomerTable = Table.extend({
   addAttributes() {
     return {
       caption: {
-        default: DEFAULT_TABLE_CAPTION,
+        default: "",
+      },
+      showCaption: {
+        default: true,
+        parseHTML: (element) =>
+          element.getAttribute("data-show-caption") !== "false",
+        renderHTML: (attributes) => ({
+          "data-show-caption": String(attributes.showCaption !== false),
+        }),
       },
       columnWidths: {
         default: null,
@@ -201,6 +213,12 @@ export const IsomerTable = Table.extend({
     return ReactNodeViewRenderer(TableNodeView, {
       contentDOMElementTag: "tbody",
     })
+  },
+  onCreate() {
+    registerTableEditor(this.editor)
+  },
+  onDestroy() {
+    unregisterTableEditor(this.editor)
   },
   addKeyboardShortcuts() {
     const parentShortcuts = this.parent?.() ?? {}
@@ -231,6 +249,7 @@ export const IsomerTable = Table.extend({
       ...(this.parent?.() ?? []),
       createTableSelectionBorderPlugin(),
       expandedTablePlugin(),
+      tableCaptionErrorsPlugin(),
     ]
   },
 })

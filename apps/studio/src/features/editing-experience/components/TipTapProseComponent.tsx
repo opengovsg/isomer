@@ -19,6 +19,7 @@ import { DeleteBlockModal } from "./DeleteBlockModal"
 import { DiscardChangesModal } from "./DiscardChangesModal"
 import { DrawerHeader } from "./Drawer/DrawerHeader"
 import { TiptapTextEditor } from "./form-builder/renderers/TipTapEditor"
+import { revealEmptyTableCaptions } from "./TableCaption/captionValidation"
 
 interface TipTapComponentProps {
   content: ProseProps
@@ -172,6 +173,7 @@ function TipTapProseComponent({ content }: TipTapComponentProps) {
               <Button
                 w="100%"
                 onClick={() => {
+                  if (revealEmptyTableCaptions()) return
                   setSavedPageState(previewPageState)
                   mutate(
                     {

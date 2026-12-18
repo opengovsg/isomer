@@ -66,6 +66,9 @@ export const TableBubbleMenu = memo(function TableBubbleMenu({
             py="0.5rem"
             gap="0"
             minW="10rem"
+            // Measured hidden at left 0. max-content (as Floating UI recommends) stops the
+            // list re-wrapping at its real x, which would move a list placed above the pencil.
+            w="max-content"
           >
             <TableBubbleMenuActions
               editor={editor}

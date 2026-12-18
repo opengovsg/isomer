@@ -422,3 +422,44 @@ describe("Table backgroundColor", () => {
     expect(html.match(/<tr/g)).toHaveLength(2)
   })
 })
+
+describe("Table caption", () => {
+  const renderTable = (attrs: ComponentProps<typeof Table>["attrs"]) =>
+    renderToStaticMarkup(
+      <Table
+        type="table"
+        site={generateSiteConfig()}
+        attrs={attrs}
+        content={staggeredMergesContent}
+      />,
+    )
+
+  it("renders a visible native caption that labels the scroll region", () => {
+    // Arrange / Act
+    const html = renderTable({ caption: "Fees for 2026 intake" })
+
+    // Assert
+    const captionId = /<caption id="([^"]+)" class="([^"]*)"/.exec(html)
+    expect(captionId).not.toBeNull()
+    expect(captionId?.[2]).not.toContain("sr-only")
+    expect(html).toMatch(/<table[^>]*>\s*<caption/)
+    expect(html).toContain("Fees for 2026 intake")
+    expect(html).toContain(
+      `role="region" aria-labelledby="${captionId?.[1]}" tabindex="0"`,
+    )
+    expect(html).not.toContain("aria-describedby")
+  })
+
+  it("visually hides the caption when showCaption is false", () => {
+    // Arrange / Act
+    const html = renderTable({
+      caption: "Fees for 2026 intake",
+      showCaption: false,
+    })
+
+    // Assert
+    const caption = /<caption id="[^"]+">(.*?)<\/caption>/.exec(html)
+    expect(caption?.[1]).toMatch(/<p class="[^"]*\bsr-only\b[^"]*">/)
+    expect(caption?.[1]).toContain("Fees for 2026 intake")
+  })
+})

@@ -27,6 +27,21 @@ const tableStyles = tv({
   },
 })
 
+// sr-only goes on the text: an sr-only <caption> still takes 1px in Chrome,
+// which splits the table's collapsed top border into two lines.
+const captionStyles = tv({
+  slots: {
+    base: "",
+    text: "prose-label-md-regular text-base-content-subtle [&:not(:last-child)]:mb-0",
+  },
+  variants: {
+    isVisible: {
+      true: { base: "sticky left-0 w-[100cqw] pb-4 text-left" },
+      false: { text: "sr-only" },
+    },
+  },
+})
+
 const tableCellStyles = tv({
   base: "max-w-40 break-words border border-base-divider-medium px-4 py-3 align-top [&_li]:mb-4 [&_li]:mt-0 [&_li]:pl-1 [&_ol]:mt-0 [&_ol]:ps-5 [&_ul]:mt-0 [&_ul]:ps-5",
   variants: {
@@ -41,32 +56,38 @@ const tableCellStyles = tv({
 })
 
 export const Table = ({
-  attrs: { caption, columnWidths },
+  attrs: { caption, showCaption = true, columnWidths },
   content,
   site,
 }: TableProps) => {
-  const tableDescriptionId = useId()
+  const captionId = useId()
   const layout = resolveTableLayout(content, columnWidths)
   const authorWidth = layout.kind === "author"
+  const captionClasses = captionStyles({ isVisible: showCaption })
 
   return (
-    <div className="flex flex-col gap-4 [&:not(:first-child)]:mt-7">
-      <BaseParagraph
-        id={tableDescriptionId}
-        content={caption}
-        className="prose-label-md-regular text-base-content-subtle [&:not(:last-child)]:mb-0"
-      />
-      <div className="overflow-x-auto" tabIndex={0}>
+    <div className="[&:not(:first-child)]:mt-7">
+      <div
+        className="overflow-x-auto [container-type:inline-size]"
+        role="region"
+        aria-labelledby={captionId}
+        tabIndex={0}
+      >
         <table
           className={tableStyles({
             isFixedLayout: layout.kind !== "auto",
             authorWidth,
           })}
-          aria-describedby={tableDescriptionId}
           style={
             layout.kind === "author" ? { width: layout.tableWidth } : undefined
           }
         >
+          <caption id={captionId} className={captionClasses.base()}>
+            <BaseParagraph
+              content={caption}
+              className={captionClasses.text()}
+            />
+          </caption>
           {layout.kind !== "auto" && (
             <colgroup>
               {layout.columnWidths.map((width, index) => (
