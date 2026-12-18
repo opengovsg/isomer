@@ -1,9 +1,21 @@
-import type { IsomerSiteConfigProps } from "@opengovsg/isomer-components"
+import type {
+  IsomerComponent,
+  IsomerSiteConfigProps,
+  TableOfContentsDisplay,
+} from "@opengovsg/isomer-components"
 import type { Notification } from "~/schemas/site"
-import { getAskgovIdFromString } from "@opengovsg/isomer-components"
+import {
+  DEFAULT_TABLE_OF_CONTENTS_DISPLAY,
+  getAskgovIdFromString,
+} from "@opengovsg/isomer-components"
 import { TRPCError } from "@trpc/server"
 import { SEARCH_PAGE_PERMALINK } from "~/constants/sitemap"
 import { ResourceState, ResourceType } from "~/server/modules/database"
+import {
+  getTableOfContentsEntries,
+  MIN_TABLE_OF_CONTENTS_ENTRIES,
+  TABLE_OF_CONTENTS_LAYOUTS,
+} from "~/utils/tableOfContents"
 
 import type {
   DB,
@@ -14,7 +26,7 @@ import type {
 } from "../database"
 import type { UserPermissionsProps } from "../permissions/permissions.type"
 import { logConfigEvent } from "../audit/audit.service"
-import { AuditLogEvent, db, jsonb, RoleType } from "../database"
+import { AuditLogEvent, db, jsonb, RoleType, sql } from "../database"
 import {
   definePermissionsForSite,
   isActiveIsomerAdmin,
@@ -520,4 +532,170 @@ export const createSite = async ({ siteName, userId }: CreateSiteProps) => {
   })
 
   return { siteId, siteName }
+}
+
+// Blocks that can add an entry to the table of contents (see
+// getTableOfContents); every other block is left out of the query.
+const TABLE_OF_CONTENTS_BLOCK_TYPES = [
+  "prose",
+  "infocards",
+  "infocols",
+  "infopic",
+  "keystatistics",
+  "steps",
+]
+
+export interface TableOfContentsPage {
+  id: string
+  title: string
+  // Characters across all entries: a stand-in for how wide the links are,
+  // used to pick the typical page and the one least likely to fit a row.
+  entriesLength: number
+}
+
+// Published Content, Index and Database pages that show a table of contents,
+// shortest entries first. Only headings and block titles are read from each
+// page, never whole blobs.
+export const getTableOfContentsPages = async (
+  siteId: number,
+): Promise<TableOfContentsPage[]> => {
+  const rows = await db
+    .selectFrom("Resource")
+    .innerJoin("Version", "Version.id", "Resource.publishedVersionId")
+    .innerJoin("Blob", "Blob.id", "Version.blobId")
+    .where("Resource.siteId", "=", siteId)
+    .where(
+      sql<string>`"Blob".content ->> 'layout'`,
+      "in",
+      TABLE_OF_CONTENTS_LAYOUTS,
+    )
+    .select([
+      "Resource.id",
+      "Resource.title",
+      // Each block cut down to what getTableOfContents reads: a prose block's
+      // level 2 headings, or another block's type and title.
+      sql<IsomerComponent[]>`(
+        SELECT COALESCE(
+          jsonb_agg(
+            CASE
+              WHEN block ->> 'type' = 'prose' THEN jsonb_build_object(
+                'type', 'prose',
+                'content', jsonb_path_query_array(
+                  block,
+                  '$.content[*] ? (@.type == "heading" && @.attrs.level == 2)'
+                )
+              )
+              ELSE jsonb_build_object(
+                'type', block -> 'type',
+                'title', block -> 'title'
+              )
+            END
+            ORDER BY position
+          ),
+          '[]'::jsonb
+        )
+        FROM jsonb_array_elements(
+          CASE
+            WHEN jsonb_typeof("Blob".content -> 'content') = 'array'
+            THEN "Blob".content -> 'content'
+            ELSE '[]'::jsonb
+          END
+        ) WITH ORDINALITY AS blocks(block, position)
+        WHERE block ->> 'type' IN (${sql.join(TABLE_OF_CONTENTS_BLOCK_TYPES)})
+      )`.as("blocks"),
+    ])
+    .execute()
+
+  return rows
+    .map(({ id, title, blocks }) => {
+      const entries = getTableOfContentsEntries(blocks)
+      return {
+        id,
+        title,
+        entryCount: entries.length,
+        entriesLength: entries.join("").length,
+      }
+    })
+    .filter(({ entryCount }) => entryCount >= MIN_TABLE_OF_CONTENTS_ENTRIES)
+    .map(({ id, title, entriesLength }) => ({ id, title, entriesLength }))
+    .sort((a, b) => a.entriesLength - b.entriesLength)
+}
+
+export const getTableOfContentsSettings = async (siteId: number) => {
+  const [config, pages] = await Promise.all([
+    getSiteConfig(db, siteId),
+    getTableOfContentsPages(siteId),
+  ])
+
+  return {
+    display:
+      config.tableOfContents?.display ?? DEFAULT_TABLE_OF_CONTENTS_DISPLAY,
+    pageCount: pages.length,
+    // The middle page by entry length is the site's typical page; the last
+    // is the one least likely to fit in a row. Null when no published page
+    // has a table of contents, so the preview falls back to a sample page.
+    typicalPage: pages[Math.floor((pages.length - 1) / 2)] ?? null,
+    longestPage: pages.at(-1) ?? null,
+  }
+}
+
+interface SetSiteTableOfContentsParams {
+  siteId: number
+  userId: string
+  display: TableOfContentsDisplay
+}
+
+export const setSiteTableOfContents = async ({
+  siteId,
+  userId,
+  display,
+}: SetSiteTableOfContentsParams) => {
+  return await db.transaction().execute(async (tx) => {
+    const oldSite = await tx
+      .selectFrom("Site")
+      .where("id", "=", siteId)
+      .selectAll()
+      .executeTakeFirst()
+
+    if (!oldSite) {
+      throw new TRPCError({
+        code: "NOT_FOUND",
+        message: "The site could not be found",
+      })
+    }
+
+    const newSite = await tx
+      .updateTable("Site")
+      .set((eb) => ({
+        // JSON concat replaces the whole tableOfContents object if it exists.
+        config: eb(
+          "Site.config",
+          "||",
+          // @ts-expect-error Kysely has no types for the JSON concat operator.
+          jsonb({ tableOfContents: { display } }),
+        ),
+      }))
+      .where("id", "=", siteId)
+      .returningAll()
+      .executeTakeFirst()
+
+    if (!newSite) {
+      throw new TRPCError({
+        code: "INTERNAL_SERVER_ERROR",
+        message: "Failed to update site configuration",
+      })
+    }
+
+    await logConfigEvent(tx, {
+      siteId,
+      eventType: AuditLogEvent.SiteConfigUpdate,
+      delta: {
+        before: oldSite,
+        after: newSite,
+      },
+      by: { id: userId },
+    })
+
+    return newSite
+  })
 }

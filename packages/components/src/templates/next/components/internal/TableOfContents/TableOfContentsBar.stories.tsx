@@ -1,0 +1,132 @@
+import type { Meta, StoryObj } from "@storybook/react-vite"
+import type { TableOfContentsProps } from "~/interfaces"
+
+import { withArgosModes } from "@isomer/storybook-config"
+
+import { TableOfContentsBar } from "./TableOfContentsBar"
+
+const toId = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "")
+
+const toItems = (headings: string[]): TableOfContentsProps["items"] =>
+  headings.map((content) => ({ content, anchorLink: `#${toId(content)}` }))
+
+// A plain page under the bar, so the sticky position, the current section and
+// the jumps can be tried by scrolling.
+const PageWithSections = ({ items }: TableOfContentsProps) => (
+  <div className="min-h-screen bg-base-canvas">
+    <div className="mx-auto max-w-screen-xl px-6 py-10 md:px-10">
+      <h1 className="prose-display-lg text-base-content-strong">Page title</h1>
+    </div>
+    <TableOfContentsBar items={items} />
+    <div className="mx-auto flex max-w-[54rem] flex-col gap-16 px-6 py-12 md:px-10">
+      {items.map(({ anchorLink, content }) => (
+        <section key={anchorLink} className="flex flex-col gap-4">
+          <h2
+            id={anchorLink.slice(1)}
+            className="prose-display-md text-base-content-strong"
+          >
+            {content}
+          </h2>
+          <p className="prose-body-base text-base-content">
+            This section holds the content for the heading above. It is long
+            enough to scroll, so the bar can show which section you are in.
+          </p>
+          <div className="h-80 rounded bg-base-canvas-alt" />
+        </section>
+      ))}
+    </div>
+  </div>
+)
+
+const meta: Meta<typeof TableOfContentsBar> = {
+  title: "Next/Internal Components/TableOfContentsBar",
+  component: TableOfContentsBar,
+  render: (args) => <PageWithSections {...args} />,
+  parameters: {
+    layout: "fullscreen",
+    argos: withArgosModes(["mobile", "tablet", "desktop"]),
+    themes: {
+      themeOverride: "Isomer Next",
+    },
+  },
+}
+export default meta
+type Story = StoryObj<typeof TableOfContentsBar>
+
+// Short headings of a few words: a row from tablet width up, the menu on phones.
+export const ShortHeadings: Story = {
+  args: {
+    items: toItems([
+      "Who can apply",
+      "What you get",
+      "How to apply",
+      "After you apply",
+      "Contact us",
+    ]),
+  },
+}
+
+// Long headings do not fit on one line, so the bar is the "On this page" menu
+// at every width. Menu items wrap and are never cut off.
+export const LongHeadings: Story = {
+  args: {
+    items: toItems([
+      "Who can apply for the grant",
+      "What the grant covers and what it does not",
+      "How much funding you can receive",
+      "Documents to prepare before you apply",
+      "How to submit your application",
+      "What happens after you apply",
+      "Appeals and requests for review",
+      "Contact us about your application",
+    ]),
+  },
+}
+
+// FAQ pages where every question is a section heading.
+export const Questions: Story = {
+  args: {
+    items: toItems([
+      "Do I need to register before I start practising, or can I register after my first project?",
+      "My company is already licensed. Can the licence be extended to cover another discipline if we hire engineers in that field?",
+      "How long does it take to process an application, and what happens if I do not hear back within 6 weeks?",
+      "Who do I contact if my question is not answered here?",
+    ]),
+  },
+}
+
+// Many links: the open menu has a maximum height and scrolls inside.
+export const ManyLinks: Story = {
+  args: {
+    items: toItems([
+      "Anaesthesiology",
+      "Cardiology",
+      "Cardiothoracic surgery",
+      "Dermatology",
+      "Diagnostic radiology",
+      "Emergency medicine",
+      "Endocrinology",
+      "Gastroenterology",
+      "General surgery",
+      "Geriatric medicine",
+      "Haematology",
+      "Infectious diseases",
+      "Internal medicine",
+      "Medical oncology",
+      "Neurology",
+      "Neurosurgery",
+      "Nuclear medicine",
+      "Obstetrics and gynaecology",
+      "Ophthalmology",
+      "Orthopaedic surgery",
+      "Paediatric medicine",
+      "Psychiatry",
+      "Rehabilitation medicine",
+      "Urology",
+    ]),
+  },
+}
