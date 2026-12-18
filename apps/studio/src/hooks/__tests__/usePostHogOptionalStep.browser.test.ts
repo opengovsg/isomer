@@ -12,6 +12,7 @@ beforeEach(() => {
 
 describe("usePostHogOptionalStep", () => {
   it("captures with skipped:true when the step is bypassed", () => {
+    // Arrange / Act
     renderHook(() =>
       usePostHogOptionalStep({
         event: "my_step",
@@ -19,6 +20,8 @@ describe("usePostHogOptionalStep", () => {
         properties: { site_id: 1 },
       }),
     )
+
+    // Assert
     expect(capture).toHaveBeenCalledWith("my_step", {
       site_id: 1,
       skipped: true,
@@ -26,6 +29,7 @@ describe("usePostHogOptionalStep", () => {
   })
 
   it("captures without skipped when the step is taken", () => {
+    // Arrange / Act
     renderHook(() =>
       usePostHogOptionalStep({
         event: "my_step",
@@ -33,10 +37,13 @@ describe("usePostHogOptionalStep", () => {
         properties: { site_id: 1 },
       }),
     )
+
+    // Assert
     expect(capture).toHaveBeenCalledWith("my_step", { site_id: 1 })
   })
 
   it("pins the site group when siteId is given", () => {
+    // Arrange / Act
     renderHook(() =>
       usePostHogOptionalStep({
         event: "my_step",
@@ -45,6 +52,8 @@ describe("usePostHogOptionalStep", () => {
         properties: { redirect_count: 0 },
       }),
     )
+
+    // Assert
     expect(capture).toHaveBeenCalledWith("my_step", {
       site_id: "1",
       $groups: { site: "1" },
@@ -54,6 +63,7 @@ describe("usePostHogOptionalStep", () => {
   })
 
   it("waits until isReady before capturing", () => {
+    // Arrange / Act
     const { rerender } = renderHook(
       ({ ready }) =>
         usePostHogOptionalStep({
@@ -63,9 +73,14 @@ describe("usePostHogOptionalStep", () => {
         }),
       { initialProps: { ready: false } },
     )
+
+    // Assert
     expect(capture).not.toHaveBeenCalled()
 
+    // Arrange / Act
     rerender({ ready: true })
+
+    // Assert
     expect(capture).toHaveBeenCalledTimes(1)
   })
 })

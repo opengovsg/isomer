@@ -162,10 +162,13 @@ describe("imageAdjustment wiring guardrail", () => {
   // The preview is shared by every component. Anything one component needs
   // belongs in its config's buildPreview, in adjustmentConfigRegistry.ts.
   it("AdjustmentPreview has no component-specific code", () => {
+    // Arrange
     const source = fs.readFileSync(
       path.join(__dirname, "../AdjustmentPreview.tsx"),
       "utf-8",
     )
+
+    // Act
     const valueImports = Array.from(
       source.matchAll(
         /^import \{([^}]+)\} from "@opengovsg\/isomer-components"/gm,
@@ -175,6 +178,8 @@ describe("imageAdjustment wiring guardrail", () => {
       .map((name) => name.trim())
       .filter(Boolean)
       .toSorted()
+
+    // Assert
     expect(valueImports).toEqual(["getFocalObjectPosition", "renderComponent"])
     expect(source).not.toMatch(/imageAlt|imageFit|auto-rows-max/)
   })
@@ -192,15 +197,24 @@ describe("imageAdjustment wiring guardrail", () => {
     })
 
     it(`"${config?.componentType}" is applied in every render branch: ${componentPaths.join(", ")}`, () => {
+      // Assert
       expect(config?.focalEnabled).toBe(true)
+
+      // Arrange / Act
       const sources = componentPaths.map((componentPath) =>
         fs.readFileSync(path.join(REPO_ROOT, componentPath), "utf-8"),
       )
+
+      // Assert
       expect(sources.every((source) => /imageAdjustment/i.test(source))).toBe(
         true,
       )
+
       // The renderer must read the key the schema emits, then apply it.
+      // Arrange / Act
       const key = siblingKey ?? `${config?.imageField}ImageAdjustment`
+
+      // Assert
       expect(sources.some((source) => source.includes(key))).toBe(true)
       expect(
         sources.some(
@@ -221,9 +235,12 @@ describe("imageAdjustment wiring guardrail", () => {
     })
 
     it(`"${config?.componentType}" has a focal-point story: ${storyPaths.join(", ")}`, () => {
+      // Arrange / Act
       const sources = storyPaths.map((storyPath) =>
         fs.readFileSync(path.join(REPO_ROOT, storyPath), "utf-8"),
       )
+
+      // Assert
       expect(sources.some((source) => source.includes("imageAdjustment"))).toBe(
         true,
       )
@@ -233,12 +250,14 @@ describe("imageAdjustment wiring guardrail", () => {
   // A focalEnabled config missing from FOCAL_WIRING_CONFIGS would skip both
   // checks above.
   it("covers every focalEnabled config in the registry", () => {
+    // Arrange
     const focalComponentTypes = CONFIGS.filter(
       (config) => config.focalEnabled,
     ).map((config) => config.componentType)
 
     // CONFIGS can't list configs resolved from a block or context branch,
     // so FOCAL_WIRING_CONFIGS may have extra rows.
+    // Act
     const coveredComponentTypes = FOCAL_WIRING_CONFIGS.map(
       ({ resolve }) =>
         resolveAdjustmentConfig({
@@ -248,6 +267,7 @@ describe("imageAdjustment wiring guardrail", () => {
         })?.componentType,
     )
 
+    // Assert
     expect(coveredComponentTypes).toEqual(
       expect.arrayContaining(focalComponentTypes),
     )

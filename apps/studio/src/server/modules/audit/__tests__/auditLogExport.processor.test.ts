@@ -575,6 +575,7 @@ describe("auditLogExport processor", () => {
     // key past its 1024-byte limit and fail an otherwise-valid export. The key
     // keeps at most the first 100 chars of the (slash-sanitised) name; the
     // requestId in the prefix keeps the key unique regardless of truncation.
+    // Arrange
     const admin = await setupUser({ email: "long-name@vendor.com.sg" })
     const { site } = await setupSite()
     await setupAdminPermissions({ userId: admin.id, siteId: site.id })
@@ -596,9 +597,16 @@ describe("auditLogExport processor", () => {
 
     await processPendingAuditLogExports()
 
+    // Act
     const row = await getRequest(request.id)
+
+    // Assert
     expect(row.status).toBe("Done")
+
+    // Arrange / Act
     const expectedSlug = longName.replace(/[/\\]/g, "-").slice(0, 100)
+
+    // Assert
     expect(row.objectKey).toBe(
       `audit-log-exports/${site.id}/${request.id}/${expectedSlug}-activity-2024-03-01-to-2024-03-31.csv`,
     )
@@ -995,6 +1003,7 @@ describe("auditLogExport processor", () => {
       // A transient batch-email failure must NOT permanently suppress the only
       // combined email, and must NOT corrupt the sibling rows' export state:
       // they are already Done before the (cross-row) email is attempted.
+      // Arrange
       const batchId = randomUUID()
       const admin = await setupUser({ email: "retry-batch@vendor.com.sg" })
       const { site: siteA } = await setupSite()
@@ -1021,35 +1030,57 @@ describe("auditLogExport processor", () => {
       )
 
       // Sweep 1: both rows reach Done, the batch email is attempted and fails.
+      // Act
       await processPendingAuditLogExports()
+
+      // Assert
       expect(mockSendAuditLogExportBatchReadyEmail).toHaveBeenCalledTimes(1)
 
+      // Arrange
       const siteIds = [siteA.id, siteB.id]
+
+      // Act
       const rowsAfterFailure = await db
         .selectFrom("AuditLogExportRequest")
         .where("siteId", "in", siteIds)
         .selectAll()
         .execute()
+
       // Rows stay Done (not reverted to Pending/Failed)...
+      // Assert
       expect(rowsAfterFailure.every((r) => r.status === "Done")).toBe(true)
+
       // ...and the batch claim is released (emailedAt back to null) so a later
       // sweep can retry.
+      // Arrange / Act
       const batchAfterFailure = await getBatch(batchId)
+
+      // Assert
       expect(batchAfterFailure.emailedAt).toBeNull()
       expect(batchAfterFailure.emailAttempts).toBe(1)
 
       // Sweep 2: no rows left to process, but the backstop finds the terminal,
       // un-emailed batch and resends successfully.
+      // Arrange / Act
       await processPendingAuditLogExports()
+
+      // Assert
       expect(mockSendAuditLogExportBatchReadyEmail).toHaveBeenCalledTimes(2)
 
+      // Arrange / Act
       const rowsAfterRetry = await db
         .selectFrom("AuditLogExportRequest")
         .where("siteId", "in", siteIds)
         .selectAll()
         .execute()
+
+      // Assert
       expect(rowsAfterRetry.every((r) => r.status === "Done")).toBe(true)
+
+      // Arrange / Act
       const batchAfterRetry = await getBatch(batchId)
+
+      // Assert
       expect(batchAfterRetry.emailedAt).not.toBeNull()
       expect(batchAfterRetry.emailAttempts).toBe(2)
       // Neither row ever fell back to its own per-row email.
@@ -1061,6 +1092,7 @@ describe("auditLogExport processor", () => {
       // A permanently-failing send (e.g. a bad recipient) must not be retried
       // indefinitely: after MAX_ATTEMPTS (3) the batch is given up and no later
       // sweep re-attempts it.
+      // Arrange
       const batchId = randomUUID()
       const admin = await setupUser({ email: "giveup-batch@vendor.com.sg" })
       const { site: siteA } = await setupSite()
@@ -1090,23 +1122,37 @@ describe("auditLogExport processor", () => {
       // sweeps 2 and 3 re-attempt it. That exhausts MAX_ATTEMPTS.
       await processPendingAuditLogExports()
       await processPendingAuditLogExports()
+
+      // Act
       await processPendingAuditLogExports()
+
+      // Assert
       expect(mockSendAuditLogExportBatchReadyEmail).toHaveBeenCalledTimes(3)
 
       // A 4th sweep must NOT re-attempt: the batch was given up and stays
       // stamped so it drops out of the ready-to-email backstop.
+      // Arrange / Act
       await processPendingAuditLogExports()
+
+      // Assert
       expect(mockSendAuditLogExportBatchReadyEmail).toHaveBeenCalledTimes(3)
 
+      // Arrange / Act
       const rows = await db
         .selectFrom("AuditLogExportRequest")
         .where("siteId", "in", [siteA.id, siteB.id])
         .selectAll()
         .execute()
+
       // The exports themselves succeeded and stay Done.
+      // Assert
       expect(rows.every((r) => r.status === "Done")).toBe(true)
+
       // The batch is stamped (given up) and charged exactly MAX_ATTEMPTS.
+      // Arrange / Act
       const batch = await getBatch(batchId)
+
+      // Assert
       expect(batch.emailedAt).not.toBeNull()
       expect(batch.emailAttempts).toBe(3)
     })

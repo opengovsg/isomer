@@ -27,20 +27,28 @@ describe("getPresignedPutUrlSchema", () => {
         .filter((ext) => ext !== ".svg")
         .forEach((extension) => {
           it(`should accept valid image extension: ${extension}`, () => {
+            // Arrange
             const fileName = `test-image${extension}`
+
+            // Act
             const result = getPresignedPutUrlSchema.safeParse({
               ...validBaseData,
               fileName,
             })
+
+            // Assert
             expect(result.success).toBe(true)
           })
         })
 
       it("should reject .svg files (use uploadSvg endpoint instead)", () => {
+        // Arrange / Act
         const result = getPresignedPutUrlSchema.safeParse({
           ...validBaseData,
           fileName: "test-image.svg",
         })
+
+        // Assert
         expect(result.success).toBe(false)
       })
 
@@ -48,11 +56,16 @@ describe("getPresignedPutUrlSchema", () => {
       Object.keys(FILE_UPLOAD_ACCEPTED_MIME_TYPE_MAPPING).forEach(
         (extension) => {
           it(`should accept valid file extension: ${extension}`, () => {
+            // Arrange
             const fileName = `test-file${extension}`
+
+            // Act
             const result = getPresignedPutUrlSchema.safeParse({
               ...validBaseData,
               fileName,
             })
+
+            // Assert
             expect(result.success).toBe(true)
           })
         },
@@ -60,6 +73,7 @@ describe("getPresignedPutUrlSchema", () => {
 
       // Test case insensitivity
       it("should accept extensions with different cases", () => {
+        // Arrange / Act / Assert
         const testCases = ["test.PNG", "test.JPEG", "test.PDF", "test.XLSX"]
 
         testCases.forEach((fileName) => {
@@ -73,6 +87,7 @@ describe("getPresignedPutUrlSchema", () => {
 
       // Test files with multiple dots
       it("should extract extension from files with multiple dots", () => {
+        // Arrange / Act / Assert
         const testCases = [
           "my.file.name.png",
           "document.final.pdf",
@@ -90,6 +105,7 @@ describe("getPresignedPutUrlSchema", () => {
 
       // Test invalid extensions
       it("should reject invalid file extensions", () => {
+        // Arrange / Act / Assert
         const invalidExtensions = [
           "test.exe",
           "test.bat",
@@ -119,6 +135,7 @@ describe("getPresignedPutUrlSchema", () => {
 
       // Test files without extensions
       it("should reject files without extensions", () => {
+        // Arrange / Act / Assert
         const filesWithoutExtensions = [
           "testfile",
           "my-document",
@@ -142,6 +159,7 @@ describe("getPresignedPutUrlSchema", () => {
 
       // Test files with only dots
       it("should reject files with only dots", () => {
+        // Arrange / Act / Assert
         const invalidFiles = [".", "..", "...", "file.", ".file"]
 
         invalidFiles.forEach((fileName) => {
@@ -156,6 +174,7 @@ describe("getPresignedPutUrlSchema", () => {
 
     describe("file name starting character validation", () => {
       it("should accept file names starting with letters", () => {
+        // Arrange / Act / Assert
         const validNames = [
           "test.png",
           "image.jpeg",
@@ -173,6 +192,7 @@ describe("getPresignedPutUrlSchema", () => {
       })
 
       it("should accept file names starting with numbers", () => {
+        // Arrange / Act / Assert
         const validNames = ["1test.png", "123image.jpeg", "0document.pdf"]
 
         validNames.forEach((fileName) => {
@@ -185,6 +205,7 @@ describe("getPresignedPutUrlSchema", () => {
       })
 
       it("should accept file names starting with hyphens", () => {
+        // Arrange / Act / Assert
         const validNames = ["-test.png", "-image.jpeg", "-document.pdf"]
 
         validNames.forEach((fileName) => {
@@ -197,6 +218,7 @@ describe("getPresignedPutUrlSchema", () => {
       })
 
       it("should accept file names starting with underscores", () => {
+        // Arrange / Act / Assert
         const validNames = ["_test.png", "_image.jpeg", "_document.pdf"]
 
         validNames.forEach((fileName) => {
@@ -209,6 +231,7 @@ describe("getPresignedPutUrlSchema", () => {
       })
 
       it("should reject file names starting with invalid characters", () => {
+        // Arrange / Act / Assert
         const invalidNames = [
           " test.png",
           "@test.png",
@@ -258,10 +281,13 @@ describe("getPresignedPutUrlSchema", () => {
 
     describe("required field validation", () => {
       it("should reject when fileName is missing", () => {
+        // Arrange / Act
         const result = getPresignedPutUrlSchema.safeParse({
           ...validBaseData,
           // fileName is missing
         })
+
+        // Assert
         expect(result.success).toBe(false)
         if (!result.success) {
           expect(result.error.issues[0]?.message).toBe("Missing file name")
@@ -269,10 +295,13 @@ describe("getPresignedPutUrlSchema", () => {
       })
 
       it("should reject when fileName is empty string", () => {
+        // Arrange / Act
         const result = getPresignedPutUrlSchema.safeParse({
           ...validBaseData,
           fileName: "",
         })
+
+        // Assert
         expect(result.success).toBe(false)
       })
     })
@@ -293,12 +322,14 @@ describe("getPresignedPutUrlSchema", () => {
         "File size must not exceed 50 MB",
       ],
     ])("should reject %s", (_label, fileName, fileSize, message) => {
+      // Arrange / Act
       const result = getPresignedPutUrlSchema.safeParse({
         ...validBaseData,
         fileName,
         fileSize,
       })
 
+      // Assert
       expect(result.success).toBe(false)
       if (!result.success) {
         expect(result.error.issues[0]?.path).toEqual(["fileSize"])
@@ -310,20 +341,24 @@ describe("getPresignedPutUrlSchema", () => {
 
 describe("fileNameAndSizeSchema", () => {
   it("should validate a file without site or resource identifiers", () => {
+    // Arrange / Act
     const result = fileNameAndSizeSchema.safeParse({
       fileName: "test.png",
       fileSize: 1,
     })
 
+    // Assert
     expect(result.success).toBe(true)
   })
 
   it("should apply the file type-specific size limit", () => {
+    // Arrange / Act
     const result = fileNameAndSizeSchema.safeParse({
       fileName: "test.png",
       fileSize: MAX_IMG_FILE_SIZE_BYTES + 1,
     })
 
+    // Assert
     expect(result.success).toBe(false)
     if (!result.success) {
       expect(result.error.issues[0]?.path).toEqual(["fileSize"])
@@ -344,27 +379,36 @@ describe("getPresignedPutUrlForBakeSchema", () => {
   }
 
   it("rejects a fileSize above the image size limit", () => {
+    // Arrange / Act
     const result = getPresignedPutUrlForBakeSchema.safeParse({
       ...baseInput,
       fileSize: MAX_IMG_FILE_SIZE_BYTES + 1,
     })
+
+    // Assert
     expect(result.success).toBe(false)
   })
 
   it("accepts a fileSize at the image size limit", () => {
+    // Arrange / Act
     const result = getPresignedPutUrlForBakeSchema.safeParse({
       ...baseInput,
       fileSize: MAX_IMG_FILE_SIZE_BYTES,
     })
+
+    // Assert
     expect(result.success).toBe(true)
   })
 
   it("rejects an originalKey longer than the S3 key limit", () => {
+    // Arrange / Act
     const result = getPresignedPutUrlForBakeSchema.safeParse({
       ...baseInput,
       originalKey: "a".repeat(1025),
       fileSize: 1000,
     })
+
+    // Assert
     expect(result.success).toBe(false)
   })
 })

@@ -5,6 +5,7 @@ import { isUrl } from "../isUrl"
 describe("isUrl", () => {
   describe("valid URLs with hostname", () => {
     it("should return true for http URLs", () => {
+      // Arrange / Act / Assert
       const validUrls = [
         "http://example.com",
         "http://example.com/path",
@@ -19,6 +20,7 @@ describe("isUrl", () => {
     })
 
     it("should return true for https URLs", () => {
+      // Arrange / Act / Assert
       const validUrls = [
         "https://example.com",
         "https://example.com/path",
@@ -33,6 +35,7 @@ describe("isUrl", () => {
     })
 
     it("should return true for other protocol URLs with hostname", () => {
+      // Arrange / Act / Assert
       const validUrls = [
         "ftp://example.com",
         "ws://example.com",
@@ -47,6 +50,7 @@ describe("isUrl", () => {
 
   describe("valid URLs with pathname but no hostname", () => {
     it("should return true for mailto URLs", () => {
+      // Arrange / Act / Assert
       const validUrls = [
         "mailto:test@example.com",
         "mailto:user@domain.co.uk",
@@ -59,6 +63,7 @@ describe("isUrl", () => {
     })
 
     it("should return true for tel URLs", () => {
+      // Arrange / Act / Assert
       const validUrls = [
         "tel:+1234567890",
         "tel:1234567890",
@@ -71,6 +76,7 @@ describe("isUrl", () => {
     })
 
     it("should return true for file URLs", () => {
+      // Arrange / Act / Assert
       const validUrls = [
         "file:///path/to/file",
         "file:///C:/path/to/file",
@@ -83,6 +89,7 @@ describe("isUrl", () => {
     })
 
     it("should return true for custom protocol URLs with pathname", () => {
+      // Arrange / Act / Assert
       const validUrls = [
         "weibo:user123",
         "custom:some-value",
@@ -97,6 +104,7 @@ describe("isUrl", () => {
 
   describe("invalid URLs", () => {
     it("should return false for protocol-only strings", () => {
+      // Arrange / Act / Assert
       const invalidUrls = [
         "weibo:",
         "http:",
@@ -112,6 +120,7 @@ describe("isUrl", () => {
     })
 
     it("should return false for relative paths", () => {
+      // Arrange / Act / Assert
       const invalidUrls = [
         "/path/to/page",
         "./relative/path",
@@ -125,6 +134,7 @@ describe("isUrl", () => {
     })
 
     it("should return false for invalid strings", () => {
+      // Arrange / Act / Assert
       const invalidUrls = [
         "",
         " ",
@@ -141,6 +151,7 @@ describe("isUrl", () => {
     })
 
     it("should return false for malformed URLs", () => {
+      // Arrange / Act / Assert
       const invalidUrls = [
         "http://",
         "https://",

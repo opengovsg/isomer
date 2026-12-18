@@ -64,42 +64,60 @@ const PNG = { mimeType: "image/png" }
 // the real output.
 describe("bakeImage composition", () => {
   it("passes a full-crop image through unchanged", async () => {
+    // Arrange
     const src = await makeImageBlob(2, 1, [RED, BLUE])
     const baked = await bakeImage(src, { crop: FULL_CROP }, PNG)
+
+    // Act
     const out = await readPixels(baked)
+
+    // Assert
     expect([out.width, out.height]).toEqual([2, 1])
     expect(out.at(0, 0)).toEqual(RED)
     expect(out.at(1, 0)).toEqual(BLUE)
   })
 
   it("crops: keeping the right half drops the left pixels", async () => {
+    // Arrange
     const src = await makeImageBlob(4, 1, [RED, GREEN, BLUE, WHITE])
     const baked = await bakeImage(
       src,
       { crop: { x: 0.5, y: 0, width: 0.5, height: 1 } },
       PNG,
     )
+
+    // Act
     const out = await readPixels(baked)
+
+    // Assert
     expect([out.width, out.height]).toEqual([2, 1])
     expect(out.at(0, 0)).toEqual(BLUE)
     expect(out.at(1, 0)).toEqual(WHITE)
   })
 
   it("throws for a non-bakeable MIME type before touching the canvas", async () => {
+    // Arrange / Act
     const src = await makeImageBlob(2, 1, [RED, BLUE])
+
+    // Assert
     await expect(
       bakeImage(src, { crop: FULL_CROP }, { mimeType: "image/avif" }),
     ).rejects.toThrow(/Cannot bake image format/)
   })
 
   it("crops: keeping the bottom half drops the top pixels", async () => {
+    // Arrange
     const src = await makeImageBlob(1, 4, [RED, GREEN, BLUE, WHITE]) // 1 wide, 4 tall
     const baked = await bakeImage(
       src,
       { crop: { x: 0, y: 0.5, width: 1, height: 0.5 } },
       PNG,
     )
+
+    // Act
     const out = await readPixels(baked)
+
+    // Assert
     expect([out.width, out.height]).toEqual([1, 2])
     expect(out.at(0, 0)).toEqual(BLUE)
     expect(out.at(0, 1)).toEqual(WHITE)
@@ -110,13 +128,17 @@ describe("bakeImage composition", () => {
     // enough for isAnimatedImageBlob to detect, without needing a real
     // decodable image, since bakeImage must reject this before ever calling
     // createImageBitmap.
+    // Arrange
     const header = new Uint8Array(30) // is-animated needs >= 30 bytes
     header.set([0x52, 0x49, 0x46, 0x46], 0) // "RIFF"
     header.set([0x57, 0x45, 0x42, 0x50], 8) // "WEBP"
     header.set([0x56, 0x50, 0x38, 0x58], 12) // "VP8X"
     header[20] = 0x02 // animation flag
+
+    // Act
     const animatedWebp = new Blob([header], { type: "image/webp" })
 
+    // Assert
     return expect(
       bakeImage(animatedWebp, { crop: FULL_CROP }, { mimeType: "image/webp" }),
     ).rejects.toThrow(/animated/)
@@ -137,21 +159,27 @@ const makeNoisyImageBlob = async (size: number): Promise<Blob> => {
 
 describe("bakeImageWithinSizeLimit", () => {
   it("returns the full-quality bake unchanged when it already fits", async () => {
+    // Arrange
     const src = await makeNoisyImageBlob(16)
     const fullQuality = await bakeImage(
       src,
       { crop: FULL_CROP },
       { mimeType: "image/jpeg" },
     )
+
+    // Act
     const result = await bakeImageWithinSizeLimit(
       src,
       { crop: FULL_CROP },
       { mimeType: "image/jpeg", maxBytes: fullQuality.size },
     )
+
+    // Assert
     expect(result.size).toBe(fullQuality.size)
   })
 
   it("backs off JPEG quality until the bake fits under maxBytes", async () => {
+    // Arrange
     const src = await makeNoisyImageBlob(64)
     const fullQuality = await bakeImage(
       src,
@@ -161,43 +189,57 @@ describe("bakeImageWithinSizeLimit", () => {
     // A threshold between full quality and the lowest backoff step's size --
     // only reachable by actually backing off, not by the full-quality bake.
     const maxBytes = Math.floor(fullQuality.size * 0.7)
+
+    // Act
     const result = await bakeImageWithinSizeLimit(
       src,
       { crop: FULL_CROP },
       { mimeType: "image/jpeg", maxBytes },
     )
+
+    // Assert
     expect(result.type).toBe("image/jpeg")
     expect(result.size).toBeLessThanOrEqual(maxBytes)
     expect(result.size).toBeLessThan(fullQuality.size)
   })
 
   it("returns the full-quality PNG unchanged when still oversize (no quality knob to back off)", async () => {
+    // Arrange
     const src = await makeNoisyImageBlob(16)
     const fullQuality = await bakeImage(
       src,
       { crop: FULL_CROP },
       { mimeType: "image/png" },
     )
+
+    // Act
     const result = await bakeImageWithinSizeLimit(
       src,
       { crop: FULL_CROP },
       { mimeType: "image/png", maxBytes: 1 },
     )
+
+    // Assert
     expect(result.size).toBe(fullQuality.size)
   })
 
   it("returns its smallest attempt when even the lowest JPEG quality step is still oversize", async () => {
+    // Arrange
     const src = await makeNoisyImageBlob(64)
     const lowestQuality = await bakeImage(
       src,
       { crop: FULL_CROP },
       { mimeType: "image/jpeg", quality: 0.4 },
     )
+
+    // Act
     const result = await bakeImageWithinSizeLimit(
       src,
       { crop: FULL_CROP },
       { mimeType: "image/jpeg", maxBytes: 1 },
     )
+
+    // Assert
     expect(result.size).toBe(lowestQuality.size)
   })
 })

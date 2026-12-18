@@ -103,7 +103,10 @@ describe("auditLogExport.query", () => {
 
   describe("formatAuditLogDateRange / parseAuditLogDateRange", () => {
     it("round-trips SGT calendar-date bounds through the canonical form", () => {
+      // Arrange / Act
       const range = formatAuditLogDateRange("2026-04-01", "2026-05-01")
+
+      // Assert
       expect(range).toBe("[2026-04-01,2026-05-01)")
       expect(parseAuditLogDateRange(range)).toEqual({
         lowerInclusive: "2026-04-01",
@@ -112,6 +115,7 @@ describe("auditLogExport.query", () => {
     })
 
     it("rejects non-canonical input", () => {
+      // Arrange / Act / Assert
       expect(() => parseAuditLogDateRange("")).toThrow()
       expect(() => parseAuditLogDateRange("garbage")).toThrow()
       // Missing brackets
@@ -130,11 +134,13 @@ describe("auditLogExport.query", () => {
 
   describe("getMonthDateRange", () => {
     it("returns the full calendar month for a past month", () => {
+      // Arrange / Act / Assert
       expect(getMonthDateRange("2026-04", NOW)).toBe("[2026-04-01,2026-05-01)")
       expect(getMonthDateRange(MONTH, NOW)).toBe("[2024-03-01,2024-04-01)")
     })
 
     it("rolls over the year for December and covers leap February", () => {
+      // Arrange / Act / Assert
       expect(getMonthDateRange("2024-12", NOW)).toBe("[2024-12-01,2025-01-01)")
       // Leap-year February: upper bound is Mar 1, covering all 29 days.
       expect(getMonthDateRange("2024-02", NOW)).toBe("[2024-02-01,2024-03-01)")
@@ -143,6 +149,7 @@ describe("auditLogExport.query", () => {
     it("clamps the current SGT month to SGT-today + 1 day", () => {
       // 2026-07-16 10:00 SGT → upper bound is the 17th (today's partial day
       // is included).
+      // Arrange / Act / Assert
       expect(
         getMonthDateRange("2026-07", new Date("2026-07-16T02:00:00Z")),
       ).toBe("[2026-07-01,2026-07-17)")
@@ -155,6 +162,7 @@ describe("auditLogExport.query", () => {
 
     it("yields a non-empty range on the 1st of the current SGT month", () => {
       // 2026-07-01 10:00 SGT
+      // Arrange / Act / Assert
       expect(
         getMonthDateRange("2026-07", new Date("2026-07-01T02:00:00Z")),
       ).toBe("[2026-07-01,2026-07-02)")
@@ -167,6 +175,7 @@ describe("auditLogExport.query", () => {
     it("does not clamp on the last SGT day of the current month", () => {
       // 2026-07-31 10:00 SGT → SGT-today + 1 === next month start, so the
       // range is the full month.
+      // Arrange / Act / Assert
       expect(
         getMonthDateRange("2026-07", new Date("2026-07-31T02:00:00Z")),
       ).toBe("[2026-07-01,2026-08-01)")
@@ -176,6 +185,7 @@ describe("auditLogExport.query", () => {
       // Casts bypass the `IsoMonth` compile-time guard on purpose: these
       // exercise the runtime defense for values arriving through untyped
       // paths (e.g. raw DB reads or JSON).
+      // Arrange / Act / Assert
       expect(() => getMonthDateRange("2024-13" as IsoMonth, NOW)).toThrow()
       expect(() => getMonthDateRange("not-a-month" as IsoMonth, NOW)).toThrow()
     })
@@ -183,20 +193,25 @@ describe("auditLogExport.query", () => {
 
   describe("getExportRange", () => {
     it("maps the SGT calendar-date bounds to SGT-midnight UTC instants", () => {
+      // Arrange / Act
       const { rangeStart, rangeEnd } = getExportRange("[2024-03-01,2024-04-01)")
+
       // 2024-03-01 00:00 SGT === 2024-02-29 16:00 UTC
+      // Assert
       expect(rangeStart.toISOString()).toBe("2024-02-29T16:00:00.000Z")
       // 2024-04-01 00:00 SGT === 2024-03-31 16:00 UTC
       expect(rangeEnd.toISOString()).toBe("2024-03-31T16:00:00.000Z")
     })
 
     it("throws on a non-canonical range", () => {
+      // Arrange / Act / Assert
       expect(() => getExportRange("2024-03-01/2024-04-01")).toThrow()
     })
   })
 
   describe("getAccessReportRows (point-in-time)", () => {
     it("reconstructs who had access as of the end of the selected month", async () => {
+      // Arrange
       const { site } = await setupSite()
 
       // Created Feb 2024, still active → INCLUDED
@@ -256,8 +271,11 @@ describe("auditLogExport.query", () => {
         siteId: site.id,
         auditLogDateRange,
       })
+
+      // Act
       const emails = rows.map((r) => r.Email).sort()
 
+      // Assert
       expect(emails).toEqual([
         "active@agency.gov.sg",
         "revoked-late@agency.gov.sg",
@@ -268,6 +286,7 @@ describe("auditLogExport.query", () => {
     // by membership in the `IsomerAdmin` table, not by an `@open.gov.sg` email
     // suffix — an @open.gov.sg address alone no longer excludes a user.
     it("excludes Isomer admins even if they hold a permission", async () => {
+      // Arrange
       const { site } = await setupSite()
 
       const isomerAdmin = await setupUser({ email: "teammate@open.gov.sg" })
@@ -285,14 +304,18 @@ describe("auditLogExport.query", () => {
         createdAt: new Date("2024-02-01T00:00:00Z"),
       })
 
+      // Act
       const rows = await getAccessReportRows({
         siteId: site.id,
         auditLogDateRange,
       })
+
+      // Assert
       expect(rows.map((r) => r.Email)).toEqual(["agency@agency.gov.sg"])
     })
 
     it("excludes users permissioned only on a different site", async () => {
+      // Arrange
       const { site } = await setupSite()
       const { site: otherSite } = await setupSite()
 
@@ -303,14 +326,18 @@ describe("auditLogExport.query", () => {
         createdAt: new Date("2024-02-01T00:00:00Z"),
       })
 
+      // Act
       const rows = await getAccessReportRows({
         siteId: site.id,
         auditLogDateRange,
       })
+
+      // Assert
       expect(rows).toHaveLength(0)
     })
 
     it("buckets the boundary by SGT, not UTC", async () => {
+      // Arrange
       const { site } = await setupSite()
 
       // 2024-03-31T23:30:00Z === 2024-04-01 07:30 SGT → belongs to April,
@@ -358,10 +385,13 @@ describe("auditLogExport.query", () => {
         deletedAt: new Date("2024-03-31T16:00:00.000Z"),
       })
 
+      // Act
       const rows = await getAccessReportRows({
         siteId: site.id,
         auditLogDateRange,
       })
+
+      // Assert
       expect(rows.map((r) => r.Email).sort()).toEqual([
         "in-month@agency.gov.sg",
         "revoked-after-boundary@agency.gov.sg",
@@ -369,6 +399,7 @@ describe("auditLogExport.query", () => {
     })
 
     it("returns the script's column labels and shape", async () => {
+      // Arrange
       const { site } = await setupSite()
       const createdAt = new Date("2024-02-15T00:00:00Z")
       const lastLoginAt = new Date("2024-02-20T00:00:00Z")
@@ -383,10 +414,13 @@ describe("auditLogExport.query", () => {
         createdAt,
       })
 
+      // Act
       const rows = await getAccessReportRows({
         siteId: site.id,
         auditLogDateRange,
       })
+
+      // Assert
       expect(rows).toHaveLength(1)
       // String-alias columns keep their quotes in the key (matches the
       // script; `toCsv` strips them for the CSV header).
@@ -409,6 +443,7 @@ describe("auditLogExport.query", () => {
 
   describe("getActivityReportRows (month-scoped events)", () => {
     it("includes in-month events with a non-empty Description and excludes out-of-month events", async () => {
+      // Arrange
       const { site } = await setupSite()
       const user = await setupUser({ email: "editor@agency.gov.sg" })
 
@@ -450,11 +485,13 @@ describe("auditLogExport.query", () => {
         createdAt: new Date("2024-02-15T02:00:00Z"),
       })
 
+      // Act
       const rows = await getActivityReportRows({
         siteId: site.id,
         auditLogDateRange,
       })
 
+      // Assert
       expect(rows).toHaveLength(2)
       // ordered by createdAt asc → Publish first, then ResourceCreate
       expect(rows[0]?.['"Event type"']).toBe(AuditLogEvent.Publish)
@@ -470,6 +507,7 @@ describe("auditLogExport.query", () => {
     })
 
     it("resolves a Description for Unpublish events instead of falling through to '-'", async () => {
+      // Arrange
       const { site } = await setupSite()
       const user = await setupUser({ email: "editor@agency.gov.sg" })
 
@@ -482,11 +520,13 @@ describe("auditLogExport.query", () => {
         createdAt: new Date("2024-03-10T02:00:00Z"),
       })
 
+      // Act
       const rows = await getActivityReportRows({
         siteId: site.id,
         auditLogDateRange,
       })
 
+      // Assert
       expect(rows).toHaveLength(1)
       expect(rows[0]?.['"Event type"']).toBe(AuditLogEvent.Unpublish)
       expect(rows[0]?.Description).toBe('"Homepage" (Page 42) unpublished')
@@ -494,6 +534,7 @@ describe("auditLogExport.query", () => {
     })
 
     it("buckets a boundary event by SGT, not UTC", async () => {
+      // Arrange
       const { site } = await setupSite()
       const user = await setupUser({ email: "editor@agency.gov.sg" })
 
@@ -521,15 +562,19 @@ describe("auditLogExport.query", () => {
         createdAt: new Date("2024-03-31T15:00:00Z"),
       })
 
+      // Act
       const rows = await getActivityReportRows({
         siteId: site.id,
         auditLogDateRange,
       })
+
+      // Assert
       expect(rows).toHaveLength(1)
       expect(rows[0]?.Description).toBe('"March Page" (Page 98) created')
     })
 
     it("includes a legacy event whose siteId lives only under delta.after (numeric-cast fallback)", async () => {
+      // Arrange
       const { site } = await setupSite()
       const user = await setupUser({ email: "editor@agency.gov.sg" })
 
@@ -552,17 +597,20 @@ describe("auditLogExport.query", () => {
         createdAt: new Date("2024-03-12T02:00:00Z"),
       })
 
+      // Act
       const rows = await getActivityReportRows({
         siteId: site.id,
         auditLogDateRange,
       })
 
+      // Assert
       expect(rows).toHaveLength(1)
       expect(rows[0]?.['"Event type"']).toBe(AuditLogEvent.ResourceCreate)
       expect(rows[0]?.Description).toBe('"Legacy Page" (Page 77) created')
     })
 
     it("renders the target email for a PermissionDelete (userId under delta.before)", async () => {
+      // Arrange
       const { site } = await setupSite()
       const actor = await setupUser({ email: "admin@agency.gov.sg" })
       const target = await setupUser({ email: "revoked@agency.gov.sg" })
@@ -586,9 +634,12 @@ describe("auditLogExport.query", () => {
         auditLogDateRange,
       })
 
+      // Act
       const deleteRows = rows.filter(
         (r) => r['"Event type"'] === AuditLogEvent.PermissionDelete,
       )
+
+      // Assert
       expect(deleteRows).toHaveLength(1)
       expect(deleteRows[0]?.Description).toBe(
         `Permission (${RoleType.Editor}) revoked from revoked@agency.gov.sg`,
@@ -596,6 +647,7 @@ describe("auditLogExport.query", () => {
     })
 
     it("renders the target email for a PermissionCreate (userId under delta.after)", async () => {
+      // Arrange
       const { site } = await setupSite()
       const actor = await setupUser({ email: "admin@agency.gov.sg" })
       const target = await setupUser({ email: "granted@agency.gov.sg" })
@@ -616,9 +668,12 @@ describe("auditLogExport.query", () => {
         auditLogDateRange,
       })
 
+      // Act
       const createRows = rows.filter(
         (r) => r['"Event type"'] === AuditLogEvent.PermissionCreate,
       )
+
+      // Assert
       expect(createRows).toHaveLength(1)
       expect(createRows[0]?.Description).toBe(
         `Permission (${RoleType.Editor}) granted to granted@agency.gov.sg`,
@@ -629,6 +684,7 @@ describe("auditLogExport.query", () => {
     // by membership in the `IsomerAdmin` table, not by an `@open.gov.sg` email
     // suffix.
     it("excludes Login events by Isomer admins", async () => {
+      // Arrange
       const { site } = await setupSite()
 
       // Agency user with a permission → their Login is INCLUDED
@@ -676,9 +732,12 @@ describe("auditLogExport.query", () => {
         auditLogDateRange,
       })
 
+      // Act
       const loginRows = rows.filter(
         (r) => r['"Event type"'] === AuditLogEvent.Login,
       )
+
+      // Assert
       expect(loginRows).toHaveLength(1)
       expect(loginRows[0]?.Description).toBe(
         "Login attempt by agency@agency.gov.sg from IP address 10.0.0.1",
@@ -686,6 +745,7 @@ describe("auditLogExport.query", () => {
     })
 
     it("excludes Login events for users whose permission did not overlap the range", async () => {
+      // Arrange
       const { site } = await setupSite()
 
       // Permission granted AFTER the range (Apr 2024) → not active during
@@ -736,9 +796,12 @@ describe("auditLogExport.query", () => {
         auditLogDateRange,
       })
 
+      // Act
       const loginRows = rows.filter(
         (r) => r['"Event type"'] === AuditLogEvent.Login,
       )
+
+      // Assert
       expect(loginRows.map((r) => r.Description)).toEqual([
         "Login attempt by active@agency.gov.sg from IP address 10.0.0.1",
       ])
@@ -751,6 +814,7 @@ describe("auditLogExport.query", () => {
     // is now EXCLUDED — previously the `emailsFromPermissionChanges` CTE
     // allow-listed it.
     it("excludes a Login for a user known only via a permission-change event (no ResourcePermission row)", async () => {
+      // Arrange
       const { site } = await setupSite()
       const actor = await setupUser({ email: "admin@agency.gov.sg" })
 
@@ -787,18 +851,26 @@ describe("auditLogExport.query", () => {
         auditLogDateRange,
       })
 
+      // Act
       const loginRows = rows.filter(
         (r) => r['"Event type"'] === AuditLogEvent.Login,
       )
+
+      // Assert
       expect(loginRows).toHaveLength(0)
+
       // The PermissionCreate event itself still appears in the report.
+      // Arrange / Act
       const createRows = rows.filter(
         (r) => r['"Event type"'] === AuditLogEvent.PermissionCreate,
       )
+
+      // Assert
       expect(createRows).toHaveLength(1)
     })
 
     it("excludes a displayable event that belongs to a different site", async () => {
+      // Arrange
       const { site } = await setupSite()
       const { site: otherSite } = await setupSite()
       const user = await setupUser({ email: "editor@agency.gov.sg" })
@@ -814,14 +886,18 @@ describe("auditLogExport.query", () => {
         createdAt: new Date("2024-03-10T02:00:00Z"),
       })
 
+      // Act
       const rows = await getActivityReportRows({
         siteId: site.id,
         auditLogDateRange,
       })
+
+      // Assert
       expect(rows).toHaveLength(0)
     })
 
     it("renders an AuditLogExportCreate description from the requested range and report type", async () => {
+      // Arrange
       const { site } = await setupSite()
       const admin = await setupUser({ email: "exporter@agency.gov.sg" })
 
@@ -841,11 +917,13 @@ describe("auditLogExport.query", () => {
         createdAt: new Date("2024-03-14T02:00:00Z"),
       })
 
+      // Act
       const rows = await getActivityReportRows({
         siteId: site.id,
         auditLogDateRange,
       })
 
+      // Assert
       expect(rows).toHaveLength(1)
       expect(rows[0]?.['"Event type"']).toBe(AuditLogEvent.AuditLogExportCreate)
       expect(rows[0]?.Description).toBe(
@@ -882,6 +960,7 @@ describe("auditLogExport.query", () => {
     })
 
     it("renders RedirectCreate, RedirectCreate-revival and RedirectDelete descriptions", async () => {
+      // Arrange
       const { site } = await setupSite()
       const user = await setupUser({ email: "editor@agency.gov.sg" })
 
@@ -921,11 +1000,13 @@ describe("auditLogExport.query", () => {
         createdAt: new Date("2024-03-12T02:00:00Z"),
       })
 
+      // Act
       const rows = await getActivityReportRows({
         siteId: site.id,
         auditLogDateRange,
       })
 
+      // Assert
       expect(rows.map((r) => r.Description)).toEqual([
         'Redirect from "/old" to "/new" created',
         'Redirect from "/old" to "/new" revived (was: "/stale")',
@@ -972,6 +1053,7 @@ describe("auditLogExport.query", () => {
         })
 
       it("includes a Login during an active collaboration window", async () => {
+        // Arrange
         const { site } = await setupSite()
         const collaborator = await setupUser({ email: "active@agency.gov.sg" })
         await setupPermission({
@@ -982,16 +1064,20 @@ describe("auditLogExport.query", () => {
         })
         await insertLoginFor(collaborator, T_10)
 
+        // Act
         const rows = await getActivityReportRows({
           siteId: site.id,
           auditLogDateRange,
         })
+
+        // Assert
         expect(rows.map((r) => r['"Event type"'])).toEqual([
           AuditLogEvent.Login,
         ])
       })
 
       it("excludes a Login before the collaborator was granted", async () => {
+        // Arrange
         const { site } = await setupSite()
         const collaborator = await setupUser({
           email: "pregrant@agency.gov.sg",
@@ -1004,14 +1090,18 @@ describe("auditLogExport.query", () => {
         })
         await insertLoginFor(collaborator, T_10)
 
+        // Act
         const rows = await getActivityReportRows({
           siteId: site.id,
           auditLogDateRange,
         })
+
+        // Assert
         expect(rows).toHaveLength(0)
       })
 
       it("excludes a Login after the collaborator was revoked", async () => {
+        // Arrange
         const { site } = await setupSite()
         const collaborator = await setupUser({
           email: "postrevoke@agency.gov.sg",
@@ -1024,15 +1114,19 @@ describe("auditLogExport.query", () => {
         })
         await insertLoginFor(collaborator, T_25)
 
+        // Act
         const rows = await getActivityReportRows({
           siteId: site.id,
           auditLogDateRange,
         })
+
+        // Assert
         expect(rows).toHaveLength(0)
       })
 
       it("removed then re-added: logins in the active windows show, the gap does not", async () => {
         // Window 1: [GRANTED_BEFORE_RANGE, T_10); window 2: [T_20, ∞)
+        // Arrange
         const { site } = await setupSite()
         const collaborator = await setupUser({ email: "readded@agency.gov.sg" })
         await setupPermission({
@@ -1055,13 +1149,18 @@ describe("auditLogExport.query", () => {
           siteId: site.id,
           auditLogDateRange,
         })
+
+        // Act
         const times = rows
           .filter((r) => r['"Event type"'] === AuditLogEvent.Login)
           .map((r) => r['"Date and time"'].getTime())
+
+        // Assert
         expect(times).toEqual([T_05.getTime(), T_25.getTime()])
       })
 
       it("includes a Logout during an active collaboration window and excludes one at the exact moment of revocation", async () => {
+        // Arrange
         const { site } = await setupSite()
         const collaborator = await setupUser({
           email: "logouts@agency.gov.sg",
@@ -1079,13 +1178,18 @@ describe("auditLogExport.query", () => {
           siteId: site.id,
           auditLogDateRange,
         })
+
+        // Act
         const logoutTimes = rows
           .filter((r) => r['"Event type"'] === AuditLogEvent.Logout)
           .map((r) => r['"Date and time"'].getTime())
+
+        // Assert
         expect(logoutTimes).toEqual([T_10.getTime()])
       })
 
       it("excludes a Logout by an Isomer admin", async () => {
+        // Arrange
         const { site } = await setupSite()
         const isomerAdmin = await setupUser({ email: "admin@open.gov.sg" })
         await setupIsomerAdmin({ userId: isomerAdmin.id })
@@ -1097,10 +1201,13 @@ describe("auditLogExport.query", () => {
         })
         await insertLogoutFor(isomerAdmin, T_10)
 
+        // Act
         const rows = await getActivityReportRows({
           siteId: site.id,
           auditLogDateRange,
         })
+
+        // Assert
         expect(rows).toHaveLength(0)
       })
     })
@@ -1108,27 +1215,32 @@ describe("auditLogExport.query", () => {
 
   describe("getStringifiedValue", () => {
     it("returns empty string for null and undefined", () => {
+      // Arrange / Act / Assert
       expect(getStringifiedValue(null)).toBe("")
       expect(getStringifiedValue(undefined)).toBe("")
     })
 
     it("renders dates in Singapore time with a +08:00 offset", () => {
+      // Arrange / Act / Assert
       expect(getStringifiedValue(new Date("2025-01-15T10:00:00.000Z"))).toBe(
         "2025-01-15T18:00:00.000+08:00",
       )
     })
 
     it("returns strings verbatim", () => {
+      // Arrange / Act / Assert
       expect(getStringifiedValue("hello")).toBe("hello")
       expect(getStringifiedValue("")).toBe("")
     })
 
     it("does not drop falsy non-null scalars", () => {
+      // Arrange / Act / Assert
       expect(getStringifiedValue(0)).toBe("0")
       expect(getStringifiedValue(false)).toBe("false")
     })
 
     it("JSON-stringifies objects and arrays", () => {
+      // Arrange / Act / Assert
       expect(getStringifiedValue({ a: 1 })).toBe('{"a":1}')
       expect(getStringifiedValue([1, 2])).toBe("[1,2]")
       expect(
@@ -1139,6 +1251,7 @@ describe("auditLogExport.query", () => {
 
   describe("toCsv", () => {
     it("produces a header row plus one data row per input row", () => {
+      // Arrange
       const rows = [
         {
           Email: "a@agency.gov.sg",
@@ -1156,9 +1269,12 @@ describe("auditLogExport.query", () => {
 
       const csv = toCsv(rows)
       // Papa Parse uses CRLF line endings by default; split on either.
+
+      // Act
       const lines = csv.split(/\r\n|\n/)
 
       // 1 header + 2 data rows. Quotes are stripped from the header labels.
+      // Assert
       expect(lines).toHaveLength(3)
       expect(lines[0]).toBe("Email,Role,Date added,Last login")
       // Dates render in Singapore time (+08:00), so 00:00Z → 08:00+08:00.
@@ -1171,6 +1287,7 @@ describe("auditLogExport.query", () => {
     })
 
     it("returns an empty string for no rows", () => {
+      // Arrange / Act / Assert
       expect(toCsv([])).toBe("")
     })
   })
@@ -1198,6 +1315,7 @@ describe("auditLogExport.query", () => {
     }
 
     it("streams byte-for-byte the same CSV as the buffered toCsv", async () => {
+      // Arrange / Act
       const rows = [
         {
           Email: "a@agency.gov.sg",
@@ -1213,10 +1331,12 @@ describe("auditLogExport.query", () => {
         },
       ]
 
+      // Assert
       expect(await collect(rows)).toBe(toCsv(rows))
     })
 
     it("emits nothing for an empty stream (matches toCsv([]))", async () => {
+      // Arrange / Act / Assert
       expect(await collect([])).toBe("")
     })
   })

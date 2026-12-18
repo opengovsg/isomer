@@ -12,6 +12,7 @@ describe("SiteEntitySettingsSchema", () => {
   // schema is the only guard here that the allowed types reach consumers. Ajv
   // (in Studio) is what actually enforces it at runtime.
   it("limits the organisation-type field to the supported values", () => {
+    // Arrange / Act / Assert
     expect(SiteEntitySettingsSchema.properties.type).toMatchObject({
       type: "string",
       enum: SITE_ENTITY_TYPES,
@@ -19,6 +20,7 @@ describe("SiteEntitySettingsSchema", () => {
   })
 
   it("accepts structured address and contact-point metadata", () => {
+    // Arrange / Act / Assert
     expect(
       Value.Check(SiteEntitySettingsSchema, {
         type: "GovernmentOrganization",
@@ -40,6 +42,7 @@ describe("SiteEntitySettingsSchema", () => {
   it.each(["S", "SGP", "S1", "  "])(
     "rejects %s as a country code",
     (addressCountry) => {
+      // Arrange / Act / Assert
       expect(
         Value.Check(SiteEntitySettingsSchema, { address: { addressCountry } }),
       ).toBe(false)
@@ -47,10 +50,12 @@ describe("SiteEntitySettingsSchema", () => {
   )
 
   it("allows the organisation type to be derived at render time", () => {
+    // Arrange / Act / Assert
     expect(Value.Check(SiteEntitySettingsSchema, {})).toBe(true)
   })
 
   it("keeps site entity metadata optional for existing settings", () => {
+    // Arrange / Act / Assert
     expect(
       Value.Check(AgencySettingsSchema, { siteName: "Existing site" }),
     ).toBe(true)

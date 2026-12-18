@@ -39,6 +39,7 @@ describe("inferAsProse", () => {
   })
 
   it("should throw when component is undefined", () => {
+    // Arrange / Act / Assert
     expect(() => inferAsProse(undefined)).toThrow(
       "Expected component of type prose but got undefined",
     )

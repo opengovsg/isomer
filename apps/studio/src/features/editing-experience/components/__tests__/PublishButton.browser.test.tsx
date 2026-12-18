@@ -89,14 +89,20 @@ const hoverPublishButton = async () => {
 
 describe("PublishButton permission gating", () => {
   it("renders the Publish button for publishers", () => {
+    // Arrange / Act
     renderForRole(RoleType.Publisher)
+
+    // Assert
     expect(
       screen.queryByRole("button", { name: "Publish options" }),
     ).not.toBeNull()
   })
 
   it("renders the Publish button for admins", () => {
+    // Arrange / Act
     renderForRole(RoleType.Admin)
+
+    // Assert
     expect(
       screen.queryByRole("button", { name: "Publish options" }),
     ).not.toBeNull()
@@ -107,8 +113,13 @@ describe("PublishButton permission gating", () => {
   // positional boolean made `allowed` an always-truthy object, leaking the button
   // to editors regardless of their permissions.
   it("renders the Publish button disabled for editors", () => {
+    // Arrange
     renderForRole(RoleType.Editor)
+
+    // Act
     const button = screen.queryByRole("button", { name: "Publish options" })
+
+    // Assert
     expect(button).not.toBeNull()
     expect(button).toBeDisabled()
   })
@@ -116,17 +127,27 @@ describe("PublishButton permission gating", () => {
 
 describe("PublishButton tooltip", () => {
   it("shows the publish hint when the button is enabled", async () => {
+    // Arrange
     renderForRole(RoleType.Publisher)
+
+    // Act
     await hoverPublishButton()
+
+    // Assert
     expect(await screen.findByRole("tooltip")).toHaveTextContent(
       PUBLISH_BUTTON_HINT,
     )
   })
 
   it("shows the permission reason instead of the hint for editors", async () => {
+    // Arrange
     renderForRole(RoleType.Editor)
     await hoverPublishButton()
+
+    // Act
     const tooltip = await screen.findByRole("tooltip")
+
+    // Assert
     expect(tooltip).toHaveTextContent(
       "You need to be a Publisher or Admin to publish.",
     )
@@ -134,10 +155,15 @@ describe("PublishButton tooltip", () => {
   })
 
   it("shows the disabled reason instead of the hint when nothing is pending", async () => {
+    // Arrange
     currPage.value = { draftBlobId: null, scheduledAt: null }
     renderForRole(RoleType.Publisher)
     await hoverPublishButton()
+
+    // Act
     const tooltip = await screen.findByRole("tooltip")
+
+    // Assert
     expect(tooltip).toHaveTextContent("All changes have been published")
     expect(tooltip).not.toHaveTextContent(PUBLISH_BUTTON_HINT)
   })
