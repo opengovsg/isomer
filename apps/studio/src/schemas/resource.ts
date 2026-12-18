@@ -177,6 +177,21 @@ export const searchWithResourceIdsOutputSchema = z.array(
   z.custom<SearchResultResource>(),
 )
 
+export const MAX_PERMALINK_LENGTH = 2000
+
+export const getIdsByPermalinksSchema = z.object({
+  siteId: z.number(),
+  permalinks: z
+    .array(
+      z.string().max(MAX_PERMALINK_LENGTH, {
+        error: "Link paths must be shorter than 2000 characters",
+      }),
+    )
+    .max(MAX_BATCH_RESOURCE_IDS, {
+      error: `Paste at most ${MAX_BATCH_RESOURCE_IDS} links at a time`,
+    }),
+})
+
 export const getIndexPageSchema = z.object({
   siteId: z.number(),
   parentId: z.string(),
