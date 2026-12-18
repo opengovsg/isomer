@@ -71,7 +71,8 @@ export const Link = ({
         </svg>
       )}
       {isExternal && !label && (
-        <span className="sr-only"> (opens in new tab)</span>
+        // select-none keeps the label out of copied text
+        <span className="sr-only select-none"> (opens in new tab)</span>
       )}
     </ElementToRender>
   )
