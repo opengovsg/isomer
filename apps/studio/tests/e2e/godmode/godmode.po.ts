@@ -198,9 +198,7 @@ export class GodmodePO {
   }
 
   vendorEmailsTextarea() {
-    return this.page
-      .getByRole("heading", { name: "Vendors (90 day expiry)" })
-      .locator("xpath=following-sibling::textarea[1]")
+    return this.page.getByLabel("Vendors (90 day expiry)")
   }
 
   async fillVendorEmails(emails: string[]) {
