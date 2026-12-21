@@ -316,7 +316,9 @@ describe("TableCaption", () => {
     expect(textarea).toHaveValue("Fees")
 
     // Act
-    getEditor()!.commands.undo()
+    act(() => {
+      getEditor()!.commands.undo()
+    })
 
     // Assert
     await waitFor(() => {

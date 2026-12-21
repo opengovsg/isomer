@@ -76,6 +76,9 @@ export default function ComplexEditorStateDrawer(): JSX.Element {
     useUploadAssetMutation({ siteId, resourceId: String(pageId) })
 
   const handleDeleteBlock = useCallback(() => {
+    // Save already owns the page write. A delete now can finish first and then
+    // be overwritten when the in-flight save lands.
+    if (isSavePendingRef.current) return
     const currentBlock = savedPageState.content[currActiveIdx]
     const updatedBlocks = Array.from(savedPageState.content)
 
@@ -228,6 +231,11 @@ export default function ComplexEditorStateDrawer(): JSX.Element {
           })
         },
         onError: (failedUploads: ModifiedAsset[]) => {
+          // The drawer can unmount while the upload is still in flight.
+          // Writing the pre-upload snapshot then would restore a block the
+          // author already deleted.
+          if (!isMountedRef.current) return
+
           const failedUploadsCount = failedUploads.length
           const totalUploadsCount = modifiedAssets.length
 
@@ -373,6 +381,7 @@ export default function ComplexEditorStateDrawer(): JSX.Element {
                 variant="outline"
                 colorScheme="critical"
                 aria-label="Delete block"
+                isDisabled={isLoading}
                 onClick={onDeleteBlockModalOpen}
               />
               <Box w="100%">
