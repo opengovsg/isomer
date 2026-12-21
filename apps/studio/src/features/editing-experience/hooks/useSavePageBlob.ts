@@ -50,9 +50,9 @@ export function useSavePageBlob({
     await utils.page.readPageAndBlob.invalidate({ pageId, siteId })
     await utils.page.readPage.invalidate({ pageId, siteId })
     if (type === ResourceType.CollectionPage) {
-      void utils.collection.countFilterUsage.invalidate()
+      void utils.collection?.countFilterUsage?.invalidate()
     }
-  }, [pageId, siteId, type, utils.collection.countFilterUsage, utils.page])
+  }, [pageId, siteId, type, utils])
 
   const commitPageState = useCallback(
     (

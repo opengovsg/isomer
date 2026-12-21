@@ -34,6 +34,9 @@ vi.mock("~/utils/trpc", () => ({
         readPage: { invalidate: noop },
         readPageAndBlob: { invalidate: noop },
       },
+      collection: {
+        countFilterUsage: { invalidate: noop },
+      },
     }),
   },
 }))
