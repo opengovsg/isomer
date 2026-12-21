@@ -3,7 +3,6 @@ import { chakra, Flex, Icon, Text, Tooltip } from "@chakra-ui/react"
 import { IconButton, Switch } from "@opengovsg/design-system-react"
 import { TextSelection } from "@tiptap/pm/state"
 import {
-  useEffect,
   useId,
   useLayoutEffect,
   useRef,
@@ -84,20 +83,12 @@ export const TableCaption = ({
   const switchId = useId()
   const errorId = useId()
   const normalizedCaption = normalizeTableCaption(caption)
-  const [hasEditedCaption, setHasEditedCaption] = useState(false)
-  const captionFromFieldRef = useRef<string | null>(null)
-  useEffect(() => {
-    if (
-      captionFromFieldRef.current !== null &&
-      normalizeTableCaption(caption) !==
-        normalizeTableCaption(captionFromFieldRef.current)
-    ) {
-      setHasEditedCaption(false)
-    }
-    captionFromFieldRef.current = caption
-  }, [caption])
+  const [lastEditedCaption, setLastEditedCaption] = useState<string | null>(
+    null,
+  )
   const isUntouchedLegacyDefault =
-    !hasEditedCaption && isPlaceholderTableCaption(normalizedCaption)
+    lastEditedCaption !== normalizedCaption &&
+    isPlaceholderTableCaption(normalizedCaption)
   const value = isUntouchedLegacyDefault ? "" : normalizedCaption
   const textareaRef = useUncontrolledAutosizeTextarea(value)
 
@@ -159,8 +150,7 @@ export const TableCaption = ({
             if (event.target.value !== nextCaption) {
               event.target.value = nextCaption
             }
-            captionFromFieldRef.current = nextCaption
-            setHasEditedCaption(true)
+            setLastEditedCaption(nextCaption)
             if (isEmptyTableCaption(nextCaption)) setIsFlagged(true)
             onCaptionChange(nextCaption)
           }}

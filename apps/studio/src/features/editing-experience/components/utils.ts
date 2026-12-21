@@ -49,22 +49,22 @@ interface UploadModifiedAssetsParams {
     UploadAssetMutationInput,
     unknown
   >
+  onSuccess: (block: IsomerComponent) => void
+  onError: (failedUploads: ModifiedAsset[]) => void
 }
-
-export type UploadModifiedAssetsResult =
-  | { ok: true }
-  | { ok: false; failedUploads: ModifiedAsset[] }
 
 export const uploadModifiedAssets = async ({
   block,
   modifiedAssets,
   uploadAsset,
-}: UploadModifiedAssetsParams): Promise<UploadModifiedAssetsResult> => {
+  onSuccess,
+  onError,
+}: UploadModifiedAssetsParams) => {
   // Upload all new/modified images/files
   const assetsToUpload = modifiedAssets.filter(
     (asset) => !!asset.file && asset.file.name !== PLACEHOLDER_IMAGE_FILENAME,
   )
-  const results = await Promise.allSettled(
+  return Promise.allSettled(
     assetsToUpload.map(({ path, file }) => {
       if (!file) {
         return Promise.resolve()
@@ -75,22 +75,25 @@ export const uploadModifiedAssets = async ({
         return path
       })
     }),
-  )
-  // Keep only failed uploads inside modifiedAssets so on subsequent
-  // save attempts, we retry uploading just the failed assets
-  const failedUploads = modifiedAssets
-    .filter(({ file }) => !!file && file.name !== PLACEHOLDER_IMAGE_FILENAME)
-    .filter(({ path }) => {
-      return !results.some(
-        (result) => result.status === "fulfilled" && result.value === path,
-      )
-    })
+  ).then((results) => {
+    // Keep only failed uploads inside modifiedAssets so on subsequent
+    // save attempts, we retry uploading just the failed assets
+    const newModifiedAssets = modifiedAssets
+      .filter(({ file }) => !!file && file.name !== PLACEHOLDER_IMAGE_FILENAME)
+      .filter(({ path }) => {
+        return !results.some(
+          (result) => result.status === "fulfilled" && result.value === path,
+        )
+      })
 
-  if (failedUploads.length > 0) {
-    return { ok: false, failedUploads }
-  }
+    if (newModifiedAssets.length > 0) {
+      onError(newModifiedAssets)
+      return false
+    }
 
-  return { ok: true }
+    onSuccess(block)
+    return true
+  })
 }
 
 export const generatePreviewSitemap = (

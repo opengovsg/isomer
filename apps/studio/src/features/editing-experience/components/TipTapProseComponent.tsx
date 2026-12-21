@@ -175,8 +175,16 @@ function TipTapProseComponent({ content }: TipTapComponentProps) {
                 w="100%"
                 onClick={() => {
                   if (revealEmptyTableCaptions()) return
-                  const nextPageState =
-                    normalizeTableCaptionsInContent(previewPageState)
+                  const updatedBlocks = Array.from(previewPageState.content)
+                  const currentBlock = updatedBlocks[currActiveIdx]
+                  if (currentBlock) {
+                    updatedBlocks[currActiveIdx] =
+                      normalizeTableCaptionsInContent(currentBlock)
+                  }
+                  const nextPageState = {
+                    ...previewPageState,
+                    content: updatedBlocks,
+                  }
                   setSavedPageState(nextPageState)
                   setPreviewPageState(nextPageState)
                   mutate(

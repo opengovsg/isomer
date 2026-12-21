@@ -1,4 +1,5 @@
 import type { IsomerComponent } from "@opengovsg/isomer-components"
+import type { ModifiedAsset } from "~/types/assets"
 import { Box, Flex, useDisclosure } from "@chakra-ui/react"
 import { Button, useToast } from "@opengovsg/design-system-react"
 import { getComponentSchema } from "@opengovsg/isomer-components"
@@ -78,33 +79,36 @@ export default function HeroEditorDrawer(): JSX.Element {
         return
       }
 
-      const uploadResult = await uploadModifiedAssets({
+      const isUploadingSuccessful = await uploadModifiedAssets({
         block: newBlock,
         modifiedAssets,
         uploadAsset,
+        onSuccess: (block: IsomerComponent) => {
+          updatedBlocks[currActiveIdx] = block
+          newPageState = {
+            ...previewPageState,
+            content: updatedBlocks,
+          }
+        },
+        onError: (failedUploads: ModifiedAsset[]) => {
+          const failedUploadsCount = failedUploads.length
+          const totalUploadsCount = modifiedAssets.length
+
+          toast({
+            title: "Error uploading files/images",
+            description: `An error occurred while uploading ${failedUploadsCount}/${totalUploadsCount} files/images. Please try again later.`,
+            status: "error",
+            ...BRIEF_TOAST_SETTINGS,
+          })
+
+          // NOTE: Do not save page if there are errors uploading assets
+          setModifiedAssets(failedUploads)
+          setPreviewPageState(newPageState)
+        },
       })
 
-      if (!uploadResult.ok) {
-        const failedUploadsCount = uploadResult.failedUploads.length
-        const totalUploadsCount = modifiedAssets.length
-
-        toast({
-          title: "Error uploading files/images",
-          description: `An error occurred while uploading ${failedUploadsCount}/${totalUploadsCount} files/images. Please try again later.`,
-          status: "error",
-          ...BRIEF_TOAST_SETTINGS,
-        })
-
-        // NOTE: Do not save page if there are errors uploading assets
-        setModifiedAssets(uploadResult.failedUploads)
-        setPreviewPageState(newPageState)
+      if (!isUploadingSuccessful) {
         return
-      }
-
-      updatedBlocks[currActiveIdx] = newBlock
-      newPageState = {
-        ...previewPageState,
-        content: updatedBlocks,
       }
     }
 

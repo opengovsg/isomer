@@ -1,9 +1,10 @@
 import type { IsomerComponent } from "@opengovsg/isomer-components"
+import type { ModifiedAsset } from "~/types/assets"
 import { Box, Flex, HStack, useDisclosure } from "@chakra-ui/react"
 import { Button, IconButton, useToast } from "@opengovsg/design-system-react"
 import { getComponentSchema } from "@opengovsg/isomer-components"
 import { cloneDeep, isEmpty, isEqual } from "lodash-es"
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useMemo, useRef } from "react"
 import { BiTrash } from "react-icons/bi"
 import { BRIEF_TOAST_SETTINGS } from "~/constants/toast"
 import { useEditorDrawerContext } from "~/contexts/EditorDrawerContext"
@@ -75,7 +76,6 @@ export default function ComplexEditorStateDrawer(): JSX.Element {
     useUploadAssetMutation({ siteId, resourceId: String(pageId) })
 
   const handleDeleteBlock = useCallback(() => {
-    if (isSavePendingRef.current) return
     const currentBlock = savedPageState.content[currActiveIdx]
     const updatedBlocks = Array.from(savedPageState.content)
 
@@ -167,64 +167,41 @@ export default function ComplexEditorStateDrawer(): JSX.Element {
     [currActiveIdx, setPreviewPageState],
   )
 
-  const previewPageStateRef = useRef(previewPageState)
-  useEffect(() => {
-    previewPageStateRef.current = previewPageState
-  }, [previewPageState])
-  const isMountedRef = useRef(true)
-  useEffect(() => {
-    isMountedRef.current = true
-    return () => {
-      isMountedRef.current = false
-    }
-  }, [])
-  const [isSavePending, setIsSavePending] = useState(false)
-  const isSavePendingRef = useRef(false)
-
-  const finishPendingSave = useCallback(() => {
-    isSavePendingRef.current = false
-    if (isMountedRef.current) setIsSavePending(false)
-  }, [])
+  // JsonForms debounces `onChange` by ~10ms, so reading `latestBlockRef` lets
+  // Save capture synchronous edits (such as inline table captions inside
+  // accordion prose) without racing the debounce timer.
+  const latestBlockRef = useRef<IsomerComponent | null>(null)
 
   const handleSave = useCallback(async () => {
-    if (isSavePendingRef.current) return
     if (revealEmptyTableCaptions()) return
-    isSavePendingRef.current = true
-    setIsSavePending(true)
-    // JsonForms emits accordion edits about 10ms later. Wait so Save writes
-    // the caption the live editor just validated.
-    await new Promise((resolve) => {
-      setTimeout(resolve, 50)
-    })
-    if (!isMountedRef.current) {
-      finishPendingSave()
-      return
+
+    const latestBlock = latestBlockRef.current
+    if (!latestBlock) return
+
+    const normalizedBlock = normalizeTableCaptionsInContent(latestBlock)
+    const updatedBlocks = Array.from(previewPageState.content)
+    updatedBlocks[currActiveIdx] = normalizedBlock
+    let newPageState = {
+      ...previewPageState,
+      content: updatedBlocks,
     }
-    if (revealEmptyTableCaptions()) {
-      finishPendingSave()
-      return
-    }
-    const latestPageState = previewPageStateRef.current
-    let newPageState = normalizeTableCaptionsInContent(latestPageState)
 
     if (modifiedAssets.length > 0) {
-      const updatedBlocks = Array.from(latestPageState.content)
-      const newBlock = cloneDeep(updatedBlocks[currActiveIdx])
+      const newBlock = cloneDeep(normalizedBlock)
 
-      if (!newBlock) {
-        finishPendingSave()
-        return
-      }
-
-      const uploadResult = await uploadModifiedAssets({
+      const isUploadingSuccessful = await uploadModifiedAssets({
         block: newBlock,
         modifiedAssets,
         uploadAsset,
-      })
-
-      if (!uploadResult.ok) {
-        if (isMountedRef.current) {
-          const failedUploadsCount = uploadResult.failedUploads.length
+        onSuccess: (block: IsomerComponent) => {
+          updatedBlocks[currActiveIdx] = block
+          newPageState = {
+            ...previewPageState,
+            content: updatedBlocks,
+          }
+        },
+        onError: (failedUploads: ModifiedAsset[]) => {
+          const failedUploadsCount = failedUploads.length
           const totalUploadsCount = modifiedAssets.length
 
           toast({
@@ -235,23 +212,14 @@ export default function ComplexEditorStateDrawer(): JSX.Element {
           })
 
           // NOTE: Do not save page if there are errors uploading assets
-          setModifiedAssets(uploadResult.failedUploads)
+          setModifiedAssets(failedUploads)
           setPreviewPageState(newPageState)
-        }
-        finishPendingSave()
+        },
+      })
+
+      if (!isUploadingSuccessful) {
         return
       }
-
-      updatedBlocks[currActiveIdx] = newBlock
-      newPageState = normalizeTableCaptionsInContent({
-        ...latestPageState,
-        content: updatedBlocks,
-      })
-    }
-
-    if (!isMountedRef.current) {
-      finishPendingSave()
-      return
     }
 
     savePage(
@@ -268,16 +236,13 @@ export default function ComplexEditorStateDrawer(): JSX.Element {
           setDrawerState({ state: "root" })
           setAddedBlockIndex(null)
         },
-        onSettled: () => {
-          finishPendingSave()
-        },
       },
     )
   }, [
     currActiveIdx,
-    finishPendingSave,
     modifiedAssets,
     pageId,
+    previewPageState,
     savePage,
     setAddedBlockIndex,
     setDrawerState,
@@ -289,7 +254,7 @@ export default function ComplexEditorStateDrawer(): JSX.Element {
     uploadAsset,
   ])
 
-  const isLoading = isSavingPage || isUploadingAsset || isSavePending
+  const isLoading = isSavingPage || isUploadingAsset
 
   const component = previewPageState.content[currActiveIdx]
   const componentType = component?.type
@@ -357,6 +322,7 @@ export default function ComplexEditorStateDrawer(): JSX.Element {
                 validateFn={validateFn}
                 data={component}
                 handleChange={handleChange}
+                latestDataRef={latestBlockRef}
               />
             </Box>
           </Box>
@@ -372,7 +338,6 @@ export default function ComplexEditorStateDrawer(): JSX.Element {
                 variant="outline"
                 colorScheme="critical"
                 aria-label="Delete block"
-                isDisabled={isLoading}
                 onClick={onDeleteBlockModalOpen}
               />
               <Box w="100%">
