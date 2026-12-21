@@ -1,7 +1,7 @@
 import type * as DesignSystemReact from "@opengovsg/design-system-react"
 import type { IsomerSchema } from "@opengovsg/isomer-components"
 import { ThemeProvider } from "@opengovsg/design-system-react"
-import { render, screen, fireEvent } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { EditorDrawerProvider } from "~/contexts/EditorDrawerContext"
 import { theme } from "~/theme"
@@ -141,7 +141,7 @@ describe("RootStateDrawer", () => {
     expect(screen.queryByText("Custom blocks")).not.toBeNull()
   })
 
-  it("shows an error toast when saving the index-page conversion fails", () => {
+  it("shows an error toast when saving the index-page conversion fails", async () => {
     // Arrange — an IndexPage with a custom layout shows the conversion
     // infobox; drive the real preview → accept → save path.
     saveError.current = new Error("network down")
@@ -161,12 +161,14 @@ describe("RootStateDrawer", () => {
     fireEvent.click(screen.getByRole("button", { name: "Accept changes" }))
 
     // Assert
-    expect(toastMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        title: "Failed to convert page",
-        description: "network down",
-        status: "error",
-      }),
-    )
+    await waitFor(() => {
+      expect(toastMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: "Failed to convert page",
+          description: "network down",
+          status: "error",
+        }),
+      )
+    })
   })
 })

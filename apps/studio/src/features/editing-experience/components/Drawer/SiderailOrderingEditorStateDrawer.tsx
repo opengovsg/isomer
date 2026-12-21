@@ -178,11 +178,7 @@ export default function SiderailOrderingEditorStateDrawer(): JSX.Element {
     setPreviewPageState,
   } = useEditorDrawerContext()
 
-  const { pageId, siteId } = useQueryParse(pageSchema)
-  const { savePageBlob, isSavingPage: isPending } = useSavePageBlob({
-    pageId,
-    siteId,
-  })
+  const { savePageBlob, isSaving: isPending } = useSavePageBlob()
 
   const childrenPagesBlockIndex = useMemo(
     () =>
@@ -224,11 +220,8 @@ export default function SiderailOrderingEditorStateDrawer(): JSX.Element {
   )
 
   const handleSaveChanges = useCallback(() => {
-    void savePageBlob({
-      pageState: previewPageState,
-      onAfterCommit: () => setDrawerState({ state: "root" }),
-    })
-  }, [previewPageState, savePageBlob, setDrawerState])
+    void savePageBlob(previewPageState)
+  }, [previewPageState, savePageBlob])
 
   const handleBack = useCallback(() => {
     setPreviewPageState(savedPageState)

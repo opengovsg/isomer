@@ -1,6 +1,6 @@
 import type { IsomerSchema } from "@opengovsg/isomer-components"
 import { useToast } from "@opengovsg/design-system-react"
-import { useCallback, useRef } from "react"
+import { useCallback } from "react"
 import { BRIEF_TOAST_SETTINGS } from "~/constants/toast"
 import { useEditorDrawerContext } from "~/contexts/useEditorDrawerContext"
 import { captureSiteEvent } from "~/lib/posthogCapture"
@@ -11,89 +11,38 @@ import { CHANGES_SAVED_PLEASE_PUBLISH_MESSAGE } from "../components/constants"
 
 const DEFAULT_ERROR_TOAST_TITLE = "Failed to save changes"
 
-export interface SavePageBlobOptions {
-  pageId: number
-  siteId: number
-  successToastTitle?: string | (() => string) | (() => string | undefined)
+export interface UseSavePageBlobOptions {
+  successToastTitle?: string
   errorToastTitle?: string
 }
 
-export interface SavePageBlobParams {
-  pageState: IsomerSchema
-  onBeforeCommit?: () => void
-  onAfterCommit?: () => void
-}
-
 export function useSavePageBlob({
-  pageId,
-  siteId,
   successToastTitle = CHANGES_SAVED_PLEASE_PUBLISH_MESSAGE,
   errorToastTitle = DEFAULT_ERROR_TOAST_TITLE,
-}: SavePageBlobOptions) {
+}: UseSavePageBlobOptions = {}) {
   const toast = useToast()
   const utils = trpc.useUtils()
-  const { type, setSavedPageState, setPreviewPageState } =
-    useEditorDrawerContext()
+  const {
+    pageId,
+    siteId,
+    type,
+    previewPageState,
+    setDrawerState,
+    setSavedPageState,
+    setPreviewPageState,
+  } = useEditorDrawerContext()
 
-  const successToastTitleRef = useRef(successToastTitle)
-  successToastTitleRef.current = successToastTitle
-
-  const { mutateAsync: updatePageBlob, isPending: isSavingPage } =
+  const { mutateAsync: updatePageBlob, isPending: isSaving } =
     trpc.page.updatePageBlob.useMutation()
 
-  const resolveSuccessTitle = useCallback(() => {
-    const title = successToastTitleRef.current
-    return typeof title === "function" ? title() : title
-  }, [])
-
-  const invalidateAfterSave = useCallback(async () => {
-    await utils.page.readPageAndBlob.invalidate({ pageId, siteId })
-    await utils.page.readPage.invalidate({ pageId, siteId })
-    if (type === ResourceType.CollectionPage) {
-      void utils.collection?.countFilterUsage?.invalidate()
-    }
-  }, [pageId, siteId, type, utils])
-
-  const commitPageState = useCallback(
-    (
-      pageState: IsomerSchema,
-      {
-        onBeforeCommit,
-        onAfterCommit,
-      }: Pick<SavePageBlobParams, "onBeforeCommit" | "onAfterCommit">,
-    ) => {
-      onBeforeCommit?.()
-      setSavedPageState(pageState)
-      setPreviewPageState(pageState)
-      onAfterCommit?.()
-    },
-    [setPreviewPageState, setSavedPageState],
-  )
-
   const savePageBlob = useCallback(
-    async ({
-      pageState,
-      onBeforeCommit,
-      onAfterCommit,
-    }: SavePageBlobParams): Promise<boolean> => {
+    async (pageState: IsomerSchema): Promise<boolean> => {
       try {
         await updatePageBlob({
           pageId,
           siteId,
           content: JSON.stringify(pageState),
         })
-        captureSiteEvent("page_changes_saved", siteId)
-        await invalidateAfterSave()
-        const title = resolveSuccessTitle()
-        if (title) {
-          toast({
-            status: "success",
-            title,
-            ...BRIEF_TOAST_SETTINGS,
-          })
-        }
-        commitPageState(pageState, { onBeforeCommit, onAfterCommit })
-        return true
       } catch (error) {
         toast({
           title: errorToastTitle,
@@ -103,22 +52,45 @@ export function useSavePageBlob({
         })
         return false
       }
+
+      captureSiteEvent("page_changes_saved", siteId)
+      void Promise.all([
+        utils.page.readPageAndBlob.invalidate({ pageId, siteId }),
+        utils.page.readPage.invalidate({ pageId, siteId }),
+        ...(type === ResourceType.CollectionPage
+          ? [utils.collection.countFilterUsage.invalidate()]
+          : []),
+      ])
+      toast({
+        status: "success",
+        title: successToastTitle,
+        ...BRIEF_TOAST_SETTINGS,
+      })
+
+      // Reset drawer before committing page state so FormBuilder / TipTap
+      // unmount before an out-of-bounds currActiveIdx (e.g. after delete) renders.
+      setDrawerState({ state: "root" })
+      setSavedPageState(pageState)
+      if (pageState !== previewPageState) {
+        setPreviewPageState(pageState)
+      }
+      return true
     },
     [
-      commitPageState,
       errorToastTitle,
-      invalidateAfterSave,
       pageId,
-      resolveSuccessTitle,
+      previewPageState,
+      setDrawerState,
+      setPreviewPageState,
+      setSavedPageState,
       siteId,
+      successToastTitle,
       toast,
+      type,
       updatePageBlob,
+      utils,
     ],
   )
 
-  return {
-    savePageBlob,
-    isSavingPage,
-    isSaving: isSavingPage,
-  }
+  return { savePageBlob, isSaving }
 }

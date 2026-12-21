@@ -5,11 +5,10 @@ import { getComponentSchema } from "@opengovsg/isomer-components"
 import { isEmpty, isEqual } from "lodash-es"
 import { useCallback } from "react"
 import { useEditorDrawerContext } from "~/contexts/useEditorDrawerContext"
-import { useSavePageBlobWithAssetUpload } from "~/features/editing-experience/hooks/useSavePageBlobWithAssetUpload"
-import { useQueryParse } from "~/hooks/useQueryParse"
+import { useSavePageBlob } from "~/features/editing-experience/hooks/useSavePageBlob"
+import { useUploadBlockAssets } from "~/features/editing-experience/hooks/useUploadBlockAssets"
 import { ajv } from "~/utils/ajv"
 
-import { pageSchema } from "../../schema"
 import { DiscardChangesModal } from "../DiscardChangesModal"
 import { ErrorProvider, useBuilderErrors } from "../form-builder/ErrorProvider"
 import FormBuilder from "../form-builder/FormBuilder"
@@ -36,35 +35,20 @@ export default function HeroEditorDrawer(): JSX.Element {
     previewPageState,
     currActiveIdx,
     setPreviewPageState,
-    modifiedAssets,
     setModifiedAssets,
   } = useEditorDrawerContext()
 
-  const { pageId, siteId } = useQueryParse(pageSchema)
-  const { savePageBlobWithAssetUpload, isSaving } =
-    useSavePageBlobWithAssetUpload({
-      pageId,
-      siteId,
-    })
+  const { savePageBlob, isSaving: isSavingPage } = useSavePageBlob()
+  const { uploadBlockAssets, isUploading } = useUploadBlockAssets()
+  const isSaving = isSavingPage || isUploading
 
   const handleSaveChanges = useCallback(async () => {
-    await savePageBlobWithAssetUpload({
-      previewPageState,
-      setPreviewPageState,
-      modifiedAssets,
-      setModifiedAssets,
-      uploadBlockIdx: currActiveIdx,
-      onAfterCommit: () => setDrawerState({ state: "root" }),
-    })
-  }, [
-    currActiveIdx,
-    modifiedAssets,
-    previewPageState,
-    savePageBlobWithAssetUpload,
-    setDrawerState,
-    setModifiedAssets,
-    setPreviewPageState,
-  ])
+    const nextPageState = await uploadBlockAssets()
+    if (!nextPageState) return
+    if (await savePageBlob(nextPageState)) {
+      setModifiedAssets([])
+    }
+  }, [savePageBlob, setModifiedAssets, uploadBlockAssets])
 
   const handleDiscardChanges = useCallback(() => {
     setPreviewPageState(savedPageState)

@@ -8,10 +8,8 @@ import { BiTrash } from "react-icons/bi"
 import { PROSE_COMPONENT_NAME } from "~/constants/formBuilder"
 import { useEditorDrawerContext } from "~/contexts/useEditorDrawerContext"
 import { useSavePageBlob } from "~/features/editing-experience/hooks/useSavePageBlob"
-import { useQueryParse } from "~/hooks/useQueryParse"
 
 import { useTextEditor } from "../hooks/useTextEditor/useTextEditor"
-import { pageSchema } from "../schema"
 import { isValidProse } from "../utils/isValidProse"
 import { DeleteBlockModal } from "./DeleteBlockModal"
 import { DiscardChangesModal } from "./DiscardChangesModal"
@@ -47,13 +45,8 @@ function TipTapProseComponent({ content }: TipTapComponentProps) {
   const [isContentValid, setIsContentValid] = useState(() =>
     isValidProse(content),
   )
-  const [isDeletingBlock, setIsDeletingBlock] = useState(false)
 
-  const { pageId, siteId } = useQueryParse(pageSchema)
-  const { savePageBlob, isSavingPage: isPending } = useSavePageBlob({
-    pageId,
-    siteId,
-  })
+  const { savePageBlob, isSaving } = useSavePageBlob()
 
   const updatePageState = (editorContent: JSONContent | undefined) => {
     const updatedBlocks = Array.from(previewPageState.content)
@@ -78,20 +71,9 @@ function TipTapProseComponent({ content }: TipTapComponentProps) {
       ...previewPageState,
       content: updatedBlocks,
     }
-    setIsDeletingBlock(true)
-    try {
-      const didSave = await savePageBlob({
-        pageState: newPageState,
-        onBeforeCommit: () => {
-          setDrawerState({ state: "root" })
-          setAddedBlockIndex(null)
-        },
-      })
-      if (didSave) {
-        onDeleteBlockModalClose()
-      }
-    } finally {
-      setIsDeletingBlock(false)
+    if (await savePageBlob(newPageState)) {
+      setAddedBlockIndex(null)
+      onDeleteBlockModalClose()
     }
   }, [
     currActiveIdx,
@@ -100,7 +82,6 @@ function TipTapProseComponent({ content }: TipTapComponentProps) {
     savePageBlob,
     savedPageState.content,
     setAddedBlockIndex,
-    setDrawerState,
   ])
 
   const handleDiscardChanges = () => {
@@ -122,14 +103,12 @@ function TipTapProseComponent({ content }: TipTapComponentProps) {
   }
 
   const handleSaveChanges = useCallback(() => {
-    void savePageBlob({
-      pageState: previewPageState,
-      onAfterCommit: () => {
+    void savePageBlob(previewPageState).then((didSave) => {
+      if (didSave) {
         setAddedBlockIndex(null)
-        setDrawerState({ state: "root" })
-      },
+      }
     })
-  }, [previewPageState, savePageBlob, setAddedBlockIndex, setDrawerState])
+  }, [previewPageState, savePageBlob, setAddedBlockIndex])
 
   return (
     <>
@@ -138,7 +117,7 @@ function TipTapProseComponent({ content }: TipTapComponentProps) {
         isOpen={isDeleteBlockModalOpen}
         onClose={onDeleteBlockModalClose}
         onDelete={handleDeleteBlock}
-        isDeleting={isDeletingBlock || isPending}
+        isDeleting={isSaving}
       />
 
       <DiscardChangesModal
@@ -149,7 +128,7 @@ function TipTapProseComponent({ content }: TipTapComponentProps) {
 
       <VStack bg="white" h="100%" gap="0">
         <DrawerHeader
-          isDisabled={isPending}
+          isDisabled={isSaving}
           onBackClick={() => {
             if (!isEqual(previewPageState, savedPageState)) {
               onDiscardChangesModalOpen()
@@ -181,7 +160,7 @@ function TipTapProseComponent({ content }: TipTapComponentProps) {
               <Button
                 w="100%"
                 onClick={handleSaveChanges}
-                isLoading={isPending}
+                isLoading={isSaving}
                 isDisabled={!isContentValid}
               >
                 Save changes

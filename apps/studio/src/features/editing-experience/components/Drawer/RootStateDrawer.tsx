@@ -231,9 +231,7 @@ export default function RootStateDrawer() {
     },
   })
 
-  const { savePageBlob: savePage, isSavingPage } = useSavePageBlob({
-    pageId,
-    siteId,
+  const { savePageBlob: savePage, isSaving: isSavingPage } = useSavePageBlob({
     errorToastTitle: "Failed to convert page",
   })
 
@@ -298,20 +296,13 @@ export default function RootStateDrawer() {
   }, [savedPageState, setPreviewPageState])
 
   const handleSaveConversionToIndexPage = useCallback(() => {
-    void savePage({
-      pageState: previewPageState,
-      onAfterCommit: () => {
+    void savePage(previewPageState).then((didSave) => {
+      if (didSave) {
         setIsPreviewingIndexPage(false)
         onConfirmConvertIndexPageModalClose()
-        setDrawerState({ state: "root" })
-      },
+      }
     })
-  }, [
-    onConfirmConvertIndexPageModalClose,
-    previewPageState,
-    savePage,
-    setDrawerState,
-  ])
+  }, [onConfirmConvertIndexPageModalClose, previewPageState, savePage])
 
   const pageLayout = previewPageState.layout
 

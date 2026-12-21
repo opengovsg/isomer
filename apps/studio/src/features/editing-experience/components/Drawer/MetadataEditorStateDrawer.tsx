@@ -14,13 +14,11 @@ import { isEmpty, isEqual } from "lodash-es"
 import { useCallback, useMemo } from "react"
 import { useEditorDrawerContext } from "~/contexts/useEditorDrawerContext"
 import { useSavePageBlob } from "~/features/editing-experience/hooks/useSavePageBlob"
-import { useQueryParse } from "~/hooks/useQueryParse"
 import { ajv } from "~/utils/ajv"
 import { ResourceType } from "~prisma/generated/generatedEnums"
 
 import { type CollectionTags } from "../../hooks/useCollectionTags/types"
 import { useCollectionTags } from "../../hooks/useCollectionTags/useCollectionTags"
-import { pageSchema } from "../../schema"
 import { validateRequiredDateFilters } from "../../utils/validateRequiredDateFilters"
 import { validateRequiredTags } from "../../utils/validateRequiredTags"
 import { DiscardChangesModal } from "../DiscardChangesModal"
@@ -42,14 +40,14 @@ export default function MetadataEditorStateDrawer(): JSX.Element {
     onClose: onDiscardChangesModalClose,
   } = useDisclosure()
   const {
+    pageId,
+    siteId,
     type,
     setDrawerState,
     savedPageState,
     previewPageState,
     setPreviewPageState,
   } = useEditorDrawerContext()
-
-  const { pageId, siteId } = useQueryParse(pageSchema)
 
   const isCollectionItem =
     type === ResourceType.CollectionPage || type === ResourceType.CollectionLink
@@ -61,10 +59,7 @@ export default function MetadataEditorStateDrawer(): JSX.Element {
       enabled: isCollectionItem,
     })
 
-  const { savePageBlob, isSavingPage: isPending } = useSavePageBlob({
-    pageId,
-    siteId,
-  })
+  const { savePageBlob, isSaving } = useSavePageBlob()
 
   const metadataSchema = getLayoutPageSchema(previewPageState.layout)
 
@@ -97,11 +92,8 @@ export default function MetadataEditorStateDrawer(): JSX.Element {
   )
 
   const handleSaveChanges = useCallback(() => {
-    void savePageBlob({
-      pageState: previewPageState,
-      onAfterCommit: () => setDrawerState({ state: "root" }),
-    })
-  }, [previewPageState, savePageBlob, setDrawerState])
+    void savePageBlob(previewPageState)
+  }, [previewPageState, savePageBlob])
 
   const handleChange = (data: unknown) => {
     // TODO: Perform actual validation on the data
@@ -129,7 +121,7 @@ export default function MetadataEditorStateDrawer(): JSX.Element {
 
       <Flex flexDir="column" position="relative" h="100%" w="100%">
         <DrawerHeader
-          isDisabled={isPending}
+          isDisabled={isSaving}
           onBackClick={() => {
             if (!isEqual(previewPageState, savedPageState)) {
               onDiscardChangesModalOpen()
@@ -177,7 +169,7 @@ export default function MetadataEditorStateDrawer(): JSX.Element {
           >
             {collectionTags.length > 0 ? (
               <TagsAwareSaveButton
-                isLoading={isPending}
+                isLoading={isSaving}
                 onClick={handleSaveChanges}
                 tags={collectionTags}
                 tagged={(previewPageState.page as { tagged?: string[] }).tagged}
@@ -192,7 +184,7 @@ export default function MetadataEditorStateDrawer(): JSX.Element {
               />
             ) : (
               <SaveButton
-                isLoading={isPending}
+                isLoading={isSaving}
                 onClick={handleSaveChanges}
                 isTagsValid={!isCollectionItem || !isCollectionTagsLoading}
               />

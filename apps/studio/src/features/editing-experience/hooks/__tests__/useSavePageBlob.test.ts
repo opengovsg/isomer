@@ -7,13 +7,27 @@ import { CHANGES_SAVED_PLEASE_PUBLISH_MESSAGE } from "~/features/editing-experie
 import { ResourceType } from "~prisma/generated/generatedEnums"
 
 import { useSavePageBlob } from "../useSavePageBlob"
-import { useSavePageBlobWithAssetUpload } from "../useSavePageBlobWithAssetUpload"
 
 const BASE_PAGE: IsomerSchema = {
   version: "0.1.0",
   layout: "homepage",
   page: {},
   content: [],
+}
+
+const UPDATED_PAGE: IsomerSchema = {
+  ...BASE_PAGE,
+  content: [
+    {
+      type: "prose",
+      content: [
+        {
+          type: "paragraph",
+          content: [{ type: "text", text: "updated" }],
+        },
+      ],
+    },
+  ],
 }
 
 const mutateAsyncMock = vi.hoisted(() => vi.fn())
@@ -23,15 +37,21 @@ const invalidateReadPageAndBlobMock = vi.hoisted(() =>
 const invalidateReadPageMock = vi.hoisted(() =>
   vi.fn(() => Promise.resolve(undefined)),
 )
-const invalidateCountFilterUsageMock = vi.hoisted(() => vi.fn())
+const invalidateCountFilterUsageMock = vi.hoisted(() =>
+  vi.fn(() => Promise.resolve(undefined)),
+)
 const toastMock = vi.hoisted(() => vi.fn())
 const captureSiteEventMock = vi.hoisted(() => vi.fn())
+const setDrawerStateMock = vi.hoisted(() => vi.fn())
 const setSavedPageStateMock = vi.hoisted(() => vi.fn())
 const setPreviewPageStateMock = vi.hoisted(() => vi.fn())
-const uploadAssetMock = vi.hoisted(() => vi.fn())
-const uploadModifiedAssetsMock = vi.hoisted(() => vi.fn())
 
-let editorDrawerType: ResourceType = ResourceType.Page
+let drawerContextState = {
+  pageId: 1,
+  siteId: 2,
+  type: ResourceType.Page as ResourceType,
+  previewPageState: BASE_PAGE,
+}
 
 vi.mock("~/utils/trpc", () => ({
   trpc: {
@@ -69,51 +89,20 @@ vi.mock("~/lib/posthogCapture", () => ({
 
 vi.mock("~/contexts/useEditorDrawerContext", () => ({
   useEditorDrawerContext: () => ({
-    type: editorDrawerType,
+    ...drawerContextState,
+    setDrawerState: setDrawerStateMock,
     setSavedPageState: setSavedPageStateMock,
     setPreviewPageState: setPreviewPageStateMock,
   }),
 }))
 
-vi.mock("~/hooks/useUploadAssetMutation", () => ({
-  useUploadAssetMutation: () => ({
-    mutateAsync: uploadAssetMock,
-    isPending: false,
-  }),
-}))
-
-vi.mock("~/features/editing-experience/components/utils", () => ({
-  uploadModifiedAssets: uploadModifiedAssetsMock,
-}))
-
-const renderSaveHook = (
-  options: Parameters<typeof useSavePageBlob>[0] = { pageId: 1, siteId: 2 },
-) => renderHook(() => useSavePageBlob(options))
-
-const renderSaveWithAssetHook = (
-  options: Parameters<typeof useSavePageBlobWithAssetUpload>[0] = {
+beforeEach(() => {
+  drawerContextState = {
     pageId: 1,
     siteId: 2,
-  },
-) => renderHook(() => useSavePageBlobWithAssetUpload(options))
-
-const PAGE_WITH_BLOCK: IsomerSchema = {
-  ...BASE_PAGE,
-  content: [
-    {
-      type: "prose",
-      content: [
-        {
-          type: "paragraph",
-          content: [{ type: "text", text: "hello" }],
-        },
-      ],
-    },
-  ],
-}
-
-beforeEach(() => {
-  editorDrawerType = ResourceType.Page
+    type: ResourceType.Page,
+    previewPageState: BASE_PAGE,
+  }
   mutateAsyncMock.mockReset()
   mutateAsyncMock.mockResolvedValue(undefined)
   invalidateReadPageAndBlobMock.mockClear()
@@ -121,31 +110,36 @@ beforeEach(() => {
   invalidateCountFilterUsageMock.mockClear()
   toastMock.mockClear()
   captureSiteEventMock.mockClear()
+  setDrawerStateMock.mockClear()
   setSavedPageStateMock.mockClear()
   setPreviewPageStateMock.mockClear()
-  uploadModifiedAssetsMock.mockReset()
 })
 
 describe("useSavePageBlob", () => {
-  it("commits saved page state, telemetry, cache invalidation, and custom success toast on success", async () => {
+  it("commits saved state, resets drawer, fires telemetry, invalidates caches, and shows custom toast on success", async () => {
     // Arrange
-    const { result } = renderSaveHook({
+    drawerContextState = {
+      ...drawerContextState,
       pageId: 10,
       siteId: 20,
-      successToastTitle: "Custom saved message",
-    })
+    }
+    const { result } = renderHook(() =>
+      useSavePageBlob({ successToastTitle: "Custom saved message" }),
+    )
 
     // Act
     let didSave = false
     await act(async () => {
-      didSave = await result.current.savePageBlob({
-        pageState: BASE_PAGE,
-        onAfterCommit: () => {},
-      })
+      didSave = await result.current.savePageBlob(BASE_PAGE)
     })
 
     // Assert
     expect(didSave).toBe(true)
+    expect(mutateAsyncMock).toHaveBeenCalledWith({
+      pageId: 10,
+      siteId: 20,
+      content: JSON.stringify(BASE_PAGE),
+    })
     expect(captureSiteEventMock).toHaveBeenCalledWith("page_changes_saved", 20)
     expect(invalidateReadPageAndBlobMock).toHaveBeenCalledWith({
       pageId: 10,
@@ -156,8 +150,9 @@ describe("useSavePageBlob", () => {
       siteId: 20,
     })
     expect(invalidateCountFilterUsageMock).not.toHaveBeenCalled()
+    expect(setDrawerStateMock).toHaveBeenCalledWith({ state: "root" })
     expect(setSavedPageStateMock).toHaveBeenCalledWith(BASE_PAGE)
-    expect(setPreviewPageStateMock).toHaveBeenCalledWith(BASE_PAGE)
+    expect(setPreviewPageStateMock).not.toHaveBeenCalled()
     expect(toastMock).toHaveBeenCalledWith(
       expect.objectContaining({
         status: "success",
@@ -166,41 +161,73 @@ describe("useSavePageBlob", () => {
     )
   })
 
-  it("invalidates countFilterUsage for collection pages", async () => {
+  it("uses the default success toast and invalidates countFilterUsage for collection pages", async () => {
     // Arrange
-    editorDrawerType = ResourceType.CollectionPage
-    const { result } = renderSaveHook({ pageId: 1, siteId: 1 })
+    drawerContextState.type = ResourceType.CollectionPage
+    const { result } = renderHook(() => useSavePageBlob())
 
     // Act
     await act(async () => {
-      await result.current.savePageBlob({ pageState: BASE_PAGE })
+      await result.current.savePageBlob(BASE_PAGE)
     })
 
     // Assert
     expect(invalidateCountFilterUsageMock).toHaveBeenCalled()
+    expect(toastMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        status: "success",
+        title: CHANGES_SAVED_PLEASE_PUBLISH_MESSAGE,
+      }),
+    )
   })
 
-  it("shows default error toast and skips commit and success cleanup on failure", async () => {
+  it("resets the drawer before committing saved and preview state when pageState differs from preview", async () => {
+    // Arrange
+    const callOrder: string[] = []
+    setDrawerStateMock.mockImplementation(() => {
+      callOrder.push("setDrawerState")
+    })
+    setSavedPageStateMock.mockImplementation(() => {
+      callOrder.push("setSavedPageState")
+    })
+    setPreviewPageStateMock.mockImplementation(() => {
+      callOrder.push("setPreviewPageState")
+    })
+    const { result } = renderHook(() => useSavePageBlob())
+
+    // Act
+    await act(async () => {
+      await result.current.savePageBlob(UPDATED_PAGE)
+    })
+
+    // Assert
+    expect(callOrder).toEqual([
+      "setDrawerState",
+      "setSavedPageState",
+      "setPreviewPageState",
+    ])
+    expect(setPreviewPageStateMock).toHaveBeenCalledWith(UPDATED_PAGE)
+  })
+
+  it("shows default error toast and skips drawer reset, state commit, telemetry, and invalidation on failure", async () => {
     // Arrange
     mutateAsyncMock.mockRejectedValueOnce(new Error("network down"))
-    const afterCommit = vi.fn()
-    const { result } = renderSaveHook({ pageId: 1, siteId: 1 })
+    const { result } = renderHook(() => useSavePageBlob())
 
     // Act
     let didSave = true
     await act(async () => {
-      didSave = await result.current.savePageBlob({
-        pageState: BASE_PAGE,
-        onAfterCommit: afterCommit,
-      })
+      didSave = await result.current.savePageBlob(UPDATED_PAGE)
     })
 
     // Assert
     expect(didSave).toBe(false)
+    expect(setDrawerStateMock).not.toHaveBeenCalled()
     expect(setSavedPageStateMock).not.toHaveBeenCalled()
     expect(setPreviewPageStateMock).not.toHaveBeenCalled()
-    expect(afterCommit).not.toHaveBeenCalled()
     expect(captureSiteEventMock).not.toHaveBeenCalled()
+    expect(invalidateReadPageAndBlobMock).not.toHaveBeenCalled()
+    expect(invalidateReadPageMock).not.toHaveBeenCalled()
     expect(toastMock).toHaveBeenCalledWith(
       expect.objectContaining({
         status: "error",
@@ -213,111 +240,21 @@ describe("useSavePageBlob", () => {
   it("uses a custom error toast title on failure", async () => {
     // Arrange
     mutateAsyncMock.mockRejectedValueOnce(new Error("boom"))
-    const { result } = renderSaveHook({
-      pageId: 1,
-      siteId: 1,
-      errorToastTitle: "Failed to convert page",
-    })
+    const { result } = renderHook(() =>
+      useSavePageBlob({ errorToastTitle: "Failed to convert page" }),
+    )
 
     // Act
     await act(async () => {
-      await result.current.savePageBlob({ pageState: BASE_PAGE })
+      await result.current.savePageBlob(BASE_PAGE)
     })
 
     // Assert
     expect(toastMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        title: "Failed to convert page",
-      }),
-    )
-  })
-
-  it("runs onBeforeCommit before committing saved page state", async () => {
-    // Arrange
-    const callOrder: string[] = []
-    const onBeforeCommit = () => {
-      callOrder.push("onBeforeCommit")
-    }
-    setSavedPageStateMock.mockImplementation(() => {
-      callOrder.push("setSavedPageState")
-    })
-    const { result } = renderSaveHook({ pageId: 1, siteId: 1 })
-
-    // Act
-    await act(async () => {
-      await result.current.savePageBlob({
-        pageState: BASE_PAGE,
-        onBeforeCommit,
-      })
-    })
-
-    // Assert
-    expect(callOrder).toEqual(["onBeforeCommit", "setSavedPageState"])
-  })
-
-  it("aborts save on partial asset upload failure and retains failed uploads", async () => {
-    // Arrange
-    const failedAsset = { path: "image.src", file: new File([], "a.png") }
-    const setModifiedAssets = vi.fn()
-    const setPreviewPageState = vi.fn()
-    uploadModifiedAssetsMock.mockImplementation(
-      ({ onError }: { onError: (failed: unknown[]) => void }) => {
-        onError([failedAsset])
-        return Promise.resolve(false)
-      },
-    )
-    const { result } = renderSaveWithAssetHook({ pageId: 1, siteId: 1 })
-
-    // Act
-    let didSave = true
-    await act(async () => {
-      didSave = await result.current.savePageBlobWithAssetUpload({
-        previewPageState: PAGE_WITH_BLOCK,
-        setPreviewPageState,
-        modifiedAssets: [failedAsset],
-        setModifiedAssets,
-        uploadBlockIdx: 0,
-      })
-    })
-
-    // Assert
-    expect(didSave).toBe(false)
-    expect(mutateAsyncMock).not.toHaveBeenCalled()
-    expect(setModifiedAssets).toHaveBeenCalledWith([failedAsset])
-    expect(setPreviewPageState).toHaveBeenCalled()
-    expect(toastMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        title: "Error uploading files/images",
         status: "error",
-      }),
-    )
-  })
-
-  it("clears modified assets after upload and save succeed", async () => {
-    // Arrange
-    const setModifiedAssets = vi.fn()
-    const setPreviewPageState = vi.fn()
-    uploadModifiedAssetsMock.mockResolvedValue(true)
-    const { result } = renderSaveWithAssetHook({ pageId: 1, siteId: 1 })
-
-    // Act
-    await act(async () => {
-      await result.current.savePageBlobWithAssetUpload({
-        previewPageState: PAGE_WITH_BLOCK,
-        setPreviewPageState,
-        modifiedAssets: [{ path: "x", file: new File([], "b.png") }],
-        setModifiedAssets,
-        uploadBlockIdx: 0,
-      })
-    })
-
-    // Assert
-    expect(mutateAsyncMock).toHaveBeenCalled()
-    expect(setModifiedAssets).toHaveBeenCalledWith([])
-    expect(toastMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        status: "success",
-        title: CHANGES_SAVED_PLEASE_PUBLISH_MESSAGE,
+        title: "Failed to convert page",
+        description: "boom",
       }),
     )
   })

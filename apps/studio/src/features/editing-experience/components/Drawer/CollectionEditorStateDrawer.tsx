@@ -11,10 +11,8 @@ import { useCallback, useMemo } from "react"
 import { useEditorDrawerContext } from "~/contexts/useEditorDrawerContext"
 import { useCanManageCollectionFilters } from "~/features/editing-experience/hooks/canManageCollectionFilters"
 import { useSavePageBlob } from "~/features/editing-experience/hooks/useSavePageBlob"
-import { useQueryParse } from "~/hooks/useQueryParse"
 import { ajv } from "~/utils/ajv"
 
-import { pageSchema } from "../../schema"
 import {
   COLLECTION_DISPLAY_SAVED_MESSAGE,
   FILTER_SAVED_MESSAGE,
@@ -39,7 +37,6 @@ export default function CollectionEditorStateDrawer(): JSX.Element {
   } = useEditorDrawerContext()
 
   const canManageFilters = useCanManageCollectionFilters()
-  const { pageId, siteId } = useQueryParse(pageSchema)
 
   const drawerStateType = useMemo(() => {
     if (drawerState.state !== "collectionEditor") {
@@ -48,10 +45,8 @@ export default function CollectionEditorStateDrawer(): JSX.Element {
     return drawerState.type
   }, [drawerState])
 
-  const { savePageBlob, isSavingPage: isPending } = useSavePageBlob({
-    pageId,
-    siteId,
-    successToastTitle: () =>
+  const { savePageBlob, isSaving } = useSavePageBlob({
+    successToastTitle:
       drawerStateType === "filter"
         ? FILTER_SAVED_MESSAGE
         : COLLECTION_DISPLAY_SAVED_MESSAGE,
@@ -90,11 +85,8 @@ export default function CollectionEditorStateDrawer(): JSX.Element {
   )
 
   const handleSaveChanges = useCallback(() => {
-    void savePageBlob({
-      pageState: previewPageState,
-      onAfterCommit: () => setDrawerState({ state: "root" }),
-    })
-  }, [previewPageState, savePageBlob, setDrawerState])
+    void savePageBlob(previewPageState)
+  }, [previewPageState, savePageBlob])
 
   const handleChange = (data: unknown) => {
     if (validateFn(data)) {
@@ -121,7 +113,7 @@ export default function CollectionEditorStateDrawer(): JSX.Element {
 
       <Flex flexDir="column" position="relative" h="100%" w="100%">
         <DrawerHeader
-          isDisabled={isPending}
+          isDisabled={isSaving}
           onBackClick={() => {
             if (!isEqual(previewPageState, savedPageState)) {
               onDiscardChangesModalOpen()
@@ -170,7 +162,7 @@ export default function CollectionEditorStateDrawer(): JSX.Element {
             py="1.5rem"
             px="2rem"
           >
-            <SaveButton isLoading={isPending} onClick={handleSaveChanges} />
+            <SaveButton isLoading={isSaving} onClick={handleSaveChanges} />
           </Box>
         </ErrorProvider>
       </Flex>

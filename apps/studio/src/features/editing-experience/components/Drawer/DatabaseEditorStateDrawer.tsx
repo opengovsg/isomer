@@ -13,10 +13,8 @@ import { isEmpty, isEqual } from "lodash-es"
 import { useCallback } from "react"
 import { useEditorDrawerContext } from "~/contexts/useEditorDrawerContext"
 import { useSavePageBlob } from "~/features/editing-experience/hooks/useSavePageBlob"
-import { useQueryParse } from "~/hooks/useQueryParse"
 import { ajv } from "~/utils/ajv"
 
-import { pageSchema } from "../../schema"
 import { DiscardChangesModal } from "../DiscardChangesModal"
 import { ErrorProvider, useBuilderErrors } from "../form-builder/ErrorProvider"
 import FormBuilder from "../form-builder/FormBuilder"
@@ -44,18 +42,11 @@ export default function DatabaseEditorStateDrawer(): JSX.Element {
     previewPageState,
   } = useEditorDrawerContext()
 
-  const { pageId, siteId } = useQueryParse(pageSchema)
-  const { savePageBlob, isSavingPage: isPending } = useSavePageBlob({
-    pageId,
-    siteId,
-  })
+  const { savePageBlob, isSaving } = useSavePageBlob()
 
   const handleSaveChanges = useCallback(() => {
-    void savePageBlob({
-      pageState: previewPageState,
-      onAfterCommit: () => setDrawerState({ state: "root" }),
-    })
-  }, [previewPageState, savePageBlob, setDrawerState])
+    void savePageBlob(previewPageState)
+  }, [previewPageState, savePageBlob])
 
   const handleChange = (data: unknown) => {
     const newPageState = {
@@ -85,7 +76,7 @@ export default function DatabaseEditorStateDrawer(): JSX.Element {
 
       <Flex flexDir="column" position="relative" h="100%" w="100%">
         <DrawerHeader
-          isDisabled={isPending}
+          isDisabled={isSaving}
           onBackClick={() => {
             if (!isEqual(previewPageState, savedPageState)) {
               onDiscardChangesModalOpen()
@@ -116,7 +107,7 @@ export default function DatabaseEditorStateDrawer(): JSX.Element {
             py="1.5rem"
             px="2rem"
           >
-            <SaveButton onClick={handleSaveChanges} isLoading={isPending} />
+            <SaveButton onClick={handleSaveChanges} isLoading={isSaving} />
           </Box>
         </ErrorProvider>
       </Flex>

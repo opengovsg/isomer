@@ -3,14 +3,13 @@ import { Box, Flex, HStack, useDisclosure } from "@chakra-ui/react"
 import { Button, IconButton } from "@opengovsg/design-system-react"
 import { getComponentSchema } from "@opengovsg/isomer-components"
 import { isEmpty, isEqual } from "lodash-es"
-import { useCallback, useMemo, useState } from "react"
+import { useCallback, useMemo } from "react"
 import { BiTrash } from "react-icons/bi"
 import { useEditorDrawerContext } from "~/contexts/useEditorDrawerContext"
-import { useSavePageBlobWithAssetUpload } from "~/features/editing-experience/hooks/useSavePageBlobWithAssetUpload"
-import { useQueryParse } from "~/hooks/useQueryParse"
+import { useSavePageBlob } from "~/features/editing-experience/hooks/useSavePageBlob"
+import { useUploadBlockAssets } from "~/features/editing-experience/hooks/useUploadBlockAssets"
 import { ajv } from "~/utils/ajv"
 
-import { pageSchema } from "../../schema"
 import { DeleteBlockModal } from "../DeleteBlockModal"
 import { DiscardChangesModal } from "../DiscardChangesModal"
 import { ErrorProvider, useBuilderErrors } from "../form-builder/ErrorProvider"
@@ -37,18 +36,12 @@ export default function ComplexEditorStateDrawer(): JSX.Element {
     setSavedPageState,
     previewPageState,
     setPreviewPageState,
-    modifiedAssets,
     setModifiedAssets,
   } = useEditorDrawerContext()
-  const [isDeletingBlock, setIsDeletingBlock] = useState(false)
 
-  const { pageId, siteId } = useQueryParse(pageSchema)
-
-  const { savePageBlob, savePageBlobWithAssetUpload, isSaving } =
-    useSavePageBlobWithAssetUpload({
-      pageId,
-      siteId,
-    })
+  const { savePageBlob, isSaving: isSavingPage } = useSavePageBlob()
+  const { uploadBlockAssets, isUploading } = useUploadBlockAssets()
+  const isSaving = isSavingPage || isUploading
 
   const handleDeleteBlock = useCallback(async () => {
     const currentBlock = savedPageState.content[currActiveIdx]
@@ -69,20 +62,9 @@ export default function ComplexEditorStateDrawer(): JSX.Element {
       content: updatedBlocks,
     }
 
-    setIsDeletingBlock(true)
-    try {
-      const didSave = await savePageBlob({
-        pageState: newPageState,
-        onBeforeCommit: () => {
-          setDrawerState({ state: "root" })
-          setAddedBlockIndex(null)
-        },
-      })
-      if (didSave) {
-        onDeleteBlockModalClose()
-      }
-    } finally {
-      setIsDeletingBlock(false)
+    if (await savePageBlob(newPageState)) {
+      setAddedBlockIndex(null)
+      onDeleteBlockModalClose()
     }
   }, [
     currActiveIdx,
@@ -91,7 +73,6 @@ export default function ComplexEditorStateDrawer(): JSX.Element {
     savePageBlob,
     savedPageState.content,
     setAddedBlockIndex,
-    setDrawerState,
   ])
 
   const handleDiscardChanges = useCallback(() => {
@@ -138,27 +119,13 @@ export default function ComplexEditorStateDrawer(): JSX.Element {
   )
 
   const handleSave = useCallback(async () => {
-    await savePageBlobWithAssetUpload({
-      previewPageState,
-      setPreviewPageState,
-      modifiedAssets,
-      setModifiedAssets,
-      uploadBlockIdx: currActiveIdx,
-      onAfterCommit: () => {
-        setDrawerState({ state: "root" })
-        setAddedBlockIndex(null)
-      },
-    })
-  }, [
-    currActiveIdx,
-    modifiedAssets,
-    previewPageState,
-    savePageBlobWithAssetUpload,
-    setAddedBlockIndex,
-    setDrawerState,
-    setModifiedAssets,
-    setPreviewPageState,
-  ])
+    const nextPageState = await uploadBlockAssets()
+    if (!nextPageState) return
+    if (await savePageBlob(nextPageState)) {
+      setModifiedAssets([])
+      setAddedBlockIndex(null)
+    }
+  }, [savePageBlob, setAddedBlockIndex, setModifiedAssets, uploadBlockAssets])
 
   const component = previewPageState.content[currActiveIdx]
   const componentType = component?.type
@@ -198,7 +165,7 @@ export default function ComplexEditorStateDrawer(): JSX.Element {
         isOpen={isDeleteBlockModalOpen}
         onClose={onDeleteBlockModalClose}
         onDelete={handleDeleteBlock}
-        isDeleting={isDeletingBlock || isSaving}
+        isDeleting={isSaving}
       />
 
       <DiscardChangesModal
