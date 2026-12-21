@@ -20,6 +20,7 @@ import { DiscardChangesModal } from "./DiscardChangesModal"
 import { DrawerHeader } from "./Drawer/DrawerHeader"
 import { TiptapTextEditor } from "./form-builder/renderers/TipTapEditor"
 import { revealEmptyTableCaptions } from "./TableCaption/captionValidation"
+import { normalizeTableCaptionsInContent } from "./TableCaption/utils"
 
 interface TipTapComponentProps {
   content: ProseProps
@@ -174,12 +175,14 @@ function TipTapProseComponent({ content }: TipTapComponentProps) {
                 w="100%"
                 onClick={() => {
                   if (revealEmptyTableCaptions()) return
-                  setSavedPageState(previewPageState)
+                  const nextPageState =
+                    normalizeTableCaptionsInContent(previewPageState)
+                  setSavedPageState(nextPageState)
                   mutate(
                     {
                       pageId,
                       siteId,
-                      content: JSON.stringify(previewPageState),
+                      content: JSON.stringify(nextPageState),
                     },
                     {
                       onSuccess: () => {

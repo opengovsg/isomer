@@ -20,7 +20,11 @@ import {
   areTableCaptionErrorsRevealed,
   subscribeTableCaptionErrors,
 } from "./captionValidation"
-import { isEmptyTableCaption, isPlaceholderTableCaption } from "./utils"
+import {
+  isEmptyTableCaption,
+  isPlaceholderTableCaption,
+  normalizeTableCaption,
+} from "./utils"
 
 export const TABLE_CAPTION_PLACEHOLDER =
   "Describe this table for screen readers"
@@ -36,14 +40,35 @@ export interface TableCaptionProps {
   getPos: () => number | undefined
 }
 
+const syncTextareaSize = (
+  textarea: HTMLTextAreaElement,
+  value: string,
+): void => {
+  if (textarea.value !== value) textarea.value = value
+  // Hidden expanded-table siblings have width 0; measuring then collapses
+  // the field and it stays collapsed after the table is shown again.
+  if (textarea.clientWidth === 0) return
+  textarea.style.height = "auto"
+  textarea.style.height = `${textarea.scrollHeight}px`
+}
+
 const useUncontrolledAutosizeTextarea = (value: string) => {
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   useLayoutEffect(() => {
     const textarea = textareaRef.current
     if (!textarea) return
-    if (textarea.value !== value) textarea.value = value
-    textarea.style.height = "auto"
-    textarea.style.height = `${textarea.scrollHeight}px`
+    syncTextareaSize(textarea, value)
+    let lastWidth = textarea.clientWidth
+    const observer = new ResizeObserver(() => {
+      if (textarea.clientWidth === 0 || textarea.clientWidth === lastWidth) {
+        return
+      }
+      lastWidth = textarea.clientWidth
+      syncTextareaSize(textarea, value)
+    })
+    observer.observe(textarea)
+    if (textarea.parentElement) observer.observe(textarea.parentElement)
+    return () => observer.disconnect()
   }, [value])
   return textareaRef
 }
@@ -59,7 +84,14 @@ export const TableCaption = ({
 }: TableCaptionProps) => {
   const switchId = useId()
   const errorId = useId()
-  const value = isPlaceholderTableCaption(caption) ? "" : caption
+  const normalizedCaption = normalizeTableCaption(caption)
+  // Legacy defaults look empty until the author types. After that, keep the
+  // typed text even when it equals a legacy default such as "Table caption".
+  const [hasEditedCaption, setHasEditedCaption] = useState(false)
+  const value =
+    !hasEditedCaption && isPlaceholderTableCaption(normalizedCaption)
+      ? ""
+      : normalizedCaption
   const textareaRef = useUncontrolledAutosizeTextarea(value)
 
   const expanded = useSyncExternalStore(
@@ -97,7 +129,12 @@ export const TableCaption = ({
           bg="transparent"
           outline="none"
           cursor="pointer"
-          _focus={{ cursor: "text" }}
+          // Save focuses this field with element.focus(), which may not match
+          // :focus-visible, so the ring is tied to :focus.
+          _focus={{
+            cursor: "text",
+            boxShadow: "focus",
+          }}
           textStyle="body-2"
           color="base.content.default"
           _placeholder={{ color: "base.content.medium" }}
@@ -110,7 +147,11 @@ export const TableCaption = ({
             if (isEmptyTableCaption(caption)) setIsFlagged(true)
           }}
           onChange={(event) => {
-            const nextCaption = event.target.value.replace(/\s*\n\s*/g, " ")
+            const nextCaption = normalizeTableCaption(event.target.value)
+            if (event.target.value !== nextCaption) {
+              event.target.value = nextCaption
+            }
+            setHasEditedCaption(true)
             if (isEmptyTableCaption(nextCaption)) setIsFlagged(true)
             onCaptionChange(nextCaption)
           }}

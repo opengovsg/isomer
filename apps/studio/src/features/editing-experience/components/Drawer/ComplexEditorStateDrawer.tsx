@@ -4,7 +4,7 @@ import { Box, Flex, HStack, useDisclosure } from "@chakra-ui/react"
 import { Button, IconButton, useToast } from "@opengovsg/design-system-react"
 import { getComponentSchema } from "@opengovsg/isomer-components"
 import { cloneDeep, isEmpty, isEqual } from "lodash-es"
-import { useCallback, useMemo } from "react"
+import { useCallback, useEffect, useMemo, useRef } from "react"
 import { BiTrash } from "react-icons/bi"
 import { BRIEF_TOAST_SETTINGS } from "~/constants/toast"
 import { useEditorDrawerContext } from "~/contexts/EditorDrawerContext"
@@ -22,6 +22,7 @@ import { DiscardChangesModal } from "../DiscardChangesModal"
 import { ErrorProvider, useBuilderErrors } from "../form-builder/ErrorProvider"
 import FormBuilder from "../form-builder/FormBuilder"
 import { revealEmptyTableCaptions } from "../TableCaption/captionValidation"
+import { normalizeTableCaptionsInContent } from "../TableCaption/utils"
 import { uploadModifiedAssets } from "../utils"
 import { DrawerHeader } from "./DrawerHeader"
 
@@ -166,12 +167,24 @@ export default function ComplexEditorStateDrawer(): JSX.Element {
     [currActiveIdx, setPreviewPageState],
   )
 
+  const previewPageStateRef = useRef(previewPageState)
+  useEffect(() => {
+    previewPageStateRef.current = previewPageState
+  }, [previewPageState])
+
   const handleSave = useCallback(async () => {
     if (revealEmptyTableCaptions()) return
-    let newPageState = previewPageState
+    // JsonForms emits accordion edits about 10ms later. Wait so Save writes
+    // the caption the live editor just validated.
+    await new Promise((resolve) => {
+      setTimeout(resolve, 50)
+    })
+    if (revealEmptyTableCaptions()) return
+    const latestPageState = previewPageStateRef.current
+    let newPageState = normalizeTableCaptionsInContent(latestPageState)
 
     if (modifiedAssets.length > 0) {
-      const updatedBlocks = Array.from(previewPageState.content)
+      const updatedBlocks = Array.from(latestPageState.content)
       const newBlock = cloneDeep(updatedBlocks[currActiveIdx])
 
       if (!newBlock) {
@@ -184,10 +197,10 @@ export default function ComplexEditorStateDrawer(): JSX.Element {
         uploadAsset,
         onSuccess: (block: IsomerComponent) => {
           updatedBlocks[currActiveIdx] = block
-          newPageState = {
-            ...previewPageState,
+          newPageState = normalizeTableCaptionsInContent({
+            ...latestPageState,
             content: updatedBlocks,
-          }
+          })
         },
         onError: (failedUploads: ModifiedAsset[]) => {
           const failedUploadsCount = failedUploads.length
@@ -231,7 +244,6 @@ export default function ComplexEditorStateDrawer(): JSX.Element {
     currActiveIdx,
     modifiedAssets,
     pageId,
-    previewPageState,
     savePage,
     setAddedBlockIndex,
     setDrawerState,

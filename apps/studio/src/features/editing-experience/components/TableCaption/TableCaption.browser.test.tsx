@@ -42,10 +42,12 @@ const Harness = ({
   initialContent,
   onEditorReady,
   pageAction,
+  width,
 }: {
   initialContent: JSONContent
   onEditorReady?: (editor: TiptapEditor) => void
   pageAction?: string
+  width?: number
 }) => {
   const [content, setContent] = useState<JSONContent | undefined>(
     initialContent,
@@ -57,19 +59,19 @@ const Harness = ({
   if (!editor) return null
 
   return (
-    <>
+    <div style={width ? { width } : undefined}>
       {pageAction ? <button type="button">{pageAction}</button> : null}
       <Editor
         editor={editor}
         menubar={() => <button type="button">Page toolbar</button>}
       />
-    </>
+    </div>
   )
 }
 
 const renderHarness = (
   initialContent: JSONContent,
-  options?: { pageAction?: string },
+  options?: { pageAction?: string; width?: number },
 ) => {
   let editor: TiptapEditor | undefined
   const utils = render(
@@ -80,6 +82,7 @@ const renderHarness = (
           editor = e
         }}
         pageAction={options?.pageAction}
+        width={options?.width}
       />
     </ThemeProvider>,
   )
@@ -284,6 +287,22 @@ describe("TableCaption", () => {
     expect(textarea).toHaveValue("Fees")
   })
 
+  it("keeps a caption that starts with a legacy default while typing", async () => {
+    // Arrange
+    const { getEditor } = renderHarness({
+      type: "prose",
+      content: [tableContent("")],
+    })
+    const textarea = await getCaptionTextarea()
+
+    // Act
+    await userEvent.type(textarea, "Table caption for fees")
+
+    // Assert
+    expect(textarea).toHaveValue("Table caption for fees")
+    expect(getTableCaptions(getEditor()!)).toEqual(["Table caption for fees"])
+  })
+
   it("moves the caret into the first cell on Enter without adding a newline", async () => {
     // Arrange
     const { getEditor } = renderHarness({
@@ -308,17 +327,94 @@ describe("TableCaption", () => {
 
   it("accepts a long caption without a length limit", async () => {
     // Arrange
-    const longCaption = "Fees for the 2026 intake ".repeat(20).trim()
-
-    // Act
+    const longCaption = "Fees for the 2026 intake ".repeat(8).trim()
     const { getEditor } = renderHarness({
       type: "prose",
-      content: [tableContent(longCaption)],
+      content: [tableContent("")],
+    })
+    const textarea = await getCaptionTextarea()
+
+    // Act
+    await userEvent.type(textarea, longCaption)
+
+    // Assert
+    expect(textarea).toHaveValue(longCaption)
+    expect(getTableCaptions(getEditor()!)).toEqual([longCaption])
+  })
+
+  it("flattens a pasted line break in the field and the stored caption", async () => {
+    // Arrange
+    const { getEditor } = renderHarness({
+      type: "prose",
+      content: [tableContent("Fees 2026")],
+    })
+    const textarea = (await getCaptionTextarea()) as HTMLTextAreaElement
+    await userEvent.click(textarea)
+    textarea.setSelectionRange(4, 5)
+
+    // Act
+    // Set the value through the prototype setter so React's value tracker
+    // still sees a change and fires onChange, matching a real paste.
+    const setTextareaValue = Object.getOwnPropertyDescriptor(
+      HTMLTextAreaElement.prototype,
+      "value",
+    )?.set
+    setTextareaValue?.call(textarea, "Fees\n2026")
+    textarea.dispatchEvent(new Event("input", { bubbles: true }))
+
+    // Assert
+    await waitFor(() => {
+      expect(textarea).toHaveValue("Fees 2026")
+      expect(getTableCaptions(getEditor()!)).toEqual(["Fees 2026"])
+    })
+  })
+
+  it("shows a loaded multiline caption on one line", async () => {
+    // Arrange / Act
+    renderHarness({
+      type: "prose",
+      content: [tableContent("Fees\nfor 2026")],
     })
 
     // Assert
-    expect(await getCaptionTextarea()).toHaveValue(longCaption)
-    expect(getTableCaptions(getEditor()!)).toEqual([longCaption])
+    expect(await getCaptionTextarea()).toHaveValue("Fees for 2026")
+  })
+
+  it("grows a long caption after the editor narrows", async () => {
+    // Arrange
+    const longCaption =
+      "Fees payable by each category of applicant for the 2026 intake including application enrolment and miscellaneous fees"
+    const { rerender } = renderHarness(
+      {
+        type: "prose",
+        content: [tableContent(longCaption)],
+      },
+      { width: 800 },
+    )
+    await getCaptionTextarea()
+
+    // Act
+    rerender(
+      <ThemeProvider theme={theme}>
+        <Harness
+          initialContent={{
+            type: "prose",
+            content: [tableContent(longCaption)],
+          }}
+          width={480}
+        />
+      </ThemeProvider>,
+    )
+
+    // Assert
+    await waitFor(() => {
+      const next = screen.getByRole<HTMLTextAreaElement>("textbox", {
+        name: "Table caption",
+      })
+      expect(next.clientWidth).toBeGreaterThan(0)
+      expect(next.scrollHeight).toBeLessThanOrEqual(next.clientHeight + 1)
+      expect(next.getBoundingClientRect().height).toBeGreaterThan(40)
+    })
   })
 
   it("gives newly inserted tables an empty, shown caption", async () => {
@@ -376,6 +472,24 @@ describe("TableCaption", () => {
 
     // Assert
     expect(attrs).toMatchObject({ showCaption: false })
+  })
+
+  it("shows a focus ring when the caption field is focused", async () => {
+    // Arrange
+    renderHarness({
+      type: "prose",
+      content: [tableContent("Fees")],
+    })
+    const textarea = await getCaptionTextarea()
+
+    // Act
+    textarea.focus()
+
+    // Assert
+    await waitFor(() => {
+      expect(textarea).toHaveFocus()
+      expect(getComputedStyle(textarea).boxShadow).not.toBe("none")
+    })
   })
 
   it("flags an empty caption when the caption field loses focus", async () => {

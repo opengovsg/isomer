@@ -2,6 +2,7 @@ import type { TableProps } from "~/interfaces"
 import { useId } from "react"
 import { getTableCellBackgroundColorCss } from "~/constants/tableCellBackgroundColor"
 import { tv } from "~/lib/tv"
+import { getHtmlAsPlainText } from "~/utils/getTextAsHtml"
 
 import { BaseParagraph } from "../../internal/BaseParagraph"
 import { Divider } from "../Divider"
@@ -36,7 +37,12 @@ const captionStyles = tv({
   },
   variants: {
     isVisible: {
-      true: { base: "sticky left-0 w-[100cqw] pb-4 text-left" },
+      // max-width, not a definite 100cqw width: a definite caption width
+      // becomes the table's minimum and stretches narrow authored tables.
+      // 100vw is the fallback when container query units are unavailable.
+      true: {
+        base: "sticky left-0 max-w-[100vw] pb-4 text-left supports-[width:1cqw]:max-w-[100cqw]",
+      },
       false: { text: "sr-only" },
     },
   },
@@ -64,13 +70,15 @@ export const Table = ({
   const layout = resolveTableLayout(content, columnWidths)
   const authorWidth = layout.kind === "author"
   const captionClasses = captionStyles({ isVisible: showCaption })
+  const captionName = getHtmlAsPlainText(caption).trim()
+  const hasCaptionName = captionName !== ""
 
   return (
     <div className="[&:not(:first-child)]:mt-7">
       <div
         className="overflow-x-auto [container-type:inline-size]"
-        role="region"
-        aria-labelledby={captionId}
+        role={hasCaptionName ? "region" : undefined}
+        aria-labelledby={hasCaptionName ? captionId : undefined}
         tabIndex={0}
       >
         <table
@@ -83,10 +91,16 @@ export const Table = ({
           }
         >
           <caption id={captionId} className={captionClasses.base()}>
-            <BaseParagraph
-              content={caption}
-              className={captionClasses.text()}
-            />
+            {showCaption ? (
+              <BaseParagraph
+                content={caption}
+                className={captionClasses.text()}
+              />
+            ) : (
+              // Hidden captions stay readable, but links inside them would
+              // otherwise remain in the tab order after sr-only clipping.
+              <p className={captionClasses.text()}>{captionName}</p>
+            )}
           </caption>
           {layout.kind !== "auto" && (
             <colgroup>

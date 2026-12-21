@@ -2203,6 +2203,51 @@ describe("TableBubbleMenu", () => {
     })
   })
 
+  it("keeps the open menu inside the viewport when the cell is at the right edge", async () => {
+    // Arrange: pin a table to the right edge so the list would otherwise
+    // overflow past the viewport.
+    let editor: Editor | undefined
+
+    const PinnedHarness = () => {
+      const e = useTextEditor({ data: SEED_CONTENT, handleChange: () => null })
+      useEffect(() => {
+        if (e) editor = e
+      }, [e])
+      return (
+        <div style={{ position: "fixed", top: 80, right: 0, width: 180 }}>
+          {e && <TableBubbleMenu editor={e} />}
+          {e && <EditorContent editor={e} />}
+        </div>
+      )
+    }
+
+    const { findByRole, findByText } = render(
+      <ThemeProvider theme={theme}>
+        <PinnedHarness />
+      </ThemeProvider>,
+    )
+    await waitFor(() => {
+      if (!editor) throw new Error("editor not ready")
+    })
+    const readyEditor = editor!
+
+    selectCells(readyEditor, 2, 2)
+
+    // Act
+    await activateTableBubbleMenu(findByRole)
+    await findByText("Clear contents")
+
+    // Assert
+    const actionsEl = document.querySelector("[data-table-bubble-menu-actions]")
+    if (!(actionsEl instanceof HTMLElement)) throw new Error("actions missing")
+
+    await waitFor(() => {
+      const actionsRect = actionsEl.getBoundingClientRect()
+      expect(actionsRect.right).toBeLessThanOrEqual(window.innerWidth)
+      expect(actionsRect.left).toBeGreaterThanOrEqual(0)
+    })
+  })
+
   it("keeps one trigger and deactivates when selection moves to another table", async () => {
     // Arrange
     const { editor, findByRole, findByText, findAllByRole, queryByText } =

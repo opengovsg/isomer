@@ -1,7 +1,7 @@
 import type { Editor } from "@tiptap/react"
 import type { RefObject } from "react"
 import { Flex, Icon, Portal, VStack } from "@chakra-ui/react"
-import { memo } from "react"
+import { memo, useEffect, useState } from "react"
 import { BiPencil } from "react-icons/bi"
 
 import { TableBubbleMenuActions } from "./TableBubbleMenuActions"
@@ -13,6 +13,12 @@ export interface TableBubbleMenuProps {
   /** Keeps the portaled pencil inside the expanded-table dialog so it stays clickable. */
   portalContainerRef?: RefObject<HTMLElement | null>
 }
+
+const ACTIONS_MIN_WIDTH_PX = 160
+const VIEWPORT_PADDING_PX = 8
+
+const getActionsMaxWidth = (x: number) =>
+  Math.max(0, window.innerWidth - x - VIEWPORT_PADDING_PX)
 
 export const TableBubbleMenu = memo(function TableBubbleMenu({
   editor,
@@ -33,6 +39,24 @@ export const TableBubbleMenu = memo(function TableBubbleMenu({
     toggleMenu,
     deactivateMenu,
   } = useTableBubbleMenu(editor, isDragReordering)
+  const actionsMaxWidth = actionsPosition
+    ? getActionsMaxWidth(actionsPosition.x)
+    : null
+  const [actionsReadyToShow, setActionsReadyToShow] = useState(false)
+
+  // max-content is measured while hidden at left 0. Applying the viewport
+  // max-width after that can wrap the list and move it; keep it hidden until
+  // that constrained layout has been placed.
+  useEffect(() => {
+    if (!isActivated || !actionsPosition) {
+      setActionsReadyToShow(false)
+      return
+    }
+    const timeout = window.setTimeout(() => {
+      setActionsReadyToShow(true)
+    }, 0)
+    return () => window.clearTimeout(timeout)
+  }, [isActivated, actionsPosition])
 
   if (!show) {
     return null
@@ -55,7 +79,9 @@ export const TableBubbleMenu = memo(function TableBubbleMenu({
             position="fixed"
             left={actionsPosition ? `${actionsPosition.x}px` : 0}
             top={actionsPosition ? `${actionsPosition.y}px` : 0}
-            visibility={actionsPosition ? "visible" : "hidden"}
+            visibility={
+              actionsPosition && actionsReadyToShow ? "visible" : "hidden"
+            }
             zIndex="dropdown"
             data-table-bubble-menu-actions
             bg="base.canvas.default"
@@ -65,10 +91,15 @@ export const TableBubbleMenu = memo(function TableBubbleMenu({
             borderColor="base.divider.medium"
             py="0.5rem"
             gap="0"
-            minW="10rem"
+            minW={
+              actionsMaxWidth === null
+                ? "10rem"
+                : `${Math.min(ACTIONS_MIN_WIDTH_PX, actionsMaxWidth)}px`
+            }
             // Measured hidden at left 0. max-content (as Floating UI recommends) stops the
             // list re-wrapping at its real x, which would move a list placed above the pencil.
             w="max-content"
+            maxW={actionsMaxWidth === null ? undefined : `${actionsMaxWidth}px`}
           >
             <TableBubbleMenuActions
               editor={editor}
