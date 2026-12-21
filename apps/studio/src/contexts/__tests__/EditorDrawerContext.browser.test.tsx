@@ -38,7 +38,7 @@ const Wrapper = ({ children }: PropsWithChildren) => (
 describe("commitPreviewBlock", () => {
   it("applies the next page and the destination block in one render", () => {
     // Arrange
-    const frames: Array<{ index: number; length: number; drawer: string }> = []
+    const frames: { index: number; length: number; drawer: string }[] = []
     const { result } = renderHook(
       () => {
         const drawer = useEditorDrawerContext()

@@ -31,8 +31,8 @@ import { BlockHighlightOverlay } from "./BlockHighlightOverlay"
 import { CarouselPreviewNotice } from "./CarouselPreviewNotice"
 import { LoadingPreview } from "./LoadingPreview"
 import PreviewWithCustomSitemap from "./PreviewWithCustomSitemap"
+import { useViewport } from "./useViewport"
 import { ViewportContainer } from "./ViewportContainer"
-import { useViewport } from "./ViewportProvider"
 
 interface PendingBlockSelection {
   block: IsomerSchema["content"][number]

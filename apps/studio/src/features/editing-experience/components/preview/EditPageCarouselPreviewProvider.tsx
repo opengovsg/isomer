@@ -2,7 +2,7 @@ import type { PropsWithChildren } from "react"
 import { createContext, useContext, useMemo, useState } from "react"
 import { useCounter } from "usehooks-ts"
 
-import { useViewport } from "./ViewportProvider"
+import { useViewport } from "./useViewport"
 
 interface EditPageCarouselPreview {
   activeIndex: number

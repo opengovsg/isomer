@@ -1,5 +1,5 @@
 import type { ViewportOptions } from "~/features/editing-experience/components/preview/IframeToolbar"
-import { useOptionalViewport } from "~/features/editing-experience/components/preview/ViewportProvider"
+import { useOptionalViewport } from "~/features/editing-experience/components/preview/useOptionalViewport"
 
 export const isPreviewBlockHighlightEnabled = (
   viewport: ViewportOptions,

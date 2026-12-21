@@ -9,6 +9,10 @@ import { tv } from "~/lib/tv"
 
 import type { HeroCarouselSlideView } from "./CarouselSlides"
 import {
+  contentBlockIndexAttr,
+  type ContentBlockIndexProps,
+} from "../../../../render/contentBlockIndex"
+import {
   CarouselPauseControl,
   CarouselPositionControl,
 } from "./CarouselControls"
@@ -78,13 +82,14 @@ export const HeroCarouselBlockClient = ({
   inactiveHeadingTag,
   assetsBaseUrl,
   slides,
+  contentBlockIndex,
 }: {
   imagePosition: HeroCarouselImagePosition
   headingTag: HeadingTag
   inactiveHeadingTag: HeadingTag
   assetsBaseUrl?: string
   slides: HeroCarouselSlideView[]
-}) => {
+} & ContentBlockIndexProps) => {
   const {
     currentIndex,
     controlProps,
@@ -100,6 +105,7 @@ export const HeroCarouselBlockClient = ({
       aria-roledescription="carousel"
       aria-label="Hero carousel"
       {...sectionProps}
+      {...contentBlockIndexAttr(contentBlockIndex)}
     >
       {/* First in the DOM, so it is the first tab stop. */}
       <CarouselPauseControl
