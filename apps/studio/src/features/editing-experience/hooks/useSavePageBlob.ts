@@ -14,30 +14,19 @@ const DEFAULT_ERROR_TOAST_TITLE = "Failed to save changes"
 export interface SavePageBlobOptions {
   pageId: number
   siteId: number
-  /** When omitted, uses `type` from editor drawer context. */
-  resourceType?: ResourceType
   successToastTitle?: string | (() => string) | (() => string | undefined)
   errorToastTitle?: string
 }
 
 export interface SavePageBlobParams {
   pageState: IsomerSchema
-  /**
-   * Runs after the API save succeeds and before `setSavedPageState` /
-   * optional preview sync. Use for drawer resets that must precede state
-   * commits (delete-block flows).
-   */
   onBeforeCommit?: () => void
-  /** Runs after saved (and preview) state are committed. */
   onAfterCommit?: () => void
-  /** Default `true`. Set `false` to only commit saved page state. */
-  syncPreviewPageState?: boolean
 }
 
 export function useSavePageBlob({
   pageId,
   siteId,
-  resourceType: resourceTypeOverride,
   successToastTitle = CHANGES_SAVED_PLEASE_PUBLISH_MESSAGE,
   errorToastTitle = DEFAULT_ERROR_TOAST_TITLE,
 }: SavePageBlobOptions) {
@@ -45,7 +34,6 @@ export function useSavePageBlob({
   const utils = trpc.useUtils()
   const { type, setSavedPageState, setPreviewPageState } =
     useEditorDrawerContext()
-  const resourceType = resourceTypeOverride ?? type
 
   const successToastTitleRef = useRef(successToastTitle)
   successToastTitleRef.current = successToastTitle
@@ -61,16 +49,10 @@ export function useSavePageBlob({
   const invalidateAfterSave = useCallback(async () => {
     await utils.page.readPageAndBlob.invalidate({ pageId, siteId })
     await utils.page.readPage.invalidate({ pageId, siteId })
-    if (resourceType === ResourceType.CollectionPage) {
+    if (type === ResourceType.CollectionPage) {
       void utils.collection.countFilterUsage.invalidate()
     }
-  }, [
-    pageId,
-    resourceType,
-    siteId,
-    utils.collection.countFilterUsage,
-    utils.page,
-  ])
+  }, [pageId, siteId, type, utils.collection.countFilterUsage, utils.page])
 
   const commitPageState = useCallback(
     (
@@ -78,17 +60,11 @@ export function useSavePageBlob({
       {
         onBeforeCommit,
         onAfterCommit,
-        syncPreviewPageState = true,
-      }: Pick<
-        SavePageBlobParams,
-        "onBeforeCommit" | "onAfterCommit" | "syncPreviewPageState"
-      >,
+      }: Pick<SavePageBlobParams, "onBeforeCommit" | "onAfterCommit">,
     ) => {
       onBeforeCommit?.()
       setSavedPageState(pageState)
-      if (syncPreviewPageState) {
-        setPreviewPageState(pageState)
-      }
+      setPreviewPageState(pageState)
       onAfterCommit?.()
     },
     [setPreviewPageState, setSavedPageState],
@@ -99,7 +75,6 @@ export function useSavePageBlob({
       pageState,
       onBeforeCommit,
       onAfterCommit,
-      syncPreviewPageState,
     }: SavePageBlobParams): Promise<boolean> => {
       try {
         await updatePageBlob({
@@ -117,11 +92,7 @@ export function useSavePageBlob({
             ...BRIEF_TOAST_SETTINGS,
           })
         }
-        commitPageState(pageState, {
-          onBeforeCommit,
-          onAfterCommit,
-          syncPreviewPageState,
-        })
+        commitPageState(pageState, { onBeforeCommit, onAfterCommit })
         return true
       } catch (error) {
         toast({

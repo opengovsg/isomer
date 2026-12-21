@@ -69,13 +69,14 @@ export default function ComplexEditorStateDrawer(): JSX.Element {
       content: updatedBlocks,
     }
 
-    // NOTE: Reset drawer before committing page state on success.
-    setDrawerState({ state: "root" })
-    setAddedBlockIndex(null)
     setIsDeletingBlock(true)
     try {
       const didSave = await savePageBlob({
         pageState: newPageState,
+        onBeforeCommit: () => {
+          setDrawerState({ state: "root" })
+          setAddedBlockIndex(null)
+        },
       })
       if (didSave) {
         onDeleteBlockModalClose()
