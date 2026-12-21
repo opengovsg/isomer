@@ -1,6 +1,7 @@
 import type { IsomerSchema } from "@opengovsg/isomer-components"
 import { useToast } from "@opengovsg/design-system-react"
 import { useCallback } from "react"
+import { flushSync } from "react-dom"
 import { BRIEF_TOAST_SETTINGS } from "~/constants/toast"
 import { useEditorDrawerContext } from "~/contexts/useEditorDrawerContext"
 import { captureSiteEvent } from "~/lib/posthogCapture"
@@ -69,7 +70,7 @@ export function useSavePageBlob({
 
       // Reset drawer before committing page state so FormBuilder / TipTap
       // unmount before an out-of-bounds currActiveIdx (e.g. after delete) renders.
-      setDrawerState({ state: "root" })
+      flushSync(() => setDrawerState({ state: "root" }))
       setSavedPageState(pageState)
       if (pageState !== previewPageState) {
         setPreviewPageState(pageState)
