@@ -45,10 +45,11 @@ vi.mock("~/utils/trpc", () => ({
       updatePageBlob: {
         useMutation: () => ({
           mutate: noop,
-          mutateAsync: async () => {
+          mutateAsync: () => {
             if (saveError.current) {
-              throw saveError.current
+              return Promise.reject(saveError.current)
             }
+            return Promise.resolve(undefined)
           },
           isPending: false,
         }),

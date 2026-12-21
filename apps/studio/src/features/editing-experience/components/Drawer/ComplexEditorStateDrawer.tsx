@@ -6,7 +6,7 @@ import { isEmpty, isEqual } from "lodash-es"
 import { useCallback, useMemo, useState } from "react"
 import { BiTrash } from "react-icons/bi"
 import { useEditorDrawerContext } from "~/contexts/useEditorDrawerContext"
-import { useSavePageBlobWithAssetUpload } from "~/features/editing-experience/hooks/useSavePageBlob"
+import { useSavePageBlobWithAssetUpload } from "~/features/editing-experience/hooks/useSavePageBlobWithAssetUpload"
 import { useQueryParse } from "~/hooks/useQueryParse"
 import { ajv } from "~/utils/ajv"
 

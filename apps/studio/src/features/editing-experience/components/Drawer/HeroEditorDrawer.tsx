@@ -5,7 +5,7 @@ import { getComponentSchema } from "@opengovsg/isomer-components"
 import { isEmpty, isEqual } from "lodash-es"
 import { useCallback } from "react"
 import { useEditorDrawerContext } from "~/contexts/useEditorDrawerContext"
-import { useSavePageBlobWithAssetUpload } from "~/features/editing-experience/hooks/useSavePageBlob"
+import { useSavePageBlobWithAssetUpload } from "~/features/editing-experience/hooks/useSavePageBlobWithAssetUpload"
 import { useQueryParse } from "~/hooks/useQueryParse"
 import { ajv } from "~/utils/ajv"
 

@@ -6,10 +6,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { CHANGES_SAVED_PLEASE_PUBLISH_MESSAGE } from "~/features/editing-experience/components/constants"
 import { ResourceType } from "~prisma/generated/generatedEnums"
 
-import {
-  useSavePageBlob,
-  useSavePageBlobWithAssetUpload,
-} from "../useSavePageBlob"
+import { useSavePageBlob } from "../useSavePageBlob"
+import { useSavePageBlobWithAssetUpload } from "../useSavePageBlobWithAssetUpload"
 
 const BASE_PAGE: IsomerSchema = {
   version: "0.1.0",

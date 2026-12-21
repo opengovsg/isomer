@@ -24,7 +24,7 @@ vi.mock("~/utils/trpc", () => ({
       updatePageBlob: {
         useMutation: () => ({
           mutate: noop,
-          mutateAsync: async () => undefined,
+          mutateAsync: () => Promise.resolve(undefined),
           isPending: false,
         }),
       },
