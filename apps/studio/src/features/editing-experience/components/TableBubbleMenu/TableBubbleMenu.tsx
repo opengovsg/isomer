@@ -80,9 +80,7 @@ export const TableBubbleMenu = memo(function TableBubbleMenu({
         continue
       }
       if (button === active) continue
-      if (button.dataset.placementTabIndex === undefined) {
-        button.dataset.placementTabIndex = button.getAttribute("tabindex") ?? ""
-      }
+      button.dataset.placementTabIndex ??= button.getAttribute("tabindex") ?? ""
       button.tabIndex = -1
     }
   }, [actionsShown, isActivated, actionsPosition])
