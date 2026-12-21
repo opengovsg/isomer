@@ -28,7 +28,6 @@ import {
 } from "./tableBubbleMenuFocus"
 import {
   useTableBubbleMenuPosition,
-  type TableBubbleMenuActionsPosition,
   type TableBubbleMenuPosition,
 } from "./useTableBubbleMenuPosition"
 
@@ -40,7 +39,7 @@ export interface TableBubbleMenuUiState {
   actionsRef: RefCallback<HTMLDivElement>
   triggerRef: RefObject<HTMLButtonElement>
   triggerPosition: TableBubbleMenuPosition | null
-  actionsPosition: TableBubbleMenuActionsPosition | null
+  actionsPosition: TableBubbleMenuPosition | null
   onMenuFocus: () => void
   onMenuBlur: (event: FocusEvent<HTMLElement>) => void
   toggleMenu: () => void

@@ -6,7 +6,6 @@ import { BiPencil } from "react-icons/bi"
 
 import { TableBubbleMenuActions } from "./TableBubbleMenuActions"
 import { useTableBubbleMenu } from "./useTableBubbleMenu"
-import { TABLE_BUBBLE_MENU_ACTIONS_MIN_WIDTH_PX } from "./useTableBubbleMenuPosition"
 
 export interface TableBubbleMenuProps {
   editor: Editor
@@ -34,7 +33,6 @@ export const TableBubbleMenu = memo(function TableBubbleMenu({
     toggleMenu,
     deactivateMenu,
   } = useTableBubbleMenu(editor, isDragReordering)
-  const actionsMaxWidth = actionsPosition?.maxWidth ?? null
 
   if (!show) {
     return null
@@ -67,15 +65,7 @@ export const TableBubbleMenu = memo(function TableBubbleMenu({
             borderColor="base.divider.medium"
             py="0.5rem"
             gap="0"
-            minW={
-              actionsMaxWidth === null
-                ? "10rem"
-                : `${Math.min(TABLE_BUBBLE_MENU_ACTIONS_MIN_WIDTH_PX, actionsMaxWidth)}px`
-            }
-            // Measured hidden at left 0. max-content (as Floating UI recommends) stops the
-            // list re-wrapping at its real x, which would move a list placed above the pencil.
-            w="max-content"
-            maxW={actionsMaxWidth === null ? undefined : `${actionsMaxWidth}px`}
+            minW="10rem"
           >
             <TableBubbleMenuActions
               editor={editor}

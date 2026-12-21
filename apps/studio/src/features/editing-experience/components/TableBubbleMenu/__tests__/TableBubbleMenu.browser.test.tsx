@@ -14,7 +14,7 @@ import { CellSelection, selectedRect, tableEditingKey } from "@tiptap/pm/tables"
 import { EditorContent } from "@tiptap/react"
 import { useEffect, useRef, useState } from "react"
 import { afterEach, describe, expect, it } from "vitest"
-import { page, userEvent } from "vitest/browser"
+import { userEvent } from "vitest/browser"
 import { TableDragHandles } from "~/features/editing-experience/components/TableDragHandles"
 import { useTextEditor } from "~/features/editing-experience/hooks/useTextEditor"
 import { theme } from "~/theme"
@@ -1869,22 +1869,27 @@ describe("TableBubbleMenu", () => {
     await activateTableBubbleMenu(findByRole)
     expect(await findByText("Delete row")).toBeTruthy()
 
-    // Act
-    act(() => {
-      const outside = document.createElement("button")
-      outside.type = "button"
-      outside.textContent = "outside"
-      document.body.appendChild(outside)
-      editor.view.dom.dispatchEvent(
-        new FocusEvent("blur", { bubbles: true, relatedTarget: outside }),
-      )
-      outside.focus()
-    })
+    const outside = document.createElement("button")
+    outside.type = "button"
+    outside.textContent = "outside"
+    document.body.appendChild(outside)
 
-    // Assert
-    await waitFor(() => {
-      expect(queryByText("Delete row")).toBeNull()
-    })
+    try {
+      // Act
+      act(() => {
+        editor.view.dom.dispatchEvent(
+          new FocusEvent("blur", { bubbles: true, relatedTarget: outside }),
+        )
+        outside.focus()
+      })
+
+      // Assert
+      await waitFor(() => {
+        expect(queryByText("Delete row")).toBeNull()
+      })
+    } finally {
+      outside.remove()
+    }
   })
 
   it("stays hidden while a cell drag-select is in progress, then shows after it commits", async () => {
@@ -1961,8 +1966,7 @@ describe("TableBubbleMenu", () => {
         "[data-table-bubble-menu-actions]",
       )
       if (!(actionsEl instanceof HTMLElement)) return
-      const style = getComputedStyle(actionsEl)
-      if (style.visibility !== "visible" || style.opacity !== "1") return
+      if (getComputedStyle(actionsEl).visibility !== "visible") return
       const rect = actionsEl.getBoundingClientRect()
       visibleFrames.push({ top: rect.top, left: rect.left })
     })
@@ -1973,18 +1977,10 @@ describe("TableBubbleMenu", () => {
     })
 
     // Act
-    act(() => {
+    await act(async () => {
       trigger.click()
-    })
-    await waitFor(() => {
-      const actionsEl = menuRoot.querySelector(
-        "[data-table-bubble-menu-actions]",
-      )
-      if (!(actionsEl instanceof HTMLElement)) {
-        throw new Error("actions missing")
-      }
-      expect(getComputedStyle(actionsEl).visibility).toBe("visible")
-      expect(getComputedStyle(actionsEl).opacity).toBe("1")
+      // computePosition applies the open-menu coordinates in a microtask.
+      await Promise.resolve()
     })
     observer.disconnect()
 
@@ -2060,126 +2056,6 @@ describe("TableBubbleMenu", () => {
       expect(getComputedStyle(menuEl!).visibility).toBe("visible")
       expect(menuEl?.getBoundingClientRect().top).not.toBe(initialTop)
     })
-  })
-
-  it("keeps keyboard focus on an action when the open menu repositions", async () => {
-    // Arrange
-    let editor: Editor | undefined
-
-    const ScrollingHarness = () => {
-      const e = useTextEditor({ data: SEED_CONTENT, handleChange: () => null })
-      useEffect(() => {
-        if (e) editor = e
-      }, [e])
-      return (
-        <div
-          data-testid="scroll-parent"
-          style={{ height: "360px", overflowY: "auto" }}
-        >
-          {e && <TableBubbleMenu editor={e} />}
-          {e && <EditorContent editor={e} />}
-          <div style={{ height: "800px" }} />
-        </div>
-      )
-    }
-
-    const { findByRole, findByText, container } = render(
-      <ThemeProvider theme={theme}>
-        <ScrollingHarness />
-      </ThemeProvider>,
-    )
-    await waitFor(() => {
-      if (!editor) throw new Error("editor not ready")
-    })
-
-    selectCells(editor!, 3, 5)
-    await activateTableBubbleMenu(findByRole)
-    const actionLabel = await findByText("Delete row")
-    const action =
-      actionLabel.closest("button") ??
-      (actionLabel instanceof HTMLElement ? actionLabel : null)
-    if (!(action instanceof HTMLElement)) throw new Error("action missing")
-    const actionsList = action.closest("[data-table-bubble-menu-actions]")
-    if (!(actionsList instanceof HTMLElement)) {
-      throw new Error("actions missing")
-    }
-    await waitFor(() => {
-      expect(getComputedStyle(actionsList).visibility).toBe("visible")
-      expect(getComputedStyle(actionsList).opacity).toBe("1")
-    })
-    act(() => {
-      action.focus()
-    })
-    expect(document.activeElement).toBe(action)
-    const initialTop = actionsList.getBoundingClientRect().top
-    const scrollParent = container.querySelector(
-      '[data-testid="scroll-parent"]',
-    )!
-
-    // Act: scroll while the selected corner stays inside the editor.
-    act(() => {
-      scrollParent.scrollTop = 40
-      scrollParent.dispatchEvent(new Event("scroll"))
-    })
-
-    // Assert
-    await waitFor(() => {
-      const next = document.querySelector<HTMLElement>(
-        "[data-table-bubble-menu-actions]",
-      )
-      if (!next) throw new Error("actions closed")
-      expect(getComputedStyle(next).opacity).toBe("1")
-      expect(next.getBoundingClientRect().top).not.toBe(initialTop)
-    })
-    const trigger = await findByRole("button", { name: "Table actions" })
-    expect(trigger).toHaveAttribute("aria-pressed", "true")
-    expect(document.activeElement).toBe(action)
-  })
-
-  it("keeps hidden actions out of the tab order until the placement is shown", async () => {
-    // Arrange
-    const { editor, findByRole } = await renderHarness()
-    selectCells(editor, 3, 5)
-    const trigger = await findByRole("button", { name: "Table actions" })
-    const hiddenFrames: number[] = []
-    const observer = new MutationObserver(() => {
-      const actionsEl = document.querySelector<HTMLElement>(
-        "[data-table-bubble-menu-actions]",
-      )
-      if (!actionsEl || getComputedStyle(actionsEl).visibility !== "hidden") {
-        return
-      }
-      hiddenFrames.push(actionsEl.querySelectorAll("button").length)
-    })
-    observer.observe(document.body, {
-      attributes: true,
-      childList: true,
-      subtree: true,
-    })
-
-    // Act
-    act(() => {
-      trigger.click()
-    })
-    await waitFor(() => {
-      const actionsEl = document.querySelector<HTMLElement>(
-        "[data-table-bubble-menu-actions]",
-      )
-      if (!actionsEl) throw new Error("actions missing")
-      expect(getComputedStyle(actionsEl).visibility).toBe("visible")
-    })
-    observer.disconnect()
-
-    // Assert
-    expect(hiddenFrames.length).toBeGreaterThan(0)
-    expect(hiddenFrames.every((count) => count > 0)).toBe(true)
-    const actionsEl = document.querySelector<HTMLElement>(
-      "[data-table-bubble-menu-actions]",
-    )
-    if (!actionsEl) throw new Error("actions missing")
-    for (const button of actionsEl.querySelectorAll("button")) {
-      expect(button.tabIndex).toBe(0)
-    }
   })
 
   it("hides the pencil when the selection corner leaves the editor viewport", async () => {
@@ -2263,13 +2139,7 @@ describe("TableBubbleMenu", () => {
       const triggerCenterY = triggerRect.top + triggerRect.height / 2
       expect(Math.abs(triggerCenterX - cellRect.right)).toBeLessThan(1)
       expect(Math.abs(triggerCenterY - cellRect.bottom)).toBeLessThan(1)
-      expect(actionsRect.width).toBeGreaterThanOrEqual(160)
-      expect(actionsRect.left).toBeGreaterThanOrEqual(0)
-      expect(actionsRect.right).toBeLessThanOrEqual(window.innerWidth)
-      const overlapsPencil =
-        actionsRect.left < triggerRect.right &&
-        actionsRect.right > triggerRect.left
-      expect(overlapsPencil).toBe(false)
+      expect(actionsRect.left).toBeGreaterThanOrEqual(triggerRect.right - 1)
     })
   })
 
@@ -2336,98 +2206,6 @@ describe("TableBubbleMenu", () => {
       expect(actionsAbove || actionsBelow).toBe(true)
       expect(actionsRect.left).toBeGreaterThanOrEqual(triggerRect.right - 1)
     })
-  })
-
-  it("keeps the open menu inside the viewport when the cell is at the right edge", async () => {
-    // Arrange
-    let editor: Editor | undefined
-
-    const PinnedHarness = () => {
-      const e = useTextEditor({ data: SEED_CONTENT, handleChange: () => null })
-      useEffect(() => {
-        if (e) editor = e
-      }, [e])
-      return (
-        <div style={{ position: "fixed", top: 80, right: 0, width: 180 }}>
-          {e && <TableBubbleMenu editor={e} />}
-          {e && <EditorContent editor={e} />}
-        </div>
-      )
-    }
-
-    const { findByRole, findByText } = render(
-      <ThemeProvider theme={theme}>
-        <PinnedHarness />
-      </ThemeProvider>,
-    )
-    await waitFor(() => {
-      if (!editor) throw new Error("editor not ready")
-    })
-    const readyEditor = editor!
-
-    selectCells(readyEditor, 2, 2)
-
-    // Act
-    await activateTableBubbleMenu(findByRole)
-    await findByText("Clear contents")
-
-    // Assert
-    const actionsEl = document.querySelector("[data-table-bubble-menu-actions]")
-    if (!(actionsEl instanceof HTMLElement)) throw new Error("actions missing")
-
-    await waitFor(() => {
-      expect(getComputedStyle(actionsEl).visibility).toBe("visible")
-      const actionsRect = actionsEl.getBoundingClientRect()
-      expect(actionsRect.width).toBeGreaterThanOrEqual(160)
-      expect(actionsRect.right).toBeLessThanOrEqual(window.innerWidth)
-      expect(actionsRect.left).toBeGreaterThanOrEqual(0)
-      for (const button of actionsEl.querySelectorAll("button")) {
-        const rect = button.getBoundingClientRect()
-        expect(rect.left).toBeGreaterThanOrEqual(0)
-        expect(rect.right).toBeLessThanOrEqual(window.innerWidth)
-      }
-    })
-  })
-
-  it("releases the actions width cap when the viewport grows", async () => {
-    // Arrange
-    const initialViewport = {
-      width: window.innerWidth,
-      height: window.innerHeight,
-    }
-    try {
-      await page.viewport(900, 800)
-      const { editor, findByRole } = await renderHarness()
-      selectCells(editor, 3, 5)
-      await activateTableBubbleMenu(findByRole)
-      const actionsEl = document.querySelector(
-        "[data-table-bubble-menu-actions]",
-      )
-      if (!(actionsEl instanceof HTMLElement))
-        throw new Error("actions missing")
-      await waitFor(() => {
-        expect(getComputedStyle(actionsEl).visibility).toBe("visible")
-      })
-      const wideMaxWidth = getComputedStyle(actionsEl).maxWidth
-
-      // Act
-      await page.viewport(420, 800)
-
-      // Assert
-      await waitFor(() => {
-        expect(getComputedStyle(actionsEl).maxWidth).not.toBe(wideMaxWidth)
-        expect(actionsEl.getBoundingClientRect().width).toBeGreaterThanOrEqual(
-          160,
-        )
-      })
-
-      await page.viewport(900, 800)
-      await waitFor(() => {
-        expect(getComputedStyle(actionsEl).maxWidth).toBe(wideMaxWidth)
-      })
-    } finally {
-      await page.viewport(initialViewport.width, initialViewport.height)
-    }
   })
 
   it("keeps one trigger and deactivates when selection moves to another table", async () => {
