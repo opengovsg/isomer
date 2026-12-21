@@ -156,7 +156,7 @@ catalog:
   oxlint: ^1.96.0
   oxlint-tsgolint: ^7.0.2009
   papaparse: ^5.7.1
-  pg-boss: ^12.40.0
+  pg-boss: ^12.42.0
   postcss-load-config: ^6.0.1
   posthog-js: ^1.455.4
   posthog-node: ^6.2.2
