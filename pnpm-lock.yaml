@@ -339,8 +339,8 @@ catalogs:
       specifier: ^3.1.0
       version: 3.1.0
     js-md5:
-      specifier: ^0.10.0
-      version: 0.10.0
+      specifier: ^0.11.0
+      version: 0.11.0
     jsdom:
       specifier: ^31.2.0
       version: 31.3.0
@@ -1440,7 +1440,7 @@ importers:
         version: 4.10.0(@noble/hashes@2.2.0)
       js-md5:
         specifier: 'catalog:'
-        version: 0.10.0
+        version: 0.11.0
       react-icons:
         specifier: 'catalog:'
         version: 5.7.0(react@18.3.1)
@@ -9101,8 +9101,8 @@ packages:
     resolution: {integrity: sha512-34wB/Y7MW7bzjKRjUKTa46I2Z7eV62Rkhva+KkopW7Qvv/OSWBqvkSY7vusOPrNuZcUG3tApvdVgNB8POj3SPw==}
     engines: {node: '>=10'}
 
-  js-md5@0.10.0:
-    resolution: {integrity: sha512-ty2QGIWsaCGQkw9OKXhrDElDXuAaCtFAkNW/N75NbHoU+ELVQA5FRqyzqrTUr0olOKeoEHuTIYOfu7VssGw+2Q==}
+  js-md5@0.11.0:
+    resolution: {integrity: sha512-/H/cS7fFxJvOy/oIlkEdfWBOxggi8MQ24rZWUFCOfNYV0Y5E3hepUacQ0kbpdmsItul7l9gfiHa04hZnZR+osA==}
 
   js-tokens@10.0.0:
     resolution: {integrity: sha512-lM/UBzQmfJRo9ABXbPWemivdCW8V2G8FHaHdypQaIy523snUjog0W71ayWXTjiR+ixeMyVHN2XcpnTd/liPg/Q==}
@@ -19647,7 +19647,7 @@ snapshots:
 
   joycon@3.1.1: {}
 
-  js-md5@0.10.0: {}
+  js-md5@0.11.0: {}
 
   js-tokens@10.0.0: {}
 
