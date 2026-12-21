@@ -2,10 +2,12 @@ export const LEGACY_REQUIRED_TABLE_CAPTION = "Table caption is required"
 
 export const LEGACY_DEFAULT_TABLE_CAPTION = "Table caption"
 
-// Captions are a single line. Collapse pasted or legacy line breaks, including
-// the spaces around them, so the field and the stored value stay aligned.
+// Captions are a single line. Collapse each whitespace run that contains a
+// line break to one space, including the spaces around it. Matching each run
+// once stays linear; /\s*\n\s*/g rescans long space runs and gets quadratic
+// when the caption has no newline.
 export const normalizeTableCaption = (caption: string): string =>
-  caption.replace(/\s*\n\s*/g, " ")
+  caption.replace(/\s+/g, (run) => (run.includes("\n") ? " " : run))
 
 const normalizeCaptionsInUnknown = (value: unknown): unknown => {
   if (Array.isArray(value)) {

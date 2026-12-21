@@ -37,6 +37,8 @@ describe("normalizeTableCaption", () => {
     // Arrange / Act / Assert
     expect(normalizeTableCaption("Fees\nfor 2026")).toBe("Fees for 2026")
     expect(normalizeTableCaption("Fees \n 2026")).toBe("Fees 2026")
+    expect(normalizeTableCaption("Fees  2026")).toBe("Fees  2026")
+    expect(normalizeTableCaption("Fees\r\n2026")).toBe("Fees 2026")
   })
 })
 

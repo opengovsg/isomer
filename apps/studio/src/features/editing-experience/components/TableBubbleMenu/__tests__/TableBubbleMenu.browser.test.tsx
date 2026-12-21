@@ -14,7 +14,7 @@ import { CellSelection, selectedRect, tableEditingKey } from "@tiptap/pm/tables"
 import { EditorContent } from "@tiptap/react"
 import { useEffect, useRef, useState } from "react"
 import { afterEach, describe, expect, it } from "vitest"
-import { userEvent } from "vitest/browser"
+import { page, userEvent } from "vitest/browser"
 import { TableDragHandles } from "~/features/editing-experience/components/TableDragHandles"
 import { useTextEditor } from "~/features/editing-experience/hooks/useTextEditor"
 import { theme } from "~/theme"
@@ -2134,7 +2134,13 @@ describe("TableBubbleMenu", () => {
       const triggerCenterY = triggerRect.top + triggerRect.height / 2
       expect(Math.abs(triggerCenterX - cellRect.right)).toBeLessThan(1)
       expect(Math.abs(triggerCenterY - cellRect.bottom)).toBeLessThan(1)
-      expect(actionsRect.left).toBeGreaterThanOrEqual(triggerRect.right - 1)
+      expect(actionsRect.width).toBeGreaterThanOrEqual(160)
+      expect(actionsRect.left).toBeGreaterThanOrEqual(0)
+      expect(actionsRect.right).toBeLessThanOrEqual(window.innerWidth)
+      const overlapsPencil =
+        actionsRect.left < triggerRect.right &&
+        actionsRect.right > triggerRect.left
+      expect(overlapsPencil).toBe(false)
     })
   })
 
@@ -2244,9 +2250,56 @@ describe("TableBubbleMenu", () => {
     await waitFor(() => {
       expect(getComputedStyle(actionsEl).visibility).toBe("visible")
       const actionsRect = actionsEl.getBoundingClientRect()
+      expect(actionsRect.width).toBeGreaterThanOrEqual(160)
       expect(actionsRect.right).toBeLessThanOrEqual(window.innerWidth)
       expect(actionsRect.left).toBeGreaterThanOrEqual(0)
+      for (const button of actionsEl.querySelectorAll("button")) {
+        const rect = button.getBoundingClientRect()
+        expect(rect.left).toBeGreaterThanOrEqual(0)
+        expect(rect.right).toBeLessThanOrEqual(window.innerWidth)
+      }
     })
+  })
+
+  it("releases the actions width cap when the viewport grows", async () => {
+    // Arrange
+    const initialViewport = {
+      width: window.innerWidth,
+      height: window.innerHeight,
+    }
+    try {
+      await page.viewport(900, 800)
+      const { editor, findByRole } = await renderHarness()
+      selectCells(editor, 3, 5)
+      await activateTableBubbleMenu(findByRole)
+      const actionsEl = document.querySelector(
+        "[data-table-bubble-menu-actions]",
+      )
+      if (!(actionsEl instanceof HTMLElement))
+        throw new Error("actions missing")
+      await waitFor(() => {
+        expect(getComputedStyle(actionsEl).visibility).toBe("visible")
+      })
+      const wideMaxWidth = getComputedStyle(actionsEl).maxWidth
+
+      // Act
+      await page.viewport(420, 800)
+
+      // Assert
+      await waitFor(() => {
+        expect(getComputedStyle(actionsEl).maxWidth).not.toBe(wideMaxWidth)
+        expect(actionsEl.getBoundingClientRect().width).toBeGreaterThanOrEqual(
+          160,
+        )
+      })
+
+      await page.viewport(900, 800)
+      await waitFor(() => {
+        expect(getComputedStyle(actionsEl).maxWidth).toBe(wideMaxWidth)
+      })
+    } finally {
+      await page.viewport(initialViewport.width, initialViewport.height)
+    }
   })
 
   it("keeps one trigger and deactivates when selection moves to another table", async () => {

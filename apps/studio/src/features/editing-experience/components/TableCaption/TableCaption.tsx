@@ -151,6 +151,12 @@ export const TableCaption = ({
           color="base.content.default"
           _placeholder={{ color: "base.content.medium" }}
           aria-label="Table caption"
+          // Legacy defaults can still be saved, so they are not announced as required.
+          aria-required={
+            isEmptyTableCaption(caption) ||
+            hasEditedCaption ||
+            !isPlaceholderTableCaption(normalizedCaption)
+          }
           aria-invalid={showError || undefined}
           aria-describedby={showError ? errorId : undefined}
           placeholder={TABLE_CAPTION_PLACEHOLDER}

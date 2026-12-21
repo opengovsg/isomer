@@ -23,10 +23,16 @@ export interface TableBubbleMenuPosition {
   y: number
 }
 
+export interface TableBubbleMenuActionsPosition extends TableBubbleMenuPosition {
+  maxWidth: number
+}
+
 export interface TableBubbleMenuPositions {
   trigger: TableBubbleMenuPosition | null
-  actions: TableBubbleMenuPosition | null
+  actions: TableBubbleMenuActionsPosition | null
 }
+
+export const TABLE_BUBBLE_MENU_ACTIONS_MIN_WIDTH_PX = 160
 
 const VIEWPORT_PADDING = 8
 // Matches the 0.25rem gap that used to separate the list from the pencil.
@@ -156,6 +162,55 @@ const samePosition = (
   next: TableBubbleMenuPosition,
 ) => current !== null && current.x === next.x && current.y === next.y
 
+const sameActionsPosition = (
+  current: TableBubbleMenuActionsPosition | null,
+  next: TableBubbleMenuActionsPosition,
+) =>
+  current !== null &&
+  current.x === next.x &&
+  current.y === next.y &&
+  current.maxWidth === next.maxWidth
+
+// Keep the list usable when the pencil is too close to the right edge for the
+// minimum width. Prefer the left side of the pencil, then the viewport.
+const placeActions = (
+  computedX: number,
+  computedY: number,
+  pencil: TriggerPlacement,
+  menuEl: HTMLElement,
+): TableBubbleMenuActionsPosition => {
+  const viewport = window.innerWidth
+  const preferredX = Math.max(
+    Math.round(computedX),
+    Math.round(pencil.x + pencil.width + ACTIONS_GAP_PX),
+  )
+  const rightSpace = viewport - VIEWPORT_PADDING - preferredX
+  const y = Math.round(computedY)
+  if (rightSpace >= TABLE_BUBBLE_MENU_ACTIONS_MIN_WIDTH_PX) {
+    return { x: preferredX, y, maxWidth: rightSpace }
+  }
+
+  const leftLimit = pencil.x - ACTIONS_GAP_PX
+  const leftSpace = leftLimit - VIEWPORT_PADDING
+  if (leftSpace >= TABLE_BUBBLE_MENU_ACTIONS_MIN_WIDTH_PX) {
+    const width = Math.min(
+      Math.max(menuEl.scrollWidth, TABLE_BUBBLE_MENU_ACTIONS_MIN_WIDTH_PX),
+      leftSpace,
+    )
+    return {
+      x: Math.round(leftLimit - width),
+      y,
+      maxWidth: leftSpace,
+    }
+  }
+
+  return {
+    x: VIEWPORT_PADDING,
+    y,
+    maxWidth: Math.max(0, viewport - VIEWPORT_PADDING * 2),
+  }
+}
+
 // autoUpdate does not track nested editor scroll containers.
 const attachScrollListeners = (
   view: EditorView,
@@ -191,15 +246,16 @@ interface UseTableBubbleMenuPositionOptions {
   layoutKey: string
 }
 
-const commitPosition = (
-  setPosition: Dispatch<SetStateAction<TableBubbleMenuPosition | null>>,
-  next: TableBubbleMenuPosition | null,
+const commitPosition = <T extends TableBubbleMenuPosition>(
+  setPosition: Dispatch<SetStateAction<T | null>>,
+  next: T | null,
   flush: boolean,
+  isSame: (current: T | null, next: T) => boolean = samePosition,
 ) => {
   const commit = () => {
     setPosition((current) => {
       if (next === null) return current === null ? current : null
-      return samePosition(current, next) ? current : next
+      return isSame(current, next) ? current : next
     })
   }
   // A setState during useLayoutEffect is already flushed before paint.
@@ -220,7 +276,9 @@ export const useTableBubbleMenuPosition = ({
   const layoutEffectDepth = useRef(0)
 
   const [trigger, setTrigger] = useState<TableBubbleMenuPosition | null>(null)
-  const [actions, setActions] = useState<TableBubbleMenuPosition | null>(null)
+  const [actions, setActions] = useState<TableBubbleMenuActionsPosition | null>(
+    null,
+  )
   const [appliedLayoutKey, setAppliedLayoutKey] = useState(layoutKey)
 
   // Drop coordinates in this render when the selection changes, so the pencil
@@ -305,8 +363,13 @@ export const useTableBubbleMenuPosition = ({
           }),
         ],
       }).then(({ x, y }) => {
-        if (id !== requestId) return
-        commitPosition(setActions, { x: Math.round(x), y: Math.round(y) }, true)
+        if (id !== requestId || !placement) return
+        commitPosition(
+          setActions,
+          placeActions(x, y, placement, actionsEl),
+          true,
+          sameActionsPosition,
+        )
       })
     }
 

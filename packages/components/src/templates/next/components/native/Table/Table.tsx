@@ -33,7 +33,9 @@ const tableStyles = tv({
 const captionStyles = tv({
   slots: {
     base: "",
-    text: "prose-label-md-regular text-base-content-subtle [&:not(:last-child)]:mb-0",
+    // overflow-wrap:anywhere, unlike break-words, lets a long unbroken caption
+    // shrink below its min-content width so authored column widths still hold.
+    text: "prose-label-md-regular text-base-content-subtle [overflow-wrap:anywhere] [&:not(:last-child)]:mb-0",
   },
   variants: {
     isVisible: {

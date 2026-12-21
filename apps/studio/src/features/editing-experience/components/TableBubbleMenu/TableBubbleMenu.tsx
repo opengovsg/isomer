@@ -6,6 +6,7 @@ import { BiPencil } from "react-icons/bi"
 
 import { TableBubbleMenuActions } from "./TableBubbleMenuActions"
 import { useTableBubbleMenu } from "./useTableBubbleMenu"
+import { TABLE_BUBBLE_MENU_ACTIONS_MIN_WIDTH_PX } from "./useTableBubbleMenuPosition"
 
 export interface TableBubbleMenuProps {
   editor: Editor
@@ -13,12 +14,6 @@ export interface TableBubbleMenuProps {
   /** Keeps the portaled pencil inside the expanded-table dialog so it stays clickable. */
   portalContainerRef?: RefObject<HTMLElement | null>
 }
-
-const ACTIONS_MIN_WIDTH_PX = 160
-const VIEWPORT_PADDING_PX = 8
-
-const getActionsMaxWidth = (x: number) =>
-  Math.max(0, window.innerWidth - x - VIEWPORT_PADDING_PX)
 
 export const TableBubbleMenu = memo(function TableBubbleMenu({
   editor,
@@ -39,9 +34,7 @@ export const TableBubbleMenu = memo(function TableBubbleMenu({
     toggleMenu,
     deactivateMenu,
   } = useTableBubbleMenu(editor, isDragReordering)
-  const actionsMaxWidth = actionsPosition
-    ? getActionsMaxWidth(actionsPosition.x)
-    : null
+  const actionsMaxWidth = actionsPosition?.maxWidth ?? null
   const [actionsReadyToShow, setActionsReadyToShow] = useState(false)
 
   // max-content is measured while hidden at left 0. Applying the viewport
@@ -94,7 +87,7 @@ export const TableBubbleMenu = memo(function TableBubbleMenu({
             minW={
               actionsMaxWidth === null
                 ? "10rem"
-                : `${Math.min(ACTIONS_MIN_WIDTH_PX, actionsMaxWidth)}px`
+                : `${Math.min(TABLE_BUBBLE_MENU_ACTIONS_MIN_WIDTH_PX, actionsMaxWidth)}px`
             }
             // Measured hidden at left 0. max-content (as Floating UI recommends) stops the
             // list re-wrapping at its real x, which would move a list placed above the pencil.

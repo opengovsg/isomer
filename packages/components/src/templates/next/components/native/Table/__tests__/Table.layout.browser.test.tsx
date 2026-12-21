@@ -86,4 +86,28 @@ describe("Table layout", () => {
       table.querySelector("caption")?.getBoundingClientRect().width,
     ).toBeLessThan(TABLE_CONTAINER_WIDTH_PX)
   })
+
+  it("keeps a narrow authored table at its stored width when the caption has no spaces", () => {
+    // Arrange / Act
+    const { table } = renderTable({
+      attrs: { caption: "W".repeat(64), columnWidths: [80, 80] },
+      content: [
+        {
+          type: "tableRow",
+          content: ["A", "B"].map((text) => ({
+            type: "tableHeader" as const,
+            content: [
+              {
+                type: "paragraph" as const,
+                content: [{ type: "text" as const, text }],
+              },
+            ],
+          })),
+        },
+      ],
+    })
+
+    // Assert
+    expect(getTableWidth(table)).toBeLessThan(200)
+  })
 })

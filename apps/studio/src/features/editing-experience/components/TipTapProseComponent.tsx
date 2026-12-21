@@ -178,6 +178,7 @@ function TipTapProseComponent({ content }: TipTapComponentProps) {
                   const nextPageState =
                     normalizeTableCaptionsInContent(previewPageState)
                   setSavedPageState(nextPageState)
+                  setPreviewPageState(nextPageState)
                   mutate(
                     {
                       pageId,

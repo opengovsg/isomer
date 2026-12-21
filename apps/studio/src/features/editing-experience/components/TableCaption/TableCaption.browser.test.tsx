@@ -198,6 +198,7 @@ describe("TableCaption", () => {
     // Assert
     expect(textarea).toHaveValue("")
     expect(textarea).toHaveAttribute("placeholder", TABLE_CAPTION_PLACEHOLDER)
+    expect(textarea).toHaveAttribute("aria-required", "true")
     expect(screen.getByRole("checkbox", { name: "Show caption" })).toBeChecked()
     expect(screen.queryByText(TABLE_CAPTION_ERROR)).not.toBeInTheDocument()
     expect(
@@ -268,6 +269,7 @@ describe("TableCaption", () => {
     expect(textareas).toHaveLength(2)
     for (const textarea of textareas) {
       expect(textarea).toHaveValue("")
+      expect(textarea).toHaveAttribute("aria-required", "false")
     }
   })
 
