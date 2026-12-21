@@ -1,5 +1,4 @@
 import type { IsomerComponent } from "@opengovsg/isomer-components"
-import type { ModifiedAsset } from "~/types/assets"
 import { Box, Flex, HStack, useDisclosure } from "@chakra-ui/react"
 import { Button, IconButton, useToast } from "@opengovsg/design-system-react"
 import { getComponentSchema } from "@opengovsg/isomer-components"
@@ -76,8 +75,6 @@ export default function ComplexEditorStateDrawer(): JSX.Element {
     useUploadAssetMutation({ siteId, resourceId: String(pageId) })
 
   const handleDeleteBlock = useCallback(() => {
-    // Save already owns the page write. A delete now can finish first and then
-    // be overwritten when the in-flight save lands.
     if (isSavePendingRef.current) return
     const currentBlock = savedPageState.content[currActiveIdx]
     const updatedBlocks = Array.from(savedPageState.content)
@@ -219,24 +216,15 @@ export default function ComplexEditorStateDrawer(): JSX.Element {
         return
       }
 
-      const isUploadingSuccessful = await uploadModifiedAssets({
+      const uploadResult = await uploadModifiedAssets({
         block: newBlock,
         modifiedAssets,
         uploadAsset,
-        onSuccess: (block: IsomerComponent) => {
-          updatedBlocks[currActiveIdx] = block
-          newPageState = normalizeTableCaptionsInContent({
-            ...latestPageState,
-            content: updatedBlocks,
-          })
-        },
-        onError: (failedUploads: ModifiedAsset[]) => {
-          // The drawer can unmount while the upload is still in flight.
-          // Writing the pre-upload snapshot then would restore a block the
-          // author already deleted.
-          if (!isMountedRef.current) return
+      })
 
-          const failedUploadsCount = failedUploads.length
+      if (!uploadResult.ok) {
+        if (isMountedRef.current) {
+          const failedUploadsCount = uploadResult.failedUploads.length
           const totalUploadsCount = modifiedAssets.length
 
           toast({
@@ -247,15 +235,18 @@ export default function ComplexEditorStateDrawer(): JSX.Element {
           })
 
           // NOTE: Do not save page if there are errors uploading assets
-          setModifiedAssets(failedUploads)
+          setModifiedAssets(uploadResult.failedUploads)
           setPreviewPageState(newPageState)
-        },
-      })
-
-      if (!isUploadingSuccessful) {
+        }
         finishPendingSave()
         return
       }
+
+      updatedBlocks[currActiveIdx] = newBlock
+      newPageState = normalizeTableCaptionsInContent({
+        ...latestPageState,
+        content: updatedBlocks,
+      })
     }
 
     if (!isMountedRef.current) {

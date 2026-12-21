@@ -46,8 +46,6 @@ const syncTextareaSize = (
   value: string,
 ): void => {
   if (textarea.value !== value) textarea.value = value
-  // Hidden expanded-table siblings have width 0; measuring then collapses
-  // the field and it stays collapsed after the table is shown again.
   if (textarea.clientWidth === 0) return
   textarea.style.height = "auto"
   textarea.style.height = `${textarea.scrollHeight}px`
@@ -61,7 +59,7 @@ const useUncontrolledAutosizeTextarea = (value: string) => {
     syncTextareaSize(textarea, value)
     let lastWidth = textarea.clientWidth
     const observer = new ResizeObserver(() => {
-      if (textarea.clientWidth === 0 || textarea.clientWidth === lastWidth) {
+      if (textarea.clientWidth === lastWidth) {
         return
       }
       lastWidth = textarea.clientWidth
@@ -86,8 +84,6 @@ export const TableCaption = ({
   const switchId = useId()
   const errorId = useId()
   const normalizedCaption = normalizeTableCaption(caption)
-  // Legacy defaults look empty until the author types. After that, keep the
-  // typed text even when it equals a legacy default such as "Table caption".
   const [hasEditedCaption, setHasEditedCaption] = useState(false)
   const captionFromFieldRef = useRef<string | null>(null)
   useEffect(() => {
@@ -100,10 +96,9 @@ export const TableCaption = ({
     }
     captionFromFieldRef.current = caption
   }, [caption])
-  const value =
+  const isUntouchedLegacyDefault =
     !hasEditedCaption && isPlaceholderTableCaption(normalizedCaption)
-      ? ""
-      : normalizedCaption
+  const value = isUntouchedLegacyDefault ? "" : normalizedCaption
   const textareaRef = useUncontrolledAutosizeTextarea(value)
 
   const expanded = useSyncExternalStore(
@@ -141,8 +136,6 @@ export const TableCaption = ({
           bg="transparent"
           outline="none"
           cursor="pointer"
-          // Save focuses this field with element.focus(), which may not match
-          // :focus-visible, so the ring is tied to :focus.
           _focus={{
             cursor: "text",
             boxShadow: "focus",
@@ -151,11 +144,8 @@ export const TableCaption = ({
           color="base.content.default"
           _placeholder={{ color: "base.content.medium" }}
           aria-label="Table caption"
-          // Legacy defaults can still be saved, so they are not announced as required.
           aria-required={
-            isEmptyTableCaption(caption) ||
-            hasEditedCaption ||
-            !isPlaceholderTableCaption(normalizedCaption)
+            isEmptyTableCaption(caption) || !isUntouchedLegacyDefault
           }
           aria-invalid={showError || undefined}
           aria-describedby={showError ? errorId : undefined}

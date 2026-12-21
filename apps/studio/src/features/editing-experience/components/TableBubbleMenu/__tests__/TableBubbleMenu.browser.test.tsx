@@ -1976,7 +1976,6 @@ describe("TableBubbleMenu", () => {
     act(() => {
       trigger.click()
     })
-    // The list stays hidden until the latest placement has been committed.
     await waitFor(() => {
       const actionsEl = menuRoot.querySelector(
         "[data-table-bubble-menu-actions]",
@@ -2142,15 +2141,15 @@ describe("TableBubbleMenu", () => {
     const { editor, findByRole } = await renderHarness()
     selectCells(editor, 3, 5)
     const trigger = await findByRole("button", { name: "Table actions" })
-    const hiddenTabIndexes: number[] = []
+    const hiddenFrames: number[] = []
     const observer = new MutationObserver(() => {
       const actionsEl = document.querySelector<HTMLElement>(
         "[data-table-bubble-menu-actions]",
       )
-      if (!actionsEl || getComputedStyle(actionsEl).opacity !== "0") return
-      for (const button of actionsEl.querySelectorAll("button")) {
-        hiddenTabIndexes.push(button.tabIndex)
+      if (!actionsEl || getComputedStyle(actionsEl).visibility !== "hidden") {
+        return
       }
+      hiddenFrames.push(actionsEl.querySelectorAll("button").length)
     })
     observer.observe(document.body, {
       attributes: true,
@@ -2167,13 +2166,13 @@ describe("TableBubbleMenu", () => {
         "[data-table-bubble-menu-actions]",
       )
       if (!actionsEl) throw new Error("actions missing")
-      expect(getComputedStyle(actionsEl).opacity).toBe("1")
+      expect(getComputedStyle(actionsEl).visibility).toBe("visible")
     })
     observer.disconnect()
 
     // Assert
-    expect(hiddenTabIndexes.length).toBeGreaterThan(0)
-    expect(hiddenTabIndexes.every((tabIndex) => tabIndex === -1)).toBe(true)
+    expect(hiddenFrames.length).toBeGreaterThan(0)
+    expect(hiddenFrames.every((count) => count > 0)).toBe(true)
     const actionsEl = document.querySelector<HTMLElement>(
       "[data-table-bubble-menu-actions]",
     )
@@ -2340,8 +2339,7 @@ describe("TableBubbleMenu", () => {
   })
 
   it("keeps the open menu inside the viewport when the cell is at the right edge", async () => {
-    // Arrange: pin a table to the right edge so the list would otherwise
-    // overflow past the viewport.
+    // Arrange
     let editor: Editor | undefined
 
     const PinnedHarness = () => {

@@ -38,7 +38,6 @@ const normalizeCaptionsInUnknown = (value: unknown): unknown => {
 export const normalizeTableCaptionsInContent = <T>(value: T): T =>
   normalizeCaptionsInUnknown(value) as T
 
-// Legacy defaults display as placeholders but don't block saving.
 export const isEmptyTableCaption = (caption: string): boolean =>
   caption.trim() === ""
 

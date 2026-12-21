@@ -171,8 +171,6 @@ const sameActionsPosition = (
   current.y === next.y &&
   current.maxWidth === next.maxWidth
 
-// Keep the list usable when the pencil is too close to the right edge for the
-// minimum width. Prefer the left side of the pencil, then the viewport.
 const placeActions = (
   computedX: number,
   computedY: number,
@@ -332,19 +330,19 @@ export const useTableBubbleMenuPosition = ({
       }
 
       const id = ++requestId
-      void computePosition(pencilReference, actionsEl, {
+      const positionOptions = {
         // Start alignment plus a cross-axis nudge parks the list to the right
         // of the pencil, so it does not cover the highlighted cells. Flip still
         // chooses above vs below.
-        placement: "top-start",
-        strategy: "fixed",
+        placement: "top-start" as const,
+        strategy: "fixed" as const,
         middleware: [
           offset(({ rects }) => ({
             mainAxis: ACTIONS_GAP_PX,
             crossAxis: rects.reference.width + ACTIONS_GAP_PX,
           })),
           flip({
-            fallbackPlacements: ["bottom-start"],
+            fallbackPlacements: ["bottom-start" as const],
             padding: VIEWPORT_PADDING,
           }),
           // Keep the list on screen, but never slide it back over the pencil.
@@ -362,15 +360,29 @@ export const useTableBubbleMenuPosition = ({
             },
           }),
         ],
-      }).then(({ x, y }) => {
-        if (id !== requestId || !placement) return
-        commitPosition(
-          setActions,
-          placeActions(x, y, placement, actionsEl),
-          true,
-          sameActionsPosition,
+      }
+      const seenHeights = new Set<number>()
+      const publishStableActions = (seenHeight: number | null) => {
+        void computePosition(pencilReference, actionsEl, positionOptions).then(
+          ({ x, y }) => {
+            if (id !== requestId || !placement) return
+            const next = placeActions(x, y, placement, actionsEl)
+            actionsEl.style.maxWidth = `${next.maxWidth}px`
+            const height = actionsEl.offsetHeight
+            if (height !== seenHeight) {
+              if (seenHeights.has(height)) {
+                commitPosition(setActions, next, true, sameActionsPosition)
+                return
+              }
+              seenHeights.add(height)
+              publishStableActions(height)
+              return
+            }
+            commitPosition(setActions, next, true, sameActionsPosition)
+          },
         )
-      })
+      }
+      publishStableActions(null)
     }
 
     layoutEffectDepth.current += 1

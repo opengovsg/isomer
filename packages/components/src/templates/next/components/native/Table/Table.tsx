@@ -41,7 +41,6 @@ const captionStyles = tv({
     isVisible: {
       // max-width, not a definite 100cqw width: a definite caption width
       // becomes the table's minimum and stretches narrow authored tables.
-      // 100vw is the fallback when container query units are unavailable.
       true: {
         base: "sticky left-0 max-w-[100vw] pb-4 text-left supports-[width:1cqw]:max-w-[100cqw]",
       },

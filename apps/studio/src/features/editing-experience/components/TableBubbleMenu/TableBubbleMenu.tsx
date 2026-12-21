@@ -1,7 +1,7 @@
 import type { Editor } from "@tiptap/react"
 import type { RefObject } from "react"
 import { Flex, Icon, Portal, VStack } from "@chakra-ui/react"
-import { memo, useCallback, useLayoutEffect, useRef, useState } from "react"
+import { memo } from "react"
 import { BiPencil } from "react-icons/bi"
 
 import { TableBubbleMenuActions } from "./TableBubbleMenuActions"
@@ -35,55 +35,6 @@ export const TableBubbleMenu = memo(function TableBubbleMenu({
     deactivateMenu,
   } = useTableBubbleMenu(editor, isDragReordering)
   const actionsMaxWidth = actionsPosition?.maxWidth ?? null
-  const [actionsReadyToShow, setActionsReadyToShow] = useState(false)
-  const actionsNodeRef = useRef<HTMLDivElement | null>(null)
-  const actionsShown = Boolean(actionsPosition && actionsReadyToShow)
-  const setActionsNode = useCallback(
-    (node: HTMLDivElement | null) => {
-      actionsNodeRef.current = node
-      actionsRef(node)
-    },
-    [actionsRef],
-  )
-
-  // max-content is measured while hidden at left 0. A later placement can
-  // flip the list once that height is known. Hide on every new position so
-  // the previous box is not painted, then show the placed box. Opacity hides
-  // the list without dropping focus from the action the author is using.
-  useLayoutEffect(() => {
-    if (!isActivated || !actionsPosition) {
-      setActionsReadyToShow(false)
-      return
-    }
-    setActionsReadyToShow(false)
-    const frame = window.requestAnimationFrame(() => {
-      setActionsReadyToShow(true)
-    })
-    return () => window.cancelAnimationFrame(frame)
-  }, [isActivated, actionsPosition])
-
-  // Opacity keeps the focused action focused, but those buttons stay in the
-  // tab order. While the list is invisible, take every other action out of
-  // that order so Tab cannot land on a control the author cannot see.
-  useLayoutEffect(() => {
-    const root = actionsNodeRef.current
-    if (!root || !isActivated) return
-
-    const active = document.activeElement
-    for (const button of root.querySelectorAll("button")) {
-      if (actionsShown) {
-        const previous = button.dataset.placementTabIndex
-        if (previous === undefined) continue
-        if (previous === "") button.removeAttribute("tabindex")
-        else button.setAttribute("tabindex", previous)
-        delete button.dataset.placementTabIndex
-        continue
-      }
-      if (button === active) continue
-      button.dataset.placementTabIndex ??= button.getAttribute("tabindex") ?? ""
-      button.tabIndex = -1
-    }
-  }, [actionsShown, isActivated, actionsPosition])
 
   if (!show) {
     return null
@@ -100,19 +51,13 @@ export const TableBubbleMenu = memo(function TableBubbleMenu({
       >
         {isActivated && (
           <VStack
-            ref={setActionsNode}
+            ref={actionsRef}
             align="stretch"
             textAlign="left"
             position="fixed"
             left={actionsPosition ? `${actionsPosition.x}px` : 0}
             top={actionsPosition ? `${actionsPosition.y}px` : 0}
-            // No coordinates yet: stay unfocusable. A new coordinate keeps
-            // focus, but stays invisible until that placement has been committed.
             visibility={actionsPosition ? "visible" : "hidden"}
-            opacity={actionsPosition && actionsReadyToShow ? 1 : 0}
-            pointerEvents={
-              actionsPosition && actionsReadyToShow ? "auto" : "none"
-            }
             zIndex="dropdown"
             data-table-bubble-menu-actions
             bg="base.canvas.default"
