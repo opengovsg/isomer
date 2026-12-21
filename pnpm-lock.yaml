@@ -450,8 +450,8 @@ catalogs:
       specifier: ^3.0.13
       version: 3.0.13
     superjson:
-      specifier: ^2.2.6
-      version: 2.2.6
+      specifier: ^2.2.7
+      version: 2.2.7
     tailwind-merge:
       specifier: ^2.6.1
       version: 2.6.1
@@ -1098,7 +1098,7 @@ importers:
         version: 1.106.1
       superjson:
         specifier: 'catalog:'
-        version: 2.2.6
+        version: 2.2.7
       tiptap-text-direction:
         specifier: 'catalog:'
         version: 0.5.0(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2)
@@ -11410,8 +11410,8 @@ packages:
     engines: {node: '>=16 || 14 >=14.17'}
     hasBin: true
 
-  superjson@2.2.6:
-    resolution: {integrity: sha512-H+ue8Zo4vJmV2nRjpx86P35lzwDT3nItnIsocgumgr0hHMQ+ZGq5vrERg9kJBo5AWGmxZDhzDo+WVIJqkB0cGA==}
+  superjson@2.2.7:
+    resolution: {integrity: sha512-QK/H+tosbovdRvIuGqcWn8g3IxPZY7B8ZPowCAmWsV8bPvCk+bGMlZt90C4AxZjnzMO2WBRDacr1+0i1AOy/5g==}
     engines: {node: '>=16'}
 
   supports-color@5.5.0:
@@ -16598,7 +16598,7 @@ snapshots:
       '@tanstack/solid-virtual': 3.13.53(solid-js@1.9.20)
       solid-js: 1.9.20
       solid-transition-group: 0.2.3(solid-js@1.9.20)
-      superjson: 2.2.6
+      superjson: 2.2.7
 
   '@tanstack/react-query-devtools@5.108.7(@tanstack/react-query@5.108.7(@types/react@18.3.31)(react@18.3.1))(@types/react@18.3.31)(react@18.3.1)':
     dependencies:
@@ -22554,7 +22554,7 @@ snapshots:
       tinyglobby: 0.2.17
       ts-interface-checker: 0.1.13
 
-  superjson@2.2.6:
+  superjson@2.2.7:
     dependencies:
       copy-anything: 4.0.5
 
