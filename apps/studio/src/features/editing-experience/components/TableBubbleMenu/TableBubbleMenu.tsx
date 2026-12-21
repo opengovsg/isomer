@@ -1,7 +1,7 @@
 import type { Editor } from "@tiptap/react"
 import type { RefObject } from "react"
 import { Flex, Icon, Portal, VStack } from "@chakra-ui/react"
-import { memo, useLayoutEffect, useState } from "react"
+import { memo, useCallback, useLayoutEffect, useRef, useState } from "react"
 import { BiPencil } from "react-icons/bi"
 
 import { TableBubbleMenuActions } from "./TableBubbleMenuActions"
@@ -36,6 +36,15 @@ export const TableBubbleMenu = memo(function TableBubbleMenu({
   } = useTableBubbleMenu(editor, isDragReordering)
   const actionsMaxWidth = actionsPosition?.maxWidth ?? null
   const [actionsReadyToShow, setActionsReadyToShow] = useState(false)
+  const actionsNodeRef = useRef<HTMLDivElement | null>(null)
+  const actionsShown = Boolean(actionsPosition && actionsReadyToShow)
+  const setActionsNode = useCallback(
+    (node: HTMLDivElement | null) => {
+      actionsNodeRef.current = node
+      actionsRef(node)
+    },
+    [actionsRef],
+  )
 
   // max-content is measured while hidden at left 0. A later placement can
   // flip the list once that height is known. Hide on every new position so
@@ -53,6 +62,31 @@ export const TableBubbleMenu = memo(function TableBubbleMenu({
     return () => window.cancelAnimationFrame(frame)
   }, [isActivated, actionsPosition])
 
+  // Opacity keeps the focused action focused, but those buttons stay in the
+  // tab order. While the list is invisible, take every other action out of
+  // that order so Tab cannot land on a control the author cannot see.
+  useLayoutEffect(() => {
+    const root = actionsNodeRef.current
+    if (!root || !isActivated) return
+
+    const active = document.activeElement
+    for (const button of root.querySelectorAll("button")) {
+      if (actionsShown) {
+        const previous = button.dataset.placementTabIndex
+        if (previous === undefined) continue
+        if (previous === "") button.removeAttribute("tabindex")
+        else button.setAttribute("tabindex", previous)
+        delete button.dataset.placementTabIndex
+        continue
+      }
+      if (button === active) continue
+      if (button.dataset.placementTabIndex === undefined) {
+        button.dataset.placementTabIndex = button.getAttribute("tabindex") ?? ""
+      }
+      button.tabIndex = -1
+    }
+  }, [actionsShown, isActivated, actionsPosition])
+
   if (!show) {
     return null
   }
@@ -68,7 +102,7 @@ export const TableBubbleMenu = memo(function TableBubbleMenu({
       >
         {isActivated && (
           <VStack
-            ref={actionsRef}
+            ref={setActionsNode}
             align="stretch"
             textAlign="left"
             position="fixed"

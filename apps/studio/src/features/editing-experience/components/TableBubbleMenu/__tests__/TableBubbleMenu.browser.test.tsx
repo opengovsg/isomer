@@ -2137,6 +2137,52 @@ describe("TableBubbleMenu", () => {
     expect(document.activeElement).toBe(action)
   })
 
+  it("keeps hidden actions out of the tab order until the placement is shown", async () => {
+    // Arrange
+    const { editor, findByRole } = await renderHarness()
+    selectCells(editor, 3, 5)
+    const trigger = await findByRole("button", { name: "Table actions" })
+    const hiddenTabIndexes: number[] = []
+    const observer = new MutationObserver(() => {
+      const actionsEl = document.querySelector<HTMLElement>(
+        "[data-table-bubble-menu-actions]",
+      )
+      if (!actionsEl || getComputedStyle(actionsEl).opacity !== "0") return
+      for (const button of actionsEl.querySelectorAll("button")) {
+        hiddenTabIndexes.push(button.tabIndex)
+      }
+    })
+    observer.observe(document.body, {
+      attributes: true,
+      childList: true,
+      subtree: true,
+    })
+
+    // Act
+    act(() => {
+      trigger.click()
+    })
+    await waitFor(() => {
+      const actionsEl = document.querySelector<HTMLElement>(
+        "[data-table-bubble-menu-actions]",
+      )
+      if (!actionsEl) throw new Error("actions missing")
+      expect(getComputedStyle(actionsEl).opacity).toBe("1")
+    })
+    observer.disconnect()
+
+    // Assert
+    expect(hiddenTabIndexes.length).toBeGreaterThan(0)
+    expect(hiddenTabIndexes.every((tabIndex) => tabIndex === -1)).toBe(true)
+    const actionsEl = document.querySelector<HTMLElement>(
+      "[data-table-bubble-menu-actions]",
+    )
+    if (!actionsEl) throw new Error("actions missing")
+    for (const button of actionsEl.querySelectorAll("button")) {
+      expect(button.tabIndex).toBe(0)
+    }
+  })
+
   it("hides the pencil when the selection corner leaves the editor viewport", async () => {
     // Arrange: the table starts inside a scrollable editor, with room to
     // scroll the highlighted cells out of that viewport.
