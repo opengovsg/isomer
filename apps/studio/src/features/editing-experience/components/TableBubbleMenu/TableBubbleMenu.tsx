@@ -39,7 +39,8 @@ export const TableBubbleMenu = memo(function TableBubbleMenu({
 
   // max-content is measured while hidden at left 0. A later placement can
   // flip the list once that height is known. Hide on every new position so
-  // the previous box is not painted, then show the placed box.
+  // the previous box is not painted, then show the placed box. Opacity hides
+  // the list without dropping focus from the action the author is using.
   useLayoutEffect(() => {
     if (!isActivated || !actionsPosition) {
       setActionsReadyToShow(false)
@@ -73,8 +74,12 @@ export const TableBubbleMenu = memo(function TableBubbleMenu({
             position="fixed"
             left={actionsPosition ? `${actionsPosition.x}px` : 0}
             top={actionsPosition ? `${actionsPosition.y}px` : 0}
-            visibility={
-              actionsPosition && actionsReadyToShow ? "visible" : "hidden"
+            // No coordinates yet: stay unfocusable. A new coordinate keeps
+            // focus, but stays invisible until that placement has been committed.
+            visibility={actionsPosition ? "visible" : "hidden"}
+            opacity={actionsPosition && actionsReadyToShow ? 1 : 0}
+            pointerEvents={
+              actionsPosition && actionsReadyToShow ? "auto" : "none"
             }
             zIndex="dropdown"
             data-table-bubble-menu-actions

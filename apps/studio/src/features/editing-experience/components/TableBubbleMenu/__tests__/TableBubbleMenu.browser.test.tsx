@@ -1961,7 +1961,8 @@ describe("TableBubbleMenu", () => {
         "[data-table-bubble-menu-actions]",
       )
       if (!(actionsEl instanceof HTMLElement)) return
-      if (getComputedStyle(actionsEl).visibility !== "visible") return
+      const style = getComputedStyle(actionsEl)
+      if (style.visibility !== "visible" || style.opacity !== "1") return
       const rect = actionsEl.getBoundingClientRect()
       visibleFrames.push({ top: rect.top, left: rect.left })
     })
@@ -1984,6 +1985,7 @@ describe("TableBubbleMenu", () => {
         throw new Error("actions missing")
       }
       expect(getComputedStyle(actionsEl).visibility).toBe("visible")
+      expect(getComputedStyle(actionsEl).opacity).toBe("1")
     })
     observer.disconnect()
 
@@ -2059,6 +2061,80 @@ describe("TableBubbleMenu", () => {
       expect(getComputedStyle(menuEl!).visibility).toBe("visible")
       expect(menuEl?.getBoundingClientRect().top).not.toBe(initialTop)
     })
+  })
+
+  it("keeps keyboard focus on an action when the open menu repositions", async () => {
+    // Arrange
+    let editor: Editor | undefined
+
+    const ScrollingHarness = () => {
+      const e = useTextEditor({ data: SEED_CONTENT, handleChange: () => null })
+      useEffect(() => {
+        if (e) editor = e
+      }, [e])
+      return (
+        <div
+          data-testid="scroll-parent"
+          style={{ height: "360px", overflowY: "auto" }}
+        >
+          {e && <TableBubbleMenu editor={e} />}
+          {e && <EditorContent editor={e} />}
+          <div style={{ height: "800px" }} />
+        </div>
+      )
+    }
+
+    const { findByRole, findByText, container } = render(
+      <ThemeProvider theme={theme}>
+        <ScrollingHarness />
+      </ThemeProvider>,
+    )
+    await waitFor(() => {
+      if (!editor) throw new Error("editor not ready")
+    })
+
+    selectCells(editor!, 3, 5)
+    await activateTableBubbleMenu(findByRole)
+    const actionLabel = await findByText("Delete row")
+    const action =
+      actionLabel.closest("button") ??
+      (actionLabel instanceof HTMLElement ? actionLabel : null)
+    if (!(action instanceof HTMLElement)) throw new Error("action missing")
+    const actionsList = action.closest("[data-table-bubble-menu-actions]")
+    if (!(actionsList instanceof HTMLElement)) {
+      throw new Error("actions missing")
+    }
+    await waitFor(() => {
+      expect(getComputedStyle(actionsList).visibility).toBe("visible")
+      expect(getComputedStyle(actionsList).opacity).toBe("1")
+    })
+    act(() => {
+      action.focus()
+    })
+    expect(document.activeElement).toBe(action)
+    const initialTop = actionsList.getBoundingClientRect().top
+    const scrollParent = container.querySelector(
+      '[data-testid="scroll-parent"]',
+    )!
+
+    // Act: scroll while the selected corner stays inside the editor.
+    act(() => {
+      scrollParent.scrollTop = 40
+      scrollParent.dispatchEvent(new Event("scroll"))
+    })
+
+    // Assert
+    await waitFor(() => {
+      const next = document.querySelector<HTMLElement>(
+        "[data-table-bubble-menu-actions]",
+      )
+      if (!next) throw new Error("actions closed")
+      expect(getComputedStyle(next).opacity).toBe("1")
+      expect(next.getBoundingClientRect().top).not.toBe(initialTop)
+    })
+    const trigger = await findByRole("button", { name: "Table actions" })
+    expect(trigger).toHaveAttribute("aria-pressed", "true")
+    expect(document.activeElement).toBe(action)
   })
 
   it("hides the pencil when the selection corner leaves the editor viewport", async () => {
