@@ -66,7 +66,6 @@ const siteListQuery = ({
   })
 }
 
-<<<<<<< HEAD
 // Real-world agency names of varying length, in id order (not alphabetical),
 // so stories show the A–Z sort and long names shown in full.
 const LONG_SITE_NAMES = [
@@ -97,7 +96,9 @@ const siteListWithLongNamesQuery = () => {
       } as PrismaJson.SiteJsonConfig,
       role: RoleType.Admin,
     }))
-=======
+  })
+}
+
 const expiredSiteListQuery = ({
   wait,
   isEmpty,
@@ -118,29 +119,20 @@ const expiredSiteListQuery = ({
       {
         id: 101,
         config: {
-          theme: "isomer-next",
           siteName: "ACME Gov",
-          url: "https://www.mti.gov.sg",
           logoUrl: "",
-          search: undefined,
-          isGovernment: true,
-        } as PrismaJson.SiteJsonConfig,
+        },
         adminEmails: ["alpha.admin@mti.gov.sg", "zebra.admin@mti.gov.sg"],
       },
       {
         id: 102,
         config: {
-          theme: "isomer-next",
-          siteName: "Agency with no site admins",
-          url: "https://www.example.gov.sg",
+          siteName: "ACME NoAdminGov",
           logoUrl: "",
-          search: undefined,
-          isGovernment: true,
-        } as PrismaJson.SiteJsonConfig,
+        },
         adminEmails: [],
       },
     ]
->>>>>>> 8979c5c17 (Polish expired site access UI and reorganize the dashboard feature.)
   })
 }
 
