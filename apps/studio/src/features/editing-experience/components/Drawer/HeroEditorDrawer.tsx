@@ -5,7 +5,7 @@ import { getComponentSchema } from "@opengovsg/isomer-components"
 import { isEmpty, isEqual } from "lodash-es"
 import { useCallback } from "react"
 import { useEditorDrawerContext } from "~/contexts/useEditorDrawerContext"
-import { useSavePageBlob } from "~/features/editing-experience/hooks/useSavePageBlob"
+import { useSavePageBlobWithAssetUpload } from "~/features/editing-experience/hooks/useSavePageBlob"
 import { useQueryParse } from "~/hooks/useQueryParse"
 import { ajv } from "~/utils/ajv"
 
@@ -41,10 +41,11 @@ export default function HeroEditorDrawer(): JSX.Element {
   } = useEditorDrawerContext()
 
   const { pageId, siteId } = useQueryParse(pageSchema)
-  const { savePageBlobWithAssetUpload, isSaving } = useSavePageBlob({
-    pageId,
-    siteId,
-  })
+  const { savePageBlobWithAssetUpload, isSaving } =
+    useSavePageBlobWithAssetUpload({
+      pageId,
+      siteId,
+    })
 
   const handleSaveChanges = useCallback(async () => {
     await savePageBlobWithAssetUpload({

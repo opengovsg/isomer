@@ -25,6 +25,10 @@ vi.mock("next/router", () => ({
 
 vi.mock("posthog-js", () => ({ default: { capture: noop } }))
 
+vi.mock("~/lib/posthogCapture", () => ({
+  captureSiteEvent: noop,
+}))
+
 vi.mock("~/hooks/useIsUserIsomerAdmin", () => ({
   useIsUserIsomerAdmin: () => ({ isAdmin: false, isLoading: false }),
 }))
@@ -39,10 +43,12 @@ vi.mock("~/utils/trpc", () => ({
         useMutation: () => ({ mutate: noop }),
       },
       updatePageBlob: {
-        useMutation: (options: { onError?: (e: Error) => void }) => ({
-          // Real tRPC routes a failure to the mutation-level onError handler.
-          mutate: () => {
-            if (saveError.current) options.onError?.(saveError.current)
+        useMutation: () => ({
+          mutate: noop,
+          mutateAsync: async () => {
+            if (saveError.current) {
+              throw saveError.current
+            }
           },
           isPending: false,
         }),

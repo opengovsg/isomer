@@ -6,7 +6,7 @@ import { isEmpty, isEqual } from "lodash-es"
 import { useCallback, useMemo, useState } from "react"
 import { BiTrash } from "react-icons/bi"
 import { useEditorDrawerContext } from "~/contexts/useEditorDrawerContext"
-import { useSavePageBlob } from "~/features/editing-experience/hooks/useSavePageBlob"
+import { useSavePageBlobWithAssetUpload } from "~/features/editing-experience/hooks/useSavePageBlob"
 import { useQueryParse } from "~/hooks/useQueryParse"
 import { ajv } from "~/utils/ajv"
 
@@ -45,7 +45,7 @@ export default function ComplexEditorStateDrawer(): JSX.Element {
   const { pageId, siteId } = useQueryParse(pageSchema)
 
   const { savePageBlob, savePageBlobWithAssetUpload, isSaving } =
-    useSavePageBlob({
+    useSavePageBlobWithAssetUpload({
       pageId,
       siteId,
     })

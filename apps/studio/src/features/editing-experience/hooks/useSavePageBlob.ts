@@ -70,12 +70,6 @@ export function useSavePageBlob({
   const { mutateAsync: updatePageBlob, isPending: isSavingPage } =
     trpc.page.updatePageBlob.useMutation()
 
-  const { mutateAsync: uploadAsset, isPending: isUploadingAsset } =
-    useUploadAssetMutation({
-      siteId,
-      target: { resourceId: String(pageId) },
-    })
-
   const resolveSuccessTitle = useCallback(() => {
     const title = successToastTitleRef.current
     return typeof title === "function" ? title() : title
@@ -167,6 +161,24 @@ export function useSavePageBlob({
       updatePageBlob,
     ],
   )
+
+  return {
+    savePageBlob,
+    isSavingPage,
+    isSaving: isSavingPage,
+  }
+}
+
+export function useSavePageBlobWithAssetUpload(options: SavePageBlobOptions) {
+  const toast = useToast()
+  const { savePageBlob, isSavingPage } = useSavePageBlob(options)
+  const { pageId, siteId } = options
+
+  const { mutateAsync: uploadAsset, isPending: isUploadingAsset } =
+    useUploadAssetMutation({
+      siteId,
+      target: { resourceId: String(pageId) },
+    })
 
   const savePageBlobWithAssetUpload = useCallback(
     async ({

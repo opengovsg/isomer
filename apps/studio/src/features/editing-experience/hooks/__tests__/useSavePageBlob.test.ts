@@ -6,7 +6,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { CHANGES_SAVED_PLEASE_PUBLISH_MESSAGE } from "~/features/editing-experience/components/constants"
 import { ResourceType } from "~prisma/generated/generatedEnums"
 
-import { useSavePageBlob } from "../useSavePageBlob"
+import {
+  useSavePageBlob,
+  useSavePageBlobWithAssetUpload,
+} from "../useSavePageBlob"
 
 const BASE_PAGE: IsomerSchema = {
   version: "0.1.0",
@@ -88,6 +91,28 @@ vi.mock("~/features/editing-experience/components/utils", () => ({
 const renderSaveHook = (
   options: Parameters<typeof useSavePageBlob>[0] = { pageId: 1, siteId: 2 },
 ) => renderHook(() => useSavePageBlob(options))
+
+const renderSaveWithAssetHook = (
+  options: Parameters<typeof useSavePageBlobWithAssetUpload>[0] = {
+    pageId: 1,
+    siteId: 2,
+  },
+) => renderHook(() => useSavePageBlobWithAssetUpload(options))
+
+const PAGE_WITH_BLOCK: IsomerSchema = {
+  ...BASE_PAGE,
+  content: [
+    {
+      type: "prose",
+      content: [
+        {
+          type: "paragraph",
+          content: [{ type: "text", text: "hello" }],
+        },
+      ],
+    },
+  ],
+}
 
 beforeEach(() => {
   editorDrawerType = ResourceType.Page
@@ -243,13 +268,13 @@ describe("useSavePageBlob", () => {
         return Promise.resolve(false)
       },
     )
-    const { result } = renderSaveHook({ pageId: 1, siteId: 1 })
+    const { result } = renderSaveWithAssetHook({ pageId: 1, siteId: 1 })
 
     // Act
     let didSave = true
     await act(async () => {
       didSave = await result.current.savePageBlobWithAssetUpload({
-        previewPageState: BASE_PAGE,
+        previewPageState: PAGE_WITH_BLOCK,
         setPreviewPageState,
         modifiedAssets: [failedAsset],
         setModifiedAssets,
@@ -274,17 +299,13 @@ describe("useSavePageBlob", () => {
     // Arrange
     const setModifiedAssets = vi.fn()
     const setPreviewPageState = vi.fn()
-    const savedPage: IsomerSchema = {
-      ...BASE_PAGE,
-      content: BASE_PAGE.content,
-    }
     uploadModifiedAssetsMock.mockResolvedValue(true)
-    const { result } = renderSaveHook({ pageId: 1, siteId: 1 })
+    const { result } = renderSaveWithAssetHook({ pageId: 1, siteId: 1 })
 
     // Act
     await act(async () => {
       await result.current.savePageBlobWithAssetUpload({
-        previewPageState: savedPage,
+        previewPageState: PAGE_WITH_BLOCK,
         setPreviewPageState,
         modifiedAssets: [{ path: "x", file: new File([], "b.png") }],
         setModifiedAssets,
