@@ -4,7 +4,7 @@ import type {
 } from "@opengovsg/isomer-components"
 import type { Static } from "@sinclair/typebox"
 import { Box, Flex, Text, useDisclosure } from "@chakra-ui/react"
-import { Button, Infobox, useToast } from "@opengovsg/design-system-react"
+import { Button, Infobox } from "@opengovsg/design-system-react"
 import {
   getLayoutPageSchema,
   getScopedSchema,
@@ -12,12 +12,10 @@ import {
 } from "@opengovsg/isomer-components"
 import { isEmpty, isEqual } from "lodash-es"
 import { useCallback, useMemo } from "react"
-import { BRIEF_TOAST_SETTINGS } from "~/constants/toast"
 import { useEditorDrawerContext } from "~/contexts/useEditorDrawerContext"
+import { useSavePageBlob } from "~/features/editing-experience/hooks/useSavePageBlob"
 import { useQueryParse } from "~/hooks/useQueryParse"
-import { captureSiteEvent } from "~/lib/posthogCapture"
 import { ajv } from "~/utils/ajv"
-import { trpc } from "~/utils/trpc"
 import { ResourceType } from "~prisma/generated/generatedEnums"
 
 import { type CollectionTags } from "../../hooks/useCollectionTags/types"
@@ -25,7 +23,6 @@ import { useCollectionTags } from "../../hooks/useCollectionTags/useCollectionTa
 import { pageSchema } from "../../schema"
 import { validateRequiredDateFilters } from "../../utils/validateRequiredDateFilters"
 import { validateRequiredTags } from "../../utils/validateRequiredTags"
-import { CHANGES_SAVED_PLEASE_PUBLISH_MESSAGE } from "../constants"
 import { DiscardChangesModal } from "../DiscardChangesModal"
 import { ErrorProvider, useBuilderErrors } from "../form-builder/ErrorProvider"
 import FormBuilder from "../form-builder/FormBuilder"
@@ -48,7 +45,6 @@ export default function MetadataEditorStateDrawer(): JSX.Element {
     type,
     setDrawerState,
     savedPageState,
-    setSavedPageState,
     previewPageState,
     setPreviewPageState,
   } = useEditorDrawerContext()
@@ -65,21 +61,9 @@ export default function MetadataEditorStateDrawer(): JSX.Element {
       enabled: isCollectionItem,
     })
 
-  const toast = useToast()
-  const utils = trpc.useUtils()
-  const { mutate, isPending } = trpc.page.updatePageBlob.useMutation({
-    onSuccess: () => {
-      captureSiteEvent("page_changes_saved", siteId)
-      void Promise.all([
-        utils.page.readPageAndBlob.invalidate({ pageId, siteId }),
-        utils.page.readPage.invalidate({ pageId, siteId }),
-      ])
-      toast({
-        status: "success",
-        title: CHANGES_SAVED_PLEASE_PUBLISH_MESSAGE,
-        ...BRIEF_TOAST_SETTINGS,
-      })
-    },
+  const { savePageBlob, isSavingPage: isPending } = useSavePageBlob({
+    pageId,
+    siteId,
   })
 
   const metadataSchema = getLayoutPageSchema(previewPageState.layout)
@@ -113,25 +97,11 @@ export default function MetadataEditorStateDrawer(): JSX.Element {
   )
 
   const handleSaveChanges = useCallback(() => {
-    setSavedPageState(previewPageState)
-    mutate(
-      {
-        pageId,
-        siteId,
-        content: JSON.stringify(previewPageState),
-      },
-      {
-        onSuccess: () => setDrawerState({ state: "root" }),
-      },
-    )
-  }, [
-    mutate,
-    pageId,
-    previewPageState,
-    setDrawerState,
-    setSavedPageState,
-    siteId,
-  ])
+    void savePageBlob({
+      pageState: previewPageState,
+      onAfterCommit: () => setDrawerState({ state: "root" }),
+    })
+  }, [previewPageState, savePageBlob, setDrawerState])
 
   const handleChange = (data: unknown) => {
     // TODO: Perform actual validation on the data
