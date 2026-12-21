@@ -3,6 +3,7 @@ import { chakra, Flex, Icon, Text, Tooltip } from "@chakra-ui/react"
 import { IconButton, Switch } from "@opengovsg/design-system-react"
 import { TextSelection } from "@tiptap/pm/state"
 import {
+  useEffect,
   useId,
   useLayoutEffect,
   useRef,
@@ -88,6 +89,17 @@ export const TableCaption = ({
   // Legacy defaults look empty until the author types. After that, keep the
   // typed text even when it equals a legacy default such as "Table caption".
   const [hasEditedCaption, setHasEditedCaption] = useState(false)
+  const captionFromFieldRef = useRef<string | null>(null)
+  useEffect(() => {
+    if (
+      captionFromFieldRef.current !== null &&
+      normalizeTableCaption(caption) !==
+        normalizeTableCaption(captionFromFieldRef.current)
+    ) {
+      setHasEditedCaption(false)
+    }
+    captionFromFieldRef.current = caption
+  }, [caption])
   const value =
     !hasEditedCaption && isPlaceholderTableCaption(normalizedCaption)
       ? ""
@@ -151,6 +163,7 @@ export const TableCaption = ({
             if (event.target.value !== nextCaption) {
               event.target.value = nextCaption
             }
+            captionFromFieldRef.current = nextCaption
             setHasEditedCaption(true)
             if (isEmptyTableCaption(nextCaption)) setIsFlagged(true)
             onCaptionChange(nextCaption)

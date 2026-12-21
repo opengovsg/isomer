@@ -4,7 +4,7 @@ import { Box, Flex, HStack, useDisclosure } from "@chakra-ui/react"
 import { Button, IconButton, useToast } from "@opengovsg/design-system-react"
 import { getComponentSchema } from "@opengovsg/isomer-components"
 import { cloneDeep, isEmpty, isEqual } from "lodash-es"
-import { useCallback, useEffect, useMemo, useRef } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { BiTrash } from "react-icons/bi"
 import { BRIEF_TOAST_SETTINGS } from "~/constants/toast"
 import { useEditorDrawerContext } from "~/contexts/EditorDrawerContext"
@@ -171,15 +171,39 @@ export default function ComplexEditorStateDrawer(): JSX.Element {
   useEffect(() => {
     previewPageStateRef.current = previewPageState
   }, [previewPageState])
+  const isMountedRef = useRef(true)
+  useEffect(() => {
+    isMountedRef.current = true
+    return () => {
+      isMountedRef.current = false
+    }
+  }, [])
+  const [isSavePending, setIsSavePending] = useState(false)
+  const isSavePendingRef = useRef(false)
+
+  const finishPendingSave = useCallback(() => {
+    isSavePendingRef.current = false
+    if (isMountedRef.current) setIsSavePending(false)
+  }, [])
 
   const handleSave = useCallback(async () => {
+    if (isSavePendingRef.current) return
     if (revealEmptyTableCaptions()) return
+    isSavePendingRef.current = true
+    setIsSavePending(true)
     // JsonForms emits accordion edits about 10ms later. Wait so Save writes
     // the caption the live editor just validated.
     await new Promise((resolve) => {
       setTimeout(resolve, 50)
     })
-    if (revealEmptyTableCaptions()) return
+    if (!isMountedRef.current) {
+      finishPendingSave()
+      return
+    }
+    if (revealEmptyTableCaptions()) {
+      finishPendingSave()
+      return
+    }
     const latestPageState = previewPageStateRef.current
     let newPageState = normalizeTableCaptionsInContent(latestPageState)
 
@@ -188,6 +212,7 @@ export default function ComplexEditorStateDrawer(): JSX.Element {
       const newBlock = cloneDeep(updatedBlocks[currActiveIdx])
 
       if (!newBlock) {
+        finishPendingSave()
         return
       }
 
@@ -220,8 +245,14 @@ export default function ComplexEditorStateDrawer(): JSX.Element {
       })
 
       if (!isUploadingSuccessful) {
+        finishPendingSave()
         return
       }
+    }
+
+    if (!isMountedRef.current) {
+      finishPendingSave()
+      return
     }
 
     savePage(
@@ -238,10 +269,14 @@ export default function ComplexEditorStateDrawer(): JSX.Element {
           setDrawerState({ state: "root" })
           setAddedBlockIndex(null)
         },
+        onSettled: () => {
+          finishPendingSave()
+        },
       },
     )
   }, [
     currActiveIdx,
+    finishPendingSave,
     modifiedAssets,
     pageId,
     savePage,
@@ -255,7 +290,7 @@ export default function ComplexEditorStateDrawer(): JSX.Element {
     uploadAsset,
   ])
 
-  const isLoading = isSavingPage || isUploadingAsset
+  const isLoading = isSavingPage || isUploadingAsset || isSavePending
 
   const component = previewPageState.content[currActiveIdx]
   const componentType = component?.type

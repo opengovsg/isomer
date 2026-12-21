@@ -2242,6 +2242,7 @@ describe("TableBubbleMenu", () => {
     if (!(actionsEl instanceof HTMLElement)) throw new Error("actions missing")
 
     await waitFor(() => {
+      expect(getComputedStyle(actionsEl).visibility).toBe("visible")
       const actionsRect = actionsEl.getBoundingClientRect()
       expect(actionsRect.right).toBeLessThanOrEqual(window.innerWidth)
       expect(actionsRect.left).toBeGreaterThanOrEqual(0)

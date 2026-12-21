@@ -303,6 +303,28 @@ describe("TableCaption", () => {
     expect(getTableCaptions(getEditor()!)).toEqual(["Table caption for fees"])
   })
 
+  it("shows the placeholder again after undoing back to a legacy caption", async () => {
+    // Arrange
+    const { getEditor } = renderHarness({
+      type: "prose",
+      content: [tableContent(LEGACY_DEFAULT_TABLE_CAPTION)],
+    })
+    const textarea = await getCaptionTextarea()
+    await userEvent.type(textarea, "Fees")
+    expect(textarea).toHaveValue("Fees")
+
+    // Act
+    getEditor()!.commands.undo()
+
+    // Assert
+    await waitFor(() => {
+      expect(getTableCaptions(getEditor()!)).toEqual([
+        LEGACY_DEFAULT_TABLE_CAPTION,
+      ])
+      expect(textarea).toHaveValue("")
+    })
+  })
+
   it("moves the caret into the first cell on Enter without adding a newline", async () => {
     // Arrange
     const { getEditor } = renderHarness({
