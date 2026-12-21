@@ -1,7 +1,7 @@
 import type { Editor } from "@tiptap/react"
 import type { RefObject } from "react"
 import { Flex, Icon, Portal, VStack } from "@chakra-ui/react"
-import { memo, useEffect, useState } from "react"
+import { memo, useLayoutEffect, useState } from "react"
 import { BiPencil } from "react-icons/bi"
 
 import { TableBubbleMenuActions } from "./TableBubbleMenuActions"
@@ -37,18 +37,19 @@ export const TableBubbleMenu = memo(function TableBubbleMenu({
   const actionsMaxWidth = actionsPosition?.maxWidth ?? null
   const [actionsReadyToShow, setActionsReadyToShow] = useState(false)
 
-  // max-content is measured while hidden at left 0. Applying the viewport
-  // max-width after that can wrap the list and move it; keep it hidden until
-  // that constrained layout has been placed.
-  useEffect(() => {
+  // max-content is measured while hidden at left 0. A later placement can
+  // flip the list once that height is known. Hide on every new position so
+  // the previous box is not painted, then show the placed box.
+  useLayoutEffect(() => {
     if (!isActivated || !actionsPosition) {
       setActionsReadyToShow(false)
       return
     }
-    const timeout = window.setTimeout(() => {
+    setActionsReadyToShow(false)
+    const frame = window.requestAnimationFrame(() => {
       setActionsReadyToShow(true)
-    }, 0)
-    return () => window.clearTimeout(timeout)
+    })
+    return () => window.cancelAnimationFrame(frame)
   }, [isActivated, actionsPosition])
 
   if (!show) {

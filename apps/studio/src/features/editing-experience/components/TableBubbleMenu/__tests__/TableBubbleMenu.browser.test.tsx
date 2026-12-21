@@ -1972,10 +1972,18 @@ describe("TableBubbleMenu", () => {
     })
 
     // Act
-    await act(async () => {
+    act(() => {
       trigger.click()
-      // computePosition applies the open-menu coordinates in a microtask.
-      await Promise.resolve()
+    })
+    // The list stays hidden until the latest placement has been committed.
+    await waitFor(() => {
+      const actionsEl = menuRoot.querySelector(
+        "[data-table-bubble-menu-actions]",
+      )
+      if (!(actionsEl instanceof HTMLElement)) {
+        throw new Error("actions missing")
+      }
+      expect(getComputedStyle(actionsEl).visibility).toBe("visible")
     })
     observer.disconnect()
 
