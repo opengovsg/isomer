@@ -42,6 +42,7 @@ export interface UploadConfig {
   presignedPutUrl: string
   contentType: string
   contentDisposition: string
+  ifNoneMatch?: string
 }
 
 // Server-side allowlist: extension (lowercase, e.g. ".jpg") -> MIME (used for signed upload metadata)

@@ -116,14 +116,23 @@ describe("gazette.service", () => {
   })
 
   describe("getPresignedPutUrl", () => {
+    const input = {
+      siteId: 1,
+      resourceId: "1",
+      year: 2026,
+      category: "Government Gazette",
+      subcategory: "Public",
+      fileName: "notice.pdf",
+      fileSize: 1234,
+    }
+
     it("includes Tagging in the signer call when tags are supplied", async () => {
       const signedPutSpy = vi
         .spyOn(s3Lib, "generateSignedPutUrl")
         .mockResolvedValue("https://signed.example/put")
 
       await getPresignedPutUrl({
-        key: "2026/Government Gazette/Public/notice.pdf",
-        fileSize: 1234,
+        ...input,
         tags: [{ key: "scheduledAt", value: "1700000000000" }],
       })
 
@@ -137,10 +146,7 @@ describe("gazette.service", () => {
         .spyOn(s3Lib, "generateSignedPutUrl")
         .mockResolvedValue("https://signed.example/put")
 
-      await getPresignedPutUrl({
-        key: "2026/Government Gazette/Public/notice.pdf",
-        fileSize: 1234,
-      })
+      await getPresignedPutUrl(input)
 
       const args = signedPutSpy.mock.calls[0]![0]
       expect(args.Tagging).toBeUndefined()

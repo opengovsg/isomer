@@ -56,42 +56,30 @@ const storage = new S3Client(
     : { region: env.NEXT_PUBLIC_S3_REGION },
 )
 
-export const generateSignedPutUrl = async ({
-  Bucket,
-  Key,
-  ContentType,
-  ContentDisposition,
-  ContentLength,
-  Tagging,
-}: Pick<
-  PutObjectCommandInput,
-  | "Bucket"
-  | "Key"
-  | "ContentType"
-  | "ContentDisposition"
-  | "ContentLength"
-  | "Tagging"
->): Promise<string> => {
-  return getSignedUrl(
-    storage,
-    new PutObjectCommand({
-      Bucket,
-      Key,
-      ContentType,
-      ContentDisposition,
-      ContentLength,
-      Tagging,
-    }),
-    {
-      expiresIn: 60 * 5, // 5 minutes
-      // Sign these headers so S3 rejects PUTs with different values (prevents type-confusion XSS and enforces exact upload size)
-      signableHeaders: new Set([
-        "content-type",
-        "content-disposition",
-        "content-length",
-      ]),
-    },
-  )
+export const generateSignedPutUrl = async (
+  input: Pick<
+    PutObjectCommandInput,
+    | "Bucket"
+    | "Key"
+    | "ContentType"
+    | "ContentDisposition"
+    | "ContentLength"
+    | "Tagging"
+    | "IfNoneMatch"
+  >,
+  expiresIn = 60 * 5,
+): Promise<string> => {
+  return getSignedUrl(storage, new PutObjectCommand(input), {
+    expiresIn: Math.min(expiresIn, 60 * 5),
+    // Sign upload metadata, size and any write precondition so the client
+    // cannot override them or drop the overwrite protection.
+    signableHeaders: new Set([
+      "content-type",
+      "content-disposition",
+      "content-length",
+      "if-none-match",
+    ]),
+  })
 }
 
 export const generateSignedGetUrl = async (

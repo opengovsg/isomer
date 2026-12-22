@@ -6,7 +6,7 @@ import { trpc } from "~/utils/trpc"
 
 type UploadAssetMutationParams = Pick<
   z.infer<typeof getPresignedPutUrlSchema>,
-  "siteId" | "resourceId"
+  "siteId" | "resourceId" | "gazetteId"
 >
 
 export interface UploadAssetMutationInput {
@@ -16,6 +16,8 @@ export interface UploadAssetMutationInput {
   year: number
   category: string
   subcategory: string
+  subcategoryId: string
+  notificationNumber?: string
 }
 
 export interface UploadAssetMutationOutput {
@@ -27,43 +29,31 @@ export interface UploadAssetMutationOutput {
 export const useUploadGazetteMutation = ({
   siteId,
   resourceId,
+  gazetteId,
 }: UploadAssetMutationParams) => {
   const { mutateAsync: getPresignedPutUrl } =
     trpc.gazette.getPresignedPutUrl.useMutation()
 
   return useMutation<UploadAssetMutationOutput, void, UploadAssetMutationInput>(
     {
-      mutationFn: async ({
-        file,
-        fileName,
-        scheduledAt,
-        year,
-        category,
-        subcategory,
-      }) => {
-        const { fileKey, presignedPutUrl, contentType, contentDisposition } =
-          await getPresignedPutUrl({
-            siteId,
-            resourceId,
-            fileName: fileName ?? file.name,
-            fileSize: file.size,
-            year,
-            category,
-            subcategory,
-            tags: scheduledAt
-              ? [
-                  {
-                    key: "scheduledAt",
-                    value: scheduledAt.getTime().toString(),
-                  },
-                ]
-              : undefined,
-          })
-        const path = await performUpload(file, fileKey, {
-          presignedPutUrl,
-          contentType,
-          contentDisposition,
+      mutationFn: async ({ file, fileName, scheduledAt, ...metadata }) => {
+        const { fileKey, ...config } = await getPresignedPutUrl({
+          siteId,
+          resourceId,
+          gazetteId,
+          fileName: fileName ?? file.name,
+          fileSize: file.size,
+          ...metadata,
+          tags: scheduledAt
+            ? [
+                {
+                  key: "scheduledAt",
+                  value: scheduledAt.getTime().toString(),
+                },
+              ]
+            : undefined,
         })
+        const path = await performUpload(file, fileKey, config)
 
         return { path }
       },

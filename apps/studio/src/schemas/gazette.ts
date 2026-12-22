@@ -99,10 +99,14 @@ export const getPresignedPutUrlSchema = z.object({
       }),
     )
     .optional(),
-  resourceId: z.string().optional(),
+  resourceId: z.string().min(1, { error: "Select a gazette collection" }),
+  gazetteId: z.string().min(1, { error: "Select a gazette" }).optional(),
   year: z.number().min(1000).max(9999),
   category: z.string().trim().min(1),
   subcategory: z.string().trim().min(1),
+  // S3 uses the subcategory label, while the gazette record stores its tag ID.
+  subcategoryId: z.string().optional(),
+  notificationNumber: createGazetteSchema.shape.notificationNumber,
   fileSize: z
     .number({ error: "Missing file size" })
     .int()

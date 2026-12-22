@@ -26,6 +26,7 @@ import { createCallerFactory } from "~/server/trpc"
 import {
   AuditLogEvent,
   IsomerAdminRole,
+  ResourceState,
   ResourceType,
 } from "~prisma/generated/generatedEnums"
 
@@ -35,7 +36,8 @@ import {
 // before any test runs. Mock the whole module to prevent this.
 vi.mock("~/lib/algolia")
 
-import { db } from "../../database"
+import { createCollectionLinkJson } from "../../collection/collection.service"
+import { db, jsonb } from "../../database"
 import { gazetteRouter } from "../gazette.router"
 import * as gazetteService from "../gazette.service"
 
@@ -946,6 +948,138 @@ describe("gazette.router", async () => {
   })
 
   describe("getPresignedPutUrl", () => {
+    const setupUpload = async (state: ResourceState) => {
+      const { site, collection, user } = await seedToppanWithCollection()
+      const { collectionLink, blob } = await setupCollectionLink({
+        siteId: site.id,
+        collectionId: collection.id,
+        state,
+        userId: user.id,
+      })
+      const input = {
+        siteId: site.id,
+        resourceId: collection.id,
+        year: 2026,
+        category: "Government Gazette",
+        subcategory: "Public",
+        fileName: "notice-1.pdf",
+        fileSize: 1234,
+      }
+      const content = createCollectionLinkJson({
+        type: ResourceType.CollectionLink,
+      })
+      content.page.ref = "/2026/Government Gazette/Public/notice-1.pdf"
+      await db
+        .updateTable("Blob")
+        .set({ content: jsonb(content) })
+        .where("id", "=", blob.id)
+        .execute()
+      if (state === ResourceState.Draft) {
+        await db
+          .updateTable("Resource")
+          .set({ scheduledAt: new Date(FIXED_NOW.getTime() + 60_000) })
+          .where("id", "=", collectionLink.id)
+          .execute()
+      }
+      const signer = vi
+        .spyOn(s3Lib, "generateSignedPutUrl")
+        .mockResolvedValue("https://signed.example/put")
+      return { input, gazetteId: collectionLink.id, signer }
+    }
+
+    it("rejects a published file ID before issuing a PUT, even if its ID is passed as an edit", async () => {
+      const { input, gazetteId, signer } = await setupUpload(
+        ResourceState.Published,
+      )
+      await expect(caller.getPresignedPutUrl(input)).rejects.toMatchObject({
+        code: "CONFLICT",
+        message: "A gazette with the same file ID already exists",
+      })
+      await expect(
+        caller.getPresignedPutUrl({ ...input, gazetteId }),
+      ).rejects.toMatchObject({ code: "CONFLICT" })
+      expect(signer).not.toHaveBeenCalled()
+    })
+
+    it("checks the sanitised file ID against scheduled drafts in the entire collection", async () => {
+      const { input, signer } = await setupUpload(ResourceState.Draft)
+      await expect(
+        caller.getPresignedPutUrl({
+          ...input,
+          fileName: "notice:1.pdf",
+          subcategory: "Other",
+        }),
+      ).rejects.toMatchObject({ code: "CONFLICT" })
+      expect(signer).not.toHaveBeenCalled()
+    })
+
+    it("rejects a duplicate notification number before uploading to a new key", async () => {
+      const { site, collection } = await seedToppanWithCollection()
+      const signer = vi
+        .spyOn(s3Lib, "generateSignedPutUrl")
+        .mockResolvedValue("https://signed.example/put")
+      await caller.create({
+        siteId: site.id,
+        collectionId: Number(collection.id),
+        title: "First notice",
+        permalink: crypto.randomUUID(),
+        ref: "/2026/Other Supplements/Public/first.pdf",
+        category: "Other Supplements",
+        date: "30/04/2026",
+        tagged: ["sub-1"],
+        description: "123",
+        scheduledAt: PAST_DATE,
+      })
+      const input = {
+        siteId: site.id,
+        resourceId: collection.id,
+        year: 2026,
+        category: "Other Supplements",
+        subcategory: "Public",
+        subcategoryId: "sub-1",
+        notificationNumber: "123",
+        fileName: "second.pdf",
+        fileSize: 1234,
+      }
+      await expect(caller.getPresignedPutUrl(input)).rejects.toMatchObject({
+        code: "CONFLICT",
+        message: "A gazette with the same notification number already exists",
+      })
+      expect(signer).not.toHaveBeenCalled()
+      await caller.getPresignedPutUrl({ ...input, notificationNumber: "124" })
+      expect(signer).toHaveBeenCalledTimes(1)
+    })
+
+    it("only allows an edit to replace its own scheduled PDF at the original key", async () => {
+      const { input, gazetteId, signer } = await setupUpload(
+        ResourceState.Draft,
+      )
+      const same = await caller.getPresignedPutUrl({ ...input, gazetteId })
+      expect(same.ifNoneMatch).toBeUndefined()
+      expect(signer.mock.calls[0]![0].IfNoneMatch).toBeUndefined()
+      expect(signer.mock.calls[0]![1]).toBe(60)
+
+      const moved = await caller.getPresignedPutUrl({
+        ...input,
+        gazetteId,
+        year: 2027,
+      })
+      expect(moved.ifNoneMatch).toBe("*")
+      expect(signer.mock.calls[1]![0].IfNoneMatch).toBe("*")
+    })
+
+    it("stops signing replacements when publication is due", async () => {
+      const { input, gazetteId, signer } = await setupUpload(
+        ResourceState.Draft,
+      )
+      MockDate.set(new Date(FIXED_NOW.getTime() + 60_000))
+
+      await expect(
+        caller.getPresignedPutUrl({ ...input, gazetteId }),
+      ).rejects.toMatchObject({ code: "CONFLICT" })
+      expect(signer).not.toHaveBeenCalled()
+    })
+
     it("passes the supplied tags through to the underlying signer", async () => {
       const { site, collection } = await seedToppanWithCollection()
       const signedPutSpy = vi
@@ -972,6 +1106,8 @@ describe("gazette.router", async () => {
       // Tags must reach the signer so S3's PutObject persists them; this is
       // the gazette-only deviation from the asset bucket signer.
       expect(signerArgs.Tagging).toContain("scheduledAt=1700000000000")
+      expect(signerArgs.IfNoneMatch).toBe("*")
+      expect(result.ifNoneMatch).toBe("*")
     })
 
     it("omits Tagging when no tags supplied", async () => {

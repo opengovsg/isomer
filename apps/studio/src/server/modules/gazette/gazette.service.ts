@@ -1,4 +1,6 @@
 import type { Kysely, Transaction } from "kysely"
+import type { z } from "zod"
+import type { getPresignedPutUrlSchema } from "~/schemas/gazette"
 import { TRPCError } from "@trpc/server"
 import filenamify from "filenamify"
 import { hasGazetteAccessEmailDomain } from "~/constants/toppan"
@@ -110,7 +112,12 @@ export const findCollectionLinkWithFilename = async ({
         OR split_part("PublishedBlob"."content"->'page'->>'ref', '/', -1) = ${filename}
       )`,
     )
-    .select("Resource.id")
+    .select([
+      "Resource.id",
+      "Resource.scheduledAt",
+      "Resource.publishedVersionId",
+      sql<string | null>`"DraftBlob"."content"->'page'->>'ref'`.as("draftRef"),
+    ])
 
   if (excludeId) {
     query = query.where("Resource.id", "!=", excludeId)
@@ -119,36 +126,89 @@ export const findCollectionLinkWithFilename = async ({
   return query.executeTakeFirst()
 }
 
-// NOTE: Identical to the one in assets.service.ts
-// just that we swap the bucket.
-// Not adding the prop because we want to keep it separate -
-// we want to isolate gazette stuff as much as possible
 export const getPresignedPutUrl = async ({
-  key,
+  siteId,
+  resourceId,
+  gazetteId,
+  year,
+  category,
+  subcategory,
+  subcategoryId,
+  notificationNumber,
+  fileName,
   fileSize,
   tags,
-}: {
-  key: string
-  fileSize: number
-  tags?: { key: string; value: string }[]
-}): Promise<{
-  presignedPutUrl: string
-  contentType: string
-  contentDisposition: string
-}> => {
+}: z.infer<typeof getPresignedPutUrlSchema>) => {
+  const filename = filenamify(fileName, { replacement: "-" })
+  const key = `${year}/${category}/${subcategory}/${filename}`
+
+  // The browser uploads before create/update checks the file ID. Reject a
+  // duplicate here so even a failed submission cannot retag a live PDF.
+  const existing = await findCollectionLinkWithFilename({
+    siteId,
+    parentId: resourceId,
+    filename,
+  })
+  if (
+    existing &&
+    (existing.id !== gazetteId ||
+      existing.publishedVersionId !== null ||
+      !existing.scheduledAt)
+  ) {
+    throw new TRPCError({
+      code: "CONFLICT",
+      message: "A gazette with the same file ID already exists",
+    })
+  }
+
+  // A rejected notification number would otherwise leave the new key
+  // occupied, blocking the corrected submission.
+  await assertUniqueNotificationNumber({
+    siteId,
+    parentId: resourceId,
+    notificationNumber,
+    publishYear: String(year),
+    category,
+    subCategory: subcategoryId ?? subcategory,
+    excludeId: gazetteId,
+  })
+
+  // Two submissions can both pass the DB check. Only an authorised edit
+  // of this scheduled gazette's exact key may replace an existing object.
+  // Don't leave a replacement URL valid after the scheduled publication.
+  const secondsUntilPublish = existing?.scheduledAt
+    ? Math.floor((existing.scheduledAt.getTime() - Date.now()) / 1000)
+    : undefined
+  if (secondsUntilPublish !== undefined && secondsUntilPublish <= 0) {
+    throw new TRPCError({
+      code: "CONFLICT",
+      message: "This gazette is due for publication. Refresh the gazette list.",
+    })
+  }
+  const ifNoneMatch = existing?.draftRef === `/${key}` ? undefined : "*"
   const contentType = getContentTypeFromKey(key)
   const contentDisposition = getContentDispositionForKey(key)
   const stringifiedTags = tags && generateTagsQueryString(tags)
 
-  const presignedPutUrl = await generateSignedPutUrl({
-    Bucket: S3_GAZETTE_BUCKET_NAME,
-    Key: key,
-    ContentType: contentType,
-    ContentDisposition: contentDisposition,
-    ContentLength: fileSize,
-    Tagging: tags && stringifiedTags,
-  })
-  return { presignedPutUrl, contentType, contentDisposition }
+  const presignedPutUrl = await generateSignedPutUrl(
+    {
+      Bucket: S3_GAZETTE_BUCKET_NAME,
+      Key: key,
+      ContentType: contentType,
+      ContentDisposition: contentDisposition,
+      ContentLength: fileSize,
+      Tagging: tags && stringifiedTags,
+      IfNoneMatch: ifNoneMatch,
+    },
+    secondsUntilPublish,
+  )
+  return {
+    fileKey: key,
+    presignedPutUrl,
+    contentType,
+    contentDisposition,
+    ifNoneMatch,
+  }
 }
 
 export const getPresignedGetUrl = async ({
@@ -381,12 +441,12 @@ export const pushDocumentsForIngestion = async (documents: PushDocument[]) => {
  * "dd/MM/yyyy" string, so the year is its third "/"-delimited segment.
  * Deleted gazettes are hard-deleted, so no soft-delete filter is needed.
  */
-export const hasDuplicateNotificationNumber = async ({
+export const assertUniqueNotificationNumber = async ({
   trx = db,
   siteId,
   parentId,
   notificationNumber,
-  publishDate,
+  publishYear,
   category,
   subCategory,
   excludeId,
@@ -394,15 +454,14 @@ export const hasDuplicateNotificationNumber = async ({
   trx?: Kysely<DB> | Transaction<DB>
   siteId: number
   parentId: string | null
-  notificationNumber: string
-  publishDate: string
+  notificationNumber?: string
+  publishYear: string
   category: string
   subCategory: string
   excludeId?: string
-}): Promise<boolean> => {
+}): Promise<void> => {
+  if (!notificationNumber) return
   const isGovernmentGazette = category === GazetteCategories.GovernmentGazettes
-  // publishDate is a "dd/MM/yyyy" string — the year is the last segment.
-  const publishYear = publishDate.split("/").at(-1)
 
   const content = sql`COALESCE("DraftBlob"."content", "PublishedBlob"."content")`
 
@@ -434,6 +493,10 @@ export const hasDuplicateNotificationNumber = async ({
     query = query.where("Resource.id", "!=", excludeId)
   }
 
-  const duplicate = await query.executeTakeFirst()
-  return duplicate !== undefined
+  if (await query.executeTakeFirst()) {
+    throw new TRPCError({
+      code: "CONFLICT",
+      message: "A gazette with the same notification number already exists",
+    })
+  }
 }
