@@ -130,7 +130,11 @@ type GetFileKeyProps = Pick<
 export const getFileKey = ({ siteId, fileName }: GetFileKeyProps) => {
   // NOTE: We're using a random folder name to prevent collisions
   const folderName = randomUUID()
-  const sanitizedFileName = filenamify(fileName, { replacement: "-" })
+  // A page links to the raw key, so "#" or "?" would cut the URL short.
+  const sanitizedFileName = filenamify(fileName, { replacement: "-" }).replace(
+    /[#?]/g,
+    "-",
+  )
 
   return `${siteId}/${folderName}/${sanitizedFileName}`
 }
@@ -255,6 +259,7 @@ interface RegisterAssetUploadProps {
   by: AuditActor
   resourceId?: string
   source?: SiteWideAssetSource
+  auditMetadata?: Record<string, unknown>
 }
 
 // Runs before any bytes reach S3 so that no uploaded object goes untracked.
@@ -262,7 +267,14 @@ interface RegisterAssetUploadProps {
 // later saves.
 export const registerAssetUpload = async (
   tx: Transaction<DB>,
-  { siteId, key, by, resourceId, source }: RegisterAssetUploadProps,
+  {
+    siteId,
+    key,
+    by,
+    resourceId,
+    source,
+    auditMetadata,
+  }: RegisterAssetUploadProps,
 ) => {
   const asset = await tx
     .insertInto("Asset")
@@ -288,6 +300,7 @@ export const registerAssetUpload = async (
     delta: { before: null, after: asset },
     by,
     siteId,
+    metadata: auditMetadata,
   })
 
   return asset
