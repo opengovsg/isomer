@@ -89,7 +89,7 @@ export const MainPocNudgeModal = ({ siteId }: MainPocNudgeModalProps) => {
                 <Text as="span" fontWeight="bold">
                   star
                 </Text>{" "}
-                beside a name to make them the main POC.
+                beside an Admin’s name to make them the main POC.
               </Text>
             </VStack>
           </ModalBody>

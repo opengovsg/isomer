@@ -166,7 +166,7 @@ export const userHandlers = {
             role: RoleType.Admin,
             jobFunctions: ["ItOfficer"],
             designation: "Deputy Director (IT)",
-            isMainPoc: true,
+            isMainPoc: false,
             createdAt: new Date(),
             lastLoginAt: new Date(),
           },
