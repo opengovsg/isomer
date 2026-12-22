@@ -12,6 +12,7 @@ import {
 import { Button } from "@opengovsg/design-system-react"
 import { useRouter } from "next/router"
 import { useState } from "react"
+import { useIsSingpassEnabled } from "~/hooks/useIsSingpassEnabled"
 import { trpc } from "~/utils/trpc"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
@@ -32,10 +33,11 @@ export const MainPocNudgeModal = ({ siteId }: MainPocNudgeModalProps) => {
     resourceId: null,
   })
   const isSiteAdmin = !!roles?.some(({ role }) => role === RoleType.Admin)
+  const { isSingpassEnabled } = useIsSingpassEnabled()
 
   // requiresContactDetails already excludes Isomer admins, who also get an
-  // implicit Admin role above
-  const shouldCheck = requiresContactDetails && isSiteAdmin
+  // implicit Admin role above. Stars are locked during a Singpass outage.
+  const shouldCheck = requiresContactDetails && isSiteAdmin && isSingpassEnabled
   const { data: hasMainPoc } = trpc.user.hasMainPoc.useQuery(
     { siteId },
     { enabled: shouldCheck },

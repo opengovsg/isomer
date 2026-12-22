@@ -7,6 +7,7 @@ import { userHandlers } from "tests/msw/handlers/user"
 import UsersPage from "~/pages/sites/[siteId]/users"
 import {
   createAuditLogEnabledGbParameters,
+  createSingpassEnabledGbParameters,
   createSiteContactsEnabledGbParameters,
 } from "~/stories/utils/growthbook"
 
@@ -233,6 +234,31 @@ export const AdminWithSiteContacts: Story = {
     ).toBeNull()
     await expect(screen.getByText("Vendor / Temp")).toBeVisible()
     await expect(screen.getByRole("tab", { name: /Site users/ })).toBeVisible()
+  },
+}
+
+// Like other user changes, stars are locked during a Singpass outage.
+export const AdminWithSiteContactsSingpassDisabled: Story = {
+  parameters: {
+    growthbook: [
+      createSiteContactsEnabledGbParameters(true),
+      createSingpassEnabledGbParameters(false),
+    ],
+    msw: {
+      handlers: [
+        meHandlers.withContactDetails(),
+        userHandlers.list.withContactDetails(),
+        ...ADMIN_HANDLERS,
+      ],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement)
+    await expect(
+      await screen.findByRole("button", {
+        name: "Mark Admin User as a main point of contact",
+      }),
+    ).toBeDisabled()
   },
 }
 
