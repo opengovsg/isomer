@@ -266,13 +266,13 @@ export const updateUserSitewidePermission = async ({
 
     const createdSitePermission = await tx
       .insertInto("ResourcePermission")
-      // Site-wide permission; the main POC flag survives role changes
+      // Site-wide permission; only Admins can be main POCs
       .values({
         userId,
         siteId,
         role,
         resourceId: null,
-        isMainPoc: sitePermissionToRemove.isMainPoc,
+        isMainPoc: role === RoleType.Admin && sitePermissionToRemove.isMainPoc,
       })
       .returningAll()
       .executeTakeFirstOrThrow()

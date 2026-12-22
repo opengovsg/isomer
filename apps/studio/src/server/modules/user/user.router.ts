@@ -248,7 +248,7 @@ export const userRouter = router({
           "ActiveUser.createdAt",
           "ActiveUser.jobFunctions",
           "ActiveUser.designation",
-          // Isomer admins have no permission row to flag
+          // Isomer admins may have no permission row
           eb.fn
             .coalesce(
               eb.ref("ActiveResourcePermission.isMainPoc"),
@@ -365,13 +365,20 @@ export const userRouter = router({
       // Same eligibility as hasMainPoc, so every star counts towards it
       const user = await getUsersQuery({ siteId, adminType: "agency" })
         .where("ActiveUser.id", "=", userId)
-        .select("ActiveUser.id")
+        .select("ActiveResourcePermission.role")
         .executeTakeFirst()
 
       if (!user) {
         throw new TRPCError({
           code: "NOT_FOUND",
           message: "User not found",
+        })
+      }
+
+      if (user.role !== RoleType.Admin) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "Only Admins can be a main point of contact",
         })
       }
 
