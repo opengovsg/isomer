@@ -23,6 +23,8 @@ Match top-down — the first matching glob wins for that file. The PR's tier is 
 - `packages/db/prisma/custom/**`
 - `packages/db/prisma.config.ts`
 - `apps/studio/src/server/modules/auth/**`
+- `apps/studio/src/server/modules/mcp/mcp.auth.ts`
+- `apps/studio/src/pages/api/mcp/**`
 - `apps/studio/src/server/modules/permissions/**`
 - `apps/studio/src/server/modules/audit/**`
 - `apps/studio/src/server/modules/rate-limit/**`
