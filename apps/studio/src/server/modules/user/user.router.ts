@@ -362,6 +362,13 @@ export const userRouter = router({
         action: "manage",
       })
 
+      const isSingpassEnabled = getIsSingpassEnabled({
+        gb: ctx.gb,
+      })
+      if (!isSingpassEnabled) {
+        throwSingpassDisabledError()
+      }
+
       // Same eligibility as hasMainPoc, so every star counts towards it
       const user = await getUsersQuery({ siteId, adminType: "agency" })
         .where("ActiveUser.id", "=", userId)
