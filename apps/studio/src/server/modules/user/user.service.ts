@@ -184,6 +184,7 @@ export const getUsersQuery = ({ siteId, adminType }: GetUsersQueryProps) => {
 export const hasMainPoc = async (siteId: number) => {
   const mainPoc = await getUsersQuery({ siteId, adminType: "agency" })
     .where("ActiveResourcePermission.isMainPoc", "=", true)
+    .where("ActiveResourcePermission.role", "=", RoleType.Admin)
     .select("ActiveUser.id")
     .executeTakeFirst()
 

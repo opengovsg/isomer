@@ -1503,11 +1503,11 @@ describe("user.router", () => {
   })
 
   describe("update", () => {
-    it("should keep the main POC flag when the role changes", async () => {
+    it("should clear the main POC flag when an Admin's role changes", async () => {
       // Arrange
       await setupAdminPermissions({ userId: session.userId, siteId })
       const user = await setupUser({ email: TEST_EMAIL })
-      const permission = await setupEditorPermissions({
+      const permission = await setupAdminPermissions({
         userId: user.id,
         siteId,
       })
@@ -1530,7 +1530,7 @@ describe("user.router", () => {
         .executeTakeFirstOrThrow()
       expect(activePermission).toMatchObject({
         role: RoleType.Publisher,
-        isMainPoc: true,
+        isMainPoc: false,
       })
     })
 
@@ -2546,7 +2546,7 @@ describe("user.router", () => {
       // Arrange
       await setupAdminPermissions({ userId: session.userId, siteId })
       const user = await setupUser({ email: TEST_EMAIL })
-      await setupEditorPermissions({ userId: user.id, siteId })
+      await setupAdminPermissions({ userId: user.id, siteId })
       await setupIsomerAdmin({ userId: user.id })
 
       // Act
@@ -2568,7 +2568,7 @@ describe("user.router", () => {
       // Arrange
       await setupAdminPermissions({ userId: session.userId, siteId })
       const user = await setupUser({ email: TEST_EMAIL })
-      await setupEditorPermissions({ userId: user.id, siteId })
+      await setupAdminPermissions({ userId: user.id, siteId })
       await db
         .updateTable("User")
         .where("id", "=", user.id)
@@ -2590,11 +2590,35 @@ describe("user.router", () => {
       expect(auditLogs).toHaveLength(0)
     })
 
+    it("should throw 400 if the user is not an Admin", async () => {
+      // Arrange
+      await setupAdminPermissions({ userId: session.userId, siteId })
+      const user = await setupUser({ email: TEST_EMAIL })
+      await setupEditorPermissions({ userId: user.id, siteId })
+
+      // Act
+      const result = caller.setMainPoc({
+        siteId,
+        userId: user.id,
+        isMainPoc: true,
+      })
+
+      // Assert
+      await expect(result).rejects.toThrow(
+        new TRPCError({
+          code: "BAD_REQUEST",
+          message: "Only Admins can be a main point of contact",
+        }),
+      )
+      const auditLogs = await db.selectFrom("AuditLog").selectAll().execute()
+      expect(auditLogs).toHaveLength(0)
+    })
+
     it("should update the permission in place and log a PermissionUpdate event", async () => {
       // Arrange
       await setupAdminPermissions({ userId: session.userId, siteId })
       const user = await setupUser({ email: TEST_EMAIL })
-      const permission = await setupEditorPermissions({
+      const permission = await setupAdminPermissions({
         userId: user.id,
         siteId,
       })
@@ -2616,7 +2640,7 @@ describe("user.router", () => {
       expect(permissions).toEqual([
         expect.objectContaining({
           id: permission.id,
-          role: RoleType.Editor,
+          role: RoleType.Admin,
           isMainPoc: true,
           deletedAt: null,
         }),
@@ -2638,7 +2662,7 @@ describe("user.router", () => {
       // Arrange
       await setupIsomerAdmin({ userId: session.userId! })
       const user = await setupUser({ email: TEST_EMAIL })
-      await setupEditorPermissions({ userId: user.id, siteId })
+      await setupAdminPermissions({ userId: user.id, siteId })
 
       // Act
       const result = await caller.setMainPoc({
@@ -2680,7 +2704,7 @@ describe("user.router", () => {
 
     it("should return true if a user on the site is the main POC", async () => {
       // Arrange
-      const permission = await setupEditorPermissions({
+      const permission = await setupAdminPermissions({
         userId: session.userId,
         siteId,
       })
@@ -2697,11 +2721,30 @@ describe("user.router", () => {
       expect(result).toBe(true)
     })
 
+    it("should ignore main POC flags on non-Admin permissions", async () => {
+      // Arrange
+      const permission = await setupEditorPermissions({
+        userId: session.userId,
+        siteId,
+      })
+      await db
+        .updateTable("ResourcePermission")
+        .where("id", "=", permission.id)
+        .set({ isMainPoc: true })
+        .execute()
+
+      // Act
+      const result = await caller.hasMainPoc({ siteId })
+
+      // Assert
+      expect(result).toBe(false)
+    })
+
     it("should ignore main POC flags on removed permissions", async () => {
       // Arrange
       await setupEditorPermissions({ userId: session.userId, siteId })
       const user = await setupUser({ email: TEST_EMAIL })
-      const permission = await setupEditorPermissions({
+      const permission = await setupAdminPermissions({
         userId: user.id,
         siteId,
         isDeleted: true,
