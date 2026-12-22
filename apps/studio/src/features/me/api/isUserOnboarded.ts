@@ -1,4 +1,6 @@
 import type { User } from "~prisma/generated/generatedTypes"
+import type { User as SelectableUser } from "~prisma/generated/selectableTypes"
+import { addYears } from "date-fns"
 
 export type isUserOnboardedProps = Pick<User, "name" | "phone">
 
@@ -19,4 +21,18 @@ const isSingaporePhoneNumber = (phone: string) => {
 
 export const isUserOnboarded = ({ name, phone }: isUserOnboardedProps) => {
   return !!name && !!phone && isSingaporePhoneNumber(phone)
+}
+
+export const hasContactDetails = ({
+  jobFunctions,
+  designation,
+}: Pick<SelectableUser, "jobFunctions" | "designation">) => {
+  return jobFunctions.length > 0 && !!designation
+}
+
+export const isDetailsConfirmationDue = (
+  detailsConfirmedAt: Date | null,
+  now = new Date(),
+) => {
+  return !detailsConfirmedAt || now >= addYears(detailsConfirmedAt, 1)
 }

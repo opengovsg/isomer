@@ -3,12 +3,16 @@ import { trpc } from "~/utils/trpc"
 
 interface UseIsUserIsomerAdminProps {
   roles: IsomerAdminRole[]
+  enabled?: boolean
 }
 
-export const useIsUserIsomerAdmin = ({ roles }: UseIsUserIsomerAdminProps) => {
+export const useIsUserIsomerAdmin = ({
+  roles,
+  enabled,
+}: UseIsUserIsomerAdminProps) => {
   const { data: isAdmin, isLoading } = trpc.user.isIsomerAdmin.useQuery(
     { roles },
-    { retry: false },
+    { retry: false, enabled },
   )
 
   return { isAdmin: isAdmin ?? false, isLoading }

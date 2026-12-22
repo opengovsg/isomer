@@ -8,6 +8,7 @@ import { sitesHandlers } from "tests/msw/handlers/sites"
 import { userHandlers } from "tests/msw/handlers/user"
 import SitePage from "~/pages/sites/[siteId]"
 import { ResetUpdateProfileModalDecorator } from "~/stories/decorators"
+import { createSiteContactsEnabledGbParameters } from "~/stories/utils/growthbook"
 
 const COMMON_HANDLERS = {
   me: meHandlers.me(),
@@ -176,5 +177,61 @@ export const Success: Story = {
     await userEvent.click(saveButton, {
       pointerEventsCheck: 0,
     })
+  },
+}
+
+const SITE_CONTACTS_HANDLERS = {
+  ...COMMON_HANDLERS,
+  isIsomerAdmin: userHandlers.isIsomerAdmin.default(),
+  hasMainPoc: userHandlers.hasMainPoc.exists(),
+}
+
+// B1: with is-site-contacts-enabled on, users without a job function or
+// designation cannot dismiss the modal
+export const MissingContactDetails: Story = {
+  parameters: {
+    growthbook: [createSiteContactsEnabledGbParameters(true)],
+    msw: {
+      handlers: SITE_CONTACTS_HANDLERS,
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement.ownerDocument.body)
+    const modalHeader = await screen.findByText(
+      "Welcome to Isomer Studio! Tell us more about yourself.",
+    )
+
+    await userEvent.keyboard("{Escape}")
+    await waitFor(() => expect(modalHeader).toBeVisible())
+    await expect(
+      screen.getByRole("checkbox", { name: "IT officer" }),
+    ).not.toBeChecked()
+    await expect(
+      screen.getByRole("button", { name: "Start editing" }),
+    ).toBeVisible()
+  },
+}
+
+// B2: details confirmed a year or more ago are pre-filled and confirmed in
+// one click
+export const ContactDetailsConfirmationDue: Story = {
+  parameters: {
+    growthbook: [createSiteContactsEnabledGbParameters(true)],
+    msw: {
+      handlers: {
+        ...SITE_CONTACTS_HANDLERS,
+        me: meHandlers.contactDetailsConfirmationDue(),
+      },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement.ownerDocument.body)
+    await screen.findByText("Are your details still correct?")
+    await expect(
+      screen.getByRole("checkbox", { name: "Corp comms officer" }),
+    ).toBeChecked()
+    await expect(
+      screen.getByRole("button", { name: "Confirm details" }),
+    ).toBeEnabled()
   },
 }

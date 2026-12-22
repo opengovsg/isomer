@@ -14,6 +14,7 @@ import { CreateFolderModal } from "~/features/editing-experience/components/Crea
 import { CreatePageModal } from "~/features/editing-experience/components/CreatePageModal"
 import { MoveResourceModal } from "~/features/editing-experience/components/MoveResourceModal"
 import { Can } from "~/features/permissions"
+import { MainPocNudgeModal } from "~/features/users/components"
 import { useQueryParse } from "~/hooks/useQueryParse"
 import { captureSiteEvent } from "~/lib/posthogCapture"
 import { type NextPageWithLayout } from "~/lib/types"
@@ -159,6 +160,7 @@ const SitePage: NextPageWithLayout = () => {
       <MoveResourceModal />
       <FolderSettingsModal />
       <PageSettingsModal />
+      <MainPocNudgeModal key={siteId} siteId={siteId} />
     </>
   )
 }

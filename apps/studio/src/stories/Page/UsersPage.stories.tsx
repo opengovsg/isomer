@@ -5,7 +5,10 @@ import { resourceHandlers } from "tests/msw/handlers/resource"
 import { sitesHandlers } from "tests/msw/handlers/sites"
 import { userHandlers } from "tests/msw/handlers/user"
 import UsersPage from "~/pages/sites/[siteId]/users"
-import { createAuditLogEnabledGbParameters } from "~/stories/utils/growthbook"
+import {
+  createAuditLogEnabledGbParameters,
+  createSiteContactsEnabledGbParameters,
+} from "~/stories/utils/growthbook"
 
 import { ADMIN_HANDLERS } from "../handlers"
 
@@ -192,6 +195,62 @@ export const EditorWithAuditLogExport: Story = {
     await screen.findByRole("button", { name: "Add new user" })
     await expect(
       screen.queryByRole("button", { name: "Export user access" }),
+    ).toBeNull()
+  },
+}
+
+// With is-site-contacts-enabled on, admins see job functions, designations and
+// main POC stars they can toggle.
+export const AdminWithSiteContacts: Story = {
+  parameters: {
+    growthbook: [createSiteContactsEnabledGbParameters(true)],
+    msw: {
+      // Overrides come first; MSW uses the first matching handler
+      handlers: [
+        meHandlers.withContactDetails(),
+        userHandlers.list.withContactDetails(),
+        ...ADMIN_HANDLERS,
+        userHandlers.setMainPoc.success(),
+      ],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement)
+    await expect(
+      await screen.findByRole("button", {
+        name: "Mark Admin User as a main point of contact",
+      }),
+    ).toHaveAttribute("aria-pressed", "true")
+    await expect(
+      screen.getByRole("button", {
+        name: "Mark Publisher User as a main point of contact",
+      }),
+    ).toHaveAttribute("aria-pressed", "false")
+    await expect(screen.getByText("Vendor / Temp")).toBeVisible()
+    await expect(screen.getByRole("tab", { name: /Site users/ })).toBeVisible()
+  },
+}
+
+// Editors and Publishers only see filled stars, and cannot change them.
+export const EditorWithSiteContacts: Story = {
+  parameters: {
+    growthbook: [createSiteContactsEnabledGbParameters(true)],
+    msw: {
+      handlers: [
+        resourceHandlers.getRolesFor.editor(),
+        meHandlers.withContactDetails(),
+        userHandlers.list.withContactDetails(),
+        ...ADMIN_HANDLERS,
+      ],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement)
+    await screen.findByRole("img", {
+      name: "Admin User is a main point of contact",
+    })
+    await expect(
+      screen.queryByRole("button", { name: /as a main point of contact/ }),
     ).toBeNull()
   },
 }
