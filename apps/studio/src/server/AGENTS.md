@@ -33,6 +33,12 @@ All three are exported from `~/server/trpc`:
 
 Never write your own auth middleware in a router. If you need a new auth shape, add a middleware in `trpc.ts` and a new exported base procedure.
 
+## MCP tools (`modules/mcp/`)
+
+`/api/mcp` exposes Studio to external AI agents acting as a signed-in user. one.gov.sg issues the access tokens; `mcp.auth.ts` only verifies them. Each tool in `mcp.tools.ts` must run the same permission check and call the same service as the browser route. Writes also pass `auditMetadata`. Never add generic fetch, raw SQL or site-wide write tools.
+
+MCP has no Singpass parity: one.gov.sg's MCP tokens carry no `login_method`, so `canSkipSingpass` cannot run. Keep `is-mcp-enabled` targeted at named pilot officers until one.gov.sg adds it.
+
 ## Required patterns
 
 ### Input validation lives in `~/schemas/`
