@@ -2537,9 +2537,57 @@ describe("user.router", () => {
       await expect(result).rejects.toThrow(
         new TRPCError({
           code: "NOT_FOUND",
-          message: "User permission not found",
+          message: "User not found",
         }),
       )
+    })
+
+    it("should throw 404 if the user is an Isomer admin", async () => {
+      // Arrange
+      await setupAdminPermissions({ userId: session.userId, siteId })
+      const user = await setupUser({ email: TEST_EMAIL })
+      await setupEditorPermissions({ userId: user.id, siteId })
+      await setupIsomerAdmin({ userId: user.id })
+
+      // Act
+      const result = caller.setMainPoc({
+        siteId,
+        userId: user.id,
+        isMainPoc: true,
+      })
+
+      // Assert
+      await expect(result).rejects.toThrow(
+        new TRPCError({ code: "NOT_FOUND", message: "User not found" }),
+      )
+      const auditLogs = await db.selectFrom("AuditLog").selectAll().execute()
+      expect(auditLogs).toHaveLength(0)
+    })
+
+    it("should throw 404 if the user is deleted", async () => {
+      // Arrange
+      await setupAdminPermissions({ userId: session.userId, siteId })
+      const user = await setupUser({ email: TEST_EMAIL })
+      await setupEditorPermissions({ userId: user.id, siteId })
+      await db
+        .updateTable("User")
+        .where("id", "=", user.id)
+        .set({ deletedAt: new Date() })
+        .execute()
+
+      // Act
+      const result = caller.setMainPoc({
+        siteId,
+        userId: user.id,
+        isMainPoc: true,
+      })
+
+      // Assert
+      await expect(result).rejects.toThrow(
+        new TRPCError({ code: "NOT_FOUND", message: "User not found" }),
+      )
+      const auditLogs = await db.selectFrom("AuditLog").selectAll().execute()
+      expect(auditLogs).toHaveLength(0)
     })
 
     it("should update the permission in place and log a PermissionUpdate event", async () => {

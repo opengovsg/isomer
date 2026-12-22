@@ -362,6 +362,19 @@ export const userRouter = router({
         action: "manage",
       })
 
+      // Same eligibility as hasMainPoc, so every star counts towards it
+      const user = await getUsersQuery({ siteId, adminType: "agency" })
+        .where("ActiveUser.id", "=", userId)
+        .select("ActiveUser.id")
+        .executeTakeFirst()
+
+      if (!user) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "User not found",
+        })
+      }
+
       const updatedPermission = await updateUserMainPoc({
         byUserId: ctx.user.id,
         userId,
