@@ -456,6 +456,56 @@ describe("mcp.tools", () => {
     })
   })
 
+  describe("page building guidance", () => {
+    it("tells agents how Isomer pages work when they connect", async () => {
+      // Act
+      const client = await connect(principalFor())
+
+      // Assert
+      const instructions = client.getInstructions()
+      expect(instructions).toMatch(/list_components/)
+      // Studio's editor offers heading levels 2 to 5 only.
+      expect(instructions).toMatch(/levels 2 to 5/)
+      // Only site admins can create at the root.
+      expect(instructions).toMatch(/folderId/)
+      expect(instructions).toMatch(/layout get_page returns/)
+    })
+
+    it("lists the homepage's blocks, which update_page can save", async () => {
+      // Act
+      const result = await callTool(principalFor(), "list_components", {
+        layout: "homepage",
+      })
+
+      // Assert
+      expect(result.isError).toBe(false)
+      const { components } = result.json() as { components: { type: string }[] }
+      expect(components.map(({ type }) => type)).toContain("collectionblock")
+    })
+
+    it("offers no blocks for a collection page, whose layout shows none", async () => {
+      // Act
+      const result = await callTool(principalFor(), "list_components", {
+        layout: "collection",
+      })
+
+      // Assert
+      expect(result.json()).toMatchObject({ components: [] })
+    })
+
+    it("refuses a block the layout does not allow, naming the allowed ones", async () => {
+      // Act
+      const result = await callTool(principalFor(), "get_component_schema", {
+        types: ["prose", "hero"],
+      })
+
+      // Assert
+      expect(result.isError).toBe(true)
+      expect(result.text).toMatch(/Not available on content pages: hero/)
+      expect(result.text).toMatch(/callout/)
+    })
+  })
+
   describe("update_page", () => {
     const setupEditablePage = async () => {
       const { page, site } = await setupPageResource({ resourceType: "Page" })
