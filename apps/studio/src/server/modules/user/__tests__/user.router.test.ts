@@ -20,7 +20,17 @@ import {
   MOCK_TEST_PHONE,
   MOCK_TEST_USER_NAME,
 } from "tests/msw/constants"
-import { beforeAll, beforeEach, describe, expect, it } from "vitest"
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest"
+import { SINGPASS_DISABLED_ERROR_MESSAGE } from "~/constants/customErrorMessage"
+import * as growthbookLib from "~/lib/growthbook"
 import { db, jsonb, RoleType } from "~/server/modules/database"
 import { createCallerFactory } from "~/server/trpc"
 import { IsomerAdminRole } from "~prisma/generated/generatedEnums"
@@ -2496,6 +2506,58 @@ describe("user.router", () => {
   })
 
   describe("setMainPoc", () => {
+    afterEach(() => {
+      vi.restoreAllMocks()
+    })
+
+    it.each([true, false])(
+      "should throw 403 and change nothing when Singpass is disabled (isMainPoc: %s)",
+      async (isMainPoc) => {
+        // Arrange
+        vi.spyOn(growthbookLib, "getIsSingpassEnabled").mockReturnValue(false)
+        await setupAdminPermissions({ userId: session.userId, siteId })
+        const user = await setupUser({ email: TEST_EMAIL })
+        const permission = await setupAdminPermissions({
+          userId: user.id,
+          siteId,
+        })
+        await db
+          .updateTable("ResourcePermission")
+          .where("id", "=", permission.id)
+          .set({ isMainPoc: !isMainPoc })
+          .execute()
+
+        // Act
+        const result = caller.setMainPoc({
+          siteId,
+          userId: user.id,
+          isMainPoc,
+        })
+
+        // Assert
+        await expect(result).rejects.toThrow(
+          new TRPCError({
+            code: "FORBIDDEN",
+            message: SINGPASS_DISABLED_ERROR_MESSAGE,
+          }),
+        )
+        const permissions = await db
+          .selectFrom("ResourcePermission")
+          .where("userId", "=", user.id)
+          .selectAll()
+          .execute()
+        expect(permissions).toEqual([
+          expect.objectContaining({
+            id: permission.id,
+            isMainPoc: !isMainPoc,
+            deletedAt: null,
+          }),
+        ])
+        const auditLogs = await db.selectFrom("AuditLog").selectAll().execute()
+        expect(auditLogs).toHaveLength(0)
+      },
+    )
+
     it("should throw 403 if user is not admin of the site", async () => {
       // Arrange
       await setupEditorPermissions({ userId: session.userId, siteId })
