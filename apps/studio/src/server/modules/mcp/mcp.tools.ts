@@ -10,6 +10,8 @@ import {
   SEARCH_PAGE_PERMALINK,
 } from "~/constants/sitemap"
 import { IS_ASSET_REGISTRY_ENABLED_FEATURE_KEY } from "~/lib/growthbook"
+import { SITE_GROUP_TYPE } from "~/lib/posthog"
+import { posthogServer } from "~/lib/posthogServer"
 import { getPresignedPutUrlSchema } from "~/schemas/asset"
 import { createPageSchema } from "~/schemas/page"
 import { createGrowthBookContext } from "~/server/context"
@@ -175,7 +177,7 @@ const toolError = (message: string): CallToolResult => ({
 
 // TRPCError messages from Studio's services are written for end users; any
 // other error could carry internals, so it is logged and replaced.
-const runTool = async (
+const callTool = async (
   name: string,
   principal: McpPrincipal,
   fn: () => Promise<unknown>,
@@ -194,6 +196,32 @@ const runTool = async (
   }
 }
 
+// Every tool runs through here, so usage is counted in one place.
+const runTool = async (
+  name: string,
+  principal: McpPrincipal,
+  siteId: number | undefined,
+  fn: () => Promise<unknown>,
+): Promise<CallToolResult> => {
+  const result = await callTool(name, principal, fn)
+  posthogServer?.capture({
+    distinctId: principal.user.id,
+    event: "mcp_tool_called",
+    properties: {
+      tool: name,
+      client_id: principal.clientId,
+      is_error: result.isError === true,
+    },
+    // A refused siteId may be one the officer has no role on, so only
+    // successful calls count towards a site.
+    groups:
+      siteId === undefined || result.isError
+        ? undefined
+        : { [SITE_GROUP_TYPE]: String(siteId) },
+  })
+  return result
+}
+
 const siteIdSchema = z.number().int().min(1).describe("Site ID from list_sites")
 
 export const createStudioMcpServer = (principal: McpPrincipal) => {
@@ -203,6 +231,15 @@ export const createStudioMcpServer = (principal: McpPrincipal) => {
   )
   const actor = principal.user
 
+  // Once per connection, so officers who connect but never call a tool count.
+  server.server.oninitialized = () => {
+    posthogServer?.capture({
+      distinctId: actor.id,
+      event: "mcp_connected",
+      properties: { client_id: principal.clientId },
+    })
+  }
+
   server.registerTool(
     "list_sites",
     {
@@ -211,7 +248,7 @@ export const createStudioMcpServer = (principal: McpPrincipal) => {
       annotations: { readOnlyHint: true },
     },
     () =>
-      runTool("list_sites", principal, async () => {
+      runTool("list_sites", principal, undefined, async () => {
         const sites = await listSitesForUser(actor.id)
         return sites.map(({ id, config, role }) => ({
           siteId: id,
@@ -234,7 +271,7 @@ export const createStudioMcpServer = (principal: McpPrincipal) => {
       annotations: { readOnlyHint: true },
     },
     ({ siteId, folderId, offset }) =>
-      runTool("list_folder", principal, async () => {
+      runTool("list_folder", principal, siteId, async () => {
         await bulkValidateUserPermissionsForResources({
           siteId,
           action: "read",
@@ -305,7 +342,7 @@ export const createStudioMcpServer = (principal: McpPrincipal) => {
       annotations: { readOnlyHint: true },
     },
     ({ siteId, query, offset }) =>
-      runTool("search_pages", principal, async () => {
+      runTool("search_pages", principal, siteId, async () => {
         await validateUserPermissionsForSite({
           siteId,
           userId: actor.id,
@@ -345,7 +382,7 @@ export const createStudioMcpServer = (principal: McpPrincipal) => {
       annotations: { readOnlyHint: true },
     },
     ({ siteId, pageId, view }) =>
-      runTool("get_page", principal, async () => {
+      runTool("get_page", principal, siteId, async () => {
         await bulkValidateUserPermissionsForResources({
           siteId,
           action: "read",
@@ -418,7 +455,7 @@ export const createStudioMcpServer = (principal: McpPrincipal) => {
       annotations: { readOnlyHint: true },
     },
     ({ layout }) =>
-      runTool("list_components", principal, () =>
+      runTool("list_components", principal, undefined, () =>
         Promise.resolve(listComponents(layout)),
       ),
   )
@@ -441,7 +478,7 @@ export const createStudioMcpServer = (principal: McpPrincipal) => {
       annotations: { readOnlyHint: true },
     },
     ({ types, layout }) =>
-      runTool("get_component_schema", principal, () => {
+      runTool("get_component_schema", principal, undefined, () => {
         const allowed = getAllowedComponentTypes(layout)
         const unknown = types.filter((type) => !allowed.some((a) => a === type))
         if (unknown.length > 0) {
@@ -476,7 +513,7 @@ export const createStudioMcpServer = (principal: McpPrincipal) => {
         }),
     },
     ({ siteId, folderId, title, permalink, content }) =>
-      runTool("create_page", principal, async () => {
+      runTool("create_page", principal, siteId, async () => {
         // Validated before anything is created, so a bad draft leaves no page.
         if (content !== undefined) {
           assertValidPageContent(content)
@@ -543,7 +580,7 @@ export const createStudioMcpServer = (principal: McpPrincipal) => {
       annotations: { idempotentHint: true },
     },
     ({ siteId, pageId, revision, content }) =>
-      runTool("update_page", principal, async () => {
+      runTool("update_page", principal, siteId, async () => {
         // Before the lookup, so a user without a role cannot probe pages.
         await bulkValidateUserPermissionsForResources({
           siteId,
@@ -616,7 +653,7 @@ export const createStudioMcpServer = (principal: McpPrincipal) => {
       }),
     },
     ({ siteId, pageId, fileName, fileSize }) =>
-      runTool("create_asset_upload", principal, async () => {
+      runTool("create_asset_upload", principal, siteId, async () => {
         const resourceId = String(pageId)
         // The browser's upload rules: allowed types, size limits, no SVG.
         const parsed = getPresignedPutUrlSchema.safeParse({
