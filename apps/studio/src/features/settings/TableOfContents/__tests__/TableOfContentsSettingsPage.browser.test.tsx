@@ -10,6 +10,9 @@ import { theme } from "~/theme"
 // another admin publishing.
 const saved = vi.hoisted(() => ({ display: "box" as TableOfContentsDisplay }))
 const noop = vi.hoisted(() => vi.fn())
+const captureSiteEventMock = vi.hoisted(() => vi.fn())
+// When set, the mocked save succeeds and runs the page's onSuccess handler.
+const saveSucceeds = vi.hoisted(() => ({ current: false }))
 
 vi.mock("next/router", () => ({
   useRouter: () => ({ query: { siteId: "1" }, pathname: "", events: {} }),
@@ -19,7 +22,9 @@ vi.mock("~/templates/layouts/SiteSettingsLayout", () => ({
   SiteSettingsLayout: noop,
 }))
 vi.mock("~/components/AuthWrappers", () => ({ PermissionsBoundary: noop }))
-vi.mock("~/lib/posthogCapture", () => ({ captureSiteEvent: noop }))
+vi.mock("~/lib/posthogCapture", () => ({
+  captureSiteEvent: captureSiteEventMock,
+}))
 vi.mock("~/features/permissions", () => ({
   Can: ({ children }: PropsWithChildren) => children,
 }))
@@ -28,7 +33,12 @@ vi.mock("../TableOfContentsPreview", () => ({
 }))
 vi.mock("~/utils/trpc", () => ({
   trpc: {
-    useUtils: () => ({}),
+    useUtils: () => ({
+      site: {
+        getTableOfContents: { invalidate: noop },
+        getConfig: { invalidate: noop },
+      },
+    }),
     site: {
       getTableOfContents: {
         useSuspenseQuery: () => [
@@ -41,7 +51,21 @@ vi.mock("~/utils/trpc", () => ({
         ],
       },
       setTableOfContents: {
-        useMutation: () => ({ mutate: noop, isPending: false }),
+        useMutation: (options: {
+          onSuccess?: (
+            data: unknown,
+            variables: { siteId: number; display: TableOfContentsDisplay },
+          ) => unknown
+        }) => ({
+          // Real tRPC calls onSuccess with the variables passed to mutate.
+          mutate: (variables: {
+            siteId: number
+            display: TableOfContentsDisplay
+          }) => {
+            if (saveSucceeds.current) void options.onSuccess?.(null, variables)
+          },
+          isPending: false,
+        }),
       },
     },
   },
@@ -60,6 +84,8 @@ const getPublish = () =>
 describe("Table of contents settings page", () => {
   beforeEach(() => {
     saved.display = "box"
+    saveSucceeds.current = false
+    captureSiteEventMock.mockClear()
   })
 
   it("follows the saved setting when another admin publishes", () => {
@@ -87,5 +113,28 @@ describe("Table of contents settings page", () => {
     // Assert
     expect(getRadio(/bar/i).checked).toBe(true)
     expect(getPublish().disabled).toBe(false)
+  })
+
+  it("records the published choice only once the admin confirms", () => {
+    // Arrange
+    saveSucceeds.current = true
+    render(page())
+    fireEvent.click(getRadio(/bar/i))
+
+    // Act — Publish opens the confirmation, which names the pages affected.
+    fireEvent.click(getPublish())
+    expect(captureSiteEventMock).not.toHaveBeenCalledWith(
+      "table_of_contents_display_saved",
+      expect.anything(),
+      expect.anything(),
+    )
+    fireEvent.click(screen.getByRole("button", { name: "Publish to 3 pages" }))
+
+    // Assert
+    expect(captureSiteEventMock).toHaveBeenCalledWith(
+      "table_of_contents_display_saved",
+      1,
+      { display: "bar" },
+    )
   })
 })

@@ -27,6 +27,7 @@ import {
 } from "~/features/settings/TableOfContents"
 import { useNavigationEffect } from "~/hooks/useNavigationEffect"
 import { useQueryParse } from "~/hooks/useQueryParse"
+import { captureSiteEvent } from "~/lib/posthogCapture"
 import { SiteSettingsLayout } from "~/templates/layouts/SiteSettingsLayout"
 import { trpc } from "~/utils/trpc"
 import { ResourceType } from "~prisma/generated/generatedEnums"
@@ -62,7 +63,12 @@ const TableOfContentsSettingsPage: NextPageWithLayout = () => {
 
   const { mutate: saveTableOfContents, isPending: isSaving } =
     trpc.site.setTableOfContents.useMutation({
-      onSuccess: async () => {
+      onSuccess: async (_data, { display: publishedDisplay }) => {
+        // "settings_saved" fires when Publish is pressed, before the admin
+        // confirms. This one fires only once the choice is published.
+        captureSiteEvent("table_of_contents_display_saved", siteId, {
+          display: publishedDisplay,
+        })
         onPublishModalClose()
         toast({
           ...SETTINGS_TOAST_MESSAGES.success,
