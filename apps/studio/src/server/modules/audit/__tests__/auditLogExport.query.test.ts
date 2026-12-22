@@ -625,6 +625,50 @@ describe("auditLogExport.query", () => {
       )
     })
 
+    it.each([
+      {
+        isMainPoc: true,
+        description: "Marked poc@agency.gov.sg as a main point of contact",
+      },
+      {
+        isMainPoc: false,
+        description: "Unmarked poc@agency.gov.sg as a main point of contact",
+      },
+    ])(
+      "describes a main POC change for a PermissionUpdate (isMainPoc: $isMainPoc)",
+      async ({ isMainPoc, description }) => {
+        const { site } = await setupSite()
+        const actor = await setupUser({ email: "admin@agency.gov.sg" })
+        const target = await setupUser({ email: "poc@agency.gov.sg" })
+
+        await insertAuditLog({
+          eventType: AuditLogEvent.PermissionUpdate,
+          userId: actor.id,
+          siteId: site.id,
+          delta: {
+            before: {
+              userId: target.id,
+              role: RoleType.Admin,
+              isMainPoc: !isMainPoc,
+            },
+            after: { userId: target.id, role: RoleType.Admin, isMainPoc },
+          },
+          createdAt: new Date("2024-03-14T02:00:00Z"),
+        })
+
+        const rows = await getActivityReportRows({
+          siteId: site.id,
+          auditLogDateRange,
+        })
+
+        const updateRows = rows.filter(
+          (r) => r['"Event type"'] === AuditLogEvent.PermissionUpdate,
+        )
+        expect(updateRows).toHaveLength(1)
+        expect(updateRows[0]?.Description).toBe(description)
+      },
+    )
+
     // Semantic change (ported from main, PR #2612): internal-team exclusion is
     // by membership in the `IsomerAdmin` table, not by an `@open.gov.sg` email
     // suffix.
