@@ -2,7 +2,10 @@ import { Icon, IconButton } from "@chakra-ui/react"
 import { useToast } from "@opengovsg/design-system-react"
 import { BiSolidStar, BiStar } from "react-icons/bi"
 import { BRIEF_TOAST_SETTINGS } from "~/constants/toast"
+import { useIsSingpassEnabled } from "~/hooks/useIsSingpassEnabled"
 import { trpc } from "~/utils/trpc"
+
+import { SingpassConditionalTooltip } from "../SingpassConditionalTooltip"
 
 interface MainPocCellProps {
   siteId: number
@@ -21,6 +24,7 @@ export const MainPocCell = ({
 }: MainPocCellProps) => {
   const toast = useToast(BRIEF_TOAST_SETTINGS)
   const utils = trpc.useUtils()
+  const { isSingpassEnabled } = useIsSingpassEnabled()
 
   const { mutate: setMainPoc, isPending } = trpc.user.setMainPoc.useMutation({
     onSuccess: () => {
@@ -50,16 +54,22 @@ export const MainPocCell = ({
   }
 
   return (
-    <IconButton
-      variant="clear"
-      colorScheme="neutral"
-      size="sm"
-      icon={<Icon as={isMainPoc ? BiSolidStar : BiStar} boxSize="1.25rem" />}
-      color={isMainPoc ? "utility.feedback.warning" : undefined}
-      aria-label={`Mark ${userLabel} as a main point of contact`}
-      aria-pressed={isMainPoc}
-      isLoading={isPending}
-      onClick={() => setMainPoc({ siteId, userId, isMainPoc: !isMainPoc })}
-    />
+    <SingpassConditionalTooltip shouldWrapChildren>
+      <IconButton
+        variant="clear"
+        colorScheme="neutral"
+        size="sm"
+        icon={<Icon as={isMainPoc ? BiSolidStar : BiStar} boxSize="1.25rem" />}
+        color={isMainPoc ? "utility.feedback.warning" : undefined}
+        aria-label={`Mark ${userLabel} as a main point of contact`}
+        aria-pressed={isMainPoc}
+        isLoading={isPending}
+        isDisabled={!isSingpassEnabled}
+        // Disabled buttons drop pointer events, so the tooltip span around
+        // this button would never see the hover
+        pointerEvents={isSingpassEnabled ? undefined : "none"}
+        onClick={() => setMainPoc({ siteId, userId, isMainPoc: !isMainPoc })}
+      />
+    </SingpassConditionalTooltip>
   )
 }
