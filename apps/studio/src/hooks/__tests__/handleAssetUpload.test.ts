@@ -26,6 +26,20 @@ describe("conditional uploads", () => {
     expect(put.mock.calls[1]?.[1]?.headers).not.toHaveProperty("If-None-Match")
   })
 
+  it("sends If-Match and reports a concurrent replacement", async () => {
+    const put = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response("<Error/>", { status: 412 }))
+    vi.stubGlobal("fetch", put)
+
+    await expect(
+      performUpload(file, file.name, { ...config, ifMatch: '"etag-1"' }),
+    ).rejects.toThrow("Another upload replaced this file")
+    expect(put.mock.calls[0]?.[1]?.headers).toMatchObject({
+      "If-Match": '"etag-1"',
+    })
+  })
+
   it.each([409, 412])(
     "reports a file ID conflict on S3 HTTP %i",
     async (status) => {

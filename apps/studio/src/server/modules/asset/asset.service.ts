@@ -42,6 +42,7 @@ export interface UploadConfig {
   presignedPutUrl: string
   contentType: string
   contentDisposition: string
+  ifMatch?: string
   ifNoneMatch?: string
 }
 

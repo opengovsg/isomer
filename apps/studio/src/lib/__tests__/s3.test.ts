@@ -30,6 +30,7 @@ const {
   deleteFile,
   setAssetAsPublished,
   getFileSize,
+  getGazetteObjectState,
   getTextObject,
   listObjectKeys,
 } = await import("../s3")
@@ -192,6 +193,75 @@ describe("getFileSize", () => {
     await expect(
       getFileSize({ Key: "present.csv", Bucket: "test-bucket" }),
     ).rejects.toBe(transientError)
+  })
+})
+
+describe("getGazetteObjectState", () => {
+  const key = { Key: "2026/Government Gazette/Public/a.pdf", Bucket: "b" }
+  const future = Date.now() + 60_000
+  const past = Date.now() - 60_000
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it("returns null when no object exists at the key", async () => {
+    // Arrange
+    sendMock.mockRejectedValueOnce(
+      Object.assign(new Error("Not Found"), { name: "NotFound" }),
+    )
+
+    // Act + Assert
+    await expect(getGazetteObjectState(key)).resolves.toBeNull()
+  })
+
+  it.each<{
+    state: string
+    tags: Record<string, number>
+    isPublished: boolean
+  }>([
+    { state: "published", tags: {}, isPublished: true },
+    { state: "due", tags: { scheduledAt: past }, isPublished: true },
+    { state: "scheduled", tags: { scheduledAt: future }, isPublished: false },
+    { state: "cancelled", tags: { [DELETE_TAG]: past }, isPublished: false },
+    {
+      state: "superseded",
+      tags: { scheduledAt: future, [DELETE_TAG]: past },
+      isPublished: false,
+    },
+  ])(
+    "treats a $state PDF as published: $isPublished",
+    async ({ tags, isPublished }) => {
+      // Arrange
+      sendMock
+        .mockResolvedValueOnce({ ETag: '"etag-1"', VersionId: "v1" })
+        .mockResolvedValueOnce({
+          TagSet: Object.entries(tags).map(([Key, Value]) => ({
+            Key,
+            Value: String(Value),
+          })),
+        })
+
+      // Act
+      const state = await getGazetteObjectState(key)
+
+      // Assert
+      expect(state).toMatchObject({ eTag: '"etag-1"', isPublished })
+      const tagging = sendMock.mock.calls[1]?.[0] as GetObjectTaggingCommand
+      expect(tagging.input.VersionId).toBe("v1")
+    },
+  )
+
+  it("returns the scheduled time of a scheduled PDF", async () => {
+    // Arrange
+    sendMock.mockResolvedValueOnce({ ETag: '"etag-1"' }).mockResolvedValueOnce({
+      TagSet: [{ Key: "scheduledAt", Value: String(future) }],
+    })
+
+    // Act + Assert
+    await expect(getGazetteObjectState(key)).resolves.toMatchObject({
+      scheduledAt: new Date(future),
+    })
   })
 })
 

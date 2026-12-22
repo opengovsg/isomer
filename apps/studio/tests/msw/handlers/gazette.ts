@@ -148,6 +148,7 @@ export const gazetteHandlers = {
     default: () =>
       trpcMsw.gazette.getPresignedPutUrl.mutation(() => ({
         fileKey: "MOCK_STORYBOOK_GAZETTE.pdf",
+        ifMatch: undefined,
         ifNoneMatch: "*",
         presignedPutUrl: "/storybook/upload",
         contentType: "application/pdf",

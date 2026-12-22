@@ -12,6 +12,7 @@ export const performUpload = async (
     presignedPutUrl: config.presignedPutUrl,
     contentType: config.contentType,
     contentDisposition: config.contentDisposition,
+    ifMatch: config.ifMatch,
     ifNoneMatch: config.ifNoneMatch,
     signal,
   })

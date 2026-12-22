@@ -126,6 +126,10 @@ describe("gazette.service", () => {
       fileSize: 1234,
     }
 
+    beforeEach(() => {
+      vi.spyOn(s3Lib, "getGazetteObjectState").mockResolvedValue(null)
+    })
+
     it("includes Tagging in the signer call when tags are supplied", async () => {
       const signedPutSpy = vi
         .spyOn(s3Lib, "generateSignedPutUrl")

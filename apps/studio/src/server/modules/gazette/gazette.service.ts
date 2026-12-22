@@ -13,6 +13,7 @@ import {
   deleteFile,
   generateSignedGetUrl,
   generateSignedPutUrl,
+  getGazetteObjectState,
 } from "~/lib/s3"
 import { IsomerAdminRole } from "~prisma/generated/generatedEnums"
 import { type DB } from "~prisma/generated/generatedTypes"
@@ -173,19 +174,43 @@ export const getPresignedPutUrl = async ({
     excludeId: gazetteId,
   })
 
-  // Two submissions can both pass the DB check. Only an authorised edit
-  // of this scheduled gazette's exact key may replace an existing object.
-  // Don't leave a replacement URL valid after the scheduled publication.
-  const secondsUntilPublish = existing?.scheduledAt
-    ? Math.floor((existing.scheduledAt.getTime() - Date.now()) / 1000)
-    : undefined
+  // Cancel and delete leave the PDF in place, so the DB check alone cannot
+  // tell a live PDF from a reusable one.
+  const object = await getGazetteObjectState({
+    Bucket: S3_GAZETTE_BUCKET_NAME,
+    Key: key,
+  })
+  // Rescheduling doesn't retag the PDF, so this scheduled gazette's own
+  // record (checked above) outranks its PDF's tag.
+  const isOwnPdf = existing?.draftRef === `/${key}`
+  if (object?.isPublished && !isOwnPdf) {
+    throw new TRPCError({
+      code: "CONFLICT",
+      message: "A gazette with the same file ID already exists",
+    })
+  }
+
+  // Don't leave a replacement URL valid once the gazette or the PDF it
+  // replaces is due.
+  const objectScheduledAt = isOwnPdf ? undefined : object?.scheduledAt
+  const dueTimes = [existing?.scheduledAt, objectScheduledAt].flatMap((date) =>
+    date ? [date.getTime()] : [],
+  )
+  const secondsUntilPublish =
+    dueTimes.length > 0
+      ? Math.floor((Math.min(...dueTimes) - Date.now()) / 1000)
+      : undefined
   if (secondsUntilPublish !== undefined && secondsUntilPublish <= 0) {
     throw new TRPCError({
       code: "CONFLICT",
       message: "This gazette is due for publication. Refresh the gazette list.",
     })
   }
-  const ifNoneMatch = existing?.draftRef === `/${key}` ? undefined : "*"
+
+  // Pin the PUT to the object checked above, or to an empty key, so a
+  // concurrent upload or publish in between makes S3 reject it.
+  const ifMatch = object?.eTag
+  const ifNoneMatch = object ? undefined : "*"
   const contentType = getContentTypeFromKey(key)
   const contentDisposition = getContentDispositionForKey(key)
   const stringifiedTags = tags && generateTagsQueryString(tags)
@@ -198,6 +223,7 @@ export const getPresignedPutUrl = async ({
       ContentDisposition: contentDisposition,
       ContentLength: fileSize,
       Tagging: tags && stringifiedTags,
+      IfMatch: ifMatch,
       IfNoneMatch: ifNoneMatch,
     },
     secondsUntilPublish,
@@ -207,6 +233,7 @@ export const getPresignedPutUrl = async ({
     presignedPutUrl,
     contentType,
     contentDisposition,
+    ifMatch,
     ifNoneMatch,
   }
 }
