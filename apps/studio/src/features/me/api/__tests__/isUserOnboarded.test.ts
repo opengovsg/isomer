@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest"
 
 import type { isUserOnboardedProps } from "../isUserOnboarded"
-import { isUserOnboarded } from "../isUserOnboarded"
+import {
+  hasContactDetails,
+  isDetailsConfirmationDue,
+  isUserOnboarded,
+} from "../isUserOnboarded"
 
 describe("isUserOnboarded", () => {
   describe("user validation", () => {
@@ -150,6 +154,63 @@ describe("isUserOnboarded", () => {
       invalidUsers.forEach((user) => {
         expect(isUserOnboarded(user)).toBe(false)
       })
+    })
+  })
+})
+
+describe("hasContactDetails", () => {
+  it("should return true with a job function and a designation", () => {
+    // Act & Assert
+    expect(
+      hasContactDetails({ jobFunctions: ["ItOfficer"], designation: "CIO" }),
+    ).toBe(true)
+  })
+
+  it("should return false without a job function", () => {
+    // Act & Assert
+    expect(hasContactDetails({ jobFunctions: [], designation: "CIO" })).toBe(
+      false,
+    )
+  })
+
+  it("should return false without a designation", () => {
+    // Arrange
+    const designations = [null, ""]
+
+    // Act & Assert
+    designations.forEach((designation) => {
+      expect(
+        hasContactDetails({ jobFunctions: ["ItOfficer"], designation }),
+      ).toBe(false)
+    })
+  })
+})
+
+describe("isDetailsConfirmationDue", () => {
+  const now = new Date("2027-03-15T10:00:00Z")
+
+  it("should return true if the details were never confirmed", () => {
+    // Act & Assert
+    expect(isDetailsConfirmationDue(null, now)).toBe(true)
+  })
+
+  it("should return false if confirmed less than a year ago", () => {
+    // Act & Assert
+    expect(
+      isDetailsConfirmationDue(new Date("2026-03-15T10:00:01Z"), now),
+    ).toBe(false)
+  })
+
+  it("should return true if confirmed exactly a year ago or earlier", () => {
+    // Arrange
+    const confirmedAts = [
+      new Date("2026-03-15T10:00:00Z"),
+      new Date("2025-01-01T00:00:00Z"),
+    ]
+
+    // Act & Assert
+    confirmedAts.forEach((confirmedAt) => {
+      expect(isDetailsConfirmationDue(confirmedAt, now)).toBe(true)
     })
   })
 })

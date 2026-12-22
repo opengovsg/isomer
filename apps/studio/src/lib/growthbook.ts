@@ -23,6 +23,10 @@ export const IS_CENTRAL_NOTIFICATION_BANNER_ENABLED_FEATURE_KEY =
 // private. OFF by default: uploads then behave as before, and the backfill
 // registers anything uploaded while it is off.
 export const IS_ASSET_REGISTRY_ENABLED_FEATURE_KEY = "is-asset-registry-enabled"
+// Gates agency contact collection: job function and designation in the profile
+// modal, the yearly confirmation, the main POC column and its nudge. OFF by
+// default so it can ship dark.
+export const IS_SITE_CONTACTS_ENABLED_FEATURE_KEY = "is-site-contacts-enabled"
 
 export const IS_SINGPASS_ENABLED_FEATURE_KEY_FALLBACK_VALUE = true
 
