@@ -591,6 +591,9 @@ export const updateBlobById = async (
     // NOTE: We update the draft first
     // Main should only be updated at build
     .select("draftBlobId")
+    // Serialises draft writers, so two first drafts cannot both create a blob
+    // and one cannot replace another between its read and its write.
+    .forUpdate()
     .executeTakeFirst()
 
   if (!page) {

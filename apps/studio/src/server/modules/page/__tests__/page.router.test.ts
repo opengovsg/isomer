@@ -1544,7 +1544,10 @@ describe("page.router", async () => {
           },
           after: {
             blob: omit(actual, ["publishedVersionId", "draftBlobId"]),
-            resource: omit(publishedPageToUpdate, ["updatedAt", "createdAt"]),
+            resource: {
+              ...omit(publishedPageToUpdate, ["updatedAt", "createdAt"]),
+              draftBlobId: actual.draftBlobId,
+            },
           },
         },
       })
