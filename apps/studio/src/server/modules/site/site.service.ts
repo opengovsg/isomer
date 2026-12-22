@@ -521,3 +521,32 @@ export const createSite = async ({ siteName, userId }: CreateSiteProps) => {
 
   return { siteId, siteName }
 }
+
+// Sites the user holds a site-wide role on; Isomer admins see every site.
+export const listSitesForUser = async (userId: string) => {
+  // Isomer admins can see all sites, with an implicit Admin role
+  // regardless of any explicit roles they have on the site
+  const isIsomerAdmin = await isActiveIsomerAdmin(userId)
+  if (isIsomerAdmin) {
+    const sites = await db
+      .selectFrom("Site")
+      .select(["Site.id", "Site.config"])
+      .orderBy("Site.id", "asc")
+      .execute()
+    return sites.map((site) => ({ ...site, role: RoleType.Admin }))
+  }
+
+  // NOTE: Any role should be able to read site.
+  // We only consider site-wide permissions (resourceId is null) here
+  // because there's no granular resource role, mirroring
+  // `getResourcePermission` in the permissions module.
+  return db
+    .selectFrom("Site")
+    .innerJoin("ResourcePermission", "Site.id", "ResourcePermission.siteId")
+    .where("ResourcePermission.deletedAt", "is", null)
+    .where("ResourcePermission.resourceId", "is", null)
+    .where("ResourcePermission.userId", "=", userId)
+    .select(["Site.id", "Site.config", "ResourcePermission.role"])
+    .orderBy("Site.id", "asc")
+    .execute()
+}
