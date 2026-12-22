@@ -1,8 +1,19 @@
+import type { User } from "~prisma/generated/selectableTypes"
 import { createEmailSchema } from "@opengovsg/validators/email"
 import { z } from "zod"
 import { IsomerAdminRole, RoleType } from "~prisma/generated/generatedEnums"
 
 import { offsetPaginationSchema } from "./pagination"
+
+// Keys must match the column's generated union exactly, so the list cannot
+// drift from the database type
+export const JobFunction = {
+  ItOfficer: "ItOfficer",
+  CorpCommsOfficer: "CorpCommsOfficer",
+  ContentOwnerOrEditor: "ContentOwnerOrEditor",
+  VendorOrTemp: "VendorOrTemp",
+} as const satisfies { [K in User["jobFunctions"][number]]: K }
+export type JobFunction = (typeof JobFunction)[keyof typeof JobFunction]
 
 const _emailValidator = createEmailSchema()
 const emailSchema = z
@@ -80,6 +91,11 @@ export const listUsersOutputSchema = z.array(
     role: z.enum(RoleType),
     // Only returned to core Isomer admins
     phone: z.string().optional(),
+    // Not the enum: a value outside the list shows as its raw code instead of
+    // failing the whole query
+    jobFunctions: z.array(z.string()),
+    designation: z.string().nullable(),
+    isMainPoc: z.boolean(),
   }),
 )
 
@@ -120,12 +136,35 @@ export const updateUserDetailsInputSchema = z.object({
         phone.startsWith("6") || phone.startsWith("8") || phone.startsWith("9"),
       "Phone number must start with 6, 8, or 9",
     ),
+  // Optional so the form works unchanged while is-site-contacts-enabled is off
+  jobFunctions: z
+    .array(z.enum(JobFunction))
+    .min(1, "Select at least one job function")
+    .optional(),
+  designation: z.string().trim().min(1, "Enter your designation").optional(),
 })
 
 export const updateUserDetailsOutputSchema = z.object({
   name: z.string().nullable(),
   phone: z.string().nullable(),
 })
+
+export const setMainPocInputSchema = z.object({
+  siteId: z.number().min(1),
+  userId: z.string(),
+  isMainPoc: z.boolean(),
+})
+
+export const setMainPocOutputSchema = z.object({
+  userId: z.string(),
+  isMainPoc: z.boolean(),
+})
+
+export const hasMainPocInputSchema = z.object({
+  siteId: z.number().min(1),
+})
+
+export const hasMainPocOutputSchema = z.boolean()
 
 export const resendInviteInputSchema = z.object({
   siteId: z.number().min(1),

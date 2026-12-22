@@ -266,7 +266,14 @@ export const updateUserSitewidePermission = async ({
 
     const createdSitePermission = await tx
       .insertInto("ResourcePermission")
-      .values({ userId, siteId, role, resourceId: null }) // because we are updating site-wide permissions
+      // Site-wide permission; the main POC flag survives role changes
+      .values({
+        userId,
+        siteId,
+        role,
+        resourceId: null,
+        isMainPoc: sitePermissionToRemove.isMainPoc,
+      })
       .returningAll()
       .executeTakeFirstOrThrow()
       .catch((err) => {
@@ -287,6 +294,55 @@ export const updateUserSitewidePermission = async ({
     })
 
     return createdSitePermission
+  })
+}
+
+interface UpdateUserMainPocProps {
+  byUserId: string
+  userId: string
+  siteId: number
+  isMainPoc: boolean
+}
+
+export const updateUserMainPoc = async ({
+  byUserId,
+  userId,
+  siteId,
+  isMainPoc,
+}: UpdateUserMainPocProps) => {
+  return await db.transaction().execute(async (tx) => {
+    const before = await tx
+      .selectFrom("ResourcePermission")
+      .where("userId", "=", userId)
+      .where("siteId", "=", siteId)
+      .where("resourceId", "is", null)
+      .where("deletedAt", "is", null)
+      .selectAll()
+      .executeTakeFirst()
+
+    if (!before) {
+      throw new TRPCError({
+        code: "NOT_FOUND",
+        message: "User permission not found",
+      })
+    }
+
+    // Updated in place: unlike a role change, this grants no access
+    const after = await tx
+      .updateTable("ResourcePermission")
+      .where("id", "=", before.id)
+      .set({ isMainPoc })
+      .returningAll()
+      .executeTakeFirstOrThrow()
+
+    await logPermissionEvent(tx, {
+      eventType: AuditLogEvent.PermissionUpdate,
+      by: { id: byUserId },
+      delta: { before, after },
+      siteId,
+    })
+
+    return after
   })
 }
 
