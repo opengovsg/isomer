@@ -12,5 +12,8 @@ export const defaultUserSelect = [
   "email",
   "name",
   "phone",
+  "jobFunctions",
+  "designation",
+  "detailsConfirmedAt",
   "createdAt",
 ] satisfies SelectExpression<DB, "User">[]

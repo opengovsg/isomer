@@ -1,4 +1,4 @@
-import type { AdminType } from "~/schemas/user"
+import type { AdminType, JobFunction } from "~/schemas/user"
 import type { ResourcePermission, User } from "~prisma/generated/generatedTypes"
 import { createId } from "@paralleldrive/cuid2"
 import { TRPCError } from "@trpc/server"
@@ -181,6 +181,15 @@ export const getUsersQuery = ({ siteId, adminType }: GetUsersQueryProps) => {
     )
 }
 
+export const hasMainPoc = async (siteId: number) => {
+  const mainPoc = await getUsersQuery({ siteId, adminType: "agency" })
+    .where("ActiveResourcePermission.isMainPoc", "=", true)
+    .select("ActiveUser.id")
+    .executeTakeFirst()
+
+  return !!mainPoc
+}
+
 interface DeleteUserPermissionProps {
   byUserId: User["id"]
   userId: User["id"]
@@ -262,12 +271,16 @@ interface UpdateUserDetailsProps {
   userId: User["id"]
   name?: string
   phone?: string
+  jobFunctions?: JobFunction[]
+  designation?: string
 }
 
 export const updateUserDetails = async ({
   userId,
   name,
   phone,
+  jobFunctions,
+  designation,
 }: UpdateUserDetailsProps) => {
   const user = await db
     .selectFrom("User")
@@ -279,7 +292,14 @@ export const updateUserDetails = async ({
     const updatedUser = await tx
       .updateTable("User")
       .where("id", "=", user.id)
-      .set({ name, phone })
+      // Every save counts as the user confirming their details
+      .set({
+        name,
+        phone,
+        jobFunctions,
+        designation,
+        detailsConfirmedAt: new Date(),
+      })
       .returningAll()
       .executeTakeFirstOrThrow()
 
