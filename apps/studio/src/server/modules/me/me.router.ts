@@ -5,10 +5,19 @@ import { defaultUserSelect } from "./me.select"
 
 export const meRouter = router({
   get: protectedProcedure.query(async ({ ctx }) => {
-    return db
-      .selectFrom("User")
-      .select(defaultUserSelect)
-      .where("id", "=", ctx.user.id)
-      .executeTakeFirstOrThrow()
+    return (
+      db
+        .selectFrom("User")
+        // Not in defaultUserSelect: email OTP returns that before Singpass
+        // verifies the account holder
+        .select([
+          ...defaultUserSelect,
+          "jobFunctions",
+          "designation",
+          "detailsConfirmedAt",
+        ])
+        .where("id", "=", ctx.user.id)
+        .executeTakeFirstOrThrow()
+    )
   }),
 })
