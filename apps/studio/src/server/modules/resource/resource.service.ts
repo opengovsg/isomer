@@ -1,3 +1,4 @@
+import type { GrowthBook } from "@growthbook/growthbook"
 import type {
   ExpressionBuilder,
   SelectExpression,
@@ -51,6 +52,7 @@ import type {
   User,
 } from "../database"
 import type { SearchResultResource } from "./resource.types"
+import { syncDraftAssetLinks } from "../asset/assetUsage.service"
 import { logPublishEvent, logRedirectEvent } from "../audit/audit.service"
 import { publishSite } from "../aws/codebuild.service"
 import { db, jsonb, ResourceState, ResourceType, sql } from "../database"
@@ -578,10 +580,12 @@ export const updateBlobById = async (
     pageId,
     content,
     siteId,
+    gb,
   }: {
     pageId: number
     content: UnwrapTagged<PrismaJson.BlobJsonContent>
     siteId: number
+    gb: GrowthBook
   },
 ) => {
   const page = await tx
@@ -614,15 +618,22 @@ export const updateBlobById = async (
       .execute()
   }
 
-  return (
-    tx
-      .updateTable("Blob")
-      // NOTE: This works because a page has a 1-1 relation with a blob
-      .set({ content: jsonb(content) })
-      .where("Blob.id", "=", blobIdToUpdate)
-      .returningAll()
-      .executeTakeFirstOrThrow()
-  )
+  const blob = await tx
+    .updateTable("Blob")
+    // NOTE: This works because a page has a 1-1 relation with a blob
+    .set({ content: jsonb(content) })
+    .where("Blob.id", "=", blobIdToUpdate)
+    .returningAll()
+    .executeTakeFirstOrThrow()
+
+  await syncDraftAssetLinks(tx, {
+    gb,
+    siteId,
+    resourceId: String(pageId),
+    content,
+  })
+
+  return blob
 }
 
 // TODO: should be selecting from new table
@@ -2840,13 +2851,14 @@ export const getSearchWithResourceIds = async ({
 }
 
 interface CreatePageWithBlobProps {
-  db: SafeKysely
+  db: Transaction<DB>
   title: string
   permalink: string
   siteId: number
   parentId: string | null
   blobContent: UnwrapTagged<PrismaJson.BlobJsonContent>
   type: keyof typeof ResourceType
+  gb: GrowthBook
 }
 
 export const createResourceWithBlob = async ({
@@ -2857,6 +2869,7 @@ export const createResourceWithBlob = async ({
   parentId,
   blobContent,
   type,
+  gb,
 }: CreatePageWithBlobProps) => {
   // Validate whether parent is a folder/collection
   if (parentId) {
@@ -2906,6 +2919,13 @@ export const createResourceWithBlob = async ({
       }
       throw err
     })
+
+  await syncDraftAssetLinks(db, {
+    gb,
+    siteId,
+    resourceId: resource.id,
+    content: blobContent,
+  })
 
   return { resource, blob }
 }

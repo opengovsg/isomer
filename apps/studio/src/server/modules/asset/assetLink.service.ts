@@ -1,3 +1,4 @@
+import type { ExpressionBuilder } from "kysely"
 import { AssetStatus } from "~prisma/generated/generatedEnums"
 
 import type { DB, Transaction } from "../database"
@@ -38,7 +39,54 @@ export const deleteAssetLinksForResourceTree = async (
     .execute()
 
   const assetIds = [...new Set(deletedLinks.map(({ assetId }) => assetId))]
+  await recalculateUnreferencedAt(tx, assetIds)
+}
+
+// Every writer locks in id order, so two transactions sharing assets cannot
+// deadlock each other. Returns the ids that still exist.
+export const lockAssets = async (tx: Transaction<DB>, assetIds: string[]) => {
+  if (assetIds.length === 0) return []
+
+  const locked = await tx
+    .selectFrom("Asset")
+    .where("Asset.id", "in", assetIds)
+    .orderBy("Asset.id")
+    .forUpdate()
+    .select("Asset.id")
+    .execute()
+
+  return locked.map(({ id }) => id)
+}
+
+const hasCurrentUsage = (eb: ExpressionBuilder<DB, "Asset">) =>
+  eb.exists(
+    eb
+      .selectFrom("AssetLink")
+      .whereRef("AssetLink.assetId", "=", "Asset.id")
+      .where((ub) =>
+        ub.or([
+          ub("AssetLink.usedInDraft", "=", true),
+          ub("AssetLink.usedInPublished", "=", true),
+        ]),
+      )
+      .select("AssetLink.id"),
+  )
+
+// Any current usage stops the 90-day clock. An unused upload starts it, or
+// keeps an earlier start; pending uploads are left alone.
+export const recalculateUnreferencedAt = async (
+  tx: Transaction<DB>,
+  assetIds: string[],
+) => {
   if (assetIds.length === 0) return
+
+  await tx
+    .updateTable("Asset")
+    .set({ unreferencedAt: null })
+    .where("Asset.id", "in", assetIds)
+    .where("Asset.unreferencedAt", "is not", null)
+    .where(hasCurrentUsage)
+    .execute()
 
   await tx
     .updateTable("Asset")
@@ -46,21 +94,6 @@ export const deleteAssetLinksForResourceTree = async (
     .where("Asset.id", "in", assetIds)
     .where("Asset.status", "=", AssetStatus.UPLOADED)
     .where("Asset.unreferencedAt", "is", null)
-    .where((eb) =>
-      eb.not(
-        eb.exists(
-          eb
-            .selectFrom("AssetLink")
-            .whereRef("AssetLink.assetId", "=", "Asset.id")
-            .where((ub) =>
-              ub.or([
-                ub("AssetLink.usedInDraft", "=", true),
-                ub("AssetLink.usedInPublished", "=", true),
-              ]),
-            )
-            .select("AssetLink.id"),
-        ),
-      ),
-    )
+    .where((eb) => eb.not(hasCurrentUsage(eb)))
     .execute()
 }

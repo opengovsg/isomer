@@ -534,6 +534,7 @@ export const gazetteRouter = router({
               content: newBlobContent,
               pageId: gazetteId,
               siteId,
+              gb: ctx.gb,
             })
 
             // Mirror gazette.create: past timestamps are accepted and treated

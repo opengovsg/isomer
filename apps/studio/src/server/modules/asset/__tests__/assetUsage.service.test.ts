@@ -1,0 +1,274 @@
+import { resetTables } from "tests/integration/helpers/db"
+import { mockGrowthBook } from "tests/integration/helpers/growthbook/mockInstance"
+import { setupPageResource, setupSite } from "tests/integration/helpers/seed"
+import { IS_ASSET_REGISTRY_ENABLED_FEATURE_KEY } from "~/lib/growthbook"
+import {
+  applyGrowthBookOverride,
+  mockFeatureFlags,
+} from "~/lib/growthbookOffline"
+import {
+  AssetLinkSource,
+  AssetStatus,
+  ResourceType,
+} from "~prisma/generated/generatedEnums"
+
+import { db } from "../../database"
+import { updateBlobById } from "../../resource/resource.service"
+import { extractAssetFolders } from "../assetUsage.service"
+
+const UUID_A = "11111111-1111-4111-8111-111111111111"
+const UUID_B = "22222222-2222-4222-8222-222222222222"
+
+const pageContent = (...srcs: string[]) => ({
+  layout: "content" as const,
+  page: {},
+  version: "0.1.0",
+  content: srcs.map((src) => ({ type: "image" as const, src, alt: "" })),
+})
+
+describe("extractAssetFolders", () => {
+  it("finds relative paths, absolute URLs and prose hrefs once each", () => {
+    // Arrange
+    const content = {
+      image: `/1/${UUID_A}/a.png`,
+      meta: `https://assets.example.com/1/${UUID_A}/a.webp`,
+      prose: { marks: [{ attrs: { href: `/1/${UUID_B}/file.pdf` } }] },
+    }
+
+    // Act
+    const folders = extractAssetFolders(content, 1)
+
+    // Assert
+    expect(folders).toEqual([`1/${UUID_A}/`, `1/${UUID_B}/`])
+  })
+
+  it("ignores other sites' paths and non-UUID folders", () => {
+    // Arrange
+    const content = { a: `/2/${UUID_A}/a.png`, b: "/1/not-a-uuid/b.png" }
+
+    // Act
+    const folders = extractAssetFolders(content, 1)
+
+    // Assert
+    expect(folders).toEqual([])
+  })
+})
+
+describe("syncDraftAssetLinks via updateBlobById", () => {
+  let siteId: number
+  let pageId: string
+
+  const insertAsset = async (
+    uuid: string,
+    status: AssetStatus = AssetStatus.UPLOADED,
+    targetSiteId = siteId,
+  ) =>
+    db
+      .insertInto("Asset")
+      .values({
+        siteId: targetSiteId,
+        s3Key: `${targetSiteId}/${uuid}/image.png`,
+        status,
+      })
+      .returningAll()
+      .executeTakeFirstOrThrow()
+
+  const save = (content: ReturnType<typeof pageContent>) =>
+    db.transaction().execute((tx) =>
+      updateBlobById(tx, {
+        pageId: Number(pageId),
+        siteId,
+        content,
+        gb: mockGrowthBook,
+      }),
+    )
+
+  const linksOf = (assetId: string) =>
+    db
+      .selectFrom("AssetLink")
+      .where("assetId", "=", assetId)
+      .selectAll()
+      .execute()
+
+  const assetById = (id: string) =>
+    db
+      .selectFrom("Asset")
+      .where("id", "=", id)
+      .selectAll()
+      .executeTakeFirstOrThrow()
+
+  beforeEach(async () => {
+    await resetTables("AssetLink", "Asset", "Resource", "Site")
+    const { site, page } = await setupPageResource({
+      resourceType: ResourceType.Page,
+    })
+    siteId = site.id
+    pageId = page.id
+    applyGrowthBookOverride(
+      mockGrowthBook,
+      IS_ASSET_REGISTRY_ENABLED_FEATURE_KEY,
+      true,
+    )
+  })
+
+  afterEach(() => {
+    mockGrowthBook.setForcedFeatures(mockFeatureFlags)
+  })
+
+  it("changes nothing with the asset registry switched off", async () => {
+    // Arrange
+    applyGrowthBookOverride(
+      mockGrowthBook,
+      IS_ASSET_REGISTRY_ENABLED_FEATURE_KEY,
+      false,
+    )
+    const asset = await insertAsset(UUID_A, AssetStatus.PENDING_UPLOAD)
+
+    // Act
+    await save(pageContent(`/${siteId}/${UUID_A}/image.png`))
+
+    // Assert
+    expect(await linksOf(asset.id)).toEqual([])
+    expect((await assetById(asset.id)).status).toBe(AssetStatus.PENDING_UPLOAD)
+  })
+
+  it("marks the replacement used and keeps the replaced upload unused", async () => {
+    // Arrange: both uploaded on this page, as the upload flow links them
+    const [assetA, assetB] = [
+      await insertAsset(UUID_A),
+      await insertAsset(UUID_B),
+    ]
+    await db
+      .insertInto("AssetLink")
+      .values(
+        [assetA, assetB].map(({ id }) => ({
+          assetId: id,
+          resourceId: pageId,
+          source: AssetLinkSource.RESOURCE,
+        })),
+      )
+      .execute()
+
+    // Act
+    await save(pageContent(`/${siteId}/${UUID_B}/image.png`))
+
+    // Assert
+    expect(await linksOf(assetA.id)).toMatchObject([{ usedInDraft: false }])
+    expect(await linksOf(assetB.id)).toMatchObject([{ usedInDraft: true }])
+  })
+
+  it("starts the clock when the last reference goes and clears it when it returns", async () => {
+    // Arrange
+    const asset = await insertAsset(UUID_A)
+    const withAsset = pageContent(`/${siteId}/${UUID_A}/image.png`)
+    await save(withAsset)
+    expect((await assetById(asset.id)).unreferencedAt).toBeNull()
+
+    // Act: remove the reference
+    await save(pageContent())
+
+    // Assert
+    expect(await linksOf(asset.id)).toMatchObject([{ usedInDraft: false }])
+    expect((await assetById(asset.id)).unreferencedAt).not.toBeNull()
+
+    // Act: add it back
+    await save(withAsset)
+
+    // Assert
+    expect(await linksOf(asset.id)).toMatchObject([{ usedInDraft: true }])
+    expect((await assetById(asset.id)).unreferencedAt).toBeNull()
+  })
+
+  it("keeps an earlier clock start on later saves that still omit the asset", async () => {
+    // Arrange
+    const startedAt = new Date("2026-01-01T00:00:00Z")
+    const asset = await insertAsset(UUID_A)
+    await save(pageContent(`/${siteId}/${UUID_A}/image.png`))
+    await db
+      .updateTable("AssetLink")
+      .set({ usedInDraft: false })
+      .where("assetId", "=", asset.id)
+      .execute()
+    await db
+      .updateTable("Asset")
+      .set({ unreferencedAt: startedAt })
+      .where("id", "=", asset.id)
+      .execute()
+
+    // Act
+    await save(pageContent())
+
+    // Assert
+    expect((await assetById(asset.id)).unreferencedAt).toEqual(startedAt)
+  })
+
+  it("keeps published usage when the draft drops the asset", async () => {
+    // Arrange
+    const asset = await insertAsset(UUID_A)
+    await db
+      .insertInto("AssetLink")
+      .values({
+        assetId: asset.id,
+        resourceId: pageId,
+        source: AssetLinkSource.RESOURCE,
+        usedInDraft: true,
+        usedInPublished: true,
+      })
+      .execute()
+
+    // Act
+    await save(pageContent())
+
+    // Assert
+    expect(await linksOf(asset.id)).toMatchObject([
+      { usedInDraft: false, usedInPublished: true },
+    ])
+    expect((await assetById(asset.id)).unreferencedAt).toBeNull()
+  })
+
+  it("links an asset pasted from elsewhere and completes a pending upload", async () => {
+    // Arrange: registered with no link to this page
+    const asset = await insertAsset(UUID_A, AssetStatus.PENDING_UPLOAD)
+
+    // Act: referenced through an absolute assets-domain URL
+    await save(
+      pageContent(`https://assets.example.com/${siteId}/${UUID_A}/image.webp`),
+    )
+
+    // Assert
+    expect(await linksOf(asset.id)).toMatchObject([
+      {
+        resourceId: pageId,
+        source: AssetLinkSource.RESOURCE,
+        usedInDraft: true,
+        usedInPublished: false,
+      },
+    ])
+    expect(await assetById(asset.id)).toMatchObject({
+      status: AssetStatus.UPLOADED,
+      unreferencedAt: null,
+    })
+  })
+
+  it("ignores another site's asset and unregistered paths", async () => {
+    // Arrange
+    const { site: otherSite } = await setupSite()
+    const otherAsset = await insertAsset(
+      UUID_A,
+      AssetStatus.UPLOADED,
+      otherSite.id,
+    )
+
+    // Act
+    await save(
+      pageContent(
+        `/${otherSite.id}/${UUID_A}/image.png`,
+        `/${siteId}/${UUID_B}/legacy.png`,
+      ),
+    )
+
+    // Assert
+    expect(await linksOf(otherAsset.id)).toEqual([])
+    expect(await db.selectFrom("AssetLink").selectAll().execute()).toEqual([])
+  })
+})
