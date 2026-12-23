@@ -1,6 +1,9 @@
 import { useRef, type MouseEvent, type PointerEvent } from "react"
 
 const SWIPE_THRESHOLD_PX = 40
+// Browsers often send no click after a swipe, so suppression has to expire.
+// Otherwise it swallows a later keyboard click, which has no pointerdown.
+const CLICK_SUPPRESSION_WINDOW_MS = 500
 
 interface UseSwipeProps {
   onPrev: () => void
@@ -15,10 +18,10 @@ export const useSwipe = ({ onPrev, onNext }: UseSwipeProps) => {
     x: number
     y: number
   } | null>(null)
-  const suppressClickAfterSwipeRef = useRef(false)
+  const lastSwipeAtRef = useRef<number | null>(null)
 
   const onPointerDown = (event: PointerEvent<HTMLElement>) => {
-    suppressClickAfterSwipeRef.current = false
+    lastSwipeAtRef.current = null
     if (event.pointerType !== "touch") {
       swipeRef.current = null
       return
@@ -43,7 +46,7 @@ export const useSwipe = ({ onPrev, onNext }: UseSwipeProps) => {
       return
     }
 
-    suppressClickAfterSwipeRef.current = true
+    lastSwipeAtRef.current = event.timeStamp
     if (dx < 0) {
       onNext()
     } else {
@@ -56,10 +59,14 @@ export const useSwipe = ({ onPrev, onNext }: UseSwipeProps) => {
   }
 
   const onClickCapture = (event: MouseEvent<HTMLElement>) => {
-    if (!suppressClickAfterSwipeRef.current) {
+    const lastSwipeAt = lastSwipeAtRef.current
+    lastSwipeAtRef.current = null
+    if (
+      lastSwipeAt === null ||
+      event.timeStamp - lastSwipeAt > CLICK_SUPPRESSION_WINDOW_MS
+    ) {
       return
     }
-    suppressClickAfterSwipeRef.current = false
     event.preventDefault()
     event.stopPropagation()
   }

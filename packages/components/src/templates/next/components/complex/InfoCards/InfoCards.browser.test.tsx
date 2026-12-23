@@ -323,6 +323,64 @@ describe("InfoCards carousel paging", () => {
     expect(status()).toBe("Page 6 of 6")
   })
 
+  const renderLinkedCarousel = async () => {
+    const { container } = render(
+      <InfoCards
+        type="infocards"
+        site={generateSiteConfig()}
+        layout="homepage"
+        maxColumns="3"
+        display={INFOCARDS_DISPLAY.carousel}
+        variant="cardsWithoutImages"
+        title="Section title"
+        headingLevel={2}
+        cards={cards.map((card) => ({ ...card, url: "https://example.com" }))}
+      />,
+    )
+    await screen.findByRole("button", { name: "Next page" })
+    return querySlides(container).map((slide) => slide.querySelector("a")!)
+  }
+
+  const swipeLeft = (target: Element) => {
+    const touch = { pointerId: 1, pointerType: "touch", clientY: 100 }
+    fireEvent.pointerDown(target, { ...touch, clientX: 200 })
+    fireEvent.pointerUp(target, { ...touch, clientX: 100 })
+  }
+
+  it("does not scroll the page when a swipe moves focus to the dots", async () => {
+    // Arrange
+    await page.viewport(375, 200)
+    const [firstLink] = await renderLinkedCarousel()
+    firstLink!.focus({ preventScroll: true })
+    window.scrollTo(0, 0)
+    const dot = screen.getByRole("button", { name: "Go to page 2 of 6" })
+    expect(dot.getBoundingClientRect().top).toBeGreaterThan(window.innerHeight)
+
+    // Act
+    swipeLeft(firstLink!)
+
+    // Assert
+    expect(document.activeElement).toBe(dot)
+    expect(window.scrollY).toBe(0)
+  })
+
+  it("follows a card link activated by keyboard after a swipe that sent no click", async () => {
+    // Arrange
+    await page.viewport(375, 800)
+    const [firstLink, secondLink] = await renderLinkedCarousel()
+    const onClick = vi.fn((event: Event) => event.preventDefault())
+    secondLink!.addEventListener("click", onClick)
+    swipeLeft(firstLink!)
+    await new Promise((resolve) => setTimeout(resolve, 600))
+
+    // Act
+    // Pressing Enter on a link sends a click with no pointerdown before it.
+    fireEvent.click(secondLink!)
+
+    // Assert
+    expect(onClick).toHaveBeenCalledOnce()
+  })
+
   it("does not change page on a mouse drag", async () => {
     // Arrange
     const { container } = renderCarousel()

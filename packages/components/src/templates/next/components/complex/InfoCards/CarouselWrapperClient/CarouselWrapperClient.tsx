@@ -157,7 +157,7 @@ export const CarouselWrapperClient = ({
     if (!root || !(active instanceof HTMLElement) || !root.contains(active)) {
       return
     }
-    return () => {
+    return (options?: FocusOptions) => {
       if (
         active.isConnected &&
         !active.closest("[inert]") &&
@@ -169,7 +169,7 @@ export const CarouselWrapperClient = ({
         root.querySelector<HTMLElement>("button[aria-current='true']") ??
         root.querySelector<HTMLElement>("button:not([disabled])") ??
         root
-      ).focus()
+      ).focus(options)
     }
   }
 
@@ -191,7 +191,7 @@ export const CarouselWrapperClient = ({
   const swipeTo = (page: number) => {
     const rescueFocus = prepareFocusRescue()
     flushSync(() => goToPage(page))
-    rescueFocus?.()
+    rescueFocus?.({ preventScroll: true })
   }
   const swipeProps = useSwipe({
     onPrev: () => swipeTo(pageIndex - 1),
