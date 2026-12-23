@@ -24,7 +24,7 @@ export const IS_CENTRAL_NOTIFICATION_BANNER_ENABLED_FEATURE_KEY =
 // registers anything uploaded while it is off.
 export const IS_ASSET_REGISTRY_ENABLED_FEATURE_KEY = "is-asset-registry-enabled"
 
-// Gates the live Pair Foundry call. The value is the sites in the canary.
+// Gates the live AI Gateway call. The value is the sites in the canary.
 // An empty list is off everywhere. Widen `enabledSites` over time. To limit
 // the canary to specific people, target their `email` in GrowthBook and serve
 // this same shape. The server sets `email` before reading the flag.

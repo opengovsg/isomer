@@ -1,5 +1,5 @@
-export { createPairFoundryClient } from "./client"
+export { createAiGatewayClient } from "./client"
 export type {
-  GeneratePairFoundryTextInput,
-  PairFoundryClientConfig,
+  AiGatewayClientConfig,
+  GenerateAiGatewayTextInput,
 } from "./client"

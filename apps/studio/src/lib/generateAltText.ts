@@ -1,4 +1,4 @@
-import { pairFoundryClient } from "~/lib/pairFoundry"
+import { aiGatewayClient } from "~/lib/aiGateway"
 
 const ALT_TEXT_MAX_CHARACTERS = 120
 
@@ -17,12 +17,12 @@ export const generateAltText = async (
   imageUrl: string,
   abortSignal?: AbortSignal,
 ): Promise<string> => {
-  if (!pairFoundryClient) {
-    throw new Error("PAIR_FOUNDRY_API_KEY is not set")
+  if (!aiGatewayClient) {
+    throw new Error("AI_GATEWAY_API_KEY is not set")
   }
 
-  return pairFoundryClient.generateText({
-    modelId: "claude-sonnet-4-6-v1:rsn",
+  return aiGatewayClient.generateText({
+    modelId: "anthropic/claude-sonnet-4.6",
     system: `You generate alternative text (alt text) for images for visually impaired users.
 Your job:
 - Describe the key visual information clearly and concretely.
@@ -36,7 +36,7 @@ Return ONLY the alt text, nothing else.`,
         type: "text",
         text: `Describe this image for a visually impaired user in at most ${ALT_TEXT_MAX_CHARACTERS} characters.`,
       },
-      { type: "image", image: new URL(imageUrl) },
+      { type: "file", mediaType: "image", data: new URL(imageUrl) },
     ],
     maxOutputTokens: 300,
     abortSignal,

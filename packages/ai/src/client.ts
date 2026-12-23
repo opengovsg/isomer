@@ -1,11 +1,10 @@
-import { createOpenAICompatible } from "@ai-sdk/openai-compatible"
-import { generateText, type UserContent } from "ai"
+import { createGateway, generateText, type UserContent } from "ai"
 
-export interface PairFoundryClientConfig {
+export interface AiGatewayClientConfig {
   apiKey: string
 }
 
-export interface GeneratePairFoundryTextInput {
+export interface GenerateAiGatewayTextInput {
   modelId: string
   system?: string
   prompt: UserContent
@@ -14,44 +13,40 @@ export interface GeneratePairFoundryTextInput {
 }
 
 /**
- * Pair Foundry client. This package does not read application env and does
+ * Vercel AI Gateway client. This package does not read application env and does
  * not know about product use cases — callers pass a key, an optional system
  * prompt, and the user prompt.
  */
-export const createPairFoundryClient = ({
-  apiKey,
-}: PairFoundryClientConfig) => {
-  const provider = createOpenAICompatible({
-    name: "pair-engine",
-    baseURL: "https://engine.pair.gov.sg",
-    apiKey,
-  })
+export const createAiGatewayClient = ({ apiKey }: AiGatewayClientConfig) => {
+  const gateway = createGateway({ apiKey })
 
-  const generatePairFoundryText = async ({
+  const generateAiGatewayText = async ({
     modelId,
     system,
     prompt,
     maxOutputTokens,
     abortSignal,
-  }: GeneratePairFoundryTextInput): Promise<string> => {
+  }: GenerateAiGatewayTextInput): Promise<string> => {
     const response = await generateText({
-      model: provider.chatModel(modelId),
-      allowSystemInMessages: true,
-      messages: [
-        ...(system ? [{ role: "system" as const, content: system }] : []),
-        { role: "user" as const, content: prompt },
-      ],
+      model: gateway(modelId),
+      instructions: system,
+      messages: [{ role: "user", content: prompt }],
       maxOutputTokens,
       abortSignal,
+      // Agency content: only route to providers that neither retain nor train
+      // on it. The gateway fails the request if none qualify.
+      providerOptions: {
+        gateway: { zeroDataRetention: true, disallowPromptTraining: true },
+      },
     })
 
     const text = response.text.trim()
     if (!text) {
-      throw new Error("Pair Foundry returned no text")
+      throw new Error("AI Gateway returned no text")
     }
 
     return text
   }
 
-  return { generateText: generatePairFoundryText }
+  return { generateText: generateAiGatewayText }
 }

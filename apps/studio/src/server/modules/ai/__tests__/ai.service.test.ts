@@ -181,11 +181,11 @@ describe("ai.service", () => {
       expect(logger.error).toHaveBeenCalled()
     })
 
-    it("rejects when Pair Foundry fails", async () => {
+    it("rejects when AI Gateway fails", async () => {
       // Arrange
       fetchMock.mockResolvedValue({ ok: true, status: 200 })
       vi.mocked(generateAltText).mockRejectedValue(
-        new Error("pair foundry down"),
+        new Error("ai gateway down"),
       )
 
       // Act

@@ -9,7 +9,7 @@ class GeneratedAltTextValidationError extends Error {
   }
 }
 
-// Pair Foundry can return text that fails the image block's alt regex. Retry once
+// The model can return text that fails the image block's alt regex. Retry once
 // before the router surfaces an error to the editor.
 export const generateAltTextWithValidationRetry = async (
   imageUrl: string,

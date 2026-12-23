@@ -68,8 +68,7 @@ catalog:
   # v4 is pinned deliberately: the legacy egazette integration uses the v4 client API
   # (algoliasearch(appId, key).initIndex(name), index.saveObjects, index.deleteBy).
   # v5 changed the client API — do not "upgrade" this without reviewing egazette compatibility.
-  "@ai-sdk/openai-compatible": ^2.0.19
-  ai: ^6.0.50
+  ai: ^7.1.17
   algoliasearch: ^4.27.0
   ajv: ^8.20.0
   autoprefixer: ^10.6.2

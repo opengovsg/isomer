@@ -16,8 +16,8 @@
     "typecheck": "tsgo"
   },
   "dependencies": {
-    "@ai-sdk/openai-compatible": "catalog:",
-    "ai": "catalog:"
+    "ai": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@isomer/oxlint-config": "workspace:*",
