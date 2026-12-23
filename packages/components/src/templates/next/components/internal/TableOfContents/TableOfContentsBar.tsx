@@ -35,8 +35,10 @@ const barStyles = tv({
       "mx-auto flex min-h-12 max-w-screen-xl cursor-pointer select-none list-none items-stretch px-6 md:px-10 [&::-webkit-details-marker]:hidden",
     menuLine: "flex min-w-0 items-center gap-3",
     menuToggle: "flex min-w-0 items-center gap-0.5 py-3",
+    // One line, cut with "…": a second line ran past the bar's fixed height
+    // and into its divider. The open menu shows the full heading.
     menuToggleText:
-      "prose-label-md-medium line-clamp-2 min-w-0 text-base-content-strong",
+      "prose-label-md-medium min-w-0 truncate text-base-content-strong",
     // Chevron copied from the Navbar item: BiChevronDown, rotates when open.
     chevron:
       "shrink-0 text-base text-base-content-strong transition-transform duration-300 ease-in-out motion-reduce:transition-none",

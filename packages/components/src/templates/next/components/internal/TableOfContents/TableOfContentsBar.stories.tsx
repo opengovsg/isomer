@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import type { TableOfContentsProps } from "~/interfaces"
+import { expect, waitFor } from "storybook/test"
 
 import { withArgosModes } from "@isomer/storybook-config"
 
@@ -96,6 +97,24 @@ export const Questions: Story = {
       "How long does it take to process an application, and what happens if I do not hear back within 6 weeks?",
       "Who do I contact if my question is not answered here?",
     ]),
+  },
+  // A long current section is cut to one line, so the closed menu stays
+  // inside the bar instead of running into its divider. Checked with a long
+  // question as the current section.
+  play: async ({ canvasElement }) => {
+    const doc = canvasElement.ownerDocument
+    doc.querySelectorAll("h2")[1]?.scrollIntoView()
+
+    await waitFor(async () => {
+      const summary = doc.querySelector("summary")
+      const bar = summary?.closest<HTMLElement>(".sticky")
+      await expect(summary?.textContent).toContain(
+        "My company is already licensed",
+      )
+      await expect(summary?.offsetHeight).toBeLessThanOrEqual(
+        bar?.offsetHeight ?? 0,
+      )
+    })
   },
 }
 
