@@ -19,10 +19,14 @@ name: Update PR description
 # This job downloads a small metadata artifact written by pr-breakdown.yml,
 # since the two workflows run in separate contexts and can't share
 # environment variables.
-on:
-  workflow_run:
+# GHA is free for public repos; no concurrency grouping.
+on: # arbitre ignore=concurrency-limits
+  # Fork PR description updates; PR resolved from workflow_run head, not artifact.
+  workflow_run: # arbitre ignore=dangerous-triggers
     workflows: ["pr-breakdown"]
     types: [completed]
+
+permissions: {}
 
 jobs:
   pr-diff-description:
@@ -30,6 +34,7 @@ jobs:
     # a PR to edit.
     if: github.event.workflow_run.event == 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: read
       actions: read # needed by actions/download-artifact to access a different run's artifacts
@@ -37,6 +42,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           sparse-checkout: .github/scripts
 
       # Download happens before PR resolution now: the resolution step below
@@ -116,13 +122,16 @@ jobs:
       - name: Fetch current PR description
         if: steps.pr.outputs.result != ''
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          PULL_NUMBER: ${{ steps.pr.outputs.result }}
         with:
           script: |
             const fs = require("fs")
+            const pull_number = Number(process.env.PULL_NUMBER)
             const { data: pr } = await github.rest.pulls.get({
               owner: context.repo.owner,
               repo: context.repo.repo,
-              pull_number: ${{ steps.pr.outputs.result }},
+              pull_number,
             })
             // pr.body is null for a PR opened with no description at all —
             // writing that straight to a jq-style ".body" would have produced
@@ -140,13 +149,16 @@ jobs:
       - name: Update PR description
         if: steps.pr.outputs.result != ''
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          PULL_NUMBER: ${{ steps.pr.outputs.result }}
         with:
           script: |
             const fs = require("fs")
+            const pull_number = Number(process.env.PULL_NUMBER)
             const body = fs.readFileSync("/tmp/pr-breakdown-metadata/new-body.md", "utf8")
             await github.rest.pulls.update({
               owner: context.repo.owner,
               repo: context.repo.repo,
-              pull_number: ${{ steps.pr.outputs.result }},
+              pull_number,
               body,
             })
