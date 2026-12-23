@@ -1,4 +1,5 @@
 import type { GrowthBook } from "@growthbook/growthbook"
+import type { SiteWideAssetSource } from "~/schemas/asset"
 import { IS_ASSET_REGISTRY_ENABLED_FEATURE_KEY } from "~/lib/growthbook"
 import { createBaseLogger } from "~/lib/logger"
 import { AssetLinkSource, AssetStatus } from "~prisma/generated/generatedEnums"
@@ -65,29 +66,41 @@ const findAssetsInFolders = async (
   return assets.map(({ id }) => id)
 }
 
-interface SyncDraftAssetLinksProps {
-  gb: GrowthBook
+type UsageFlag = "usedInDraft" | "usedInPublished"
+
+const usage = (flag: UsageFlag, value: boolean) =>
+  flag === "usedInDraft" ? { usedInDraft: value } : { usedInPublished: value }
+
+interface SyncAssetUsageProps {
   siteId: number
-  resourceId: string
   content: unknown
+  source: AssetLinkSource
+  // Null for site-wide sources
+  resourceId: string | null
+  flag: UsageFlag
 }
 
-// Makes the resource's links match its saved draft. Runs in the content
+// Makes one source's links match its saved content. Runs in the content
 // write's transaction so a failure rolls the save back.
-export const syncDraftAssetLinks = async (
+const syncAssetUsage = async (
   tx: Transaction<DB>,
-  { gb, siteId, resourceId, content }: SyncDraftAssetLinksProps,
+  { siteId, content, source, resourceId, flag }: SyncAssetUsageProps,
 ) => {
-  if (!gb.isOn(IS_ASSET_REGISTRY_ENABLED_FEATURE_KEY)) return
-
   const referencedIds = await findAssetsInFolders(tx, {
     siteId,
     folders: extractAssetFolders(content, siteId),
   })
+  // Site-wide links have no resource, so the asset's site scopes them
+  const siteAssetIds = tx
+    .selectFrom("Asset")
+    .where("Asset.siteId", "=", siteId)
+    .select("Asset.id")
   const previouslyUsed = await tx
     .selectFrom("AssetLink")
-    .where("AssetLink.resourceId", "=", resourceId)
-    .where("AssetLink.usedInDraft", "=", true)
+    .where("AssetLink.source", "=", source)
+    .where("AssetLink.resourceId", resourceId === null ? "is" : "=", resourceId)
+    .where("AssetLink.assetId", "in", siteAssetIds)
+    .where(`AssetLink.${flag}`, "=", true)
     .select("AssetLink.assetId")
     .execute()
 
@@ -109,15 +122,15 @@ export const syncDraftAssetLinks = async (
         usedIds.map((assetId) => ({
           assetId,
           resourceId,
-          source: AssetLinkSource.RESOURCE,
-          usedInDraft: true,
+          source,
+          ...usage(flag, true),
         })),
       )
       .onConflict((oc) =>
         oc
           .columns(["assetId", "source", "resourceId"])
-          .doUpdateSet({ usedInDraft: true })
-          .where("AssetLink.usedInDraft", "=", false),
+          .doUpdateSet(usage(flag, true))
+          .where(`AssetLink.${flag}`, "=", false),
       )
       .execute()
 
@@ -132,15 +145,62 @@ export const syncDraftAssetLinks = async (
 
   await tx
     .updateTable("AssetLink")
-    .set({ usedInDraft: false })
-    .where("AssetLink.resourceId", "=", resourceId)
-    .where("AssetLink.usedInDraft", "=", true)
+    .set(usage(flag, false))
+    .where("AssetLink.source", "=", source)
+    .where("AssetLink.resourceId", resourceId === null ? "is" : "=", resourceId)
+    .where("AssetLink.assetId", "in", siteAssetIds)
+    .where(`AssetLink.${flag}`, "=", true)
     .$if(usedIds.length > 0, (qb) =>
       qb.where("AssetLink.assetId", "not in", usedIds),
     )
     .execute()
 
   await recalculateUnreferencedAt(tx, lockedIds)
+}
+
+interface SyncDraftAssetLinksProps {
+  gb: GrowthBook
+  siteId: number
+  resourceId: string
+  content: unknown
+}
+
+export const syncDraftAssetLinks = async (
+  tx: Transaction<DB>,
+  { gb, siteId, resourceId, content }: SyncDraftAssetLinksProps,
+) => {
+  if (!gb.isOn(IS_ASSET_REGISTRY_ENABLED_FEATURE_KEY)) return
+
+  await syncAssetUsage(tx, {
+    siteId,
+    content,
+    source: AssetLinkSource.RESOURCE,
+    resourceId,
+    flag: "usedInDraft",
+  })
+}
+
+interface SyncSiteWideAssetLinksProps {
+  gb: GrowthBook
+  siteId: number
+  source: SiteWideAssetSource
+  content: unknown
+}
+
+// Site-wide content has no draft: saving it publishes it
+export const syncSiteWideAssetLinks = async (
+  tx: Transaction<DB>,
+  { gb, siteId, source, content }: SyncSiteWideAssetLinksProps,
+) => {
+  if (!gb.isOn(IS_ASSET_REGISTRY_ENABLED_FEATURE_KEY)) return
+
+  await syncAssetUsage(tx, {
+    siteId,
+    content,
+    source,
+    resourceId: null,
+    flag: "usedInPublished",
+  })
 }
 
 const lockResourceAssets = async (tx: Transaction<DB>, resourceId: string) => {

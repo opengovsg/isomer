@@ -1,9 +1,11 @@
+import type { GrowthBook } from "@growthbook/growthbook"
 import type { IsomerSiteConfigProps } from "@opengovsg/isomer-components"
 import type { Notification } from "~/schemas/site"
 import { getAskgovIdFromString } from "@opengovsg/isomer-components"
 import { TRPCError } from "@trpc/server"
 import { SEARCH_PAGE_PERMALINK } from "~/constants/sitemap"
 import { ResourceState, ResourceType } from "~/server/modules/database"
+import { AssetLinkSource } from "~prisma/generated/generatedEnums"
 
 import type {
   DB,
@@ -13,6 +15,7 @@ import type {
   Version,
 } from "../database"
 import type { UserPermissionsProps } from "../permissions/permissions.type"
+import { syncSiteWideAssetLinks } from "../asset/assetUsage.service"
 import { logConfigEvent } from "../audit/audit.service"
 import { AuditLogEvent, db, jsonb, RoleType } from "../database"
 import {
@@ -272,12 +275,14 @@ export const getNotification = async (
 type SetSiteNotificationParams = Notification & {
   siteId: number
   userId: string
+  gb: GrowthBook
 }
 
 export const setSiteNotification = async ({
   siteId,
   userId,
   notification,
+  gb,
 }: SetSiteNotificationParams) => {
   return await db.transaction().execute(async (tx) => {
     const oldSite = await tx
@@ -312,6 +317,13 @@ export const setSiteNotification = async ({
         message: "Failed to update site configuration",
       })
     }
+
+    await syncSiteWideAssetLinks(tx, {
+      gb,
+      siteId,
+      source: AssetLinkSource.SITE_CONFIG,
+      content: newSite.config,
+    })
 
     await logConfigEvent(tx, {
       siteId,
