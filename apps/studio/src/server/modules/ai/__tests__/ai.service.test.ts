@@ -184,9 +184,7 @@ describe("ai.service", () => {
     it("rejects when AI Gateway fails", async () => {
       // Arrange
       fetchMock.mockResolvedValue({ ok: true, status: 200 })
-      vi.mocked(generateAltText).mockRejectedValue(
-        new Error("ai gateway down"),
-      )
+      vi.mocked(generateAltText).mockRejectedValue(new Error("ai gateway down"))
 
       // Act
       const result = generateAltTextForUploadedImage({
