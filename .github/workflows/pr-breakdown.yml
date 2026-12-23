@@ -13,6 +13,9 @@ on:
   pull_request:
     types: [opened, synchronize]
 
+permissions:
+  contents: read
+
 jobs:
   optimize_ci:
     runs-on: ubuntu-latest # or whichever runner you use for your CI

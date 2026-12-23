@@ -136,12 +136,14 @@ on:
         description: "Datadog API key for uploading sourcemaps"
 
 permissions:
-  id-token: write
   contents: read
 
 jobs:
   build:
     name: Build and push image to ECR
+    permissions:
+      contents: read
+      id-token: write
     environment: ${{ inputs.environment }}
     runs-on: ubuntu-latest
     steps:
@@ -249,7 +251,10 @@ jobs:
           ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
           ECR_REPOSITORY: ${{ inputs.ecr-repository }}
           IMAGE_TAG: ${{ github.ref_name }}_${{ github.sha }}
+          # The action installs an unpinned boto3 while the deploy role is assumed
+          PIP_CONSTRAINT: ${{ github.workspace }}/.github/inspector-constraints.txt
         with:
+          sbomgen_version: "1.18.2"
           artifact_type: "container"
           artifact_path: "${{ env.ECR_REGISTRY }}/${{ env.ECR_REPOSITORY }}:${{ env.IMAGE_TAG }}"
           critical_threshold: 3
@@ -347,6 +352,9 @@ jobs:
 
   deploy:
     name: Deploy image to ECS
+    permissions:
+      contents: read
+      id-token: write
     runs-on: ubuntu-latest
     needs: build
     environment: ${{ inputs.environment }}

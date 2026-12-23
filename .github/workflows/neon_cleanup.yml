@@ -4,13 +4,17 @@ on:
   pull_request:
     types: [closed]
 
+permissions:
+  contents: read
+
 jobs:
   delete-neon-branch:
     # Additional guard to ensure main is never deleted
-    if: github.head_ref != 'main'
+    # Fork PRs have no access to secrets.
+    if: github.head_ref != 'main' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
-      - uses: neondatabase/delete-branch-action@4468d825d5a88ef4012f1705a82f02ec3072f776
+      - uses: neondatabase/delete-branch-action@aed9ab1ec86e380312c7b0a9e29942e41349adf6 # main; unreleased, pins neonctl and fixes shell injection
         with:
           project_id: ${{ secrets.NEON_PROJECT_ID }}
           branch: preview/${{ github.head_ref }}

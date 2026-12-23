@@ -27,46 +27,32 @@ on:
         type: string
 
 permissions:
-  id-token: write
   contents: read
 
+env:
+  STORE_TGZ: isomer-pnpm-store.tar.zst
+  COMPONENTS_DIST_TGZ: isomer-components-dist.tar.zst
+
 jobs:
-  build-and-publish:
-    name: Build and publish
+  # Runs third-party code (pnpm, lifecycle scripts, build tooling), so it must
+  # never have AWS credentials or `id-token: write`. Only `publish` does.
+  build:
+    name: Build
     runs-on: ubuntu-latest
     steps:
-      - name: Resolve build ref
-        id: resolve-ref
-        env:
-          # workflow_call inherits the triggering event's context, so this is populated
-          # whenever a caller (e.g. deploy_production.yml, deploy_uat.yml) itself runs off
-          # a `release` event - the exact tag that triggered it, not just "whatever
-          # currently sorts highest on the remote" (which can diverge on backfilled
-          # releases or newer prerelease tags).
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
-          # Always populated regardless of trigger type - the commit that triggered this
-          # run (e.g. the pushed commit for deploy_staging.yml, which has no release tag).
-          SHA: ${{ github.sha }}
-        run: |
-          # Priority: the tag that triggered this run (if any), else the triggering commit.
-          if [ -n "$RELEASE_TAG" ]; then
-            echo "ref=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
-          else
-            echo "ref=$SHA" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Checkout ${{ steps.resolve-ref.outputs.ref }}
-        id: checkout
+      - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ steps.resolve-ref.outputs.ref }}
+          # The release tag that triggered the caller, else the pushed commit
+          ref: ${{ github.event.release.tag_name || github.sha }}
+          persist-credentials: false
 
-      - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
-        with:
-          role-to-assume: ${{ inputs.cicd-role }}
-          role-session-name: github-action-build-components
-          aws-region: ${{ inputs.aws-region }}
+      - name: Check that no deploy credentials are reachable
+        run: |
+          if compgen -e | grep -E '^(AWS_|ACTIONS_ID_TOKEN_REQUEST_)'; then
+            echo "::error::This job runs third-party code and must not have deploy credentials"
+            exit 1
+          fi
 
       - name: Set up pnpm
         run: |
@@ -86,6 +72,56 @@ jobs:
       - name: Build isomer-components
         run: pnpm --filter @opengovsg/isomer-components run build
 
+      # Tarballs, because artifacts drop symlinks and file modes.
+      - name: Archive build output
+        env:
+          BUILD_OUTPUT_DIR: ${{ runner.temp }}/build-output
+        run: |
+          mkdir -p "$BUILD_OUTPUT_DIR"
+          tar --use-compress-program="zstd -6" -cf "$BUILD_OUTPUT_DIR/$STORE_TGZ" .pnpm-store
+          tar --use-compress-program="zstd -6" -cf "$BUILD_OUTPUT_DIR/$COMPONENTS_DIST_TGZ" -C packages/components dist
+
+      - name: Upload build output
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: components-build-output
+          path: ${{ runner.temp }}/build-output
+          compression-level: 0 # already zstd-compressed
+          if-no-files-found: error
+          retention-days: 1
+
+  # Holds the deploy role, so it must not install or run anything from the
+  # workspace. The source archive comes from this job's own checkout, which
+  # third-party code never touched.
+  publish:
+    name: Publish
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout
+        id: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The release tag that triggered the caller, else the pushed commit
+          ref: ${{ github.event.release.tag_name || github.sha }}
+          persist-credentials: false
+
+      - name: Download build output
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: components-build-output
+          path: ${{ runner.temp }}/build-output
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ inputs.cicd-role }}
+          role-session-name: github-action-build-components
+          aws-region: ${{ inputs.aws-region }}
+
       # Shared S3 cache (same bucket/prefix pattern is used by multiple CodeBuild projects).
       # Archived as two separate tarballs so downstream per-site CodeBuild projects can pull
       # them down instead of cloning/installing themselves:
@@ -103,6 +139,7 @@ jobs:
       - name: Archive and publish repository
         env:
           S3_CACHE_BUCKET_NAME: ${{ inputs.s3-cache-bucket-name }}
+          BUILD_OUTPUT_DIR: ${{ runner.temp }}/build-output
           # Use the commit actions/checkout actually resolved and checked out, rather
           # than re-deriving it with `git rev-parse HEAD` - GitHub's own record of what
           # was checked out, not our own read of the working tree.
@@ -116,8 +153,6 @@ jobs:
           }
 
           REPO_TGZ="isomer.tar.zst"
-          STORE_TGZ="isomer-pnpm-store.tar.zst"
-          COMPONENTS_DIST_TGZ="isomer-components-dist.tar.zst"
           # publisher.sh's production path always reads isomer/latest/.
           REPO_CACHE_PREFIX="s3://$S3_CACHE_BUCKET_NAME/isomer/latest"
           STORE_CACHE_PREFIX="s3://$S3_CACHE_BUCKET_NAME/isomer/$GIT_SHA"
@@ -145,31 +180,21 @@ jobs:
           # production path reads the SHA from the repository archive and immediately tries to
           # download the store at that SHA, so publishing the repository first would let it
           # observe a new SHA whose store isn't there yet.
-          echo "Archiving pnpm store..."
-          start_time=$(date +%s)
-          tar --use-compress-program="zstd -6" -cf "$ARCHIVE_STAGING/$STORE_TGZ" .pnpm-store
-          calculate_duration $start_time
-
           echo "Uploading pnpm store archive to S3..."
           start_time=$(date +%s)
-          aws s3 cp --only-show-errors "$ARCHIVE_STAGING/$STORE_TGZ" $STORE_CACHE_PATH
+          aws s3 cp --only-show-errors "$BUILD_OUTPUT_DIR/$STORE_TGZ" $STORE_CACHE_PATH
           echo "Uploaded pnpm store archive"
-          calculate_duration $start_time
-
-          echo "Archiving isomer-components dist..."
-          start_time=$(date +%s)
-          tar --use-compress-program="zstd -6" -cf "$ARCHIVE_STAGING/$COMPONENTS_DIST_TGZ" -C packages/components dist
           calculate_duration $start_time
 
           echo "Uploading isomer-components dist archive to S3..."
           start_time=$(date +%s)
-          aws s3 cp --only-show-errors "$ARCHIVE_STAGING/$COMPONENTS_DIST_TGZ" $COMPONENTS_DIST_CACHE_PATH
+          aws s3 cp --only-show-errors "$BUILD_OUTPUT_DIR/$COMPONENTS_DIST_TGZ" $COMPONENTS_DIST_CACHE_PATH
           echo "Uploaded isomer-components dist archive"
           calculate_duration $start_time
 
           echo "Archiving repository..."
           start_time=$(date +%s)
-          tar --exclude=.git --exclude=node_modules --exclude=.pnpm-store -h --use-compress-program="zstd -6" -cf "$ARCHIVE_STAGING/$REPO_TGZ" -C "$ARCHIVE_STAGING" isomer
+          tar --exclude=.git -h --use-compress-program="zstd -6" -cf "$ARCHIVE_STAGING/$REPO_TGZ" -C "$ARCHIVE_STAGING" isomer
           calculate_duration $start_time
 
           echo "Uploading repository archive to S3..."

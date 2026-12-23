@@ -5,29 +5,9 @@ name: Update publisher script
 # (object key publisher.sh at the bucket root). CodeBuild site-publish projects
 # fetch it from there. Always uploads unconditionally - the upload is a cheap,
 # idempotent aws s3 cp, and detecting "did it change" reliably across every
-# trigger type (push, release, workflow_dispatch) isn't worth the complexity.
-# No direct trigger of its own (yet) - wire this up from a caller
-# (workflow_call) or run it manually (workflow_dispatch).
+# trigger type (push, release) isn't worth the complexity.
+# Deliberately not manually dispatchable: the caller picks the role and bucket.
 on:
-  workflow_dispatch:
-    inputs:
-      aws-region:
-        description: "AWS region to use"
-        required: true
-        default: "ap-southeast-1"
-        type: string
-      aws-account-id:
-        description: "AWS account ID to use"
-        required: true
-        type: string
-      cicd-role:
-        description: "AWS IAM role to assume by GitHub action runner"
-        required: true
-        type: string
-      publisher-script-bucket:
-        description: "Sites-cache S3 bucket that CodeBuild site-publish projects fetch publisher.sh from"
-        required: true
-        type: string
   workflow_call:
     inputs:
       aws-region:
@@ -49,12 +29,14 @@ on:
         type: string
 
 permissions:
-  id-token: write
   contents: read
 
 jobs:
   update-publisher:
     name: Update publisher script
+    permissions:
+      contents: read
+      id-token: write
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
