@@ -13,8 +13,11 @@ name: Post PR comments
 # triggering PR came from a fork.
 #
 # ci.yml runs with the PR's own (possibly modified) workflow file, so nothing
-# it writes is trusted here: the PR comes from the workflow_run payload, and
-# artifacts are only listed, never downloaded.
+# it writes is trusted here. Artifacts are only listed, never downloaded, and
+# the PR number in their names must match an open PR with the run's exact head,
+# so it can't point at an unrelated PR. The number is still needed: PRs can
+# share a head, and workflow_run.pull_requests lists open PRs matching the head,
+# not the one that triggered the run.
 on:
   workflow_run:
     workflows: ["CI"]
@@ -44,16 +47,15 @@ jobs:
             )
             // Artifact names are untrusted, so only plain feature names may
             // reach the comment body.
-            const namePattern = new RegExp(`^e2e-test-results-${run.id}-([a-z0-9-]+)$`)
-            const links = artifacts
-              .map(({ id, name }) => ({ id, feature: name.match(namePattern)?.[1] }))
+            const namePattern = new RegExp(`^e2e-test-results-${run.id}-(?<pr>\\d+)-(?<feature>[a-z0-9-]+)$`)
+            const videos = artifacts
+              .map(({ id, name }) => ({ id, ...name.match(namePattern)?.groups }))
               .filter(({ feature }) => feature)
               .sort((a, b) => a.feature.localeCompare(b.feature))
-              .map(({ id, feature }) => `- ${feature}: [Download artifact](${run.html_url}/artifacts/${id})`)
 
             // Playwright keeps videos only for failed tests, so a passing run
             // has none.
-            if (links.length === 0) {
+            if (videos.length === 0) {
               core.info("No E2E videos to link.")
               return
             }
@@ -65,9 +67,10 @@ jobs:
 
             const head = `${run.head_repository.owner.login}:${run.head_branch}`
             const { data: pulls } = await github.rest.pulls.list({ ...context.repo, state: "open", head })
-            const matches = pulls.filter((pull) => pull.head.sha === run.head_sha)
-            if (matches.length !== 1) {
-              core.warning(`Expected exactly 1 open PR for ${head}@${run.head_sha}, found ${matches.length}; skipping.`)
+            const claimed = [...new Set(videos.map(({ pr }) => Number(pr)))]
+            const pull = pulls.find(({ number, head }) => number === claimed[0] && head.sha === run.head_sha)
+            if (claimed.length !== 1 || !pull) {
+              core.warning(`PR ${claimed.join(", ")} is not an open PR for ${head}@${run.head_sha}; skipping.`)
               return
             }
 
@@ -75,13 +78,13 @@ jobs:
               MARKER,
               "🎥 **E2E test videos**",
               "",
-              ...links,
+              ...videos.map(({ id, feature }) => `- ${feature}: [Download artifact](${run.html_url}/artifacts/${id})`),
               "",
               "Each failed test has its own directory under the zip; play `video.webm` to watch the run.",
               `Workflow: [run #${run.id}](${run.html_url}) — artifacts expire in 7 days.`,
             ].join("\n")
 
-            const issue_number = matches[0].number
+            const issue_number = pull.number
             const comments = await github.paginate(github.rest.issues.listComments, {
               ...context.repo,
               issue_number,

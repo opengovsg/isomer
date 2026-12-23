@@ -7,7 +7,9 @@
     "test:unit": {
       "dependsOn": ["generate"]
     },
-    "test-ci:unit": {},
+    "test-ci:unit": {
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/.github/workflows/*.yml"]
+    },
     "test-ci:e2e": {
       "outputs": ["e2e/test-results/**"]
     },

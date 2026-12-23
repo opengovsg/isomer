@@ -385,7 +385,7 @@ jobs:
         with:
           # Unique per run+feature so that re-runs and parallel jobs don't collide.
           # post-pr-comment.yml finds these artifacts by this name.
-          name: e2e-test-results-${{ github.run_id }}-${{ matrix.feature }}
+          name: e2e-test-results-${{ github.run_id }}-${{ github.event.pull_request.number || 'push' }}-${{ matrix.feature }}
           path: apps/studio/tests/e2e/test-results
           retention-days: 7
           if-no-files-found: warn
