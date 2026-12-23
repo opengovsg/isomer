@@ -383,6 +383,21 @@ describe("asset usage across publish and unpublish", () => {
     })
   })
 
+  it("keeps the live page's usage when the next draft drops the asset", async () => {
+    // Arrange: saved with the asset in beforeEach, then published
+    await publish()
+
+    // Act
+    await save(pageContent())
+
+    // Assert
+    expect(await usage()).toEqual({
+      usedInDraft: false,
+      usedInPublished: true,
+      isUnreferenced: false,
+    })
+  })
+
   it("drops published usage when a republished draft no longer uses the asset", async () => {
     // Arrange
     await publish()
