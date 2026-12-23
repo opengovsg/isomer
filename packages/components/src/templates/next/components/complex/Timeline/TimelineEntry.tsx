@@ -24,8 +24,10 @@ const createTimelineEntryStyles = tv({
     // The image sits below the text at every width, so the title and
     // description start under their date and use the full column.
     body: "flex flex-col gap-4",
-    // 22.5rem by aspect-[3/2] is 360 by 240, the same shape as Cards.
-    figure: "w-[22.5rem] max-w-full",
+    // Below sm the image fills the column so its right edge matches the text.
+    // From sm up, 22.5rem by aspect-[3/2] is 360 by 240, the same shape as
+    // Cards.
+    figure: "w-full sm:w-[22.5rem] sm:max-w-full",
     imageContainer:
       "aspect-[3/2] w-full overflow-hidden rounded border border-base-divider-subtle bg-base-canvas",
     image: "h-full w-full object-center",
