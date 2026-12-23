@@ -287,11 +287,16 @@ jobs:
     name: Test Oxlint plugin
     needs: optimize_ci
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     if: needs.optimize_ci.outputs.skip == 'false'
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Setup
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
       - name: Test Oxlint plugin
         run: pnpm --filter @isomer/oxlint-config test
 
@@ -325,11 +330,16 @@ jobs:
     name: Test Tooling
     needs: optimize_ci
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     if: needs.optimize_ci.outputs.skip == 'false'
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Setup
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
       - name: Test Tooling
         run: pnpm exec turbo test-ci:unit --filter='./tooling/*' --env-mode=loose
 
