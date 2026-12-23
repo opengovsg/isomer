@@ -614,6 +614,7 @@ export const pageRouter = router({
         })
         await publishPageResource({
           logger,
+          gb,
           siteId,
           resourceId: String(pageId),
           userId: user.id,
@@ -655,6 +656,7 @@ export const pageRouter = router({
 
         await unpublishPageResource({
           logger,
+          gb,
           siteId,
           resourceId: String(pageId),
           userId: user.id,

@@ -1,3 +1,4 @@
+import type { GrowthBook } from "@growthbook/growthbook"
 import type { Resource } from "~/server/modules/database"
 import { env } from "~/env.mjs"
 import {
@@ -64,6 +65,7 @@ const schedulePublishJobHandler = async () => {
     const siteResourcesMap = await publishScheduledResources(
       enableEmailsForScheduledPublishes,
       scheduledAtCutoff,
+      gb,
     )
     // Publish all sites that have resources published
     await publishScheduledSites(siteResourcesMap, enableCodebuildJobs)
@@ -112,6 +114,7 @@ const getScheduledActionHandler = (
 export const publishScheduledResources = async (
   enableEmailsForScheduledPublishes: boolean,
   scheduledAtCutoff: Date,
+  gb: GrowthBook,
 ) => {
   // A mapping from siteId to array of resourceIds, to determine which sites need to be published after their resources have been published
   const siteResourcesMap: Record<string, ResourceWithUser[]> = {}
@@ -229,7 +232,13 @@ export const publishScheduledResources = async (
         userId: scheduledBy,
       })
       // publish/unpublish the resource WITHOUT publishing the site yet
-      await handler.run({ logger, resourceId, siteId, userId: scheduledBy })
+      await handler.run({
+        logger,
+        gb,
+        resourceId,
+        siteId,
+        userId: scheduledBy,
+      })
       logger.info(
         `Successfully ${handler.verb}ed page for resource: ${resourceId}`,
       )

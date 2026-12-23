@@ -142,3 +142,73 @@ export const syncDraftAssetLinks = async (
 
   await recalculateUnreferencedAt(tx, lockedIds)
 }
+
+const lockResourceAssets = async (tx: Transaction<DB>, resourceId: string) => {
+  const links = await tx
+    .selectFrom("AssetLink")
+    .where("AssetLink.resourceId", "=", resourceId)
+    .select("AssetLink.assetId")
+    .execute()
+
+  return lockAssets(
+    tx,
+    links.map(({ assetId }) => assetId),
+  )
+}
+
+interface ResourceUsageTransitionProps {
+  gb: GrowthBook
+  resourceId: string
+}
+
+// Publish turns the draft Blob into the published version and leaves no draft
+export const publishResourceAssetUsage = async (
+  tx: Transaction<DB>,
+  { gb, resourceId }: ResourceUsageTransitionProps,
+) => {
+  if (!gb.isOn(IS_ASSET_REGISTRY_ENABLED_FEATURE_KEY)) return
+
+  const lockedIds = await lockResourceAssets(tx, resourceId)
+  if (lockedIds.length === 0) return
+
+  // Postgres evaluates every SET expression against the old row
+  await tx
+    .updateTable("AssetLink")
+    .set((eb) => ({
+      usedInPublished: eb.ref("AssetLink.usedInDraft"),
+      usedInDraft: false,
+    }))
+    .where("AssetLink.resourceId", "=", resourceId)
+    .execute()
+
+  await recalculateUnreferencedAt(tx, lockedIds)
+}
+
+// Unpublish keeps an existing draft; without one, the new draft is a clone of
+// the published Blob and inherits its usage
+export const unpublishResourceAssetUsage = async (
+  tx: Transaction<DB>,
+  {
+    gb,
+    resourceId,
+    hadDraft,
+  }: ResourceUsageTransitionProps & { hadDraft: boolean },
+) => {
+  if (!gb.isOn(IS_ASSET_REGISTRY_ENABLED_FEATURE_KEY)) return
+
+  const lockedIds = await lockResourceAssets(tx, resourceId)
+  if (lockedIds.length === 0) return
+
+  await tx
+    .updateTable("AssetLink")
+    .set((eb) => ({
+      usedInDraft: hadDraft
+        ? eb.ref("AssetLink.usedInDraft")
+        : eb.ref("AssetLink.usedInPublished"),
+      usedInPublished: false,
+    }))
+    .where("AssetLink.resourceId", "=", resourceId)
+    .execute()
+
+  await recalculateUnreferencedAt(tx, lockedIds)
+}
