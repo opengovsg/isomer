@@ -16,29 +16,33 @@ const toItems = (headings: string[]): TableOfContentsProps["items"] =>
   headings.map((content) => ({ content, anchorLink: `#${toId(content)}` }))
 
 // A plain page under the bar, so the sticky position, the current section and
-// the jumps can be tried by scrolling.
+// the jumps can be tried by scrolling. The page uses the Content layout's
+// container and column (Content.tsx), so the bar lines up with the content
+// as it does on a real page.
 const PageWithSections = ({ items }: TableOfContentsProps) => (
   <div className="min-h-screen bg-base-canvas">
     <div className="mx-auto max-w-screen-xl px-6 py-10 md:px-10">
       <h1 className="prose-display-lg text-base-content-strong">Page title</h1>
     </div>
     <TableOfContentsBar items={items} />
-    <div className="mx-auto flex max-w-[54rem] flex-col gap-16 px-6 py-12 md:px-10">
-      {items.map(({ anchorLink, content }) => (
-        <section key={anchorLink} className="flex flex-col gap-4">
-          <h2
-            id={anchorLink.slice(1)}
-            className="prose-display-md text-base-content-strong"
-          >
-            {content}
-          </h2>
-          <p className="prose-body-base text-base-content">
-            This section holds the content for the heading above. It is long
-            enough to scroll, so the bar can show which section you are in.
-          </p>
-          <div className="h-80 rounded bg-base-canvas-alt" />
-        </section>
-      ))}
+    <div className="mx-auto grid max-w-screen-xl grid-cols-12 px-6 py-12 md:px-10 md:py-16 lg:gap-6 xl:gap-10">
+      <div className="col-span-12 flex flex-col gap-16 break-words lg:col-span-9 lg:mr-24">
+        {items.map(({ anchorLink, content }) => (
+          <section key={anchorLink} className="flex flex-col gap-4">
+            <h2
+              id={anchorLink.slice(1)}
+              className="prose-display-md text-base-content-strong"
+            >
+              {content}
+            </h2>
+            <p className="prose-body-base text-base-content">
+              This section holds the content for the heading above. It is long
+              enough to scroll, so the bar can show which section you are in.
+            </p>
+            <div className="h-80 rounded bg-base-canvas-alt" />
+          </section>
+        ))}
+      </div>
     </div>
   </div>
 )
