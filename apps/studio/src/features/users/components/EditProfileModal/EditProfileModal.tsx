@@ -20,7 +20,6 @@ import {
   useToast,
 } from "@opengovsg/design-system-react"
 import { useAtomValue, useSetAtom } from "jotai"
-import { omit, xor } from "lodash-es"
 import { useCallback, useEffect, useMemo } from "react"
 import { Controller } from "react-hook-form"
 import { BRIEF_TOAST_SETTINGS } from "~/constants/toast"
@@ -149,12 +148,7 @@ export const EditProfileModal = () => {
   }, [reset, setIsOpen])
 
   const onSubmit = handleSubmit((data) => {
-    // The server replaces the whole list, so an unchanged selection is left
-    // out to keep the codes that have no checkbox
-    const isJobFunctionsUnchanged =
-      xor(data.jobFunctions, defaultValues.jobFunctions).length === 0
-
-    updateDetails(isJobFunctionsUnchanged ? omit(data, "jobFunctions") : data, {
+    updateDetails(data, {
       onSuccess: () => reset(data),
     })
   })
