@@ -302,7 +302,6 @@ describe("InfoCards carousel paging", () => {
     const status = () => screen.getByRole("status").textContent
 
     // Act + Assert
-    // Synthetic events ignore touch-action, but real swipes need it.
     expect(getComputedStyle(viewport).touchAction).toBe("pan-y pinch-zoom")
 
     link.focus()
@@ -322,5 +321,23 @@ describe("InfoCards carousel paging", () => {
 
     for (let i = 0; i < 6; i++) swipe(viewport, 200, 100)
     expect(status()).toBe("Page 6 of 6")
+  })
+
+  it("does not change page on a mouse drag", async () => {
+    // Arrange
+    const { container } = renderCarousel()
+    const previous = await screen.findByRole("button", {
+      name: "Previous page",
+    })
+    const slide = querySlides(container)[0]!
+    const mouse = { pointerId: 1, pointerType: "mouse", clientY: 100 }
+
+    // Act
+    fireEvent.pointerDown(slide, { ...mouse, clientX: 200 })
+    fireEvent.pointerUp(slide, { ...mouse, clientX: 100 })
+
+    // Assert
+    expect(previous.hasAttribute("disabled")).toBe(true)
+    expect(slide.hasAttribute("inert")).toBe(false)
   })
 })

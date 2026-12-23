@@ -15,11 +15,10 @@ export const useSwipe = ({ onPrev, onNext }: UseSwipeProps) => {
     x: number
     y: number
   } | null>(null)
-  const suppressClickRef = useRef(false)
+  const suppressClickAfterSwipeRef = useRef(false)
 
   const onPointerDown = (event: PointerEvent<HTMLElement>) => {
-    suppressClickRef.current = false
-    // Only touch can swipe; mouse drags (e.g. text selection) must not change slides.
+    suppressClickAfterSwipeRef.current = false
     if (event.pointerType !== "touch") {
       swipeRef.current = null
       return
@@ -44,8 +43,7 @@ export const useSwipe = ({ onPrev, onNext }: UseSwipeProps) => {
       return
     }
 
-    // Block the synthetic click after a swipe so links under the finger do not fire.
-    suppressClickRef.current = true
+    suppressClickAfterSwipeRef.current = true
     if (dx < 0) {
       onNext()
     } else {
@@ -58,10 +56,10 @@ export const useSwipe = ({ onPrev, onNext }: UseSwipeProps) => {
   }
 
   const onClickCapture = (event: MouseEvent<HTMLElement>) => {
-    if (!suppressClickRef.current) {
+    if (!suppressClickAfterSwipeRef.current) {
       return
     }
-    suppressClickRef.current = false
+    suppressClickAfterSwipeRef.current = false
     event.preventDefault()
     event.stopPropagation()
   }
