@@ -72,22 +72,14 @@ jobs:
       # can't edit the PR directly, so it hands the body off as an artifact
       # for update-pr-description.yml to pick up in the base-repo context.
       #
-      # Deliberately NOT including a pr-number.txt here: this step runs with
-      # the PR's own (possibly forked, possibly modified) version of this
-      # workflow file, so anything it writes is attacker-controlled. The
-      # consuming job derives the PR number itself from the trusted
-      # workflow_run event payload instead of trusting a number from this
-      # artifact — see update-pr-description.yml.
-      #
-      # base-ref.txt IS included, but only ever used downstream as a
-      # tie-breaker among candidates already independently constrained by
-      # trusted fields (fork+branch+exact head commit) — never as the
-      # source of truth for which PR to edit. See update-pr-description.yml.
+      # This step runs with the PR's own (possibly forked, possibly modified)
+      # version of this workflow file, so update-pr-description.yml treats
+      # pr-number.txt as untrusted and checks it before use.
       - name: Save PR breakdown metadata
         run: |
           mkdir -p /tmp/pr-breakdown-metadata
           cp /tmp/pr-breakdown-body.md /tmp/pr-breakdown-metadata/body.md
-          echo "${{ github.event.pull_request.base.ref }}" > /tmp/pr-breakdown-metadata/base-ref.txt
+          echo "${{ github.event.pull_request.number }}" > /tmp/pr-breakdown-metadata/pr-number.txt
 
       - name: Upload PR breakdown metadata
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
