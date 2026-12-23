@@ -15,8 +15,8 @@ export const deleteAssetLinksForResourceTree = async (
 ) => {
   if (resourceIds.length === 0) return
 
-  const deletedLinks = await tx
-    .withRecursive("subtree", (eb) =>
+  const withSubtree = () =>
+    tx.withRecursive("subtree", (eb) =>
       eb
         .selectFrom("Resource")
         .where("Resource.siteId", "=", siteId)
@@ -31,6 +31,22 @@ export const deleteAssetLinksForResourceTree = async (
             .select("Resource.id"),
         ),
     )
+
+  // Locked before the delete so a concurrent save sharing these assets sees
+  // the links gone, or this transaction sees its update, never neither
+  const linked = await withSubtree()
+    .selectFrom("AssetLink")
+    .where("AssetLink.resourceId", "in", (eb) =>
+      eb.selectFrom("subtree").select("subtree.id"),
+    )
+    .select("AssetLink.assetId")
+    .execute()
+  await lockAssets(
+    tx,
+    linked.map(({ assetId }) => assetId),
+  )
+
+  const deletedLinks = await withSubtree()
     .deleteFrom("AssetLink")
     .where("AssetLink.resourceId", "in", (eb) =>
       eb.selectFrom("subtree").select("subtree.id"),

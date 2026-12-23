@@ -14,6 +14,7 @@ import {
 
 import { db } from "../../database"
 import { updateBlobById } from "../../resource/resource.service"
+import { deleteAssetLinksForResourceTree } from "../assetLink.service"
 import { extractAssetFolders } from "../assetUsage.service"
 
 const UUID_A = "11111111-1111-4111-8111-111111111111"
@@ -270,5 +271,81 @@ describe("syncDraftAssetLinks via updateBlobById", () => {
     // Assert
     expect(await linksOf(otherAsset.id)).toEqual([])
     expect(await db.selectFrom("AssetLink").selectAll().execute()).toEqual([])
+  })
+})
+
+describe("deleting a resource while another resource saves", () => {
+  it("starts the clock when both drop an asset's last usages at once", async () => {
+    // Arrange: pages A and B both use the asset
+    await resetTables("AssetLink", "Asset", "Resource", "Site")
+    applyGrowthBookOverride(
+      mockGrowthBook,
+      IS_ASSET_REGISTRY_ENABLED_FEATURE_KEY,
+      true,
+    )
+    const { site, page: pageA } = await setupPageResource({
+      resourceType: ResourceType.Page,
+    })
+    const { page: pageB } = await setupPageResource({
+      siteId: site.id,
+      resourceType: ResourceType.Page,
+      permalink: "page-b",
+    })
+    const asset = await db
+      .insertInto("Asset")
+      .values({
+        siteId: site.id,
+        s3Key: `${site.id}/${UUID_A}/image.png`,
+        status: AssetStatus.UPLOADED,
+      })
+      .returningAll()
+      .executeTakeFirstOrThrow()
+    const save = (pageId: string, content: ReturnType<typeof pageContent>) =>
+      db.transaction().execute((tx) =>
+        updateBlobById(tx, {
+          pageId: Number(pageId),
+          siteId: site.id,
+          content,
+          gb: mockGrowthBook,
+        }),
+      )
+    const withAsset = pageContent(`/${site.id}/${UUID_A}/image.png`)
+    await save(pageA.id, withAsset)
+    await save(pageB.id, withAsset)
+
+    let releaseDelete = () => {}
+    const deleteHeld = new Promise<void>((resolve) => {
+      releaseDelete = resolve
+    })
+    let markDeleteRan = () => {}
+    const deleteRan = new Promise<void>((resolve) => {
+      markDeleteRan = resolve
+    })
+
+    // Act: A's links are deleted but not committed while B saves without
+    // the asset
+    const deleting = db.transaction().execute(async (tx) => {
+      await deleteAssetLinksForResourceTree(tx, {
+        siteId: site.id,
+        resourceIds: [pageA.id],
+      })
+      markDeleteRan()
+      await deleteHeld
+    })
+    await deleteRan
+    const saving = save(pageB.id, pageContent())
+    // Give B the chance to finish ahead of A if nothing serialises them
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    releaseDelete()
+    await Promise.all([deleting, saving])
+
+    // Assert
+    const { unreferencedAt } = await db
+      .selectFrom("Asset")
+      .where("id", "=", asset.id)
+      .select("unreferencedAt")
+      .executeTakeFirstOrThrow()
+    expect(unreferencedAt).not.toBeNull()
+    mockGrowthBook.setForcedFeatures(mockFeatureFlags)
   })
 })
