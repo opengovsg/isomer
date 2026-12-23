@@ -14,8 +14,8 @@ const nonEmptyStringErrorMessage = {
 export const TIMELINE_MAX_ENTRIES = 30
 
 // Text fields come first and the image fields last, like Cards. The two
-// required fields (date, description) stay near the top, and showing or hiding
-// alt text and caption moves nothing else.
+// required fields (date, title) stay at the top, and showing or hiding alt text
+// and caption moves nothing else.
 const TimelineEntrySchema = Type.Object(
   {
     // Free text, not a date. Agencies write years, months, ranges and phrases
@@ -27,21 +27,26 @@ const TimelineEntrySchema = Type.Object(
       pattern: NON_EMPTY_STRING_REGEX,
       errorMessage: nonEmptyStringErrorMessage,
     }),
-    title: Type.Optional(
-      IsomerString({
-        title: "Title",
-      }),
-    ),
-    // No length limit. Real history entries run from one sentence to a few
-    // paragraphs, so the help text advises and nothing blocks.
-    description: IsomerString({
-      title: "Description",
-      description:
-        "Keep to 1–2 short paragraphs so the timeline stays easy to scan.",
-      format: "textarea",
+    // Required: a date and what happened is the smallest useful entry. It
+    // shows as a heading, so the help text asks for a short one.
+    title: IsomerString({
+      title: "Title",
+      description: "A short name for what happened.",
       pattern: NON_EMPTY_STRING_REGEX,
       errorMessage: nonEmptyStringErrorMessage,
     }),
+    // Optional, for entries that need more than the title. No length limit.
+    // Real history entries run from one sentence to a few paragraphs, so the
+    // help text advises and nothing blocks. No pattern either: a description
+    // that was typed and then cleared must not block saving.
+    description: Type.Optional(
+      IsomerString({
+        title: "Description",
+        description:
+          "Keep to 1–2 short paragraphs so the timeline stays easy to scan.",
+        format: "textarea",
+      }),
+    ),
     ...generateAdjustableImageFields("imageSrc", { optional: true }),
     // Optional on its own, required once the entry has an image. See the
     // if/then rule under these fields.

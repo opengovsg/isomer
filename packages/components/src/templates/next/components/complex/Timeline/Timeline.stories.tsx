@@ -35,21 +35,25 @@ export const TextOnly: Story = {
     entries: [
       {
         date: "2001",
+        title: "First overseas office",
         description:
           "The agency opens its first overseas office to support companies expanding abroad.",
       },
       {
         date: "2004",
+        title: "A second office and a first partnership",
         description:
           "A second office opens, and the first regional partnership agreement is signed.",
       },
       {
         date: "2007",
+        title: "Grant scheme for small businesses",
         description:
           "The grant scheme for small businesses starts. More than 400 companies apply in the first year.",
       },
       {
         date: "2010",
+        title: "A new headquarters",
         description: "The agency moves to its current headquarters.",
       },
     ],
@@ -68,11 +72,11 @@ export const NoTitle: Story = {
       },
       {
         date: "1984",
-        description: "The board moves to its own building.",
+        title: "The board moves to its own building",
       },
       {
         date: "2001",
-        description: "The first overseas office opens.",
+        title: "The first overseas office opens",
       },
     ],
   },
@@ -88,23 +92,25 @@ export const WithImages: Story = {
         imageSrc: "https://placehold.co/900x600",
         imageAlt: "Passengers in the departure hall on opening day",
         imageCaption: "Image source: National Archives",
+        title: "The first terminal opens",
         description:
-          "The first terminal opens to passengers in July, six years after construction began.",
+          "Passengers use it from July, six years after construction began.",
       },
       {
         date: "1984",
-        description: "The authority is set up as a statutory board.",
+        title: "The authority becomes a statutory board",
       },
       {
         date: "1986",
         imageSrc: "https://placehold.co/900x600",
         imageAlt: "Aerial view of the second runway under construction",
+        title: "A second runway",
         description:
           "Work starts on a second runway to handle the growth in flights.",
       },
       {
         date: "1990",
-        description: "The second terminal opens.",
+        title: "The second terminal opens",
       },
     ],
   },
@@ -148,19 +154,20 @@ export const RepeatedDates: Story = {
     entries: [
       {
         date: "27 September 2010",
+        title: "Joint commission agreed",
         description: "The two countries agree to set up a joint commission.",
       },
       {
         date: "27 September 2010",
-        description: "An agreement on avoiding double taxation is signed.",
+        title: "Agreement on avoiding double taxation signed",
       },
       {
         date: "27 September 2010",
-        description: "A cultural exchange programme is announced.",
+        title: "Cultural exchange programme announced",
       },
       {
         date: "March 2012",
-        description: "The commission holds its first meeting.",
+        title: "The commission holds its first meeting",
       },
     ],
   },
@@ -210,6 +217,7 @@ export const ImageWithFocalPoint: Story = {
         imageSrc: "https://placehold.co/600x1200",
         imageAlt: "A tall picture anchored to its bottom edge",
         imageSrcImageAdjustment: imageAdjustment,
+        title: "Anchored to the bottom",
         description: "The frame shows the bottom of the picture.",
       },
     ],
@@ -236,6 +244,7 @@ export const LongContent: Story = {
       },
       {
         date: "2028",
+        title: "Line breaks are kept",
         description: "First paragraph.\n\nSecond paragraph after a blank line.",
       },
     ],
@@ -245,6 +254,6 @@ export const LongContent: Story = {
 export const SingleEntry: Story = {
   args: {
     title: "Founded",
-    entries: [{ date: "1 April 1970", description: "The board is formed." }],
+    entries: [{ date: "1 April 1970", title: "The board is formed" }],
   },
 }

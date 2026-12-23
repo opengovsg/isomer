@@ -215,7 +215,7 @@ export const DEFAULT_BLOCKS = {
       },
       {
         date: "2000",
-        description: "An entry needs only a date and a description.",
+        title: "An entry needs only a date and a title",
       },
       {
         date: "March 2010",

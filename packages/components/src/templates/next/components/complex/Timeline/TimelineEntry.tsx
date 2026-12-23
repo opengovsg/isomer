@@ -45,7 +45,7 @@ const createTimelineEntryStyles = tv({
         // on its own to a screen reader.
         date: "sr-only",
         // With no visible date, the marker lines up with the first line of
-        // the title or description.
+        // the title.
         marker:
           "left-0.5 top-2 h-2 w-2 border-2 border-brand-canvas-inverse bg-white lg:top-2",
       },
@@ -87,6 +87,9 @@ export const TimelineEntry = ({
   // The schema requires alt text with an image. This guard covers content
   // saved another way.
   const hasImage = !!imageSrc && !!imageAlt
+  // The description is optional. One that was typed and then cleared is
+  // saved as an empty string, which must not leave a blank paragraph.
+  const hasDescription = !!description?.trim()
   // "contain" shows the whole image, so a focal point saved under "cover"
   // must not move it.
   const imageAdjustment = isFocalApplicable(imageFit)
@@ -101,8 +104,10 @@ export const TimelineEntry = ({
 
       <div className={styles.body()}>
         <div className={styles.text()}>
-          {title && <TitleTag className={styles.title()}>{title}</TitleTag>}
-          <p className={styles.description()}>{description}</p>
+          <TitleTag className={styles.title()}>{title}</TitleTag>
+          {hasDescription && (
+            <p className={styles.description()}>{description}</p>
+          )}
         </div>
 
         {hasImage && (

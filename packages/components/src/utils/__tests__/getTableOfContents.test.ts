@@ -97,7 +97,7 @@ describe("getTableOfContents", () => {
       {
         type: "timeline",
         title: "Our history",
-        entries: [{ date: "1984", description: "The board is formed." }],
+        entries: [{ date: "1984", title: "The board is formed" }],
       },
     ]
     const transformedContent = getTransformedPageContent(content)

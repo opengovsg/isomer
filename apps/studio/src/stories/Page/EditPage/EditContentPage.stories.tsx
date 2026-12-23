@@ -141,11 +141,12 @@ const TIMELINE_BLOCK: IsomerComponent = {
       imageSrc: "https://placehold.co/900x600",
       imageAlt: "Passengers in the departure hall on opening day",
       imageCaption: "Image source: National Archives",
-      description: "The first terminal opens to passengers in July.",
+      title: "The first terminal opens",
+      description: "Passengers use it from July.",
     },
     {
       date: "1984",
-      description: "The authority is set up as a statutory board.",
+      title: "The authority becomes a statutory board",
     },
     {
       date: "1990",
@@ -195,7 +196,7 @@ export const EditTimelineEntryMissingAltText: Story = {
               {
                 date: "1986",
                 imageSrc: "https://placehold.co/900x600",
-                description: "Work starts on a second runway.",
+                title: "Work starts on a second runway",
               },
             ],
           },
