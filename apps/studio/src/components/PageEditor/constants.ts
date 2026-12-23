@@ -202,14 +202,15 @@ export const DEFAULT_BLOCKS = {
     type: "timeline",
     title: "Our history",
     subtitle: "Tell readers what this timeline covers.",
-    // One entry with every field, one with the minimum, one with a title and
-    // no image, so editors see what's possible and delete what they don't need.
+    // One entry with an image, one with the minimum, one with a title and
+    // description, so editors see what's possible and delete what they don't
+    // need. No sample caption: it shows on the page, so one left in by mistake
+    // would be published. The Caption field starts empty.
     entries: [
       {
         date: "1990",
         imageSrc: "/placeholder_no_image.png",
         imageAlt: "Enter a descriptive alt text.",
-        imageCaption: "Add a caption or image credit.",
         title: "Give this entry a title",
         description: "Say what happened, in one or two sentences.",
       },
