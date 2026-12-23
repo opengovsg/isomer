@@ -5,8 +5,28 @@ import { getBaseUrl } from "~/utils/getBaseUrl"
 import type { OtpEmailTemplateData } from "./types"
 import { escapeHtml } from "../utils"
 
-// Classic Outlook for Windows uses a limited HTML engine, so this uses tables,
-// inline styles and `bgcolor` instead of modern CSS.
+// Postman sanitises the body before sending, so only what its allowlist keeps
+// can be used here. Anything else is silently dropped, and the text inside a
+// dropped tag (a `<style>` block, say) is shown to the reader as body text.
+// Rules: `XSS_EMAIL_OPTION` in opengovsg/postmangovsg
+// (shared/src/templating/xss-options.ts), on top of the `xss` defaults.
+//
+// In practice:
+// - no `<style>`, `<html>`, `<head>` or `<body>`, and no comments
+// - no `class`, `bgcolor`, `align`, `valign`, `role` or `cellpadding`
+// - `<div>` keeps no attributes, so anything styled is a `p`, `span` or table
+// - `line-height` is dropped, but the `font` shorthand is kept (see `font`)
+//
+// `otp.test.ts` checks the output against these rules.
+//
+// Classic Outlook for Windows (the mail client on GSIB) lays out HTML with
+// Word, which adds its own limits:
+// - a `margin` on a `<table>` is not space around the table; it shows up as
+//   extra space inside the cells. Spacing after a table is the top margin of
+//   the paragraph that follows it.
+// - `display: none` does not hide an `<img>`, so there is one logo only
+// - `border-radius` and `max-width` are ignored: corners are square and the
+//   card fills the reading pane
 
 const COLORS = {
   pageBackground: "#EEF2FB",
@@ -44,11 +64,29 @@ const renderBaseUrlHostLink = () => {
   return `<a href="${escapeHtml(url.origin)}" target="_blank" style="color: ${COLORS.link}; text-decoration: underline; font-weight: bold;">${escapeHtml(url.host)}</a>`
 }
 
-const renderParagraph = (html: string) =>
-  `<p style="margin: 0 0 24px; font-family: ${FONT_FAMILY}; font-size: 15px; line-height: 24px; color: ${COLORS.text};">${html}</p>`
+// Postman drops `line-height` but keeps `font`, so the line height rides in
+// the shorthand.
+const font = ({
+  size,
+  lineHeight,
+  bold = false,
+}: {
+  size: number
+  lineHeight: number
+  bold?: boolean
+}) => `font: ${bold ? "bold " : ""}${size}px/${lineHeight}px ${FONT_FAMILY};`
+
+// Tables carry no `cellpadding` or `cellspacing` after sanitising, so the
+// spacing is reset in CSS.
+const TABLE_RESET = "border-collapse: separate; border-spacing: 0;"
+
+// `spaceAbove` is for a paragraph that follows a table (see the Outlook note
+// at the top of this file).
+const renderParagraph = (html: string, { spaceAbove = 0 } = {}) =>
+  `<p style="margin: ${spaceAbove}px 0 24px; ${font({ size: 15, lineHeight: 24 })} color: ${COLORS.text};">${html}</p>`
 
 const renderHeading = (text: string) =>
-  `<h1 style="margin: 0 0 24px; font-family: ${FONT_FAMILY}; font-size: 22px; line-height: 30px; font-weight: bold; color: ${COLORS.text};">${text}</h1>`
+  `<h1 style="margin: 0 0 24px; ${font({ size: 22, lineHeight: 30, bold: true })} color: ${COLORS.text};">${text}</h1>`
 
 const renderLink = (href: string, text: string) =>
   `<a href="${href}" style="color: ${COLORS.link}; text-decoration: underline;">${text}</a>`
@@ -59,100 +97,62 @@ const renderCodeBox = ({
 }: {
   code: string
   prefix?: string
-}) => `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin: 0 0 32px; border-collapse: separate;">
+}) => `<table style="${TABLE_RESET}">
   <tr>
     ${
       prefix
-        ? `<td class="code-prefix" valign="middle" style="padding: 0 12px 0 0; font-family: ${FONT_FAMILY}; font-size: 18px; line-height: 24px; color: ${COLORS.mutedText}; white-space: nowrap;">${prefix}&nbsp;&ndash;</td>`
+        ? `<td style="padding: 0 12px 0 0; ${font({ size: 18, lineHeight: 24 })} color: ${COLORS.mutedText}; white-space: nowrap;">${prefix}&nbsp;&ndash;</td>`
         : ""
     }
-    <td class="code-box" valign="middle" bgcolor="${COLORS.codeBackground}" style="background-color: ${COLORS.codeBackground}; border: 1px solid ${COLORS.codeBorder}; border-radius: 6px; padding: 12px 16px 12px 20px; font-family: ${FONT_FAMILY}; font-size: 28px; line-height: 36px; font-weight: bold; letter-spacing: 4px; color: ${COLORS.codeText}; white-space: nowrap;">${code}</td>
+    <td style="background-color: ${COLORS.codeBackground}; border: 1px solid ${COLORS.codeBorder}; border-radius: 6px; padding: 12px 16px 12px 20px; ${font({ size: 28, lineHeight: 36, bold: true })} letter-spacing: 4px; color: ${COLORS.codeText}; white-space: nowrap;">${code}</td>
   </tr>
 </table>`
 
 const renderCallout = (html: string) =>
-  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin: 0 0 24px; border-collapse: separate;">
+  `<table style="width: 100%; ${TABLE_RESET}">
   <tr>
-    <td class="callout" bgcolor="${COLORS.calloutBackground}" style="background-color: ${COLORS.calloutBackground}; border: 1.5px solid ${COLORS.calloutBorder}; border-radius: 8px; padding: 16px 20px; font-family: ${FONT_FAMILY}; font-size: 15px; line-height: 24px; color: ${COLORS.text};">${html}</td>
+    <td style="background-color: ${COLORS.calloutBackground}; border: 1.5px solid ${COLORS.calloutBorder}; border-radius: 8px; padding: 16px 20px; ${font({ size: 15, lineHeight: 24 })} color: ${COLORS.text};">${html}</td>
   </tr>
 </table>`
 
-// Outlook.com and the Outlook apps mark dark mode on the root with `[data-ogsc]`.
-const EMAIL_STYLES = `
-  .logo-dark { display: none; }
-  @media (max-width: 480px) {
-    .page-cell { padding: 24px 8px !important; }
-    .card-body { padding: 24px 20px !important; }
-    .card .code-prefix { padding-right: 8px !important; font-size: 16px !important; }
-    .card .code-box { padding: 10px 12px 10px 14px !important; font-size: 24px !important; line-height: 32px !important; letter-spacing: 2px !important; }
-  }
-  @media (prefers-color-scheme: dark) {
-    body, .page { background-color: #1A2233 !important; }
-    .card { background-color: #202124 !important; border-color: #34415E !important; }
-    .card h1, .card p, .card td { color: #E3E3E3 !important; }
-    .card a { color: #8AB4F8 !important; }
-    .card .code-prefix { color: #9AA0A6 !important; }
-    .card .code-box { background-color: #1E2A44 !important; border-color: #3A4E7A !important; color: #C9D8FF !important; }
-    .card .callout { background-color: #2A2B2E !important; border-color: #4A4C50 !important; }
-    .card .footer { border-top-color: #3C4043 !important; color: #9AA0A6 !important; }
-    .logo-light { display: none !important; }
-    .logo-dark { display: block !important; max-height: none !important; }
-  }
-  [data-ogsc] .logo-light { display: none !important; }
-  [data-ogsc] .logo-dark { display: block !important; max-height: none !important; }
-`
+// The `font-*` styles are for the alt text, shown when images are blocked.
+const renderLogo = () =>
+  `<img src="${escapeHtml(getAssetUrl("/assets/email/isomer-logo-email.png"))}" width="${LOGO_WIDTH}" height="${LOGO_HEIGHT}" alt="Isomer" style="display: block; width: ${LOGO_WIDTH}px; height: ${LOGO_HEIGHT}px; border: 0; font-family: ${FONT_FAMILY}; font-size: 22px; font-weight: bold; color: ${COLORS.text};" />`
 
-const renderLogo = () => {
-  const img = (className: string, src: string, extraStyle = "") =>
-    `<img class="${className}" src="${escapeHtml(getAssetUrl(src))}" width="${LOGO_WIDTH}" height="${LOGO_HEIGHT}" alt="Isomer" style="display: block; width: ${LOGO_WIDTH}px; height: ${LOGO_HEIGHT}px; border: 0; outline: none; text-decoration: none; font-family: ${FONT_FAMILY}; font-size: 22px; font-weight: bold; color: ${COLORS.text};${extraStyle}" />`
-
-  return `${img("logo-light", "/assets/email/isomer-logo-email.png")}
-<!--[if !mso]><!-->${img("logo-dark", "/assets/email/isomer-logo-email-dark.png", " display: none; max-height: 0; overflow: hidden;")}<!--<![endif]-->`
-}
-
-// `&#847;&zwnj;` padding stops clients from pulling body text into the preview snippet.
+// Hidden text that mail clients show as the preview snippet. It is a `span`
+// because Postman strips the style from a `div`, which would make it visible.
+// `&#847;&zwnj;` padding stops clients from pulling body text into the snippet.
 const renderPreheader = (text: string) =>
-  `<div style="display: none; max-height: 0; overflow: hidden; mso-hide: all; font-size: 1px; line-height: 1px; color: ${COLORS.pageBackground};">${text}${"&#847;&zwnj;&nbsp;".repeat(40)}</div>`
+  `<span style="display: none; max-height: 0; font-size: 1px; color: ${COLORS.pageBackground};">${text}${"&#847;&zwnj;&nbsp;".repeat(40)}</span>`
 
 const FOOTER_TEXT =
   "This is an auto-generated message. Please do not reply to this email."
 
+// There are no media queries (Postman drops `<style>`), so one set of sizes has
+// to work everywhere. The side padding is sized so the OTP row fits a 360px
+// phone without scrolling sideways.
 const renderEmailLayout = ({
   preheader,
   content,
 }: {
   preheader: string
   content: string
-}) => `<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="color-scheme" content="light dark" />
-<meta name="supported-color-schemes" content="light dark" />
-<style>${EMAIL_STYLES}</style>
-</head>
-<body style="margin: 0; padding: 0; background-color: ${COLORS.pageBackground};">
-${renderPreheader(preheader)}
-<table class="page" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${COLORS.pageBackground}" style="background-color: ${COLORS.pageBackground};">
+}) => `${renderPreheader(preheader)}
+<table style="width: 100%; ${TABLE_RESET} background-color: ${COLORS.pageBackground};">
   <tr>
-    <td class="page-cell" align="center" style="padding: 32px 16px;">
-      <!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
-      <table class="card" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${COLORS.cardBackground}" style="max-width: 600px; background-color: ${COLORS.cardBackground}; border: 1px solid ${COLORS.cardBorder}; border-radius: 8px;">
+    <td style="padding: 32px 8px;">
+      <table style="width: 100%; max-width: 600px; margin: 0 auto; ${TABLE_RESET} background-color: ${COLORS.cardBackground}; border: 1px solid ${COLORS.cardBorder}; border-radius: 8px;">
         <tr>
-          <td class="card-body" style="padding: 40px;">
-            <div style="margin: 0 0 36px;">${renderLogo()}</div>
+          <td style="padding: 40px 32px;">
+            <p style="margin: 0 0 36px;">${renderLogo()}</p>
             ${content}
-            <p class="footer" style="margin: 16px 0 0; padding: 24px 0 0; border-top: 1px solid ${COLORS.divider}; font-family: ${FONT_FAMILY}; font-size: 12px; line-height: 18px; color: ${COLORS.mutedText};">${FOOTER_TEXT}</p>
+            <p style="margin: 16px 0 0; padding: 24px 0 0; border-top: 1px solid ${COLORS.divider}; ${font({ size: 12, lineHeight: 18 })} color: ${COLORS.mutedText};">${FOOTER_TEXT}</p>
           </td>
         </tr>
       </table>
-      <!--[if mso]></td></tr></table><![endif]-->
     </td>
   </tr>
-</table>
-</body>
-</html>`
+</table>`
 
 export const renderOtpEmailContent = ({
   otpPrefix,
@@ -164,12 +164,14 @@ export const renderOtpEmailContent = ({
     renderCodeBox({ code: token, prefix: otpPrefix }),
     renderParagraph(
       `This OTP expires in <b>${expiryMinutes} minutes</b> and can only be used once.`,
+      { spaceAbove: 32 },
     ),
     renderCallout(
       `Make sure you're on ${renderBaseUrlHostLink()} before entering this OTP. Don't share it with anyone. The Isomer team will never ask for it.`,
     ),
     renderParagraph(
       `Didn't request this? You can safely ignore this email. If it keeps happening, contact ${renderLink(ISOMER_SUPPORT_LINK, ISOMER_SUPPORT_EMAIL)}.`,
+      { spaceAbove: 24 },
     ),
   ].join("\n")
 
