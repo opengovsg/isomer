@@ -429,7 +429,9 @@ export const TableOfContentsBar = ({ items }: TableOfContentsProps) => {
                           })}
                           onClick={(event) => goToSection(event, item)}
                         >
-                          {item.content}
+                          {/* Up to 3 lines, cut with "…". Real headings fit;
+                              only a paragraph used as a heading is cut. */}
+                          <span className="line-clamp-3">{item.content}</span>
                         </a>
                       </li>
                     ))}

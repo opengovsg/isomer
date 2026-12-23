@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import type { TableOfContentsProps } from "~/interfaces"
-import { expect, waitFor } from "storybook/test"
+import { expect, userEvent, waitFor } from "storybook/test"
 
 import { withArgosModes } from "@isomer/storybook-config"
 
@@ -117,6 +117,42 @@ export const Questions: Story = {
       )
       await expect(summary?.offsetHeight).toBeLessThanOrEqual(
         bar?.offsetHeight ?? 0,
+      )
+    })
+  },
+}
+
+// A paragraph used as a heading: the open menu cuts it at 3 lines with "…",
+// so one link cannot fill the menu. Shorter headings stay whole.
+export const VeryLongHeading: Story = {
+  args: {
+    items: toItems([
+      "Eligibility",
+      "Under the scheme, a company that is already licensed may apply to extend its licence to cover another engineering discipline, provided that it has hired at least one registered professional engineer in that discipline, that the engineer is employed full time, and that the company has no outstanding penalties under the Act at the time of application",
+      "How to apply",
+      "Contact us",
+    ]),
+  },
+  play: async ({ canvasElement }) => {
+    const doc = canvasElement.ownerDocument
+    const summary = doc.querySelector("summary")
+    if (!summary) throw new Error("Expected the bar to show as a menu")
+    await userEvent.click(summary)
+
+    await waitFor(async () => {
+      const links = [...doc.querySelectorAll<HTMLElement>("details li a span")]
+      await expect(links).toHaveLength(4)
+      const [short, long] = links
+      if (!short || !long) throw new Error("Expected the menu's links")
+      const lineHeight = parseFloat(
+        doc.defaultView?.getComputedStyle(long).lineHeight ?? "0",
+      )
+      // The long link is cut to 3 lines; a short one keeps its single line.
+      await expect(long.offsetHeight).toBeLessThanOrEqual(
+        Math.ceil(lineHeight * 3),
+      )
+      await expect(short.offsetHeight).toBeLessThanOrEqual(
+        Math.ceil(lineHeight),
       )
     })
   },
