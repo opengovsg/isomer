@@ -43,8 +43,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # The release tag that triggered the caller, else the pushed commit
-          ref: ${{ github.event.release.tag_name || github.sha }}
+          # Not the release tag: a tag can move between this workflow's two jobs
+          ref: ${{ github.sha }}
           persist-credentials: false
 
       - name: Check that no deploy credentials are reachable
@@ -88,6 +88,7 @@ jobs:
           path: ${{ runner.temp }}/build-output
           compression-level: 0 # already zstd-compressed
           if-no-files-found: error
+          overwrite: true # so re-running all jobs can upload again
           retention-days: 1
 
   # Holds the deploy role, so it must not install or run anything from the
@@ -105,8 +106,8 @@ jobs:
         id: checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # The release tag that triggered the caller, else the pushed commit
-          ref: ${{ github.event.release.tag_name || github.sha }}
+          # Not the release tag: a tag can move between this workflow's two jobs
+          ref: ${{ github.sha }}
           persist-credentials: false
 
       - name: Download build output
