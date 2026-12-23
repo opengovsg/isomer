@@ -8,10 +8,11 @@ import { ImageClientWithAdjustment } from "../../internal/ImageClient"
 
 const createTimelineEntryStyles = tv({
   slots: {
-    // The line is drawn per entry so it stops at the last marker's entry.
-    // first:before:top-2.5 starts it at the first marker.
+    // The line is drawn per entry. It starts at the first marker
+    // (first:before:top-2.5) and stops at the last one (last:before:h-2.5),
+    // so nothing trails below the final entry. A lone entry has no line.
     listItem:
-      "relative pb-8 pl-7 before:absolute before:bottom-0 before:left-[0.3125rem] before:top-0 before:w-0.5 before:bg-base-divider-medium first:before:top-2.5 last:pb-0 sm:pl-9",
+      "relative pb-8 pl-7 before:absolute before:bottom-0 before:left-[0.3125rem] before:top-0 before:w-0.5 before:bg-base-divider-medium first:before:top-2.5 last:pb-0 last:before:bottom-auto last:before:h-2.5 only:before:hidden sm:pl-9",
     // ring-white separates the marker from the line behind it. The top
     // offsets centre the 12px marker on the date's first line, which is 24px
     // tall below lg and about 29px from lg.
@@ -32,7 +33,7 @@ const createTimelineEntryStyles = tv({
     // headline-base drops to 15px below lg.
     title: "prose-headline-lg-semibold break-words text-base-content-strong",
     description:
-      "prose-body-base max-w-[65ch] whitespace-pre-line break-words text-base-content",
+      "prose-body-base whitespace-pre-line break-words text-base-content",
   },
   variants: {
     hasImage: {
