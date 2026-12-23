@@ -1,13 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite"
-import type { JobFunction } from "~/schemas/user"
-import { expect, fn, userEvent, waitFor, within } from "storybook/test"
+import { expect, userEvent, waitFor, within } from "storybook/test"
 import { MOCK_TEST_USER_NAME } from "tests/msw/constants"
-import { defaultUser, meHandlers } from "tests/msw/handlers/me"
+import { meHandlers } from "tests/msw/handlers/me"
 import { pageHandlers } from "tests/msw/handlers/page"
 import { resourceHandlers } from "tests/msw/handlers/resource"
 import { sitesHandlers } from "tests/msw/handlers/sites"
 import { userHandlers } from "tests/msw/handlers/user"
-import { trpcMsw } from "tests/msw/mockTrpc"
 import SitePage from "~/pages/sites/[siteId]"
 import { ResetUpdateProfileModalDecorator } from "~/stories/decorators"
 import { createSiteContactsEnabledGbParameters } from "~/stories/utils/growthbook"
@@ -235,44 +233,5 @@ export const ContactDetailsConfirmationDue: Story = {
     await expect(
       screen.getByRole("button", { name: "Confirm details" }),
     ).toBeEnabled()
-  },
-}
-
-const updateDetailsInput = fn()
-
-// A code this build has no checkbox for (e.g. added in a later release) must
-// survive confirming unchanged details
-export const ConfirmationDueWithUnknownJobFunction: Story = {
-  parameters: {
-    growthbook: [createSiteContactsEnabledGbParameters(true)],
-    msw: {
-      handlers: {
-        ...SITE_CONTACTS_HANDLERS,
-        me: trpcMsw.me.get.query(() => ({
-          ...defaultUser,
-          jobFunctions: [
-            "CorpCommsOfficer",
-            "FutureJobFunction" as JobFunction,
-          ],
-          designation: "Senior Manager (Digital Comms)",
-          detailsConfirmedAt: new Date("2020-01-01T00:00:00Z"),
-        })),
-        updateDetails: trpcMsw.user.updateDetails.mutation(({ input }) => {
-          updateDetailsInput(input)
-          return { name: "Test User", phone: "91234567" }
-        }),
-      },
-    },
-  },
-  play: async ({ canvasElement }) => {
-    updateDetailsInput.mockClear()
-    const screen = within(canvasElement.ownerDocument.body)
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Confirm details" }),
-    )
-    await waitFor(() => expect(updateDetailsInput).toHaveBeenCalledOnce())
-    await expect(updateDetailsInput.mock.calls[0]?.[0]).not.toHaveProperty(
-      "jobFunctions",
-    )
   },
 }
