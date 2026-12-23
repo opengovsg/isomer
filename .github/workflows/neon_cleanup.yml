@@ -1,7 +1,7 @@
 name: Delete Neon Branch
 
 # GHA is free for public repos; no concurrency grouping.
-on: # jactionlint ignore=concurrency-limits
+on: # arbitre ignore=concurrency-limits
   pull_request:
     types: [closed]
 

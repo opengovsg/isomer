@@ -28,9 +28,9 @@ name: Post bundle size comment
 # artifact supplied. comment-template-bundle-size.sh instead comes from this
 # job's own checkout of the trusted base-repo ref.
 # GHA is free for public repos; no concurrency grouping.
-on: # jactionlint ignore=concurrency-limits
+on: # arbitre ignore=concurrency-limits
   # Fork PR comments need base-repo token; values.env validated, never sourced.
-  workflow_run: # jactionlint ignore=dangerous-triggers
+  workflow_run: # arbitre ignore=dangerous-triggers
     workflows: ["bundle-size"]
     types: [completed]
 

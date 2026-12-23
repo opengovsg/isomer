@@ -1,7 +1,7 @@
 name: 'CodeQL'
 
 # GHA is free for public repos; no concurrency grouping.
-on: # jactionlint ignore=concurrency-limits
+on: # arbitre ignore=concurrency-limits
  push:
    branches: [ 'main' ]
  pull_request: 

@@ -9,7 +9,7 @@ name: Update publisher script
 # No direct trigger of its own (yet) - wire this up from a caller
 # (workflow_call) or run it manually (workflow_dispatch).
 # GHA is free for public repos; no concurrency grouping.
-on: # jactionlint ignore=concurrency-limits
+on: # arbitre ignore=concurrency-limits
   workflow_dispatch:
     inputs:
       aws-region:

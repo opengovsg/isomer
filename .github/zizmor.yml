@@ -1,5 +1,5 @@
 rules:
-  # Hardened workflow_run handlers (see jactionlint ignore=dangerous-triggers in each file).
+  # Hardened workflow_run handlers (see arbitre ignore=dangerous-triggers in each file).
   dangerous-triggers:
     ignore:
       - post-bundle-size-comment.yml:33
