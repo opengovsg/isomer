@@ -6,6 +6,7 @@ import type { VariantProps } from "tailwind-variants"
 import { Children, forwardRef, useRef } from "react"
 import { flushSync } from "react-dom"
 import { BiChevronLeft, BiChevronRight } from "react-icons/bi"
+import { useSwipe } from "~/hooks/useSwipe"
 import { INFOCARD_VARIANT } from "~/interfaces/complex/InfoCards/constants"
 import { tv } from "~/lib/tv"
 
@@ -16,7 +17,7 @@ import { useNavigation } from "./useNavigation"
 // 100% is the track, set to the viewport width. cqi, container-type, flex gap,
 // and min()/max() are outside the supported browser list (Safari 12, Chrome 64).
 const viewportClass =
-  "relative w-full min-w-0 overflow-hidden [--card-width:calc((100%-var(--sliver)-(var(--cards-per-page)-1)*var(--gap))/var(--cards-per-page))] [--cards-per-page:1] [--sliver:calc((var(--gap)+5rem)*var(--has-next))] md:[--cards-per-page:2] lg:[--cards-per-page:3] lg:[--sliver:calc(8.75rem*var(--has-next))]"
+  "relative w-full min-w-0 overflow-hidden [touch-action:pan-y_pinch-zoom] [--card-width:calc((100%-var(--sliver)-(var(--cards-per-page)-1)*var(--gap))/var(--cards-per-page))] [--cards-per-page:1] [--sliver:calc((var(--gap)+5rem)*var(--has-next))] md:[--cards-per-page:2] lg:[--cards-per-page:3] lg:[--sliver:calc(8.75rem*var(--has-next))]"
 
 if (!viewportClass.includes(CARDS_PER_PAGE_CSS_VAR)) {
   throw new Error(
@@ -187,6 +188,16 @@ export const CarouselWrapperClient = ({
     onBeforeBreakpointChange: prepareFocusRescue,
   })
 
+  const swipeTo = (page: number) => {
+    const rescueFocus = prepareFocusRescue()
+    flushSync(() => goToPage(page))
+    rescueFocus?.()
+  }
+  const swipeProps = useSwipe({
+    onPrev: () => swipeTo(pageIndex - 1),
+    onNext: () => swipeTo(pageIndex + 1),
+  })
+
   const fadeSide = isLastPage ? "left" : "right"
   const overflow =
     cardCount <= 1
@@ -201,6 +212,7 @@ export const CarouselWrapperClient = ({
     <div ref={rootRef} tabIndex={-1}>
       <div
         ref={viewportRef}
+        {...(showControls ? swipeProps : {})}
         className={carousel.viewport({ variant, overflow })}
       >
         <div

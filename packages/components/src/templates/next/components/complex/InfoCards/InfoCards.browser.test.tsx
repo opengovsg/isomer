@@ -1,5 +1,5 @@
-import { act, render, screen } from "@testing-library/react"
-import { beforeEach, describe, expect, it } from "vitest"
+import { act, fireEvent, render, screen } from "@testing-library/react"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 import { page } from "vitest/browser"
 import { INFOCARDS_CAROUSEL_MAX_CARDS, INFOCARDS_DISPLAY } from "~/interfaces"
 import { generateSiteConfig } from "~/stories/helpers"
@@ -270,5 +270,57 @@ describe("InfoCards carousel paging", () => {
       .toBeNull()
     expect(container.contains(document.activeElement)).toBe(true)
     expect(screen.getByRole("status").textContent).toBe("")
+  })
+
+  it("swipes between pages on mobile without wrapping or following the card link", async () => {
+    // Arrange
+    await page.viewport(375, 800)
+    const { container } = render(
+      <InfoCards
+        type="infocards"
+        site={generateSiteConfig()}
+        layout="homepage"
+        maxColumns="3"
+        display={INFOCARDS_DISPLAY.carousel}
+        variant="cardsWithoutImages"
+        title="Section title"
+        headingLevel={2}
+        cards={cards.map((card) => ({ ...card, url: "https://example.com" }))}
+      />,
+    )
+    await screen.findByRole("button", { name: "Next page" })
+    const slide = querySlides(container)[0]!
+    const viewport = slide.parentElement!.parentElement!
+    const link = slide.querySelector("a")!
+    const onClick = vi.fn((event: Event) => event.preventDefault())
+    link.addEventListener("click", onClick)
+    const swipe = (target: Element, from: number, to: number) => {
+      const touch = { pointerId: 1, pointerType: "touch", clientY: 100 }
+      fireEvent.pointerDown(target, { ...touch, clientX: from })
+      fireEvent.pointerUp(target, { ...touch, clientX: to })
+    }
+    const status = () => screen.getByRole("status").textContent
+
+    // Act + Assert
+    // Synthetic events ignore touch-action, but real swipes need it.
+    expect(getComputedStyle(viewport).touchAction).toBe("pan-y pinch-zoom")
+
+    link.focus()
+    swipe(link, 200, 100)
+    fireEvent.click(link)
+    expect(status()).toBe("Page 2 of 6")
+    expect(onClick).not.toHaveBeenCalled()
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Go to page 2 of 6" }),
+    )
+
+    swipe(viewport, 100, 200)
+    expect(status()).toBe("Page 1 of 6")
+
+    swipe(viewport, 100, 200)
+    expect(status()).toBe("Page 1 of 6")
+
+    for (let i = 0; i < 6; i++) swipe(viewport, 200, 100)
+    expect(status()).toBe("Page 6 of 6")
   })
 })
