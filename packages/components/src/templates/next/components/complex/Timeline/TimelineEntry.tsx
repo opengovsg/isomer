@@ -12,23 +12,25 @@ const createTimelineEntryStyles = tv({
     // (first:before:top-2.5) and stops at the last one (last:before:h-2.5),
     // so nothing trails below the final entry. A lone entry has no line.
     listItem:
-      "relative pb-8 pl-7 before:absolute before:bottom-0 before:left-[0.3125rem] before:top-0 before:w-0.5 before:bg-base-divider-medium first:before:top-2.5 last:pb-0 last:before:bottom-auto last:before:h-2.5 only:before:hidden sm:pl-9",
+      "relative pb-12 pl-7 before:absolute before:bottom-0 before:left-[0.3125rem] before:top-0 before:w-0.5 before:bg-base-divider-medium first:before:top-2.5 last:pb-0 last:before:bottom-auto last:before:h-2.5 only:before:hidden sm:pl-9",
     // ring-white separates the marker from the line behind it. The top
     // offsets centre the 12px marker on the date's first line, which is 24px
     // tall below lg and about 29px from lg.
     marker:
       "absolute left-0 top-1.5 h-3 w-3 rounded-full bg-brand-canvas-inverse ring-4 ring-white lg:top-2",
-    // mb-3 under the date and gap-1 in `text` make the date read as the
-    // header, with title and description as one group below it.
-    date: "prose-display-xs mb-3 break-words text-base-content-strong",
+    // mb-6 under the date makes it read as the header of the entry. pb-12 on
+    // the list item, twice that, keeps each date with the entry below it.
+    date: "prose-display-xs mb-6 break-words text-base-content-strong",
+    // The image sits below the text at every width, so the title and
+    // description start under their date and use the full column.
     body: "flex flex-col gap-4",
-    // w-72 by aspect-[3/2] is 288 by 192, the same shape as Cards.
-    figure: "w-72 max-w-full flex-none",
+    // 22.5rem by aspect-[3/2] is 360 by 240, the same shape as Cards.
+    figure: "w-[22.5rem] max-w-full",
     imageContainer:
       "aspect-[3/2] w-full overflow-hidden rounded border border-base-divider-subtle bg-base-canvas",
     image: "h-full w-full object-center",
     caption: "prose-label-sm-medium mt-2 break-words text-base-content-subtle",
-    text: "flex min-w-0 flex-1 flex-col gap-1",
+    text: "flex min-w-0 flex-col gap-2",
     // headline-lg stays larger than the 16px description at every width.
     // headline-base drops to 15px below lg.
     title: "prose-headline-lg-semibold break-words text-base-content-strong",
@@ -36,11 +38,6 @@ const createTimelineEntryStyles = tv({
       "prose-body-base whitespace-pre-line break-words text-base-content",
   },
   variants: {
-    hasImage: {
-      // Image above the text on mobile, to its left from sm. Same as
-      // Contentpic.
-      true: { body: "sm:flex-row sm:items-start sm:gap-6" },
-    },
     isSameDateAsPrevious: {
       true: {
         listItem: "-mt-2",
@@ -102,7 +99,12 @@ export const TimelineEntry = ({
 
       <p className={styles.date({ isSameDateAsPrevious })}>{date}</p>
 
-      <div className={styles.body({ hasImage })}>
+      <div className={styles.body()}>
+        <div className={styles.text()}>
+          {title && <TitleTag className={styles.title()}>{title}</TitleTag>}
+          <p className={styles.description()}>{description}</p>
+        </div>
+
         {hasImage && (
           <figure className={styles.figure()}>
             <div className={styles.imageContainer()}>
@@ -124,11 +126,6 @@ export const TimelineEntry = ({
             )}
           </figure>
         )}
-
-        <div className={styles.text()}>
-          {title && <TitleTag className={styles.title()}>{title}</TitleTag>}
-          <p className={styles.description()}>{description}</p>
-        </div>
       </div>
     </li>
   )

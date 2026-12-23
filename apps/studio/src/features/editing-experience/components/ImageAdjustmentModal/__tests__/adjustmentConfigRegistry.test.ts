@@ -471,7 +471,7 @@ describe("resolveAdjustmentConfig", () => {
         label: "timeline",
         block: { type: "timeline" },
         fieldName: "imageSrc",
-        expectedHeight: 400,
+        expectedHeight: 480,
       },
     ]
 
