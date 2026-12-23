@@ -435,7 +435,7 @@ const INFOCARDS_WITH_FULL_IMAGE_CONFIG: AdjustmentConfig = {
   },
 }
 
-// Timeline entry image. The frame is 3:2 at every breakpoint (180 by 120),
+// Timeline entry image. The frame is 3:2 at every breakpoint (288 by 192),
 // cover-fit by default, with the same "Resize image to fit" option as
 // InfoCards, so it uses the same conditional crop and focal. Array-nested: the
 // real component would render every entry, so use the framed approximation.
@@ -456,13 +456,9 @@ const TIMELINE_CONFIG: AdjustmentConfig = {
     tablet: { width: 3, height: 2 },
     desktop: { width: 3, height: 2 },
   }),
+  // No preUploadLinks yet: the Timeline image guide on
+  // support.isomer.gov.sg is not written. Add the link when it is.
   preUploadCopy: "Recommended 600 × 400 px.",
-  // TODO(ISOM-2943): placeholder address. Replace with the Timeline image
-  // guide on support.isomer.gov.sg before this merges.
-  preUploadLinks: {
-    guideLabel: "timeline",
-    guideUrl: "https://www.google.com",
-  },
 }
 
 // Native Image block (P2a) — free-form crop. Unlike every framed component, the
