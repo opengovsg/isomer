@@ -1,0 +1,10 @@
+{
+  "rules": [
+    {
+      "id": "template-inline-script-serialized",
+      "rule": "Inline <script> content that embeds data, such as JSON-LD, must be serialised with serializeForInlineScript from @isomer/shared/validators, as app/layout.tsx and app/[[...permalink]]/page.tsx do. Never use JSON.stringify or raw strings there, because site content can contain '</script>'. HTML (not script) passed to dangerouslySetInnerHTML must be sanitised with DOMPurify instead. Threat: Security (defacement).",
+      "scope": ["app/**"],
+      "severity": "high"
+    }
+  ]
+}
