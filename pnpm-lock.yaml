@@ -452,6 +452,9 @@ catalogs:
     superjson:
       specifier: ^2.2.7
       version: 2.2.7
+    tailwind-merge:
+      specifier: ^2.6.1
+      version: 2.6.2
     tailwind-variants:
       specifier: ^3.3.1
       version: 3.3.1
@@ -1445,7 +1448,7 @@ importers:
         specifier: 'catalog:'
         version: 7.57.0(algoliasearch@4.27.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       tailwind-merge:
-        specifier: 2.6.2
+        specifier: 'catalog:'
         version: 2.6.2
       tailwind-variants:
         specifier: 'catalog:'
