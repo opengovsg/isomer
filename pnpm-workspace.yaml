@@ -56,9 +56,10 @@ trustPolicyExclude:
   # @argos-ci/cli → @vercel/detect-agent: 1.2.x publishes without npm provenance
   # (Vercel release automation); downgrade is vs older 0.x–1.1.x posture, not takeover.
   - "@vercel/detect-agent@1.2.8"
-
-overrides:
-  solid-js: "1.9.21"
+  # Transitive via @tanstack/query-devtools → @kobalte/core (not a direct app dependency).
+  # 1.9.20 is the resolution on main; pnpm flags it vs 1.9.21's publish-trust signal.
+  # Same maintainer (ryansolid), routine 1.9.x patch — not a compromise signal.
+  - "solid-js@1.9.20"
 
 publicHoistPattern:
   - "*eslint-plugin*"
