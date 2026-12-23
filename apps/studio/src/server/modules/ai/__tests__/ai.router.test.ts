@@ -1,6 +1,5 @@
 import { TRPCError } from "@trpc/server"
 import { resetTables } from "tests/integration/helpers/db"
-import { mockFeatureFlags } from "tests/integration/helpers/growthbook/mockFeatureFlags"
 import { mockGrowthBook } from "tests/integration/helpers/growthbook/mockInstance"
 import {
   applyAuthedSession,
@@ -14,6 +13,7 @@ import {
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import { generateAltText } from "~/lib/generateAltText"
 import { ENABLE_AI_ALT_TEXT_GENERATION_FEATURE_KEY } from "~/lib/growthbook"
+import { mockFeatureFlags } from "~/lib/growthbookOffline"
 import { createCallerFactory } from "~/server/trpc"
 import { ResourceType } from "~prisma/generated/generatedEnums"
 
