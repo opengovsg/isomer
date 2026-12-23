@@ -21,6 +21,7 @@ import {
 import { protectedProcedure, router } from "~/server/trpc"
 
 import { validateUserPermissionsForAsset } from "../asset/asset.service"
+import { deleteAssetLinksForResourceTree } from "../asset/assetLink.service"
 import { logResourceEvent } from "../audit/audit.service"
 import { createCollectionLinkJson } from "../collection/collection.service"
 import { AuditLogEvent, db, jsonb, ResourceType, sql } from "../database"
@@ -702,7 +703,12 @@ export const gazetteRouter = router({
             .execute()
         }
 
-        // 3. Delete the Resource — scoped to siteId defence-in-depth.
+        // 3. Delete the Resource — scoped to siteId defence-in-depth. Its
+        // asset links go first: AssetLink.resourceId is RESTRICT.
+        await deleteAssetLinksForResourceTree(tx, {
+          siteId,
+          resourceIds: [String(gazetteId)],
+        })
         const deletedResources = await tx
           .deleteFrom("Resource")
           .where("id", "=", String(gazetteId))
@@ -924,6 +930,12 @@ export const gazetteRouter = router({
               .where("Resource.siteId", "=", siteId),
           )
           .execute()
+
+        // AssetLink.resourceId is RESTRICT too
+        await deleteAssetLinksForResourceTree(tx, {
+          siteId,
+          resourceIds: [String(gazetteId)],
+        })
 
         await tx
           .deleteFrom("Resource")
