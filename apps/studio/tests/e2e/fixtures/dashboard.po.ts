@@ -99,6 +99,9 @@ export class DashboardPO {
     ).toBeVisible()
     await this.page.getByLabel("Page title").fill(title)
     await this.page.getByRole("button", { name: "Create page" }).click()
+    await this.page
+      .getByRole("button", { name: "Edit page" })
+      .click({ timeout: 60_000 })
   }
 
   async fillFolderWizard(title: string) {

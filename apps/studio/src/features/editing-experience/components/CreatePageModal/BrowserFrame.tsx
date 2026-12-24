@@ -3,16 +3,18 @@ import { Box, Flex, Text } from "@chakra-ui/react"
 
 import { useCreatePageWizard } from "./CreatePageWizardContext"
 
-const blockKeyboardFocus = (element: HTMLElement | null) => {
-  if (element) element.inert = true
+interface BrowserFrameProps {
+  isInteractive: boolean
 }
 
-export const BrowserFrame = ({ children }: PropsWithChildren) => {
+export const BrowserFrame = ({
+  isInteractive,
+  children,
+}: PropsWithChildren<BrowserFrameProps>) => {
   const { formMethods, fullPermalink } = useCreatePageWizard()
   return (
     <Flex
-      aria-hidden
-      ref={blockKeyboardFocus}
+      aria-hidden={!isInteractive}
       direction="column"
       h="100%"
       overflow="hidden"
@@ -51,6 +53,9 @@ export const BrowserFrame = ({ children }: PropsWithChildren) => {
       </Flex>
       <Box position="relative" flex={1} minH={0} overflow="hidden">
         {children}
+        {/* Chrome keeps an iframe unscrollable after inert or pointer-events
+            is lifted from around it, so cover it instead */}
+        {!isInteractive && <Box position="absolute" inset={0} />}
       </Box>
     </Flex>
   )

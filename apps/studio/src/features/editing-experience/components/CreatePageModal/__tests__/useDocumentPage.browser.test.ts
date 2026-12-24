@@ -40,7 +40,8 @@ describe("useDocumentPage", () => {
     // Arrange
     generate.mockResolvedValue({ content: { content: [] }, reviewItems: [] })
     createPage.mockResolvedValue({ pageId: "1" })
-    const { result } = renderHook(() => useDocumentPage({ siteId: 1 }))
+    const onSaved = vi.fn()
+    const { result } = renderHook(() => useDocumentPage({ siteId: 1, onSaved }))
     const onCreated = vi.fn()
 
     // Act
@@ -52,14 +53,13 @@ describe("useDocumentPage", () => {
 
     // Assert
     await waitFor(() => expect(createPage).toHaveBeenCalledOnce())
+    await waitFor(() => expect(onSaved).toHaveBeenCalledWith("1"))
     expect(result.current.build?.stage).toBe("saving")
+    expect(onCreated).not.toHaveBeenCalled()
     act(() => result.current.onRevealed())
     await waitFor(() => expect(result.current.build?.stage).toBe("ready"))
-    expect(onCreated).not.toHaveBeenCalled()
-    await waitFor(
-      () => expect(onCreated).toHaveBeenCalledWith({ pageId: "1" }),
-      { timeout: 5_000 },
-    )
+    expect(result.current.build).toMatchObject({ pageId: "1" })
+    await waitFor(() => expect(onCreated).toHaveBeenCalledWith({ pageId: "1" }))
   })
 
   it("cancels straight away while images upload, without saving", async () => {

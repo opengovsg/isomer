@@ -31,6 +31,17 @@ const isElement = (node: Node): node is HTMLElement =>
 const isPageShell = (element: HTMLElement) =>
   element.querySelector("footer") !== null
 
+const blockLinks = ({ document }: IframeCallbackFnProps) => {
+  const root = document?.querySelector<HTMLElement>("#frame-root")
+  if (root) root.inert = true
+}
+
+const allowKeyboardScrolling = (document: Document) => {
+  document.body.tabIndex = 0
+  document.body.setAttribute("role", "region")
+  document.body.setAttribute("aria-label", "Preview of your page")
+}
+
 const animateNewBlocks = ({ document, window }: IframeCallbackFnProps) => {
   if (!document || !window) return
   const observer = new MutationObserver((mutations) => {
@@ -61,7 +72,7 @@ const animateNewBlocks = ({ document, window }: IframeCallbackFnProps) => {
   return () => observer.disconnect()
 }
 
-const RevealingPage = ({ preview, isStill }: RevealingPageProps) => {
+const RevealingPage = ({ preview, isReady, isStill }: RevealingPageProps) => {
   const { siteId, formMethods, onRevealed } = useCreatePageWizard()
   const finishReveal = useCallbackRef(onRevealed)
   const themeCssVars = useSiteThemeCssVars({ siteId })
@@ -71,10 +82,18 @@ const RevealingPage = ({ preview, isStill }: RevealingPageProps) => {
   const [shownCount, setShownCount] = useState(isStill ? partCount : 0)
   const [hasRendered, setHasRendered] = useState(false)
   const frameWindow = useRef<Window | null>()
-  const handleFrame = useCallback((frame: IframeCallbackFnProps) => {
-    frameWindow.current = frame.window
-    return animateNewBlocks(frame)
-  }, [])
+  const handleFrame = useCallback(
+    (frame: IframeCallbackFnProps) => {
+      frameWindow.current = frame.window
+      blockLinks(frame)
+      return isStill ? undefined : animateNewBlocks(frame)
+    },
+    [isStill],
+  )
+  useEffect(() => {
+    const document = frameWindow.current?.document
+    if (isReady && document) allowKeyboardScrolling(document)
+  }, [isReady])
   const handleRendered = useCallback(() => setHasRendered(true), [])
 
   useEffect(() => {
@@ -115,7 +134,7 @@ const RevealingPage = ({ preview, isStill }: RevealingPageProps) => {
     <PreviewIframe
       preventPointerEvents
       style={themeCssVars}
-      callback={isStill ? undefined : handleFrame}
+      callback={handleFrame}
     >
       <PreviewWithCustomSitemap
         {...mutablePageCopy}
@@ -138,12 +157,16 @@ const RevealingPage = ({ preview, isStill }: RevealingPageProps) => {
 
 interface AssemblingPreviewProps {
   preview: Extract<PageBuild, { preview: unknown }>["preview"]
+  isReady: boolean
 }
 interface RevealingPageProps extends AssemblingPreviewProps {
   isStill: boolean
 }
 
-export const AssemblingPreview = ({ preview }: AssemblingPreviewProps) => {
+export const AssemblingPreview = ({
+  preview,
+  isReady,
+}: AssemblingPreviewProps) => {
   const { onRevealed } = useCreatePageWizard()
   const isStill = usePrefersReducedMotion()
   const containerRef = useRef<HTMLDivElement>(null)
@@ -160,7 +183,7 @@ export const AssemblingPreview = ({ preview }: AssemblingPreviewProps) => {
   const scale = Math.max(size.width / DESKTOP_PAGE_WIDTH, 0.1)
 
   return (
-    <BrowserFrame>
+    <BrowserFrame isInteractive={isReady}>
       <Box ref={containerRef} position="absolute" inset={0}>
         <Box
           w={`${DESKTOP_PAGE_WIDTH}px`}
@@ -172,7 +195,11 @@ export const AssemblingPreview = ({ preview }: AssemblingPreviewProps) => {
         >
           <ErrorBoundary fallback={<></>} onError={onRevealed}>
             <Suspense fallback={<Skeleton h="100%" />}>
-              <RevealingPage preview={preview} isStill={isStill} />
+              <RevealingPage
+                preview={preview}
+                isReady={isReady}
+                isStill={isStill}
+              />
             </Suspense>
           </ErrorBoundary>
         </Box>

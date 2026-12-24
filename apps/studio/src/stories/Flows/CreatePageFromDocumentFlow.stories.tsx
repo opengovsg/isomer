@@ -209,6 +209,9 @@ export const Created: Story = {
       { timeout: 25_000 },
     )
     await expect(
+      screen.getByRole("button", { name: "Edit page" }),
+    ).toBeEnabled()
+    await expect(
       window.localStorage.getItem("document-page-review-1"),
     ).toContain("aiSummary")
   },

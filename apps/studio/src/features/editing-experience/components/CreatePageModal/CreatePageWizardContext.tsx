@@ -66,6 +66,29 @@ const useCreatePageWizardContext = ({
     CreatePageFlowStates.Start,
   )
 
+  const utils = trpc.useUtils()
+  const router = useRouter()
+  const getEditorUrl = (pageId: string) => `/sites/${siteId}/pages/${pageId}`
+
+  const preloadEditor = (pageId: string) => {
+    const page = { siteId, pageId: Number(pageId) }
+    void router.prefetch(getEditorUrl(pageId))
+    void utils.page.readPageAndBlob.prefetch(page)
+    void utils.page.getFullPermalink.prefetch(page)
+    void utils.page.readPage.prefetch(page)
+  }
+
+  const [isOpeningEditor, setIsOpeningEditor] = useState(false)
+  const handleOpenEditor = async (pageId: string) => {
+    setIsOpeningEditor(true)
+    try {
+      await router.push(getEditorUrl(pageId))
+      onClose()
+    } finally {
+      setIsOpeningEditor(false)
+    }
+  }
+
   const [source, setSource] = useState<PageSource>("scratch")
   const {
     upload,
@@ -75,7 +98,7 @@ const useCreatePageWizardContext = ({
     createFromDocument,
     cancelBuild,
     onRevealed,
-  } = useDocumentPage({ siteId, folderId })
+  } = useDocumentPage({ siteId, folderId, onSaved: preloadEditor })
   const toast = useToast()
 
   const formMethods = useZodForm({
@@ -117,9 +140,6 @@ const useCreatePageWizardContext = ({
     }) as IsomerSchema
   }, [layout, title])
 
-  const utils = trpc.useUtils()
-  const router = useRouter()
-
   const { mutate, isPending } = trpc.page.createPage.useMutation({
     onSuccess: async () => {
       await utils.resource.listWithoutRoot.invalidate()
@@ -145,8 +165,6 @@ const useCreatePageWizardContext = ({
           created_from: "document",
         })
         void utils.resource.listWithoutRoot.invalidate()
-        await router.push(`/sites/${siteId}/pages/${page.pageId}`)
-        onClose()
       } catch (error) {
         const code =
           error instanceof TRPCClientError
@@ -244,6 +262,8 @@ const useCreatePageWizardContext = ({
     build,
     cancelBuild,
     onRevealed,
+    isOpeningEditor,
+    handleOpenEditor,
     handleStart,
     handleBackToStartScreen,
     isLoading: isPending || (!!folderId && isPermalinkLoading),

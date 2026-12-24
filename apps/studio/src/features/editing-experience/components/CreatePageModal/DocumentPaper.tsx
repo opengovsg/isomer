@@ -6,7 +6,7 @@ import type {
 import { Box, chakra } from "@chakra-ui/react"
 import { memo, useEffect, useState } from "react"
 
-const MAX_UNITS_SHOWN = 60
+export const MAX_UNITS_SHOWN = 60
 const MAX_TABLE_ROWS_SHOWN = 8
 
 const TAGS = {

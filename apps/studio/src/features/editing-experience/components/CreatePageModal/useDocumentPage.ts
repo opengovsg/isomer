@@ -24,8 +24,13 @@ type GeneratedPage = RouterOutput["ai"]["generatePageFromDocument"]
 export type PageBuild =
   | { stage: "planning" }
   | {
-      stage: "assembling" | "saving" | "ready"
+      stage: "assembling" | "saving"
       preview: GeneratedPage["content"]
+    }
+  | {
+      stage: "ready"
+      preview: GeneratedPage["content"]
+      pageId: string
     }
 
 type FormValues = Pick<
@@ -36,15 +41,16 @@ type FormValues = Pick<
 interface UseDocumentPageProps {
   siteId: number
   folderId?: number
+  onSaved?: (pageId: string) => void
 }
 
 const MAX_REVEAL_WAIT_MS = 25_000
 
-const CELEBRATION_MS = 1_500
-
-const PREVIEW_LINGER_MS = 60_000
-
-export const useDocumentPage = ({ siteId, folderId }: UseDocumentPageProps) => {
+export const useDocumentPage = ({
+  siteId,
+  folderId,
+  onSaved,
+}: UseDocumentPageProps) => {
   const { client } = trpc.useUtils()
   const [upload, setUpload] = useState<DocumentUpload>({ status: "empty" })
   const [build, setBuild] = useState<PageBuild>()
@@ -58,7 +64,19 @@ export const useDocumentPage = ({ siteId, folderId }: UseDocumentPageProps) => {
     page: GeneratedPage
   }>()
 
-  useEffect(() => () => abortController.current?.abort(), [])
+  const previewUrls = useRef<string[]>([])
+  const releasePreviewImages = () => {
+    previewUrls.current.forEach((url) => URL.revokeObjectURL(url))
+    previewUrls.current = []
+  }
+
+  useEffect(
+    () => () => {
+      abortController.current?.abort()
+      releasePreviewImages()
+    },
+    [],
+  )
 
   const selectFile = async (file: File | undefined) => {
     latestFile.current = file
@@ -105,7 +123,6 @@ export const useDocumentPage = ({ siteId, folderId }: UseDocumentPageProps) => {
     const controller = new AbortController()
     const { signal } = controller
     abortController.current = controller
-    const objectUrls: string[] = []
     setBuild({ stage: "planning" })
     try {
       const cached = reusableGeneration.current
@@ -137,7 +154,7 @@ export const useDocumentPage = ({ siteId, folderId }: UseDocumentPageProps) => {
       const previewPaths = new Map(
         files.map(({ imageId, file }) => {
           const url = URL.createObjectURL(file)
-          objectUrls.push(url)
+          previewUrls.current.push(url)
           return [imageId, url]
         }),
       )
@@ -174,6 +191,7 @@ export const useDocumentPage = ({ siteId, folderId }: UseDocumentPageProps) => {
         layout,
         content: JSON.stringify(placed.page),
       })
+      onSaved?.(pageId)
       saveReviewItems(pageId, [
         ...page.reviewItems,
         ...document.notices,
@@ -182,20 +200,15 @@ export const useDocumentPage = ({ siteId, folderId }: UseDocumentPageProps) => {
       await revealed
       setBuild((current) =>
         current && "preview" in current
-          ? { ...current, stage: "ready" }
+          ? { stage: "ready", preview: current.preview, pageId }
           : current,
       )
-      await new Promise((resolve) => setTimeout(resolve, CELEBRATION_MS))
       return { pageId }
     } catch (error) {
       setBuild(undefined)
+      releasePreviewImages()
       if (signal.aborted) return undefined
       throw error
-    } finally {
-      setTimeout(
-        () => objectUrls.forEach(URL.revokeObjectURL),
-        PREVIEW_LINGER_MS,
-      )
     }
   }
 

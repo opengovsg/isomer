@@ -17,10 +17,12 @@ import { AppGrid } from "~/templates/AppGrid"
 import type { PageBuild } from "./useDocumentPage"
 import { AssemblingPreview } from "./AssemblingPreview"
 import { useCreatePageWizard } from "./CreatePageWizardContext"
-import { DocumentPaper } from "./DocumentPaper"
+import { DocumentPaper, MAX_UNITS_SHOWN } from "./DocumentPaper"
 
 const LONG_WAIT_MS = 60_000
 const SCROLL_DELAY_MS = 2_000
+const MIN_SCROLL_MS = 5_000
+const SCROLL_MS_PER_UNIT = 350
 
 const KEYFRAMES = {
   "@keyframes buildScan": { from: { top: "-20%" }, to: { top: "100%" } },
@@ -64,6 +66,7 @@ const getMessage = (
   return `Finding the best way to present your ${wordCount.toLocaleString("en-SG")} words`
 }
 
+const CONFETTI_COUNT = 80
 const CONFETTI_COLOURS = [
   "interaction.main.default",
   "interaction.main-subtle.active",
@@ -81,8 +84,8 @@ const Confetti = () => (
     pointerEvents="none"
     zIndex={3}
   >
-    {Array.from({ length: 60 }, (_, index) => {
-      const angle = (index / 60) * 2 * Math.PI
+    {Array.from({ length: CONFETTI_COUNT }, (_, index) => {
+      const angle = (index / CONFETTI_COUNT) * 2 * Math.PI
       const distance = 9 + ((index * 7) % 22)
       return (
         <Box
@@ -111,7 +114,8 @@ interface BuildingScreenProps {
 }
 
 export const BuildingScreen = ({ build }: BuildingScreenProps) => {
-  const { upload, cancelBuild } = useCreatePageWizard()
+  const { upload, cancelBuild, onClose, isOpeningEditor, handleOpenEditor } =
+    useCreatePageWizard()
   if (upload.status !== "ready") return null
   const mayPageExist = build.stage === "saving" || build.stage === "ready"
   return (
@@ -119,6 +123,9 @@ export const BuildingScreen = ({ build }: BuildingScreenProps) => {
       build={build}
       document={upload.document}
       onCancel={mayPageExist ? undefined : cancelBuild}
+      onClose={onClose}
+      onOpenEditor={(pageId) => void handleOpenEditor(pageId)}
+      isOpeningEditor={isOpeningEditor}
     />
   )
 }
@@ -127,21 +134,34 @@ interface BuildingProps {
   build: PageBuild
   document: ParsedDocument
   onCancel?: () => void
+  onClose: () => void
+  onOpenEditor: (pageId: string) => void
+  isOpeningEditor: boolean
 }
 
-const Building = ({ build, document, onCancel }: BuildingProps) => {
+const Building = ({
+  build,
+  document,
+  onCancel,
+  onClose,
+  onOpenEditor,
+  isOpeningEditor,
+}: BuildingProps) => {
   const isStill = usePrefersReducedMotion()
   const isLongWait = useIsLongWait()
   const headingRef = useRef<HTMLParagraphElement>(null)
   const { stage } = build
   const message = getMessage(stage, isLongWait, document)
+  const scrollMs =
+    MIN_SCROLL_MS +
+    Math.min(document.units.length, MAX_UNITS_SHOWN) * SCROLL_MS_PER_UNIT
 
   useEffect(function replaceFocusLostWithSubmitButton() {
     headingRef.current?.focus()
   }, [])
 
   const cancelInsteadOfClosingModal = (event: KeyboardEvent) => {
-    if (event.key !== "Escape") return
+    if (event.key !== "Escape" || stage === "ready") return
     event.stopPropagation()
     onCancel?.()
   }
@@ -167,6 +187,15 @@ const Building = ({ build, document, onCancel }: BuildingProps) => {
           {onCancel && (
             <Button variant="clear" onClick={onCancel}>
               Cancel
+            </Button>
+          )}
+          {stage === "ready" && (
+            <Button
+              variant="clear"
+              onClick={onClose}
+              isDisabled={isOpeningEditor}
+            >
+              Close
             </Button>
           )}
         </Flex>
@@ -202,9 +231,19 @@ const Building = ({ build, document, onCancel }: BuildingProps) => {
             />
             <Text textStyle="body-2">
               {stage === "ready"
-                ? "Opening it in the editor…"
+                ? "Scroll through the preview, then edit the page when you're ready to make changes."
                 : "You can edit everything once your page is ready."}
             </Text>
+            {build.stage === "ready" && (
+              <Button
+                autoFocus
+                alignSelf="flex-start"
+                onClick={() => onOpenEditor(build.pageId)}
+                isLoading={isOpeningEditor}
+              >
+                Edit page
+              </Button>
+            )}
           </Stack>
           <Box
             gridColumn={{ base: "1 / -1", md: "5 / 13" }}
@@ -230,7 +269,7 @@ const Building = ({ build, document, onCancel }: BuildingProps) => {
                   animation={
                     isStill
                       ? undefined
-                      : `buildScrollPaper ${20 + document.units.length}s linear ${SCROLL_DELAY_MS}ms infinite alternate`
+                      : `buildScrollPaper ${scrollMs}ms linear ${SCROLL_DELAY_MS}ms infinite alternate`
                   }
                 >
                   <DocumentPaper document={document} />
@@ -250,7 +289,10 @@ const Building = ({ build, document, onCancel }: BuildingProps) => {
                 )}
               </Box>
             ) : (
-              <AssemblingPreview preview={build.preview} />
+              <AssemblingPreview
+                preview={build.preview}
+                isReady={stage === "ready"}
+              />
             )}
           </Box>
         </AppGrid>
