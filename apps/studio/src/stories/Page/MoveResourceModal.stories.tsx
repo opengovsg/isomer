@@ -197,6 +197,67 @@ export const SearchNoResults: Story = {
   },
 }
 
+export const SearchLoadMore: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        ...SHARED_HANDLERS,
+        resourceHandlers.getBatchAncestryWithSelf.paginatedSearch(),
+        resourceHandlers.search.paginated(),
+      ],
+    },
+  },
+  play: async (context) => {
+    await SearchTemplate.play?.(context)
+    await userEvent.keyboard("search folder")
+
+    const body = within(context.canvasElement.ownerDocument.body)
+    await body.findByText("Search folder 10")
+    await expect(body.queryByText("Search folder 11")).not.toBeInTheDocument()
+
+    await userEvent.click(body.getByRole("button", { name: "Load more" }))
+
+    await body.findByText("Search folder 15")
+    await expect(body.getByText("Search folder 1")).toBeVisible()
+    await expect(
+      body.queryByRole("button", { name: "Load more" }),
+    ).not.toBeInTheDocument()
+  },
+}
+
+export const SearchLoadMoreError: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        ...SHARED_HANDLERS,
+        resourceHandlers.getBatchAncestryWithSelf.paginatedSearch(),
+        resourceHandlers.search.paginated({ failFirstLoadMore: true }),
+      ],
+    },
+  },
+  play: async (context) => {
+    await SearchTemplate.play?.(context)
+    await userEvent.keyboard("search folder")
+
+    const body = within(context.canvasElement.ownerDocument.body)
+    await body.findByText("Search folder 10")
+    await userEvent.click(body.getByRole("button", { name: "Load more" }))
+
+    await expect(
+      await body.findByText("We couldn't load more results. Try again."),
+    ).toBeVisible()
+    await expect(body.getByText("Search folder 1")).toBeVisible()
+
+    await userEvent.click(body.getByRole("button", { name: "Load more" }))
+
+    await body.findByText("Search folder 15")
+    await expect(body.getByText("Search folder 1")).toBeVisible()
+    await expect(
+      body.queryByText("We couldn't load more results. Try again."),
+    ).not.toBeInTheDocument()
+  },
+}
+
 // Selecting a destination reveals the redirect option; a redirect already at
 // the new URL surfaces a shadow warning.
 export const RedirectShadowWarning: Story = {
