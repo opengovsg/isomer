@@ -15,6 +15,7 @@ export const config = {
       sizeLimit: "50MB",
     },
   },
+  maxDuration: 300,
 }
 
 export default trpcNext.createNextApiHandler({

@@ -5,6 +5,10 @@ import { meHandlers } from "tests/msw/handlers/me"
 import { pageHandlers } from "tests/msw/handlers/page"
 import { resourceHandlers } from "tests/msw/handlers/resource"
 import { sitesHandlers } from "tests/msw/handlers/sites"
+import {
+  getReviewItemsKey,
+  saveReviewItems,
+} from "~/features/editing-experience/components/ReviewChecklist/reviewItemsStorage"
 import EditPage from "~/pages/sites/[siteId]/pages/[pageId]"
 import { createBannerGbParameters } from "~/stories/utils/growthbook"
 import { ResourceState } from "~prisma/generated/generatedEnums"
@@ -54,6 +58,47 @@ const meta: Meta<typeof EditPage> = {
 
 export default meta
 type Story = StoryObj<typeof EditPage>
+
+export const MadeFromDocument: Story = {
+  beforeEach: () => {
+    saveReviewItems("1", [
+      { type: "aiSummary" },
+      { type: "visualsNotAdded", count: 1 },
+      { type: "visualsNotAdded", count: 2 },
+      { type: "aiAltText", alt: "Residents planting herbs in raised beds" },
+      { type: "aiTitle", title: "How much you can get" },
+      { type: "leftOut", text: "Community Garden Grant" },
+      {
+        type: "addedAsText",
+        text: "For help, call us or write in.",
+      },
+      { type: "blockAsText", blockType: "steps" },
+      { type: "charactersRemoved", characters: "① ②" },
+    ])
+    return () => window.localStorage.removeItem(getReviewItemsKey(1))
+  },
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement)
+    await screen.findByText("Check your page before you publish")
+    await expect(screen.getByText(/3 visuals weren't added/i)).toBeVisible()
+  },
+}
+
+export const DismissedChecklist: Story = {
+  ...MadeFromDocument,
+  play: async (context) => {
+    const screen = within(context.canvasElement)
+    await MadeFromDocument.play?.(context)
+    await userEvent.click(
+      screen.getByRole("button", { name: "Dismiss checklist" }),
+    )
+
+    await expect(
+      screen.queryByText("Check your page before you publish"),
+    ).toBeNull()
+    await expect(window.localStorage.getItem(getReviewItemsKey(1))).toBeNull()
+  },
+}
 
 /** TipTap BubbleMenu portals into the story iframe body. */
 function withinPortals(canvasElement: HTMLElement) {

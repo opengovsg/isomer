@@ -53,6 +53,7 @@ import {
   ResourceType,
 } from "~prisma/generated/generatedEnums"
 
+import { isContentAllowedForLayout } from "../ai/ai.service"
 import { logResourceEvent } from "../audit/audit.service"
 import { alertPublishWhenSingpassDisabled } from "../auth/email/email.service"
 import { db, jsonb, sql } from "../database"
@@ -507,7 +508,7 @@ export const pageRouter = router({
     .mutation(
       async ({
         ctx,
-        input: { permalink, siteId, folderId, title, layout },
+        input: { permalink, siteId, folderId, title, layout, content },
       }) => {
         await bulkValidateUserPermissionsForResources({
           siteId,
@@ -516,7 +517,13 @@ export const pageRouter = router({
           resourceIds: [!!folderId ? String(folderId) : null],
         })
 
-        const newPage = createDefaultPage({ layout })
+        if (content && !isContentAllowedForLayout(content, layout)) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: "Page content doesn't match the layout",
+          })
+        }
+        const newPage = content ?? createDefaultPage({ layout })
 
         const resource = await db
           .transaction()

@@ -20,10 +20,12 @@ export async function checkRateLimit({
   rateLimitOptions,
   req,
   prisma,
+  userId,
 }: {
   rateLimitOptions: RateLimitMetaOptions
   req: NextApiRequest
   prisma: PrismaClient
+  userId?: string
 }) {
   const max = rateLimitOptions.max ?? 5
   const windowMs = rateLimitOptions.windowMs ?? 1000
@@ -35,7 +37,10 @@ export async function checkRateLimit({
     insuranceLimiter: rateLimiterMemory,
   })
 
-  const fingerprint = getRateLimitFingerprint(req)
+  const fingerprint = getRateLimitFingerprint(
+    req,
+    rateLimitOptions.perUser ? userId : undefined,
+  )
 
   try {
     await store.consume(fingerprint)

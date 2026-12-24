@@ -50,6 +50,7 @@ import { BaseBlock } from "../Block/BaseBlock"
 import { DraggableBlock } from "../Block/DraggableBlock"
 import { ConfirmConvertIndexPageModal } from "../ConfirmConvertIndexPageModal"
 import { CHANGES_SAVED_PLEASE_PUBLISH_MESSAGE } from "../constants"
+import { ReviewChecklist } from "../ReviewChecklist/ReviewChecklist"
 
 const validateHeroComponentFn = ajv.compile<IsomerComponent>(
   getComponentSchema({ component: "hero" }),
@@ -392,6 +393,7 @@ export default function RootStateDrawer() {
         )}
 
         <VStack w="100%" h="100%" gap="1rem">
+          <ReviewChecklist pageId={pageId} />
           {isCustomContentIndexPage && (
             <Infobox
               width="100%"

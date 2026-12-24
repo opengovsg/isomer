@@ -3,6 +3,7 @@
  */
 
 import { publicProcedure, router } from "../trpc"
+import { aiRouter } from "./ai/ai.router"
 import { assetRouter } from "./asset/asset.router"
 import { auditRouter } from "./audit/audit.router"
 import { authRouter } from "./auth/auth.router"
@@ -24,6 +25,7 @@ export const appRouter = router({
   healthcheck: publicProcedure.query(() => "yay!"),
   me: meRouter,
   auth: authRouter,
+  ai: aiRouter,
   asset: assetRouter,
   audit: auditRouter,
   page: pageRouter,
