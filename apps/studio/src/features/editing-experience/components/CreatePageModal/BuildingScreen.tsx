@@ -6,11 +6,13 @@ import {
   ModalBody,
   ModalHeader,
   Progress,
+  Stack,
   Text,
   usePrefersReducedMotion,
 } from "@chakra-ui/react"
 import { Button } from "@opengovsg/design-system-react"
 import { useEffect, useRef, useState } from "react"
+import { AppGrid } from "~/templates/AppGrid"
 
 import type { PageBuild } from "./useDocumentPage"
 import { AssemblingPreview } from "./AssemblingPreview"
@@ -18,12 +20,13 @@ import { useCreatePageWizard } from "./CreatePageWizardContext"
 import { DocumentPaper } from "./DocumentPaper"
 
 const LONG_WAIT_MS = 60_000
+const SCROLL_DELAY_MS = 2_000
 
 const KEYFRAMES = {
   "@keyframes buildScan": { from: { top: "-20%" }, to: { top: "100%" } },
   "@keyframes buildScrollPaper": {
-    "0%, 8%": { transform: "translateY(0)" },
-    "100%": { transform: "translateY(min(0px, calc(-100% + 60vh)))" },
+    from: { transform: "translateY(0)" },
+    to: { transform: "translateY(min(0px, calc(-100% + 60vh)))" },
   },
   "@keyframes buildConfetti": {
     from: { transform: "translate(0, 0) rotate(0)", opacity: 1 },
@@ -52,17 +55,13 @@ const getMessage = (
   isLongWait: boolean,
   { wordCount, images }: ParsedDocument,
 ) => {
-  if (stage === "ready") return "Ta-da! Your page is ready"
-  if (stage === "saving") return "Saving your page"
-  if (stage === "assembling") {
-    return images.size > 0
-      ? "Uploading your images"
-      : "Putting everything in place"
-  }
+  if (stage === "ready") return "Ta-da!"
+  if (stage === "assembling" && images.size > 0) return "Uploading your images"
+  if (stage !== "planning") return "Putting everything in place"
   if (isLongWait) {
     return "Still going. Long documents take a little longer"
   }
-  return `Choosing a layout for your ${wordCount.toLocaleString("en-SG")} words`
+  return `Finding the best way to present your ${wordCount.toLocaleString("en-SG")} words`
 }
 
 const CONFETTI_COLOURS = [
@@ -163,7 +162,7 @@ const Building = ({ build, document, onCancel }: BuildingProps) => {
       >
         <Flex align="center" justify="space-between" minH="2.75rem">
           <Text ref={headingRef} tabIndex={-1} _focus={{ outline: "none" }}>
-            Building your page
+            {stage === "ready" ? "Your page is ready" : "Building your page"}
           </Text>
           {onCancel && (
             <Button variant="clear" onClick={onCancel}>
@@ -172,86 +171,89 @@ const Building = ({ build, document, onCancel }: BuildingProps) => {
           )}
         </Flex>
       </ModalHeader>
-      <ModalBody
-        position="relative"
-        display="flex"
-        flexDir="column"
-        p={0}
-        overflow="hidden"
-        bgGradient="linear(to-br, interaction.main-subtle.default, white 45%, green.100)"
-      >
-        <Flex direction="column" align="center" gap="1rem" pt="2rem" px="2rem">
-          <Text
-            key={message}
-            as="p"
-            aria-hidden
-            textStyle="h4"
-            textAlign="center"
-            color="base.content.strong"
-            animation={isStill ? undefined : "buildFadeUp 500ms ease-out"}
+      <ModalBody position="relative" p={0} overflow="hidden" bg="white">
+        <AppGrid
+          height="100%"
+          px={0}
+          templateRows={{ base: "auto minmax(0, 1fr)", md: "minmax(0, 1fr)" }}
+        >
+          <Stack
+            gridColumn={{ base: "1 / -1", md: "1 / 5" }}
+            gap="1.5rem"
+            px={{ base: "1.5rem", md: "3rem" }}
+            py="2rem"
           >
-            {message}
-          </Text>
-          <Box
-            role="status"
-            position="absolute"
-            w="1px"
-            h="1px"
-            overflow="hidden"
-          >
-            {message}
-          </Box>
-          <Progress
-            aria-hidden
-            isIndeterminate={stage !== "ready"}
-            value={100}
-            size="sm"
-            w="100%"
-            maxW="28rem"
-            borderRadius="full"
-          />
-        </Flex>
-
-        <Box flex={1} minH={0} px="3rem" pt="2rem">
-          {build.stage === "planning" ? (
-            <Box
-              aria-hidden
-              position="relative"
-              h="100%"
-              maxW="44rem"
-              mx="auto"
-              overflow="hidden"
-              borderTopRadius="0.5rem"
-              shadow="lg"
-              bg="white"
-            >
-              <Box
-                animation={
-                  isStill
-                    ? undefined
-                    : `buildScrollPaper ${20 + document.units.length}s linear infinite alternate`
-                }
+            <Box role="status">
+              <Text
+                key={message}
+                textStyle="h4"
+                color="base.content.strong"
+                animation={isStill ? undefined : "buildFadeUp 500ms ease-out"}
               >
-                <DocumentPaper document={document} />
-              </Box>
-              {!isStill && (
-                <Box
-                  position="absolute"
-                  left={0}
-                  right={0}
-                  h="20%"
-                  bgGradient="linear(to-b, transparent, rgba(33, 100, 218, 0.18))"
-                  borderBottom="2px solid"
-                  borderColor="interaction.main.default"
-                  boxShadow="0 4px 20px rgba(33, 100, 218, 0.45)"
-                  animation="buildScan 3.2s ease-in-out infinite"
-                />
-              )}
+                {message}
+              </Text>
             </Box>
-          ) : (
-            <AssemblingPreview preview={build.preview} />
-          )}
-        </Box>
+            <Progress
+              aria-hidden
+              isIndeterminate={stage !== "ready"}
+              value={100}
+              size="sm"
+              borderRadius="full"
+            />
+            <Text textStyle="body-2">
+              {stage === "ready"
+                ? "Opening it in the editor…"
+                : "You can edit everything once your page is ready."}
+            </Text>
+          </Stack>
+          <Box
+            gridColumn={{ base: "1 / -1", md: "5 / 13" }}
+            minH={0}
+            overflow="hidden"
+            px={{ base: "1.5rem", md: "2.5rem" }}
+            pt="2rem"
+            bg="base.canvas.alt"
+          >
+            {build.stage === "planning" ? (
+              <Box
+                aria-hidden
+                position="relative"
+                h="100%"
+                maxW="44rem"
+                mx="auto"
+                overflow="hidden"
+                borderTopRadius="0.5rem"
+                shadow="lg"
+                bg="white"
+              >
+                <Box
+                  animation={
+                    isStill
+                      ? undefined
+                      : `buildScrollPaper ${20 + document.units.length}s linear ${SCROLL_DELAY_MS}ms infinite alternate`
+                  }
+                >
+                  <DocumentPaper document={document} />
+                </Box>
+                {!isStill && (
+                  <Box
+                    position="absolute"
+                    left={0}
+                    right={0}
+                    h="20%"
+                    bgGradient="linear(to-b, transparent, rgba(33, 100, 218, 0.18))"
+                    borderBottom="2px solid"
+                    borderColor="interaction.main.default"
+                    boxShadow="0 4px 20px rgba(33, 100, 218, 0.45)"
+                    animation="buildScan 3.2s ease-in-out infinite"
+                  />
+                )}
+              </Box>
+            ) : (
+              <AssemblingPreview preview={build.preview} />
+            )}
+          </Box>
+        </AppGrid>
 
         {stage === "ready" && !isStill && <Confetti />}
       </ModalBody>

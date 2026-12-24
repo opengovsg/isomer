@@ -38,7 +38,9 @@ interface UseDocumentPageProps {
   folderId?: number
 }
 
-const MAX_REVEAL_WAIT_MS = 15_000
+const MAX_REVEAL_WAIT_MS = 25_000
+
+const CELEBRATION_MS = 1_500
 
 const PREVIEW_LINGER_MS = 60_000
 
@@ -177,12 +179,13 @@ export const useDocumentPage = ({ siteId, folderId }: UseDocumentPageProps) => {
         ...document.notices,
         ...placed.reviewItems,
       ])
+      await revealed
       setBuild((current) =>
         current && "preview" in current
           ? { ...current, stage: "ready" }
           : current,
       )
-      await revealed
+      await new Promise((resolve) => setTimeout(resolve, CELEBRATION_MS))
       return { pageId }
     } catch (error) {
       setBuild(undefined)

@@ -5,6 +5,7 @@ import {
   useCallbackRef,
   usePrefersReducedMotion,
 } from "@chakra-ui/react"
+import { clamp } from "lodash-es"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { ErrorBoundary } from "react-error-boundary"
 import Suspense from "~/components/Suspense"
@@ -15,11 +16,13 @@ import { PreviewIframe } from "../preview/PreviewIframe"
 import PreviewWithCustomSitemap from "../preview/PreviewWithCustomSitemap"
 import { BrowserFrame } from "./BrowserFrame"
 import { useCreatePageWizard } from "./CreatePageWizardContext"
+import { countRevealParts, getRevealedContent } from "./revealContent"
 
 const DESKTOP_PAGE_WIDTH = 1280
-const REVEAL_MS = 5_000
-const MIN_BLOCK_MS = 160
-const MAX_BLOCK_MS = 650
+const REVEAL_MS = 12_000
+const MIN_STEP_MS = 500
+const MAX_STEP_MS = 1_200
+const MAX_STEPS = 30
 const REVEALED_PAUSE_MS = 900
 
 const isElement = (node: Node): node is HTMLElement =>
@@ -46,9 +49,11 @@ const animateNewBlocks = ({ document, window }: IframeCallbackFnProps) => {
     }
     const last = added.at(-1)
     if (!last) return
-    const { bottom } = last.getBoundingClientRect()
+    const { top, bottom } = last.getBoundingClientRect()
+    // Shows the start of anything taller than the window
+    const distance = Math.min(bottom - window.innerHeight + 80, top - 80)
     window.scrollBy({
-      top: Math.max(0, bottom - window.innerHeight + 80),
+      top: Math.max(0, distance),
       behavior: "smooth",
     })
   })
@@ -61,8 +66,9 @@ const RevealingPage = ({ preview, isStill }: RevealingPageProps) => {
   const finishReveal = useCallbackRef(onRevealed)
   const themeCssVars = useSiteThemeCssVars({ siteId })
   const [title, permalink] = formMethods.getValues(["title", "permalink"])
-  const blockCount = preview.content.length
-  const [shownCount, setShownCount] = useState(isStill ? blockCount : 0)
+  const partCount = countRevealParts(preview.content)
+  const partsPerStep = Math.ceil(partCount / MAX_STEPS)
+  const [shownCount, setShownCount] = useState(isStill ? partCount : 0)
   const [hasRendered, setHasRendered] = useState(false)
   const frameWindow = useRef<Window | null>()
   const handleFrame = useCallback((frame: IframeCallbackFnProps) => {
@@ -73,30 +79,34 @@ const RevealingPage = ({ preview, isStill }: RevealingPageProps) => {
 
   useEffect(() => {
     if (!hasRendered) return
-    const isDone = shownCount >= blockCount
-    const blockMs = Math.min(
-      MAX_BLOCK_MS,
-      Math.max(MIN_BLOCK_MS, REVEAL_MS / blockCount),
+    const isDone = shownCount >= partCount
+    const stepMs = clamp(
+      (REVEAL_MS * partsPerStep) / partCount,
+      MIN_STEP_MS,
+      MAX_STEP_MS,
     )
     const timer = setTimeout(
       () => {
         if (!isDone) {
-          setShownCount(shownCount + 1)
+          setShownCount(shownCount + partsPerStep)
           return
         }
         frameWindow.current?.scrollTo({ top: 0, behavior: "smooth" })
         finishReveal()
       },
-      isDone ? REVEALED_PAUSE_MS : blockMs,
+      isDone ? REVEALED_PAUSE_MS : stepMs,
     )
     return () => clearTimeout(timer)
-  }, [blockCount, finishReveal, hasRendered, shownCount])
+  }, [finishReveal, hasRendered, partCount, partsPerStep, shownCount])
 
   const mutablePageCopy = useMemo(
     () =>
       structuredClone({
         ...preview,
-        content: preview.content.slice(0, shownCount),
+        content: getRevealedContent(
+          preview.content,
+          shownCount,
+        ) as typeof preview.content,
       }),
     [preview, shownCount],
   )

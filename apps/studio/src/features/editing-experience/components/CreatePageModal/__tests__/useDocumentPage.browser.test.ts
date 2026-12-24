@@ -36,7 +36,7 @@ const getDocument = (images = new Map<string, File>()) => ({
 describe("useDocumentPage", () => {
   beforeEach(() => vi.resetAllMocks())
 
-  it("saves without waiting for the animation", async () => {
+  it("saves during the animation, and says it's ready after it", async () => {
     // Arrange
     generate.mockResolvedValue({ content: { content: [] }, reviewItems: [] })
     createPage.mockResolvedValue({ pageId: "1" })
@@ -51,11 +51,15 @@ describe("useDocumentPage", () => {
     })
 
     // Assert
-    await waitFor(() => expect(result.current.build?.stage).toBe("ready"))
-    expect(createPage).toHaveBeenCalledOnce()
-    expect(onCreated).not.toHaveBeenCalled()
+    await waitFor(() => expect(createPage).toHaveBeenCalledOnce())
+    expect(result.current.build?.stage).toBe("saving")
     act(() => result.current.onRevealed())
-    await waitFor(() => expect(onCreated).toHaveBeenCalledWith({ pageId: "1" }))
+    await waitFor(() => expect(result.current.build?.stage).toBe("ready"))
+    expect(onCreated).not.toHaveBeenCalled()
+    await waitFor(
+      () => expect(onCreated).toHaveBeenCalledWith({ pageId: "1" }),
+      { timeout: 5_000 },
+    )
   })
 
   it("cancels straight away while images upload, without saving", async () => {
