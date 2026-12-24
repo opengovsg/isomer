@@ -276,6 +276,7 @@ interface SetupPageResourceProps {
   // pre-scheduledAction migration backfill made. Most callers scheduling a
   // page mean "scheduled to publish" unless they say otherwise.
   scheduledAction?: ScheduledAction | null
+  updatedAt?: Date
 }
 
 export const setupPageResource = async ({
@@ -290,6 +291,7 @@ export const setupPageResource = async ({
   scheduledAt = null,
   scheduledBy = null,
   scheduledAction = scheduledAt ? ScheduledAction.Publish : null,
+  updatedAt,
 }: SetupPageResourceProps) => {
   const { site, navbar, footer } = await setupSite(siteIdProp, !!siteIdProp)
   const blob = await setupBlob(blobIdProp)
@@ -308,6 +310,7 @@ export const setupPageResource = async ({
       draftBlobId: blob.id,
       type: resourceType,
       state,
+      ...(updatedAt !== undefined ? { updatedAt } : {}),
     })
     .returningAll()
     .executeTakeFirstOrThrow()
