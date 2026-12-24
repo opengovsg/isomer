@@ -1,0 +1,189 @@
+import { expect } from "@playwright/test"
+import { MAX_FILE_SIZE_BYTES, MAX_IMG_FILE_SIZE_BYTES } from "~/lib/fileUpload"
+import { roleTag, TEST_EMAILS } from "~e2e/helpers/auth"
+import {
+  mockAssetUploadRoutes,
+  mockPresignedPutUrl,
+} from "~e2e/helpers/network"
+import {
+  SEEDED_PROSE_BLOCK_LABEL,
+  seedFolderWithPage,
+} from "~e2e/helpers/resource.factory"
+import { provisionE2ESite } from "~e2e/helpers/site.factory"
+import { ensureUserOnboarded } from "~e2e/helpers/user.factory"
+import { test } from "~e2e/test"
+import { RoleType } from "~prisma/generated/generatedEnums"
+
+const OVERSIZED_IMAGE = {
+  name: "oversized.png",
+  mimeType: "image/png",
+  buffer: Buffer.alloc(MAX_IMG_FILE_SIZE_BYTES + 1),
+}
+
+const UNSUPPORTED_IMAGE = {
+  name: "malware.exe",
+  mimeType: "application/octet-stream",
+  buffer: Buffer.from("fake"),
+}
+
+const OVERSIZED_FILE = {
+  name: "oversized.pdf",
+  mimeType: "application/pdf",
+  buffer: Buffer.alloc(MAX_FILE_SIZE_BYTES + 1),
+}
+
+const UNSUPPORTED_FILE = {
+  name: "malware.exe",
+  mimeType: "application/octet-stream",
+  buffer: Buffer.from("fake"),
+}
+
+const RISKY_DOCX = {
+  name: "risky.docx",
+  mimeType:
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  buffer: Buffer.from("fake docx content"),
+}
+
+const VALID_PDF = {
+  name: "valid.pdf",
+  mimeType: "application/pdf",
+  buffer: Buffer.from("valid pdf content"),
+}
+
+let siteId: number
+
+test.beforeAll(async () => {
+  const site = await provisionE2ESite({ roles: [RoleType.Admin] })
+  siteId = site.siteId
+})
+
+test.describe("admin", { tag: roleTag("admin") }, () => {
+  test.beforeEach(async ({ page }) => {
+    await mockAssetUploadRoutes(page)
+    await mockPresignedPutUrl(page)
+    await ensureUserOnboarded(TEST_EMAILS.admin)
+  })
+
+  test.describe("image block", () => {
+    test("an oversized image upload is rejected with an error", async ({
+      editor,
+    }) => {
+      // Arrange
+      const { page: seededPage } = await seedFolderWithPage({ siteId })
+      await editor.open(siteId, seededPage.id)
+      await editor.addBlockByLabel("Image")
+
+      // Act
+      await editor.uploadImage(OVERSIZED_IMAGE)
+
+      // Assert
+      await editor.expectFileUploadRejectionVisible()
+    })
+
+    test("an unsupported image file type is rejected with an error", async ({
+      editor,
+    }) => {
+      // Arrange
+      const { page: seededPage } = await seedFolderWithPage({ siteId })
+      await editor.open(siteId, seededPage.id)
+      await editor.addBlockByLabel("Image")
+
+      // Act
+      await editor.uploadImage(UNSUPPORTED_IMAGE)
+
+      // Assert
+      await editor.expectFileUploadRejectionVisible()
+    })
+  })
+
+  test.describe("file / link attachment", () => {
+    test("an oversized file attachment is rejected with an error", async ({
+      editor,
+    }) => {
+      // Arrange
+      const { page: seededPage } = await seedFolderWithPage({ siteId })
+      await editor.open(siteId, seededPage.id)
+      await editor.openBlockEditor(SEEDED_PROSE_BLOCK_LABEL)
+      await editor.openLinkFileAttachment()
+
+      // Act
+      await editor.uploadImage(OVERSIZED_FILE)
+
+      // Assert
+      await editor.expectFileUploadRejectionVisible()
+    })
+
+    test("an unsupported file attachment type is rejected with an error", async ({
+      editor,
+    }) => {
+      // Arrange
+      const { page: seededPage } = await seedFolderWithPage({ siteId })
+      await editor.open(siteId, seededPage.id)
+      await editor.openBlockEditor(SEEDED_PROSE_BLOCK_LABEL)
+      await editor.openLinkFileAttachment()
+
+      // Act
+      await editor.uploadImage(UNSUPPORTED_FILE)
+
+      // Assert
+      await editor.expectFileUploadRejectionVisible()
+    })
+
+    test("cancelling the risky-file-extension warning does not upload the file", async ({
+      editor,
+    }) => {
+      // Arrange
+      const { page: seededPage } = await seedFolderWithPage({ siteId })
+      await editor.open(siteId, seededPage.id)
+      await editor.openBlockEditor(SEEDED_PROSE_BLOCK_LABEL)
+      await editor.openLinkFileAttachment()
+      await editor.uploadImage(RISKY_DOCX)
+      await editor.expectRiskyFileWarningVisible()
+
+      // Act
+      await editor.cancelRiskyFileWarning()
+
+      // Assert
+      await editor.expectRiskyFileWarningHidden()
+      await expect(editor.removeUploadedImageButton()).not.toBeVisible()
+    })
+
+    test("confirming the risky-file-extension warning uploads the file", async ({
+      editor,
+    }) => {
+      // Arrange
+      const { page: seededPage } = await seedFolderWithPage({ siteId })
+      await editor.open(siteId, seededPage.id)
+      await editor.openBlockEditor(SEEDED_PROSE_BLOCK_LABEL)
+      await editor.openLinkFileAttachment()
+      await editor.uploadImage(RISKY_DOCX)
+      await editor.expectRiskyFileWarningVisible()
+
+      // Act
+      await editor.confirmRiskyFileWarning()
+
+      // Assert
+      await editor.expectRiskyFileWarningHidden()
+      await expect(editor.removeUploadedImageButton()).toBeVisible()
+    })
+
+    test("a failed file upload can be retried without reloading the page", async ({
+      editor,
+    }) => {
+      // Arrange
+      const { page: seededPage } = await seedFolderWithPage({ siteId })
+      await editor.open(siteId, seededPage.id)
+      await editor.openBlockEditor(SEEDED_PROSE_BLOCK_LABEL)
+      await editor.openLinkFileAttachment()
+      await editor.uploadImage(UNSUPPORTED_FILE)
+      await editor.expectFileUploadRejectionVisible()
+
+      // Act
+      await editor.uploadImage(VALID_PDF)
+
+      // Assert
+      await expect(editor.removeUploadedImageButton()).toBeVisible()
+    })
+  })
+})

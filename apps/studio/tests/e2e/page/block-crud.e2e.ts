@@ -1,0 +1,103 @@
+import type { PageEditorPO } from "~e2e/helpers/page-editor.po"
+import crypto from "crypto"
+import { roleTag, TEST_EMAILS } from "~e2e/helpers/auth"
+import {
+  SEEDED_PROSE_BLOCK_LABEL,
+  seedFolderWithPage,
+} from "~e2e/helpers/resource.factory"
+import { provisionE2ESite } from "~e2e/helpers/site.factory"
+import { ensureUserOnboarded } from "~e2e/helpers/user.factory"
+import { test } from "~e2e/test"
+import { RoleType } from "~prisma/generated/generatedEnums"
+
+let siteId: number
+
+const addAndSaveBlockquote = async (
+  editor: PageEditorPO,
+  quote: string,
+  source: string,
+) => {
+  await editor.addBlockByLabel("Quote")
+  await editor.fillFormFieldByLabel("Quote", quote)
+  await editor.fillFormFieldByLabel("Source", source)
+  await editor.saveComplexBlock()
+}
+
+test.beforeAll(async () => {
+  const site = await provisionE2ESite({ roles: [RoleType.Admin] })
+  siteId = site.siteId
+})
+
+test.describe("admin", { tag: roleTag("admin") }, () => {
+  test.beforeEach(async () => {
+    await ensureUserOnboarded(TEST_EMAILS.admin)
+  })
+
+  test("admin can add, reorder, edit, and delete blocks, each change persisting after reload", async ({
+    editor,
+  }) => {
+    // Arrange
+    const suffix = crypto.randomUUID().slice(0, 8)
+    const proseTextA = `E2E Block A ${suffix}`
+    const quoteB = `E2E Block B quote ${suffix}`
+    const sourceB = `E2E Block B source ${suffix}`
+    const editedSourceB = `E2E Block B source edited ${suffix}`
+    const { page: seededPage } = await seedFolderWithPage({ siteId })
+    await editor.open(siteId, seededPage.id)
+
+    // Act
+    await editor.addAndFillTextBlock(proseTextA)
+    await addAndSaveBlockquote(editor, quoteB, sourceB)
+    await editor.reload()
+
+    // Assert
+    await editor.expectLoaded()
+    await editor.expectBlockOrder([proseTextA, quoteB])
+
+    // Act
+    await editor.reorderBlockDown(proseTextA)
+    await editor.reload()
+
+    // Assert
+    await editor.expectLoaded()
+    await editor.expectBlockOrder([quoteB, proseTextA])
+
+    // Act
+    await editor.openBlockEditor(quoteB)
+    await editor.fillFormFieldByLabel("Source", editedSourceB)
+    await editor.saveComplexBlock()
+    await editor.reload()
+
+    // Assert
+    await editor.expectLoaded()
+    await editor.openBlockEditor(quoteB)
+    await editor.expectFormFieldValue("Source", editedSourceB)
+    await editor.clickDrawerBack()
+
+    // Act
+    await editor.openBlockEditor(proseTextA)
+    await editor.openDeleteBlockModal()
+    await editor.confirmDeleteBlock()
+    await editor.reload()
+
+    // Assert
+    await editor.expectLoaded()
+    await editor.expectBlockAbsent(proseTextA)
+  })
+
+  test("canceling a block's delete confirmation leaves the block in place", async ({
+    editor,
+  }) => {
+    // Arrange
+    const { page: seededPage } = await seedFolderWithPage({ siteId })
+    await editor.open(siteId, seededPage.id)
+    await editor.openBlockEditor(SEEDED_PROSE_BLOCK_LABEL)
+    await editor.openDeleteBlockModal()
+
+    // Act
+    await editor.cancelDeleteBlock()
+
+    // Assert
+    await editor.expectBlockPreview(SEEDED_PROSE_BLOCK_LABEL)
+  })
+})

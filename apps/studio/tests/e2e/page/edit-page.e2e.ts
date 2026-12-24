@@ -3,7 +3,9 @@ import { roleTag, TEST_EMAILS } from "~e2e/helpers/auth"
 import { expectResourceDraftBlobContains } from "~e2e/helpers/resource.expect"
 import {
   SEEDED_PROSE_BLOCK_LABEL,
+  seedArticlePage,
   seedFolderWithPage,
+  seedRootPage,
 } from "~e2e/helpers/resource.factory"
 import { provisionE2ESite } from "~e2e/helpers/site.factory"
 import { ensureUserOnboarded } from "~e2e/helpers/user.factory"
@@ -40,6 +42,58 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     // Assert
     await editor.expectLoaded()
     await editor.expectBlockPreview(editedText)
+  })
+
+  test("admin can edit a standalone Content page's header summary and prose block, persisting after reload", async ({
+    editor,
+  }) => {
+    // Arrange
+    const editedSummary = `Edited summary ${crypto.randomUUID().slice(0, 8)}`
+    const editedText = `Edited block ${crypto.randomUUID().slice(0, 8)}`
+    const { page: seededPage } = await seedRootPage({
+      siteId,
+      pageTitle: `E2E Content Page ${crypto.randomUUID().slice(0, 8)}`,
+    })
+
+    // Act
+    await editor.open(siteId, seededPage.id)
+    await editor.openMetaSettings()
+    await editor.fillFormFieldByLabel("Page summary", editedSummary)
+    await editor.saveMetaSettings()
+    await editor.editProseBlock(SEEDED_PROSE_BLOCK_LABEL, editedText)
+    await editor.reload()
+
+    // Assert
+    await editor.expectLoaded()
+    await editor.expectBlockPreview(editedText)
+    await editor.openMetaSettings()
+    await editor.expectFormFieldValue("Page summary", editedSummary)
+  })
+
+  test("admin can edit a standalone Article page's header summary and prose block, persisting after reload", async ({
+    editor,
+  }) => {
+    // Arrange
+    const editedSummary = `Edited article summary ${crypto.randomUUID().slice(0, 8)}`
+    const editedText = `Edited block ${crypto.randomUUID().slice(0, 8)}`
+    const { page: seededPage } = await seedArticlePage({
+      siteId,
+      pageTitle: `E2E Article Page ${crypto.randomUUID().slice(0, 8)}`,
+    })
+
+    // Act
+    await editor.open(siteId, seededPage.id)
+    await editor.openMetaSettings()
+    await editor.fillFormFieldByLabel("Article summary", editedSummary)
+    await editor.saveMetaSettings()
+    await editor.editProseBlock(SEEDED_PROSE_BLOCK_LABEL, editedText)
+    await editor.reload()
+
+    // Assert
+    await editor.expectLoaded()
+    await editor.expectBlockPreview(editedText)
+    await editor.openMetaSettings()
+    await editor.expectFormFieldValue("Article summary", editedSummary)
   })
 })
 
