@@ -22,6 +22,7 @@ import {
   definePermissionsForSite,
   getResourcePermission,
   isActiveIsomerAdmin,
+  updateUserMainPoc,
   validatePermissionsForManagingUsers,
   validateUserIsIsomerAdmin,
   validateUserIsSiteAdmin,
@@ -1897,5 +1898,50 @@ describe("validatePermissionsForManagingUsers", () => {
     ).rejects.toThrow(
       "You do not have sufficient permissions to perform this action",
     )
+  })
+})
+
+describe("updateUserMainPoc", () => {
+  beforeEach(async () => {
+    await resetTables("AuditLog", "ResourcePermission", "User", "Site")
+  })
+
+  it("should not mark a permission that stopped being Admin", async () => {
+    // Arrange: a concurrent role change replaced the Admin permission
+    const byUser = await setupUser({ email: "admin@example.com" })
+    const user = await setupUser({ email: "test@example.com" })
+    const { site } = await setupSite()
+    await setupAdminPermissions({
+      userId: user.id,
+      siteId: site.id,
+      isDeleted: true,
+    })
+    await setupEditorPermissions({
+      userId: user.id,
+      siteId: site.id,
+    })
+
+    // Act
+    const result = updateUserMainPoc({
+      byUserId: byUser.id,
+      userId: user.id,
+      siteId: site.id,
+      isMainPoc: true,
+    })
+
+    // Assert
+    await expect(result).rejects.toThrow(
+      new TRPCError({
+        code: "NOT_FOUND",
+        message: "Admin permission not found",
+      }),
+    )
+    const permissions = await db
+      .selectFrom("ResourcePermission")
+      .where("userId", "=", user.id)
+      .select(["id", "isMainPoc"])
+      .execute()
+    expect(permissions).toHaveLength(2)
+    expect(permissions.every(({ isMainPoc }) => !isMainPoc)).toBe(true)
   })
 })
