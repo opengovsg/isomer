@@ -316,6 +316,29 @@ describe("auth.email", () => {
         expect(auditLogs).toHaveLength(0)
       })
 
+      it("should not return contact details before Singpass verification", async () => {
+        // Arrange
+        await setupUser({ email: TEST_VALID_EMAIL })
+        await prisma.verificationToken.create({
+          data: {
+            expires: new Date(Date.now() + env.OTP_EXPIRY * 1000),
+            identifier: TEST_OTP_FINGERPRINT,
+            token: VALID_TOKEN_HASH,
+          },
+        })
+
+        // Act
+        const result = await caller.verifyOtp({
+          email: TEST_VALID_EMAIL,
+          token: VALID_OTP,
+        })
+
+        // Assert
+        expect(result).not.toHaveProperty("jobFunctions")
+        expect(result).not.toHaveProperty("designation")
+        expect(result).not.toHaveProperty("detailsConfirmedAt")
+      })
+
       it("should successfully set session on a subsequent valid OTP", async () => {
         // Arrange
         await setupUser({ email: TEST_VALID_EMAIL })

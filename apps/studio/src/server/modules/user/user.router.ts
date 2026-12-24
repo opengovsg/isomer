@@ -13,12 +13,16 @@ import {
   deleteUserOutputSchema,
   getUserInputSchema,
   getUserOutputSchema,
+  hasMainPocInputSchema,
+  hasMainPocOutputSchema,
   isIsomerAdminInputSchema,
   isIsomerAdminOutputSchema,
   listUsersInputSchema,
   listUsersOutputSchema,
   resendInviteInputSchema,
   resendInviteOutputSchema,
+  setMainPocInputSchema,
+  setMainPocOutputSchema,
   updateUserDetailsInputSchema,
   updateUserDetailsOutputSchema,
   updateUserInputSchema,
@@ -31,6 +35,7 @@ import { db, RoleType } from "../database"
 import {
   getResourcePermission,
   isActiveIsomerAdmin,
+  updateUserMainPoc,
   updateUserSitewidePermission,
   validatePermissionsForManagingUsers,
 } from "../permissions/permissions.service"
@@ -39,6 +44,7 @@ import {
   createUserWithPermission,
   deleteUserPermission,
   getUsersQuery,
+  hasMainPoc,
   updateUserDetails,
 } from "./user.service"
 
@@ -240,6 +246,16 @@ export const userRouter = router({
           "ActiveUser.name",
           "ActiveUser.lastLoginAt",
           "ActiveUser.createdAt",
+          "ActiveUser.jobFunctions",
+          "ActiveUser.designation",
+          // Isomer admins are never main POCs, even with a flagged permission
+          (adminType === "isomer"
+            ? eb.lit(false)
+            : eb.fn.coalesce(
+                eb.ref("ActiveResourcePermission.isMainPoc"),
+                eb.val(false),
+              )
+          ).as("isMainPoc"),
           // Isomer admins always have an effective Admin role regardless of
           // any explicit ResourcePermission entry; agency users use coalesce
           // to fall back to Admin only when no explicit role exists.
@@ -325,17 +341,76 @@ export const userRouter = router({
   updateDetails: protectedProcedure
     .input(updateUserDetailsInputSchema)
     .output(updateUserDetailsOutputSchema)
-    .mutation(async ({ ctx, input: { name, phone } }) => {
+    .mutation(async ({ ctx, input }) => {
       // We don't have to check if the user is admin here
       // because we only allow users to update their own details
       // They should be able to update their own details even without any resource permissions
       const updatedUser = await updateUserDetails({
         userId: ctx.user.id,
-        name,
-        phone,
+        ...input,
       })
 
       return pick(updatedUser, ["name", "phone"])
+    }),
+
+  setMainPoc: protectedProcedure
+    .input(setMainPocInputSchema)
+    .output(setMainPocOutputSchema)
+    .mutation(async ({ ctx, input: { siteId, userId, isMainPoc } }) => {
+      await validatePermissionsForManagingUsers({
+        siteId,
+        userId: ctx.user.id,
+        action: "manage",
+      })
+
+      const isSingpassEnabled = getIsSingpassEnabled({
+        gb: ctx.gb,
+      })
+      if (!isSingpassEnabled) {
+        throwSingpassDisabledError()
+      }
+
+      // Same eligibility as hasMainPoc, so every star counts towards it
+      const user = await getUsersQuery({ siteId, adminType: "agency" })
+        .where("ActiveUser.id", "=", userId)
+        .select("ActiveResourcePermission.role")
+        .executeTakeFirst()
+
+      if (!user) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "User not found",
+        })
+      }
+
+      if (user.role !== RoleType.Admin) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "Only Admins can be a main point of contact",
+        })
+      }
+
+      const updatedPermission = await updateUserMainPoc({
+        byUserId: ctx.user.id,
+        userId,
+        siteId,
+        isMainPoc,
+      })
+
+      return pick(updatedPermission, ["userId", "isMainPoc"])
+    }),
+
+  hasMainPoc: protectedProcedure
+    .input(hasMainPocInputSchema)
+    .output(hasMainPocOutputSchema)
+    .query(async ({ ctx, input: { siteId } }) => {
+      await validatePermissionsForManagingUsers({
+        siteId,
+        userId: ctx.user.id,
+        action: "read",
+      })
+
+      return hasMainPoc(siteId)
     }),
 
   isIsomerAdmin: protectedProcedure

@@ -266,7 +266,14 @@ export const updateUserSitewidePermission = async ({
 
     const createdSitePermission = await tx
       .insertInto("ResourcePermission")
-      .values({ userId, siteId, role, resourceId: null }) // because we are updating site-wide permissions
+      // Site-wide permission; only Admins can be main POCs
+      .values({
+        userId,
+        siteId,
+        role,
+        resourceId: null,
+        isMainPoc: role === RoleType.Admin && sitePermissionToRemove.isMainPoc,
+      })
       .returningAll()
       .executeTakeFirstOrThrow()
       .catch((err) => {
@@ -287,6 +294,59 @@ export const updateUserSitewidePermission = async ({
     })
 
     return createdSitePermission
+  })
+}
+
+interface UpdateUserMainPocProps {
+  byUserId: string
+  userId: string
+  siteId: number
+  isMainPoc: boolean
+}
+
+export const updateUserMainPoc = async ({
+  byUserId,
+  userId,
+  siteId,
+  isMainPoc,
+}: UpdateUserMainPocProps) => {
+  return await db.transaction().execute(async (tx) => {
+    // Rechecked under a row lock: a concurrent role change can replace the
+    // Admin row the caller checked with a non-Admin one
+    const before = await tx
+      .selectFrom("ResourcePermission")
+      .where("userId", "=", userId)
+      .where("siteId", "=", siteId)
+      .where("resourceId", "is", null)
+      .where("deletedAt", "is", null)
+      .where("role", "=", RoleType.Admin)
+      .selectAll()
+      .forUpdate()
+      .executeTakeFirst()
+
+    if (!before) {
+      throw new TRPCError({
+        code: "NOT_FOUND",
+        message: "Admin permission not found",
+      })
+    }
+
+    // Updated in place: unlike a role change, this grants no access
+    const after = await tx
+      .updateTable("ResourcePermission")
+      .where("id", "=", before.id)
+      .set({ isMainPoc })
+      .returningAll()
+      .executeTakeFirstOrThrow()
+
+    await logPermissionEvent(tx, {
+      eventType: AuditLogEvent.PermissionUpdate,
+      by: { id: byUserId },
+      delta: { before, after },
+      siteId,
+    })
+
+    return after
   })
 }
 

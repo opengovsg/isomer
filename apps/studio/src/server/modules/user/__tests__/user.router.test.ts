@@ -20,7 +20,17 @@ import {
   MOCK_TEST_PHONE,
   MOCK_TEST_USER_NAME,
 } from "tests/msw/constants"
-import { beforeAll, beforeEach, describe, expect, it } from "vitest"
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest"
+import { SINGPASS_DISABLED_ERROR_MESSAGE } from "~/constants/customErrorMessage"
+import * as growthbookLib from "~/lib/growthbook"
 import { db, jsonb, RoleType } from "~/server/modules/database"
 import { createCallerFactory } from "~/server/trpc"
 import { IsomerAdminRole } from "~prisma/generated/generatedEnums"
@@ -997,6 +1007,86 @@ describe("user.router", () => {
   })
 
   describe("list", () => {
+    it("should return job functions, designation and main POC flag", async () => {
+      // Arrange
+      await setupEditorPermissions({ userId: session.userId, siteId })
+      const user = await setupUser({ email: TEST_EMAIL })
+      await db
+        .updateTable("User")
+        .where("id", "=", user.id)
+        .set({ jobFunctions: ["ItOfficer"], designation: "Deputy Director" })
+        .execute()
+      const permission = await setupAdminPermissions({
+        userId: user.id,
+        siteId,
+      })
+      await db
+        .updateTable("ResourcePermission")
+        .where("id", "=", permission.id)
+        .set({ isMainPoc: true })
+        .execute()
+
+      // Act
+      const result = await caller.list({ siteId })
+
+      // Assert
+      expect(result).toContainEqual(
+        expect.objectContaining({
+          id: user.id,
+          jobFunctions: ["ItOfficer"],
+          designation: "Deputy Director",
+          isMainPoc: true,
+        }),
+      )
+      expect(result).toContainEqual(
+        expect.objectContaining({
+          id: session.userId,
+          jobFunctions: [],
+          designation: null,
+          isMainPoc: false,
+        }),
+      )
+    })
+
+    it("should return isMainPoc as false for Isomer admins", async () => {
+      // Arrange
+      await setupEditorPermissions({ userId: session.userId, siteId })
+      const isomerAdmin = await setupUser({ email: "isomer@open.gov.sg" })
+      await setupIsomerAdmin({ userId: isomerAdmin.id })
+
+      // Act
+      const result = await caller.list({ siteId, adminType: "isomer" })
+
+      // Assert
+      expect(result).toEqual([
+        expect.objectContaining({ id: isomerAdmin.id, isMainPoc: false }),
+      ])
+    })
+
+    it("should return isMainPoc as false for Isomer admins with a flagged permission", async () => {
+      // Arrange: starred before becoming an Isomer admin
+      await setupEditorPermissions({ userId: session.userId, siteId })
+      const isomerAdmin = await setupUser({ email: "isomer@open.gov.sg" })
+      await setupIsomerAdmin({ userId: isomerAdmin.id })
+      const permission = await setupAdminPermissions({
+        userId: isomerAdmin.id,
+        siteId,
+      })
+      await db
+        .updateTable("ResourcePermission")
+        .where("id", "=", permission.id)
+        .set({ isMainPoc: true })
+        .execute()
+
+      // Act
+      const result = await caller.list({ siteId, adminType: "isomer" })
+
+      // Assert
+      expect(result).toEqual([
+        expect.objectContaining({ id: isomerAdmin.id, isMainPoc: false }),
+      ])
+    })
+
     it("should throw 401 if not logged in", async () => {
       const unauthedSession = applySession()
       const unauthedCaller = createCaller(createMockRequest(unauthedSession))
@@ -1447,6 +1537,37 @@ describe("user.router", () => {
   })
 
   describe("update", () => {
+    it("should clear the main POC flag when an Admin's role changes", async () => {
+      // Arrange
+      await setupAdminPermissions({ userId: session.userId, siteId })
+      const user = await setupUser({ email: TEST_EMAIL })
+      const permission = await setupAdminPermissions({
+        userId: user.id,
+        siteId,
+      })
+      await db
+        .updateTable("ResourcePermission")
+        .where("id", "=", permission.id)
+        .set({ isMainPoc: true })
+        .execute()
+
+      // Act
+      await caller.update({ siteId, userId: user.id, role: RoleType.Publisher })
+
+      // Assert
+      const activePermission = await db
+        .selectFrom("ResourcePermission")
+        .where("userId", "=", user.id)
+        .where("siteId", "=", siteId)
+        .where("deletedAt", "is", null)
+        .selectAll()
+        .executeTakeFirstOrThrow()
+      expect(activePermission).toMatchObject({
+        role: RoleType.Publisher,
+        isMainPoc: false,
+      })
+    })
+
     it("should throw 401 if not logged in", async () => {
       const unauthedSession = applySession()
       const unauthedCaller = createCaller(createMockRequest(unauthedSession))
@@ -2083,7 +2204,12 @@ describe("user.router", () => {
               phone: MOCK_TEST_PHONE,
             }),
             after: expect.objectContaining(
-              omit(updatedUser, ["createdAt", "updatedAt", "deletedAt"]),
+              omit(updatedUser, [
+                "createdAt",
+                "updatedAt",
+                "deletedAt",
+                "detailsConfirmedAt",
+              ]),
             ),
           }),
         })
@@ -2184,7 +2310,12 @@ describe("user.router", () => {
                 phone: MOCK_TEST_PHONE,
               }),
               after: expect.objectContaining(
-                omit(updatedUser, ["createdAt", "updatedAt", "deletedAt"]),
+                omit(updatedUser, [
+                  "createdAt",
+                  "updatedAt",
+                  "deletedAt",
+                  "detailsConfirmedAt",
+                ]),
               ),
             }),
           })
@@ -2223,7 +2354,12 @@ describe("user.router", () => {
               phone: MOCK_TEST_PHONE,
             }),
             after: expect.objectContaining(
-              omit(updatedUser, ["createdAt", "updatedAt", "deletedAt"]),
+              omit(updatedUser, [
+                "createdAt",
+                "updatedAt",
+                "deletedAt",
+                "detailsConfirmedAt",
+              ]),
             ),
           }),
         })
@@ -2261,7 +2397,12 @@ describe("user.router", () => {
                 phone: MOCK_TEST_PHONE,
               }),
               after: expect.objectContaining(
-                omit(updatedUser, ["createdAt", "updatedAt", "deletedAt"]),
+                omit(updatedUser, [
+                  "createdAt",
+                  "updatedAt",
+                  "deletedAt",
+                  "detailsConfirmedAt",
+                ]),
               ),
             }),
           })
@@ -2303,10 +2444,409 @@ describe("user.router", () => {
             phone: MOCK_TEST_PHONE,
           }),
           after: expect.objectContaining(
-            omit(updatedUser, ["createdAt", "updatedAt", "deletedAt"]),
+            omit(updatedUser, [
+              "createdAt",
+              "updatedAt",
+              "deletedAt",
+              "detailsConfirmedAt",
+            ]),
           ),
         }),
       })
+    })
+
+    describe("site contact fields", () => {
+      const name = "Test User"
+      const phone = "81234567"
+
+      const getUpdatedUser = () =>
+        db
+          .selectFrom("User")
+          .where("id", "=", session.userId!)
+          .selectAll()
+          .executeTakeFirstOrThrow()
+
+      it("should save job functions and designation and confirm the details", async () => {
+        // Arrange
+        const before = new Date()
+
+        // Act
+        await caller.updateDetails({
+          name,
+          phone,
+          jobFunctions: ["ItOfficer", "VendorOrTemp"],
+          designation: "  Developer  ",
+        })
+
+        // Assert
+        const updatedUser = await getUpdatedUser()
+        expect(updatedUser).toMatchObject({
+          jobFunctions: ["ItOfficer", "VendorOrTemp"],
+          designation: "Developer",
+        })
+        expect(
+          updatedUser.detailsConfirmedAt?.getTime(),
+        ).toBeGreaterThanOrEqual(before.getTime())
+      })
+
+      it("should confirm the details when only name and phone are given", async () => {
+        // Act
+        await caller.updateDetails({ name, phone })
+
+        // Assert
+        const updatedUser = await getUpdatedUser()
+        expect(updatedUser).toMatchObject({
+          jobFunctions: [],
+          designation: null,
+          detailsConfirmedAt: expect.any(Date),
+        })
+      })
+
+      it("should throw if no job function is selected", async () => {
+        // Act & Assert
+        await expect(
+          caller.updateDetails({ name, phone, jobFunctions: [] }),
+        ).rejects.toThrow("Select at least one job function")
+      })
+
+      it("should throw if a job function is not in the list", async () => {
+        // Act & Assert
+        await expect(
+          caller.updateDetails({
+            name,
+            phone,
+            jobFunctions: ["Astronaut"] as never,
+          }),
+        ).rejects.toThrow(TRPCError)
+      })
+
+      it("should throw if designation is blank", async () => {
+        // Act & Assert
+        await expect(
+          caller.updateDetails({ name, phone, designation: "  " }),
+        ).rejects.toThrow("Enter your designation")
+      })
+    })
+  })
+
+  describe("setMainPoc", () => {
+    afterEach(() => {
+      vi.restoreAllMocks()
+    })
+
+    it.each([true, false])(
+      "should throw 403 and change nothing when Singpass is disabled (isMainPoc: %s)",
+      async (isMainPoc) => {
+        // Arrange
+        vi.spyOn(growthbookLib, "getIsSingpassEnabled").mockReturnValue(false)
+        await setupAdminPermissions({ userId: session.userId, siteId })
+        const user = await setupUser({ email: TEST_EMAIL })
+        const permission = await setupAdminPermissions({
+          userId: user.id,
+          siteId,
+        })
+        await db
+          .updateTable("ResourcePermission")
+          .where("id", "=", permission.id)
+          .set({ isMainPoc: !isMainPoc })
+          .execute()
+
+        // Act
+        const result = caller.setMainPoc({
+          siteId,
+          userId: user.id,
+          isMainPoc,
+        })
+
+        // Assert
+        await expect(result).rejects.toThrow(
+          new TRPCError({
+            code: "FORBIDDEN",
+            message: SINGPASS_DISABLED_ERROR_MESSAGE,
+          }),
+        )
+        const permissions = await db
+          .selectFrom("ResourcePermission")
+          .where("userId", "=", user.id)
+          .selectAll()
+          .execute()
+        expect(permissions).toEqual([
+          expect.objectContaining({
+            id: permission.id,
+            isMainPoc: !isMainPoc,
+            deletedAt: null,
+          }),
+        ])
+        const auditLogs = await db.selectFrom("AuditLog").selectAll().execute()
+        expect(auditLogs).toHaveLength(0)
+      },
+    )
+
+    it("should throw 403 if user is not admin of the site", async () => {
+      // Arrange
+      await setupEditorPermissions({ userId: session.userId, siteId })
+      const user = await setupUser({ email: TEST_EMAIL })
+      await setupEditorPermissions({ userId: user.id, siteId })
+
+      // Act
+      const result = caller.setMainPoc({
+        siteId,
+        userId: user.id,
+        isMainPoc: true,
+      })
+
+      // Assert
+      await expect(result).rejects.toThrow(
+        new TRPCError({
+          code: "FORBIDDEN",
+          message:
+            "You do not have sufficient permissions to perform this action",
+        }),
+      )
+      const auditLogs = await db.selectFrom("AuditLog").selectAll().execute()
+      expect(auditLogs).toHaveLength(0)
+    })
+
+    it("should throw 404 if user has no permission on the site", async () => {
+      // Arrange
+      await setupAdminPermissions({ userId: session.userId, siteId })
+      const user = await setupUser({ email: TEST_EMAIL })
+
+      // Act
+      const result = caller.setMainPoc({
+        siteId,
+        userId: user.id,
+        isMainPoc: true,
+      })
+
+      // Assert
+      await expect(result).rejects.toThrow(
+        new TRPCError({
+          code: "NOT_FOUND",
+          message: "User not found",
+        }),
+      )
+    })
+
+    it("should throw 404 if the user is an Isomer admin", async () => {
+      // Arrange
+      await setupAdminPermissions({ userId: session.userId, siteId })
+      const user = await setupUser({ email: TEST_EMAIL })
+      await setupAdminPermissions({ userId: user.id, siteId })
+      await setupIsomerAdmin({ userId: user.id })
+
+      // Act
+      const result = caller.setMainPoc({
+        siteId,
+        userId: user.id,
+        isMainPoc: true,
+      })
+
+      // Assert
+      await expect(result).rejects.toThrow(
+        new TRPCError({ code: "NOT_FOUND", message: "User not found" }),
+      )
+      const auditLogs = await db.selectFrom("AuditLog").selectAll().execute()
+      expect(auditLogs).toHaveLength(0)
+    })
+
+    it("should throw 404 if the user is deleted", async () => {
+      // Arrange
+      await setupAdminPermissions({ userId: session.userId, siteId })
+      const user = await setupUser({ email: TEST_EMAIL })
+      await setupAdminPermissions({ userId: user.id, siteId })
+      await db
+        .updateTable("User")
+        .where("id", "=", user.id)
+        .set({ deletedAt: new Date() })
+        .execute()
+
+      // Act
+      const result = caller.setMainPoc({
+        siteId,
+        userId: user.id,
+        isMainPoc: true,
+      })
+
+      // Assert
+      await expect(result).rejects.toThrow(
+        new TRPCError({ code: "NOT_FOUND", message: "User not found" }),
+      )
+      const auditLogs = await db.selectFrom("AuditLog").selectAll().execute()
+      expect(auditLogs).toHaveLength(0)
+    })
+
+    it("should throw 400 if the user is not an Admin", async () => {
+      // Arrange
+      await setupAdminPermissions({ userId: session.userId, siteId })
+      const user = await setupUser({ email: TEST_EMAIL })
+      await setupEditorPermissions({ userId: user.id, siteId })
+
+      // Act
+      const result = caller.setMainPoc({
+        siteId,
+        userId: user.id,
+        isMainPoc: true,
+      })
+
+      // Assert
+      await expect(result).rejects.toThrow(
+        new TRPCError({
+          code: "BAD_REQUEST",
+          message: "Only Admins can be a main point of contact",
+        }),
+      )
+      const auditLogs = await db.selectFrom("AuditLog").selectAll().execute()
+      expect(auditLogs).toHaveLength(0)
+    })
+
+    it("should update the permission in place and log a PermissionUpdate event", async () => {
+      // Arrange
+      await setupAdminPermissions({ userId: session.userId, siteId })
+      const user = await setupUser({ email: TEST_EMAIL })
+      const permission = await setupAdminPermissions({
+        userId: user.id,
+        siteId,
+      })
+
+      // Act
+      const result = await caller.setMainPoc({
+        siteId,
+        userId: user.id,
+        isMainPoc: true,
+      })
+
+      // Assert
+      expect(result).toEqual({ userId: user.id, isMainPoc: true })
+      const permissions = await db
+        .selectFrom("ResourcePermission")
+        .where("userId", "=", user.id)
+        .selectAll()
+        .execute()
+      expect(permissions).toEqual([
+        expect.objectContaining({
+          id: permission.id,
+          role: RoleType.Admin,
+          isMainPoc: true,
+          deletedAt: null,
+        }),
+      ])
+      const auditLogs = await db.selectFrom("AuditLog").selectAll().execute()
+      expect(auditLogs).toHaveLength(1)
+      expect(auditLogs[0]).toMatchObject({
+        eventType: "PermissionUpdate",
+        userId: session.userId,
+        siteId,
+        delta: {
+          before: expect.objectContaining({ isMainPoc: false }),
+          after: expect.objectContaining({ isMainPoc: true }),
+        },
+      })
+    })
+
+    it("should allow Isomer admins to set the flag", async () => {
+      // Arrange
+      await setupIsomerAdmin({ userId: session.userId! })
+      const user = await setupUser({ email: TEST_EMAIL })
+      await setupAdminPermissions({ userId: user.id, siteId })
+
+      // Act
+      const result = await caller.setMainPoc({
+        siteId,
+        userId: user.id,
+        isMainPoc: true,
+      })
+
+      // Assert
+      expect(result).toEqual({ userId: user.id, isMainPoc: true })
+    })
+  })
+
+  describe("hasMainPoc", () => {
+    it("should throw 403 if user does not have any permissions to the site", async () => {
+      // Act
+      const result = caller.hasMainPoc({ siteId })
+
+      // Assert
+      await expect(result).rejects.toThrow(
+        new TRPCError({
+          code: "FORBIDDEN",
+          message:
+            "You do not have sufficient permissions to perform this action",
+        }),
+      )
+    })
+
+    it("should return false if no one on the site is the main POC", async () => {
+      // Arrange
+      await setupEditorPermissions({ userId: session.userId, siteId })
+
+      // Act
+      const result = await caller.hasMainPoc({ siteId })
+
+      // Assert
+      expect(result).toBe(false)
+    })
+
+    it("should return true if a user on the site is the main POC", async () => {
+      // Arrange
+      const permission = await setupAdminPermissions({
+        userId: session.userId,
+        siteId,
+      })
+      await db
+        .updateTable("ResourcePermission")
+        .where("id", "=", permission.id)
+        .set({ isMainPoc: true })
+        .execute()
+
+      // Act
+      const result = await caller.hasMainPoc({ siteId })
+
+      // Assert
+      expect(result).toBe(true)
+    })
+
+    it("should ignore main POC flags on non-Admin permissions", async () => {
+      // Arrange
+      const permission = await setupEditorPermissions({
+        userId: session.userId,
+        siteId,
+      })
+      await db
+        .updateTable("ResourcePermission")
+        .where("id", "=", permission.id)
+        .set({ isMainPoc: true })
+        .execute()
+
+      // Act
+      const result = await caller.hasMainPoc({ siteId })
+
+      // Assert
+      expect(result).toBe(false)
+    })
+
+    it("should ignore main POC flags on removed permissions", async () => {
+      // Arrange
+      await setupEditorPermissions({ userId: session.userId, siteId })
+      const user = await setupUser({ email: TEST_EMAIL })
+      const permission = await setupAdminPermissions({
+        userId: user.id,
+        siteId,
+        isDeleted: true,
+        useCurrentTime: true,
+      })
+      await db
+        .updateTable("ResourcePermission")
+        .where("id", "=", permission.id)
+        .set({ isMainPoc: true })
+        .execute()
+
+      // Act
+      const result = await caller.hasMainPoc({ siteId })
+
+      // Assert
+      expect(result).toBe(false)
     })
   })
 
