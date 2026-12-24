@@ -86,6 +86,28 @@ export const Results: Story = {
   },
 }
 
+export const ShowInFolder: Story = {
+  parameters: {
+    msw: {
+      handlers: [...SHARED_HANDLERS, resourceHandlers.search.results()],
+    },
+  },
+  play: async (context) => {
+    await Results.play?.(context)
+    const screen = within(context.canvasElement.ownerDocument.body)
+    const [showInFolderButton] = await screen.findAllByRole("link", {
+      name: "Show in folder",
+    })
+    if (!showInFolderButton) {
+      throw new Error("Expected a Show in folder button")
+    }
+
+    // Focus reveals the button, since play functions can't trigger CSS :hover
+    showInFolderButton.focus()
+    await userEvent.hover(showInFolderButton)
+  },
+}
+
 export const Loading: Story = {
   parameters: {
     msw: {

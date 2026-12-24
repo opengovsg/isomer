@@ -10,6 +10,7 @@ export interface SearchResultResource {
   title: string
   type: ResourceType
   parentId: string | null
+  parentType: ResourceType | null
   lastUpdatedAt: Date | null
   fullPermalink: string
 }
