@@ -4,6 +4,7 @@ import { addSeconds, subMinutes } from "date-fns"
 import MockDate from "mockdate"
 import { auth } from "tests/integration/helpers/auth"
 import { resetTables } from "tests/integration/helpers/db"
+import { mockGrowthBook } from "tests/integration/helpers/growthbook/mockInstance"
 import { applyAuthedSession } from "tests/integration/helpers/iron-session"
 import {
   setupFolder,
@@ -79,7 +80,11 @@ describe("schedulePublishingJob", async () => {
       })
 
       // Act
-      const resourceSiteMap = await publishScheduledResources(true, FIXED_NOW)
+      const resourceSiteMap = await publishScheduledResources(
+        true,
+        FIXED_NOW,
+        mockGrowthBook,
+      )
 
       // Assert
       // expect a version to be created for the resource, since the resource is published
@@ -125,7 +130,7 @@ describe("schedulePublishingJob", async () => {
       })
 
       // Act
-      await publishScheduledResources(true, FIXED_NOW)
+      await publishScheduledResources(true, FIXED_NOW, mockGrowthBook)
 
       // Assert
       // expect a version to be created for the resource, since the resource is published
@@ -160,7 +165,11 @@ describe("schedulePublishingJob", async () => {
         .mockResolvedValue()
 
       // Act
-      const result = await publishScheduledResources(true, FIXED_NOW)
+      const result = await publishScheduledResources(
+        true,
+        FIXED_NOW,
+        mockGrowthBook,
+      )
 
       // Assert
       // expect no version to be created for the resource, since the publish failed
@@ -225,7 +234,11 @@ describe("schedulePublishingJob", async () => {
         .mockResolvedValue()
 
       // Act
-      const result = await publishScheduledResources(true, FIXED_NOW)
+      const result = await publishScheduledResources(
+        true,
+        FIXED_NOW,
+        mockGrowthBook,
+      )
 
       // Assert
       expect(sendFailedPublishEmailSpy).toHaveBeenCalledTimes(1)
@@ -287,7 +300,11 @@ describe("schedulePublishingJob", async () => {
       )
 
       // Act
-      const result = await publishScheduledResources(true, FIXED_NOW)
+      const result = await publishScheduledResources(
+        true,
+        FIXED_NOW,
+        mockGrowthBook,
+      )
 
       // Assert
       expect(publishPageResourceSpy).toHaveBeenCalledTimes(1)
@@ -339,7 +356,11 @@ describe("schedulePublishingJob", async () => {
         .mockResolvedValue()
 
       // Act
-      const result = await publishScheduledResources(true, FIXED_NOW)
+      const result = await publishScheduledResources(
+        true,
+        FIXED_NOW,
+        mockGrowthBook,
+      )
 
       // Assert: the action never runs on behalf of a deactivated user
       expect(publishPageResourceSpy).not.toHaveBeenCalled()
@@ -369,7 +390,11 @@ describe("schedulePublishingJob", async () => {
         .mockResolvedValue()
 
       // Act
-      const result = await publishScheduledResources(true, FIXED_NOW)
+      const result = await publishScheduledResources(
+        true,
+        FIXED_NOW,
+        mockGrowthBook,
+      )
 
       // Assert: the action never runs without a fresh permission check,
       // and it's handled like any other failure (logged + failure email)
@@ -437,7 +462,11 @@ describe("schedulePublishingJob", async () => {
         })
 
       // Act
-      const result = await publishScheduledResources(true, FIXED_NOW)
+      const result = await publishScheduledResources(
+        true,
+        FIXED_NOW,
+        mockGrowthBook,
+      )
 
       // Assert
       expect(emailServiceSpy).toHaveBeenCalledTimes(1)
@@ -490,7 +519,11 @@ describe("schedulePublishingJob", async () => {
       })
 
       // Act
-      const resourceSiteMap = await publishScheduledResources(true, FIXED_NOW)
+      const resourceSiteMap = await publishScheduledResources(
+        true,
+        FIXED_NOW,
+        mockGrowthBook,
+      )
 
       // Assert — the resource is unpublished, not republished
       const updated = await db
@@ -533,7 +566,11 @@ describe("schedulePublishingJob", async () => {
         .mockResolvedValue()
 
       // Act
-      const result = await publishScheduledResources(true, FIXED_NOW)
+      const result = await publishScheduledResources(
+        true,
+        FIXED_NOW,
+        mockGrowthBook,
+      )
 
       // Assert
       expect(unpublishPageResourceSpy).not.toHaveBeenCalled()
@@ -570,7 +607,7 @@ describe("schedulePublishingJob", async () => {
         "unpublishPageResource",
       )
 
-      await publishScheduledResources(true, FIXED_NOW)
+      await publishScheduledResources(true, FIXED_NOW, mockGrowthBook)
 
       expect(publishPageResourceSpy).not.toHaveBeenCalled()
       expect(unpublishPageResourceSpy).toHaveBeenCalledWith(
@@ -592,7 +629,7 @@ describe("schedulePublishingJob", async () => {
         siteId: site.id,
       })
 
-      await publishScheduledResources(true, FIXED_NOW)
+      await publishScheduledResources(true, FIXED_NOW, mockGrowthBook)
 
       const updated = await db
         .selectFrom("Resource")
@@ -630,7 +667,11 @@ describe("schedulePublishingJob", async () => {
         .spyOn(emailService, "sendFailedUnpublishEmail")
         .mockResolvedValue()
 
-      const result = await publishScheduledResources(true, FIXED_NOW)
+      const result = await publishScheduledResources(
+        true,
+        FIXED_NOW,
+        mockGrowthBook,
+      )
 
       expect(result[site.id]).toBeUndefined()
       expect(sendFailedPublishEmailSpy).not.toHaveBeenCalled()
@@ -679,7 +720,11 @@ describe("schedulePublishingJob", async () => {
         .spyOn(emailService, "sendFailedUnpublishEmail")
         .mockResolvedValue()
 
-      const result = await publishScheduledResources(true, FIXED_NOW)
+      const result = await publishScheduledResources(
+        true,
+        FIXED_NOW,
+        mockGrowthBook,
+      )
 
       expect(result[site.id]).toBeUndefined()
       expect(sendFailedUnpublishEmailSpy).toHaveBeenCalledTimes(1)
@@ -728,7 +773,11 @@ describe("schedulePublishingJob", async () => {
         .mockResolvedValue()
 
       // Act
-      const result = await publishScheduledResources(true, FIXED_NOW)
+      const result = await publishScheduledResources(
+        true,
+        FIXED_NOW,
+        mockGrowthBook,
+      )
 
       // Assert: both unpublished, no spurious failure on the IndexPage
       expect(sendFailedUnpublishEmailSpy).not.toHaveBeenCalled()
@@ -786,7 +835,11 @@ describe("schedulePublishingJob", async () => {
         .mockResolvedValue()
 
       // Act
-      const result = await publishScheduledResources(true, FIXED_NOW)
+      const result = await publishScheduledResources(
+        true,
+        FIXED_NOW,
+        mockGrowthBook,
+      )
 
       // Assert: both unpublished, no spurious failure on the IndexPage
       expect(sendFailedUnpublishEmailSpy).not.toHaveBeenCalled()
@@ -841,7 +894,11 @@ describe("schedulePublishingJob", async () => {
         .mockResolvedValue()
 
       // Act
-      const result = await publishScheduledResources(true, FIXED_NOW)
+      const result = await publishScheduledResources(
+        true,
+        FIXED_NOW,
+        mockGrowthBook,
+      )
 
       // Assert: both published, no spurious failure on the child
       expect(sendFailedPublishEmailSpy).not.toHaveBeenCalled()
@@ -911,7 +968,11 @@ describe("schedulePublishingJob", async () => {
         .mockResolvedValue()
 
       // Act
-      const result = await publishScheduledResources(true, FIXED_NOW)
+      const result = await publishScheduledResources(
+        true,
+        FIXED_NOW,
+        mockGrowthBook,
+      )
 
       // Assert: all three unpublished, no spurious failures anywhere in the chain
       expect(sendFailedUnpublishEmailSpy).not.toHaveBeenCalled()

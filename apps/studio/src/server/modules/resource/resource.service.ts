@@ -52,7 +52,11 @@ import type {
   User,
 } from "../database"
 import type { SearchResultResource } from "./resource.types"
-import { syncDraftAssetLinks } from "../asset/assetUsage.service"
+import {
+  publishResourceAssetUsage,
+  syncDraftAssetLinks,
+  unpublishResourceAssetUsage,
+} from "../asset/assetUsage.service"
 import { logPublishEvent, logRedirectEvent } from "../audit/audit.service"
 import { publishSite } from "../aws/codebuild.service"
 import { db, jsonb, ResourceState, ResourceType, sql } from "../database"
@@ -2102,6 +2106,7 @@ const clearScheduledResource = (
 
 interface PublishPageResourceArgs {
   logger: Logger<string>
+  gb: GrowthBook
   userId: string
   siteId: number
   resourceId: string
@@ -2114,6 +2119,7 @@ interface PublishPageResourceArgs {
 
 export const publishPageResource = async ({
   logger,
+  gb,
   siteId,
   resourceId,
   userId,
@@ -2212,6 +2218,8 @@ export const publishPageResource = async ({
       )
       return
     }
+
+    await publishResourceAssetUsage(tx, { gb, resourceId: fullResource.id })
 
     // Non-blocking: publish does not gate on schema (historical content predates
     // today's stricter schema, and blocking would strand existing live pages).
@@ -2329,6 +2337,7 @@ export const publishPageResource = async ({
 
 interface UnpublishPageResourceArgs {
   logger: Logger<string>
+  gb: GrowthBook
   userId: string
   siteId: number
   resourceId: string
@@ -2387,6 +2396,7 @@ export const assertUnpublishableResourceType = async (
  */
 export const unpublishPageResource = async ({
   logger,
+  gb,
   siteId,
   resourceId,
   userId,
@@ -2495,6 +2505,12 @@ export const unpublishPageResource = async ({
       },
       tx,
     )
+
+    await unpublishResourceAssetUsage(tx, {
+      gb,
+      resourceId: targetResourceId,
+      hadDraft: fullResource.draftBlobId !== null,
+    })
 
     await logPublishEvent(tx, {
       siteId,

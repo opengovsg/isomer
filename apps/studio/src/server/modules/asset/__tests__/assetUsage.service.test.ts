@@ -4,12 +4,14 @@ import {
   setupFolder,
   setupPageResource,
   setupSite,
+  setupUser,
 } from "tests/integration/helpers/seed"
 import { IS_ASSET_REGISTRY_ENABLED_FEATURE_KEY } from "~/lib/growthbook"
 import {
   applyGrowthBookOverride,
   mockFeatureFlags,
 } from "~/lib/growthbookOffline"
+import { createBaseLogger } from "~/lib/logger"
 import {
   AssetLinkSource,
   AssetStatus,
@@ -17,7 +19,11 @@ import {
 } from "~prisma/generated/generatedEnums"
 
 import { db } from "../../database"
-import { updateBlobById } from "../../resource/resource.service"
+import {
+  publishPageResource,
+  unpublishPageResource,
+  updateBlobById,
+} from "../../resource/resource.service"
 import {
   deleteAssetLinksForResourceTree,
   lockAssets,
@@ -280,6 +286,182 @@ describe("syncDraftAssetLinks via updateBlobById", () => {
     // Assert
     expect(await linksOf(otherAsset.id)).toEqual([])
     expect(await db.selectFrom("AssetLink").selectAll().execute()).toEqual([])
+  })
+})
+
+describe("asset usage across publish and unpublish", () => {
+  const logger = createBaseLogger({ path: "assetUsage.service.test" })
+  let siteId: number
+  let pageId: string
+  let userId: string
+  let assetId: string
+
+  const withAsset = () => pageContent(`/${siteId}/${UUID_A}/image.png`)
+
+  const save = (content: ReturnType<typeof pageContent>) =>
+    db.transaction().execute((tx) =>
+      updateBlobById(tx, {
+        pageId: Number(pageId),
+        siteId,
+        content,
+        gb: mockGrowthBook,
+      }),
+    )
+
+  const publish = () =>
+    publishPageResource({
+      logger,
+      gb: mockGrowthBook,
+      siteId,
+      resourceId: pageId,
+      userId,
+    })
+
+  const unpublish = () =>
+    unpublishPageResource({
+      logger,
+      gb: mockGrowthBook,
+      siteId,
+      resourceId: pageId,
+      userId,
+    })
+
+  const usage = async () => {
+    const link = await db
+      .selectFrom("AssetLink")
+      .where("assetId", "=", assetId)
+      .select(["usedInDraft", "usedInPublished"])
+      .executeTakeFirstOrThrow()
+    const { unreferencedAt } = await db
+      .selectFrom("Asset")
+      .where("id", "=", assetId)
+      .select("unreferencedAt")
+      .executeTakeFirstOrThrow()
+    return { ...link, isUnreferenced: unreferencedAt !== null }
+  }
+
+  beforeEach(async () => {
+    await resetTables("AssetLink", "Asset", "Version", "Resource", "Site")
+    applyGrowthBookOverride(
+      mockGrowthBook,
+      IS_ASSET_REGISTRY_ENABLED_FEATURE_KEY,
+      true,
+    )
+    const user = await setupUser({})
+    userId = user.id
+    const { site, page } = await setupPageResource({
+      resourceType: ResourceType.Page,
+    })
+    siteId = site.id
+    pageId = page.id
+    const asset = await db
+      .insertInto("Asset")
+      .values({
+        siteId,
+        s3Key: `${siteId}/${UUID_A}/image.png`,
+        status: AssetStatus.UPLOADED,
+      })
+      .returningAll()
+      .executeTakeFirstOrThrow()
+    assetId = asset.id
+    await save(withAsset())
+  })
+
+  afterEach(() => {
+    mockGrowthBook.setForcedFeatures(mockFeatureFlags)
+  })
+
+  it("moves draft usage to published usage on publish", async () => {
+    // Act
+    await publish()
+
+    // Assert
+    expect(await usage()).toEqual({
+      usedInDraft: false,
+      usedInPublished: true,
+      isUnreferenced: false,
+    })
+  })
+
+  it("keeps the live page's usage when the next draft drops the asset", async () => {
+    // Arrange: saved with the asset in beforeEach, then published
+    await publish()
+
+    // Act
+    await save(pageContent())
+
+    // Assert
+    expect(await usage()).toEqual({
+      usedInDraft: false,
+      usedInPublished: true,
+      isUnreferenced: false,
+    })
+  })
+
+  it("drops published usage when a republished draft no longer uses the asset", async () => {
+    // Arrange
+    await publish()
+    await save(pageContent())
+
+    // Act
+    await publish()
+
+    // Assert
+    expect(await usage()).toEqual({
+      usedInDraft: false,
+      usedInPublished: false,
+      isUnreferenced: true,
+    })
+  })
+
+  it("carries published usage into the cloned draft on unpublish", async () => {
+    // Arrange
+    await publish()
+
+    // Act
+    await unpublish()
+
+    // Assert
+    expect(await usage()).toEqual({
+      usedInDraft: true,
+      usedInPublished: false,
+      isUnreferenced: false,
+    })
+  })
+
+  it("keeps an existing draft's usage on unpublish", async () => {
+    // Arrange: the pending draft no longer uses the asset
+    await publish()
+    await save(pageContent())
+
+    // Act
+    await unpublish()
+
+    // Assert
+    expect(await usage()).toEqual({
+      usedInDraft: false,
+      usedInPublished: false,
+      isUnreferenced: true,
+    })
+  })
+
+  it("leaves usage alone with the asset registry switched off", async () => {
+    // Arrange
+    applyGrowthBookOverride(
+      mockGrowthBook,
+      IS_ASSET_REGISTRY_ENABLED_FEATURE_KEY,
+      false,
+    )
+
+    // Act
+    await publish()
+
+    // Assert
+    expect(await usage()).toEqual({
+      usedInDraft: true,
+      usedInPublished: false,
+      isUnreferenced: false,
+    })
   })
 })
 
