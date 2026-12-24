@@ -235,3 +235,28 @@ export const ContactDetailsConfirmationDue: Story = {
     ).toBeEnabled()
   },
 }
+
+// A failed Isomer admin check must not force the form on exempt admins
+export const IsomerAdminCheckFailed: Story = {
+  parameters: {
+    growthbook: [createSiteContactsEnabledGbParameters(true)],
+    msw: {
+      handlers: {
+        ...SITE_CONTACTS_HANDLERS,
+        isIsomerAdmin: userHandlers.isIsomerAdmin.error(),
+      },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement.ownerDocument.body)
+    await screen.findByRole("button", { name: MOCK_TEST_USER_NAME })
+
+    await expect(
+      screen.findByText(
+        "Welcome to Isomer Studio! Tell us more about yourself.",
+        undefined,
+        { timeout: 1000 },
+      ),
+    ).rejects.toThrow()
+  },
+}
