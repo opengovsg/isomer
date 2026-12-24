@@ -28,6 +28,7 @@ import { FileAttachment } from "~/components/PageEditor/FileAttachment"
 import { JSON_FORMS_RANKING } from "~/constants/formBuilder"
 import { BRIEF_TOAST_SETTINGS } from "~/constants/toast"
 import { useOptionalEditorDrawerContext } from "~/contexts/useOptionalEditorDrawerContext"
+import { PLACEHOLDER_IMAGE_FILENAME } from "~/features/editing-experience/components/constants"
 import { fetchImageBlob } from "~/features/editing-experience/components/ImageAdjustmentModal/useSaveImageAdjustment"
 import { pageOrLinkSchema } from "~/features/editing-experience/schema"
 import { useQueryParse } from "~/hooks/useQueryParse"
@@ -239,6 +240,12 @@ function JsonFormsImageControl({
       : "cover"
     : undefined
 
+  // The modal owns the fit toggle. Offer it inline when the modal can't open,
+  // unless there is only the placeholder and so no real image to fit.
+  const isPlaceholderImage = data === `/${PLACEHOLDER_IMAGE_FILENAME}`
+  const showInlineImageFit =
+    hasImageFitField && !canAdjust && !isPlaceholderImage
+
   const imageFitPath = [path.split(".").slice(0, -1).join("."), "imageFit"]
     .filter(Boolean)
     .join(".")
@@ -410,9 +417,7 @@ function JsonFormsImageControl({
               </Text>
             </Infobox>
           )}
-          {/* The modal owns the fit toggle. Offer it inline when the modal
-              can't open. */}
-          {hasImageFitField && !canAdjust && (
+          {showInlineImageFit && (
             <FormControl mt="1rem">
               <FormLabel description='Select "Resize image to fit" only if the image has a white background.'>
                 Image display
