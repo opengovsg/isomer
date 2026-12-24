@@ -15,8 +15,10 @@ export const deleteAssetLinksForResourceTree = async (
 ) => {
   if (resourceIds.length === 0) return
 
-  const withSubtree = () =>
-    tx.withRecursive("subtree", (eb) =>
+  // Locked before the delete so a concurrent save sharing these assets sees
+  // the links gone, or this transaction sees its update, never neither
+  const linked = await tx
+    .withRecursive("subtree", (eb) =>
       eb
         .selectFrom("Resource")
         .where("Resource.siteId", "=", siteId)
@@ -31,30 +33,29 @@ export const deleteAssetLinksForResourceTree = async (
             .select("Resource.id"),
         ),
     )
-
-  // Locked before the delete so a concurrent save sharing these assets sees
-  // the links gone, or this transaction sees its update, never neither
-  const linked = await withSubtree()
     .selectFrom("AssetLink")
     .where("AssetLink.resourceId", "in", (eb) =>
       eb.selectFrom("subtree").select("subtree.id"),
     )
-    .select("AssetLink.assetId")
+    .select(["AssetLink.id", "AssetLink.assetId"])
     .execute()
-  await lockAssets(
-    tx,
-    linked.map(({ assetId }) => assetId),
-  )
+  if (linked.length === 0) return
 
-  const deletedLinks = await withSubtree()
+  const assetIds = [...new Set(linked.map(({ assetId }) => assetId))]
+  await lockAssets(tx, assetIds)
+
+  // Only the links read above: one a save adds after that read would delete
+  // an unlocked asset's link, so it is left to fail the RESTRICT resource
+  // delete instead
+  await tx
     .deleteFrom("AssetLink")
-    .where("AssetLink.resourceId", "in", (eb) =>
-      eb.selectFrom("subtree").select("subtree.id"),
+    .where(
+      "AssetLink.id",
+      "in",
+      linked.map(({ id }) => id),
     )
-    .returning("AssetLink.assetId")
     .execute()
 
-  const assetIds = [...new Set(deletedLinks.map(({ assetId }) => assetId))]
   await recalculateUnreferencedAt(tx, assetIds)
 }
 
