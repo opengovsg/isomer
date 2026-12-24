@@ -38,9 +38,14 @@ export const MainPocNudgeModal = ({ siteId }: MainPocNudgeModalProps) => {
   // requiresContactDetails already excludes Isomer admins, who also get an
   // implicit Admin role above. Stars are locked during a Singpass outage.
   const shouldCheck = requiresContactDetails && isSiteAdmin && isSingpassEnabled
-  const { data: hasMainPoc } = trpc.user.hasMainPoc.useQuery(
+  const {
+    data: hasMainPoc,
+    isSuccess: isMainPocCheckSuccess,
+    isFetchedAfterMount,
+  } = trpc.user.hasMainPoc.useQuery(
     { siteId },
-    { enabled: shouldCheck },
+    // A cached answer can predate a star change or the last POC's removal
+    { enabled: shouldCheck, refetchOnMount: "always" },
   )
   const { data: site } = trpc.site.getSiteName.useQuery(
     { siteId },
@@ -65,6 +70,8 @@ export const MainPocNudgeModal = ({ siteId }: MainPocNudgeModalProps) => {
     // Never stack on top of the blocking profile modal
     !isMissingDetails &&
     !isConfirmationDue &&
+    isFetchedAfterMount &&
+    isMainPocCheckSuccess &&
     hasMainPoc === false &&
     !isDismissed
 
