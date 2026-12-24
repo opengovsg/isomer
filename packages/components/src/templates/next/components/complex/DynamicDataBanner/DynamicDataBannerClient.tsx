@@ -25,6 +25,7 @@ const createDynamicDataBannerStyles = tv({
     title: "prose-headline-lg-semibold whitespace-nowrap text-base-content",
     dateAndUrlContainer: "align-center flex justify-center gap-2",
     date: "prose-body-sm whitespace-nowrap text-base-content-medium",
+    dateLoading: "h-4 w-28 animate-pulse rounded-sm bg-[#0000001a]",
     url: "prose-label-md-regular text-link underline-offset-4 visited:text-link-visited hover:text-link-hover hover:underline",
     dataInfoContainer:
       "md:max-lg:col-gap-10 grid grid-cols-3 justify-items-center gap-y-4 md:justify-items-end md:gap-y-2 md:max-lg:grid-cols-[auto,auto,auto] md:max-lg:gap-x-6 lg:flex lg:gap-11",
@@ -52,6 +53,7 @@ type DynamicDataBannerClientProps = Omit<
 
 const DynamicDataBannerUI = ({
   title,
+  date,
   data,
   url,
   label,
@@ -60,6 +62,7 @@ const DynamicDataBannerUI = ({
   DynamicDataBannerClientProps,
   "title" | "label" | "url" | "errorMessageBaseParagraph"
 > & {
+  date?: string
   data: { label: string; value?: string }[]
 }) => {
   const shouldRenderUrl: boolean = !!url && !!label
@@ -92,9 +95,11 @@ const DynamicDataBannerUI = ({
         <div className={compoundStyles.basicInfoContainer()}>
           {!!title && <div className={compoundStyles.title()}>{title}</div>}
           <div className={compoundStyles.dateAndUrlContainer()}>
-            <span className={compoundStyles.date()}>
-              {getSingaporeDateLong()}
-            </span>
+            {date ? (
+              <span className={compoundStyles.date()}>{date}</span>
+            ) : (
+              <div className={compoundStyles.dateLoading()} />
+            )}
             {shouldRenderUrl &&
               renderUrl({ className: compoundStyles.urlHideOnMobile() })}
           </div>
@@ -137,6 +142,8 @@ export const DynamicDataBannerClient = ({
   const [isLoading, setLoading] = useState(true)
   const [isError, setError] = useState(false)
   const [dynamicData, setDynamicData] = useState<Record<string, string>>({})
+  // Set after mount: static HTML is built days before it is viewed.
+  const [date, setDate] = useState<string>()
 
   // This is to ensure that the component is mounted before the query is executed
   // because next.js will attempt to execute the query during static site generation
@@ -144,6 +151,8 @@ export const DynamicDataBannerClient = ({
   // Ref: https://nextjs.org/docs/app/building-your-application/deploying/static-exports#browser-apis
   // Also not using react-query's useQuery hook because it's not compatible with this approach of using useEffect
   useEffect(() => {
+    setDate(getSingaporeDateLong())
+
     // we now have access to fetch here
     fetch(apiEndpoint)
       .then((res) => res.json())
@@ -173,11 +182,12 @@ export const DynamicDataBannerClient = ({
   }
 
   if (data.length !== DYNAMIC_DATA_BANNER_NUMBER_OF_DATA)
-    return <DynamicDataBannerUI data={[]} url={url} label={label} />
+    return <DynamicDataBannerUI date={date} data={[]} url={url} label={label} />
 
   return (
     <DynamicDataBannerUI
       title={!!title ? dynamicData[title] : undefined}
+      date={date}
       data={data.map((singleData) => ({
         label: singleData.label,
         value: isLoading ? undefined : dynamicData[singleData.key] || "-- : --",
