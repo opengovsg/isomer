@@ -6,23 +6,29 @@ import {
 } from "@opengovsg/isomer-components"
 import { TRPCError } from "@trpc/server"
 import { format, isBefore } from "date-fns"
+import { get } from "lodash-es"
 import {
   AuditLogEvent,
   ResourceType,
   ScheduledAction,
 } from "~prisma/generated/generatedEnums"
 
+import type { AuditActor } from "../audit/audit.service"
 import type { Resource } from "../database"
 import { logResourceEvent } from "../audit/audit.service"
 import { db } from "../database"
+import { PG_ERROR_CODES } from "../database/constants"
 import { AncestorScheduledUnpublishLockError } from "../resource/resource.error"
 import {
+  createResourceWithBlob,
   getAncestorIndexPages,
+  getBlobOfResource,
   getDescendantResourceIdsUnsafeForScheduledUnpublish,
   getLockingAncestorIndexPages,
   getPageById,
   resolveEffectiveResourceId,
   UNPUBLISH_PAGE_NOT_FOUND_MESSAGE,
+  updateBlobById,
   updatePageById,
 } from "../resource/resource.service"
 
@@ -447,3 +453,113 @@ export const cancelScheduleUnpublish = async ({
     return updatedPage
   })
 }
+
+// updatePageDraft and createPage are shared by the browser and the MCP tools.
+// Callers check permissions first, as with every service.
+
+interface UpdatePageDraftParams {
+  actor: AuditActor
+  siteId: number
+  pageId: number
+  content: UnwrapTagged<PrismaJson.BlobJsonContent>
+}
+
+export const updatePageDraft = ({
+  actor,
+  siteId,
+  pageId,
+  content,
+}: UpdatePageDraftParams) =>
+  db.transaction().execute(async (tx) => {
+    // Locks the page row, so concurrent draft saves run one at a time and each
+    // logs the state it replaced.
+    const locked = await tx
+      .selectFrom("Resource")
+      .where("id", "=", String(pageId))
+      .where("siteId", "=", siteId)
+      .select("id")
+      .forUpdate()
+      .executeTakeFirst()
+    const resource = await getPageById(tx, { resourceId: pageId, siteId })
+    if (!locked || !resource) {
+      throw new TRPCError({ code: "NOT_FOUND", message: "Resource not found" })
+    }
+
+    const oldBlob = await getBlobOfResource({
+      db: tx,
+      resourceId: String(pageId),
+    })
+    const updatedBlob = await updateBlobById(tx, { pageId, content, siteId })
+    // Re-read: a page's first draft sets its draftBlobId.
+    const updatedResource = await getPageById(tx, {
+      resourceId: pageId,
+      siteId,
+    })
+    if (!updatedResource) {
+      throw new TRPCError({ code: "NOT_FOUND", message: "Resource not found" })
+    }
+
+    await logResourceEvent(tx, {
+      siteId,
+      by: actor,
+      delta: {
+        before: { blob: oldBlob, resource },
+        after: { blob: updatedBlob, resource: updatedResource },
+      },
+      eventType: AuditLogEvent.ResourceUpdate,
+    })
+
+    return updatedBlob
+  })
+
+interface CreatePageParams {
+  actor: AuditActor
+  siteId: number
+  folderId?: number
+  title: string
+  permalink: string
+  layout: (typeof NEW_PAGE_LAYOUT_VALUES)[number]
+}
+
+export const createPage = ({
+  actor,
+  siteId,
+  folderId,
+  title,
+  permalink,
+  layout,
+}: CreatePageParams) =>
+  db
+    .transaction()
+    .execute(async (tx) => {
+      const { resource, blob } = await createResourceWithBlob({
+        db: tx,
+        title,
+        permalink,
+        siteId,
+        parentId: folderId ? String(folderId) : null,
+        blobContent: createDefaultPage({ layout }),
+        type: ResourceType.Page,
+      })
+
+      await logResourceEvent(tx, {
+        siteId,
+        by: actor,
+        delta: { before: null, after: { blob, resource } },
+        eventType: AuditLogEvent.ResourceCreate,
+      })
+
+      return resource
+    })
+    .catch((err) => {
+      if (get(err, "code") === PG_ERROR_CODES.uniqueViolation) {
+        throw new TRPCError({
+          code: "CONFLICT",
+          message: "A resource with the same permalink already exists",
+        })
+      }
+      if (get(err, "code") === PG_ERROR_CODES.foreignKeyViolation) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Site not found" })
+      }
+      throw err
+    })
