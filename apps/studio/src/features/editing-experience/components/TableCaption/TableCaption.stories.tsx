@@ -6,7 +6,8 @@ import { expect, userEvent, waitFor, within } from "storybook/test"
 import { TiptapProseEditor } from "~/features/editing-experience/components/form-builder/renderers/TipTapEditor"
 import { useTextEditor } from "~/features/editing-experience/hooks/useTextEditor/useTextEditor"
 
-import { DEFAULT_TABLE_CAPTION } from "./utils"
+import { revealEmptyTableCaptions } from "./captionValidation"
+import { TABLE_CAPTION_ERROR, TABLE_CAPTION_PLACEHOLDER } from "./TableCaption"
 
 const tableContent = (caption: string) => ({
   type: "table",
@@ -29,14 +30,39 @@ const tableContent = (caption: string) => ({
   ],
 })
 
-const SINGLE_TABLE_PLACEHOLDER_CAPTION: JSONContent = {
+const EMPTY_CAPTION: JSONContent = {
   type: "prose",
-  content: [tableContent(DEFAULT_TABLE_CAPTION)],
+  content: [
+    tableContent(""),
+    {
+      type: "paragraph",
+      content: [{ type: "text", text: "Text after the table" }],
+    },
+  ],
 }
 
 const SINGLE_TABLE_WITH_CAPTION: JSONContent = {
   type: "prose",
   content: [tableContent("Figure 1: Quarterly revenue by department")],
+}
+
+const LONG_CAPTION: JSONContent = {
+  type: "prose",
+  content: [
+    tableContent(
+      "Fees payable by each category of applicant for the 2026 intake, including application, enrolment and miscellaneous fees, before any subsidies, bursaries or grants are applied",
+    ),
+  ],
+}
+
+const HIDDEN_CAPTION: JSONContent = {
+  type: "prose",
+  content: [
+    {
+      ...tableContent("Fees for 2026 intake"),
+      attrs: { caption: "Fees for 2026 intake", showCaption: false },
+    },
+  ],
 }
 
 const WIDE_TABLE: JSONContent = {
@@ -93,65 +119,88 @@ const meta: Meta<typeof TableCaptionHarness> = {
 export default meta
 type Story = StoryObj<typeof TableCaptionHarness>
 
-export const PlaceholderCaption: Story = {
-  args: { initialContent: SINGLE_TABLE_PLACEHOLDER_CAPTION },
+export const EmptyCaption: Story = {
+  args: { initialContent: EMPTY_CAPTION },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
 
+    const textarea = await canvas.findByRole("textbox", {
+      name: "Table caption",
+    })
+    await expect(textarea).toHaveValue("")
+    await expect(textarea).toHaveAttribute(
+      "placeholder",
+      TABLE_CAPTION_PLACEHOLDER,
+    )
     await expect(
-      await canvas.findByText(DEFAULT_TABLE_CAPTION),
-    ).toBeInTheDocument()
+      canvas.getByRole("checkbox", { name: "Show caption" }),
+    ).toBeChecked()
     await expect(
-      await canvas.findByRole("button", { name: "Add table caption" }),
-    ).toHaveTextContent("Add caption")
+      canvas.queryByText(TABLE_CAPTION_ERROR),
+    ).not.toBeInTheDocument()
+  },
+}
+
+export const EmptyCaptionOnSave: Story = {
+  args: { initialContent: EMPTY_CAPTION },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const textarea = await canvas.findByRole("textbox", {
+      name: "Table caption",
+    })
+
+    await expect(revealEmptyTableCaptions()).toBe(true)
+
+    await expect(await canvas.findByText(TABLE_CAPTION_ERROR)).toBeVisible()
+    await expect(textarea).toHaveFocus()
+
+    await userEvent.type(textarea, "Fees for 2026 intake")
+    await waitFor(async () => {
+      await expect(
+        canvas.queryByText(TABLE_CAPTION_ERROR),
+      ).not.toBeInTheDocument()
+    })
+  },
+}
+
+export const TypeCaption: Story = {
+  args: { initialContent: EMPTY_CAPTION },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const textarea = await canvas.findByRole("textbox", {
+      name: "Table caption",
+    })
+
+    await userEvent.type(textarea, "Fees for 2026 intake")
+
+    await expect(textarea).toHaveValue("Fees for 2026 intake")
   },
 }
 
 export const PopulatedCaption: Story = {
   args: { initialContent: SINGLE_TABLE_WITH_CAPTION },
+}
+
+export const LongCaption: Story = {
+  args: { initialContent: LONG_CAPTION },
+}
+
+export const ShowCaptionOff: Story = {
+  args: { initialContent: HIDDEN_CAPTION },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
 
     await expect(
-      await canvas.findByText("Figure 1: Quarterly revenue by department"),
-    ).toBeInTheDocument()
+      await canvas.findByRole("textbox", { name: "Table caption" }),
+    ).toHaveValue("Fees for 2026 intake")
     await expect(
-      await canvas.findByRole("button", { name: "Edit table caption" }),
-    ).toHaveTextContent("Edit caption")
+      canvas.getByRole("checkbox", { name: "Show caption" }),
+    ).not.toBeChecked()
   },
 }
 
 export const OverflowingTable: Story = {
   args: { initialContent: WIDE_TABLE },
-}
-
-export const EditCaptionViaModal: Story = {
-  args: { initialContent: SINGLE_TABLE_PLACEHOLDER_CAPTION },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    const body = within(canvasElement.ownerDocument.body)
-
-    await userEvent.click(
-      await canvas.findByRole("button", { name: "Add table caption" }),
-    )
-
-    const textarea = await body.findByPlaceholderText(
-      "This is the caption for your table",
-    )
-    await userEvent.clear(textarea)
-    await userEvent.type(textarea, "Revenue breakdown by quarter")
-    await userEvent.click(body.getByRole("button", { name: "Save changes" }))
-
-    await waitFor(async () => {
-      await expect(body.queryByText("Table settings")).not.toBeInTheDocument()
-    })
-    await expect(
-      await canvas.findByText("Revenue breakdown by quarter"),
-    ).toBeInTheDocument()
-    await expect(
-      await canvas.findByRole("button", { name: "Edit table caption" }),
-    ).toBeInTheDocument()
-  },
 }
 
 export const ExpandedTable: Story = {

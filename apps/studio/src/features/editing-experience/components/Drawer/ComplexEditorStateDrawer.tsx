@@ -4,7 +4,7 @@ import { Box, Flex, HStack, useDisclosure } from "@chakra-ui/react"
 import { Button, IconButton, useToast } from "@opengovsg/design-system-react"
 import { getComponentSchema } from "@opengovsg/isomer-components"
 import { cloneDeep, isEmpty, isEqual } from "lodash-es"
-import { useCallback, useMemo } from "react"
+import { useCallback, useMemo, useRef } from "react"
 import { BiTrash } from "react-icons/bi"
 import { BRIEF_TOAST_SETTINGS } from "~/constants/toast"
 import { useEditorDrawerContext } from "~/contexts/useEditorDrawerContext"
@@ -21,6 +21,8 @@ import { DeleteBlockModal } from "../DeleteBlockModal"
 import { DiscardChangesModal } from "../DiscardChangesModal"
 import { ErrorProvider, useBuilderErrors } from "../form-builder/ErrorProvider"
 import FormBuilder from "../form-builder/FormBuilder"
+import { revealEmptyTableCaptions } from "../TableCaption/captionValidation"
+import { normalizeTableCaptionsInContent } from "../TableCaption/utils"
 import { uploadModifiedAssets } from "../utils"
 import { DrawerHeader } from "./DrawerHeader"
 
@@ -168,16 +170,27 @@ export default function ComplexEditorStateDrawer(): JSX.Element {
     [currActiveIdx, setPreviewPageState],
   )
 
+  // JsonForms debounces `onChange` by ~10ms, so reading `latestBlockRef` lets
+  // Save capture synchronous edits (such as inline table captions inside
+  // accordion prose) without racing the debounce timer.
+  const latestBlockRef = useRef<IsomerComponent | null>(null)
+
   const handleSave = useCallback(async () => {
-    let newPageState = previewPageState
+    if (revealEmptyTableCaptions()) return
+
+    const latestBlock = latestBlockRef.current
+    if (!latestBlock) return
+
+    const normalizedBlock = normalizeTableCaptionsInContent(latestBlock)
+    const updatedBlocks = Array.from(previewPageState.content)
+    updatedBlocks[currActiveIdx] = normalizedBlock
+    let newPageState = {
+      ...previewPageState,
+      content: updatedBlocks,
+    }
 
     if (modifiedAssets.length > 0) {
-      const updatedBlocks = Array.from(previewPageState.content)
-      const newBlock = cloneDeep(updatedBlocks[currActiveIdx])
-
-      if (!newBlock) {
-        return
-      }
+      const newBlock = cloneDeep(normalizedBlock)
 
       const isUploadingSuccessful = await uploadModifiedAssets({
         block: newBlock,
@@ -312,6 +325,7 @@ export default function ComplexEditorStateDrawer(): JSX.Element {
                 validateFn={validateFn}
                 data={component}
                 handleChange={handleChange}
+                latestDataRef={latestBlockRef}
               />
             </Box>
           </Box>

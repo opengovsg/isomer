@@ -1,9 +1,14 @@
-import type { JsonFormsRendererRegistryEntry } from "@jsonforms/core"
+import type {
+  JsonFormsRendererRegistryEntry,
+  Middleware,
+} from "@jsonforms/core"
 import type { ValidateFunction } from "ajv"
+import type { MutableRefObject } from "react"
 import { rankWith } from "@jsonforms/core"
 import { JsonForms } from "@jsonforms/react"
 import { type TSchema } from "@sinclair/typebox"
 import { groupBy } from "lodash-es"
+import { useCallback } from "react"
 import { JSON_FORMS_RANKING } from "~/constants/formBuilder"
 import { ajv } from "~/utils/ajv"
 
@@ -283,6 +288,7 @@ interface FormBuilderProps<T> {
   validateFn: ValidateFunction<T>
   data: unknown
   handleChange: (data: T) => void
+  latestDataRef?: MutableRefObject<T | null>
 }
 
 export default function FormBuilder<T>({
@@ -290,14 +296,30 @@ export default function FormBuilder<T>({
   validateFn,
   data,
   handleChange,
+  latestDataRef,
 }: FormBuilderProps<T>): JSX.Element {
   const { setErrors } = useBuilderErrors()
+
+  const middleware = useCallback<Middleware>(
+    (state, action, defaultReducer) => {
+      const nextState = defaultReducer(state, action)
+      if (latestDataRef) {
+        const nextData: unknown = nextState.data
+        const hasErrors = Boolean(nextState.errors?.length)
+        latestDataRef.current =
+          !hasErrors && validateFn(nextData) ? nextData : null
+      }
+      return nextState
+    },
+    [latestDataRef, validateFn],
+  )
 
   return (
     <JsonForms
       schema={schema}
       data={data}
       renderers={renderers}
+      middleware={latestDataRef ? middleware : undefined}
       onChange={({ data, errors }) => {
         if (validateFn(data)) {
           handleChange(data)

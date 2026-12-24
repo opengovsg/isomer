@@ -59,4 +59,55 @@ describe("Table layout", () => {
     expect(h1Width / tableWidth).toBeCloseTo(1 / 3, 1)
     expect(h2h3Width / tableWidth).toBeCloseTo(2 / 3, 1)
   })
+
+  it("keeps a narrow authored table at its stored width", () => {
+    // Arrange / Act
+    const { table } = renderTable({
+      attrs: { caption: "Fees", columnWidths: [80, 80] },
+      content: [
+        {
+          type: "tableRow",
+          content: ["A", "B"].map((text) => ({
+            type: "tableHeader" as const,
+            content: [
+              {
+                type: "paragraph" as const,
+                content: [{ type: "text" as const, text }],
+              },
+            ],
+          })),
+        },
+      ],
+    })
+
+    // Assert
+    expect(getTableWidth(table)).toBeLessThan(200)
+    expect(
+      table.querySelector("caption")?.getBoundingClientRect().width,
+    ).toBeLessThan(TABLE_CONTAINER_WIDTH_PX)
+  })
+
+  it("keeps a narrow authored table at its stored width when the caption has no spaces", () => {
+    // Arrange / Act
+    const { table } = renderTable({
+      attrs: { caption: "W".repeat(64), columnWidths: [80, 80] },
+      content: [
+        {
+          type: "tableRow",
+          content: ["A", "B"].map((text) => ({
+            type: "tableHeader" as const,
+            content: [
+              {
+                type: "paragraph" as const,
+                content: [{ type: "text" as const, text }],
+              },
+            ],
+          })),
+        },
+      ],
+    })
+
+    // Assert
+    expect(getTableWidth(table)).toBeLessThan(200)
+  })
 })
