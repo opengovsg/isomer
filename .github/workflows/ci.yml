@@ -305,8 +305,12 @@ jobs:
             paths: tests/e2e/site
           - feature: resource
             paths: tests/e2e/resource
-          - feature: page
-            paths: tests/e2e/page
+          - feature: page-blocks
+            paths: tests/e2e/page/blocks
+          - feature: page-settings
+            paths: tests/e2e/page/settings
+          - feature: page-flows
+            paths: tests/e2e/page/flows
           - feature: folder
             paths: tests/e2e/folder
           - feature: collection

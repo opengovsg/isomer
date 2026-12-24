@@ -57,6 +57,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
 
 - Tests get POs as fixtures on `test` from `~e2e/test` — they do not construct them. `SignInPO` is the exception: only the `auth/` specs drive the login UI, so they extend `test` locally with a `signIn` fixture.
 - Tests do not call Playwright `page.*` except as allowed in the [conventions doc](../../../../.claude/skills/isomer-conventions/conventions/e2e-tests.md).
+- `page/blocks/`, `page/settings/`, `page/flows/` — page editor E2E split across three CI shards (block matrix, meta/header settings, publish/create flows). Page objects shared by them stay in `page/`.
 
 ## Role projects
 
