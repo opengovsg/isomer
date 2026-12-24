@@ -1,3 +1,4 @@
+import type { SiteWideAssetSource } from "~/schemas/asset"
 import { resetTables } from "tests/integration/helpers/db"
 import { mockGrowthBook } from "tests/integration/helpers/growthbook/mockInstance"
 import {
@@ -28,7 +29,10 @@ import {
   deleteAssetLinksForResourceTree,
   lockAssets,
 } from "../assetLink.service"
-import { extractAssetFolders } from "../assetUsage.service"
+import {
+  extractAssetFolders,
+  syncSiteWideAssetLinks,
+} from "../assetUsage.service"
 
 const UUID_A = "11111111-1111-4111-8111-111111111111"
 // Postgres error raised by NOWAIT when another transaction holds the lock
@@ -462,6 +466,154 @@ describe("asset usage across publish and unpublish", () => {
       usedInPublished: false,
       isUnreferenced: false,
     })
+  })
+})
+
+describe("syncSiteWideAssetLinks", () => {
+  let siteId: number
+
+  const insertAsset = async (uuid: string, targetSiteId = siteId) =>
+    db
+      .insertInto("Asset")
+      .values({
+        siteId: targetSiteId,
+        s3Key: `${targetSiteId}/${uuid}/logo.png`,
+        status: AssetStatus.UPLOADED,
+      })
+      .returningAll()
+      .executeTakeFirstOrThrow()
+
+  const saveSource = (
+    source: SiteWideAssetSource,
+    content: unknown,
+    targetSiteId = siteId,
+  ) =>
+    db.transaction().execute((tx) =>
+      syncSiteWideAssetLinks(tx, {
+        gb: mockGrowthBook,
+        siteId: targetSiteId,
+        source,
+        content,
+      }),
+    )
+
+  const linksOf = (assetId: string) =>
+    db
+      .selectFrom("AssetLink")
+      .where("assetId", "=", assetId)
+      .select(["source", "resourceId", "usedInDraft", "usedInPublished"])
+      .orderBy("source")
+      .execute()
+
+  beforeEach(async () => {
+    await resetTables("AssetLink", "Asset", "Site")
+    const { site } = await setupSite()
+    siteId = site.id
+    applyGrowthBookOverride(
+      mockGrowthBook,
+      IS_ASSET_REGISTRY_ENABLED_FEATURE_KEY,
+      true,
+    )
+  })
+
+  afterEach(() => {
+    mockGrowthBook.setForcedFeatures(mockFeatureFlags)
+  })
+
+  it("publishes the new logo, releases the old one and never duplicates links", async () => {
+    // Arrange
+    const [oldLogo, newLogo] = [
+      await insertAsset(UUID_A),
+      await insertAsset(UUID_B),
+    ]
+    await saveSource(AssetLinkSource.SITE_CONFIG, {
+      logoUrl: `/${siteId}/${UUID_A}/logo.png`,
+    })
+    const replaced = { logoUrl: `/${siteId}/${UUID_B}/logo.png` }
+
+    // Act: the same save twice
+    await saveSource(AssetLinkSource.SITE_CONFIG, replaced)
+    await saveSource(AssetLinkSource.SITE_CONFIG, replaced)
+
+    // Assert
+    expect(await linksOf(oldLogo.id)).toEqual([
+      {
+        source: AssetLinkSource.SITE_CONFIG,
+        resourceId: null,
+        usedInDraft: false,
+        usedInPublished: false,
+      },
+    ])
+    expect(await linksOf(newLogo.id)).toEqual([
+      {
+        source: AssetLinkSource.SITE_CONFIG,
+        resourceId: null,
+        usedInDraft: false,
+        usedInPublished: true,
+      },
+    ])
+    const assets = await db
+      .selectFrom("Asset")
+      .select(["id", "unreferencedAt"])
+      .orderBy("id")
+      .execute()
+    expect(assets.map(({ unreferencedAt }) => unreferencedAt !== null)).toEqual(
+      [true, false],
+    )
+  })
+
+  it("keeps one source's usage when another source drops the asset", async () => {
+    // Arrange
+    const asset = await insertAsset(UUID_A)
+    const content = { logo: `/${siteId}/${UUID_A}/logo.png` }
+    await saveSource(AssetLinkSource.SITE_CONFIG, content)
+    await saveSource(AssetLinkSource.NAVBAR, content)
+
+    // Act
+    await saveSource(AssetLinkSource.NAVBAR, {})
+
+    // Assert
+    expect(await linksOf(asset.id)).toMatchObject([
+      { source: AssetLinkSource.SITE_CONFIG, usedInPublished: true },
+      { source: AssetLinkSource.NAVBAR, usedInPublished: false },
+    ])
+  })
+
+  it("leaves another site's site-wide usage alone", async () => {
+    // Arrange
+    const { site: otherSite } = await setupSite()
+    const otherLogo = await insertAsset(UUID_A, otherSite.id)
+    await saveSource(
+      AssetLinkSource.FOOTER,
+      { logo: `/${otherSite.id}/${UUID_A}/logo.png` },
+      otherSite.id,
+    )
+
+    // Act
+    await saveSource(AssetLinkSource.FOOTER, {})
+
+    // Assert
+    expect(await linksOf(otherLogo.id)).toMatchObject([
+      { source: AssetLinkSource.FOOTER, usedInPublished: true },
+    ])
+  })
+
+  it("changes nothing with the asset registry switched off", async () => {
+    // Arrange
+    applyGrowthBookOverride(
+      mockGrowthBook,
+      IS_ASSET_REGISTRY_ENABLED_FEATURE_KEY,
+      false,
+    )
+    const asset = await insertAsset(UUID_A)
+
+    // Act
+    await saveSource(AssetLinkSource.SITE_CONFIG, {
+      logoUrl: `/${siteId}/${UUID_A}/logo.png`,
+    })
+
+    // Assert
+    expect(await linksOf(asset.id)).toEqual([])
   })
 })
 

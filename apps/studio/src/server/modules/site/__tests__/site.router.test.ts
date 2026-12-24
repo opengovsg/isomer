@@ -3,6 +3,7 @@ import { TRPCError } from "@trpc/server"
 import { pick } from "lodash-es"
 import { auth } from "tests/integration/helpers/auth"
 import { resetTables } from "tests/integration/helpers/db"
+import { mockGrowthBook } from "tests/integration/helpers/growthbook/mockInstance"
 import {
   applyAuthedSession,
   applySession,
@@ -17,9 +18,19 @@ import {
   setupSite,
   setupUser,
 } from "tests/integration/helpers/seed"
+import { IS_ASSET_REGISTRY_ENABLED_FEATURE_KEY } from "~/lib/growthbook"
+import {
+  applyGrowthBookOverride,
+  mockFeatureFlags,
+} from "~/lib/growthbookOffline"
 import * as searchSgService from "~/server/modules/searchsg/searchsg.service"
 import { createCallerFactory } from "~/server/trpc"
-import { IsomerAdminRole, RoleType } from "~prisma/generated/generatedEnums"
+import {
+  AssetLinkSource,
+  AssetStatus,
+  IsomerAdminRole,
+  RoleType,
+} from "~prisma/generated/generatedEnums"
 
 import type { User } from "../../database"
 import * as awsUtils from "../../aws/utils"
@@ -2714,6 +2725,118 @@ describe("site.router", async () => {
         expect.anything(),
         "test-codebuild-project-id",
       )
+    })
+  })
+
+  describe("asset usage tracking", () => {
+    const LOGO_UUID = "33333333-3333-4333-8333-333333333333"
+
+    const setupSiteWithLogoAsset = async () => {
+      const { site } = await setupSite()
+      await setupAdminPermissions({ userId: session.userId, siteId: site.id })
+      const asset = await db
+        .insertInto("Asset")
+        .values({
+          siteId: site.id,
+          s3Key: `${site.id}/${LOGO_UUID}/logo.png`,
+          status: AssetStatus.UPLOADED,
+        })
+        .returningAll()
+        .executeTakeFirstOrThrow()
+      return { site, asset, logoPath: `/${site.id}/${LOGO_UUID}/logo.png` }
+    }
+
+    const publishedSourcesOf = async (assetId: string) =>
+      (
+        await db
+          .selectFrom("AssetLink")
+          .where("assetId", "=", assetId)
+          .where("usedInPublished", "=", true)
+          .select("source")
+          .execute()
+      ).map(({ source }) => source)
+
+    beforeEach(async () => {
+      await resetTables("AssetLink", "Asset")
+      applyGrowthBookOverride(
+        mockGrowthBook,
+        IS_ASSET_REGISTRY_ENABLED_FEATURE_KEY,
+        true,
+      )
+    })
+
+    afterEach(() => {
+      mockGrowthBook.setForcedFeatures(mockFeatureFlags)
+    })
+
+    it("publishes the logo saved through updateSiteConfig", async () => {
+      // Arrange
+      const { site, asset, logoPath } = await setupSiteWithLogoAsset()
+
+      // Act
+      await caller.updateSiteConfig({
+        siteName: MOCK_SITE_NAME,
+        logoUrl: logoPath,
+        url: "https://www.isomer.gov.sg",
+        theme: "isomer-next",
+        siteId: site.id,
+      })
+
+      // Assert
+      expect(await publishedSourcesOf(asset.id)).toEqual([
+        AssetLinkSource.SITE_CONFIG,
+      ])
+    })
+
+    it("publishes an asset saved in the footer", async () => {
+      // Arrange
+      const { site, asset, logoPath } = await setupSiteWithLogoAsset()
+
+      // Act
+      await caller.setFooter({
+        siteId: site.id,
+        footer: JSON.stringify({ agencyLogo: logoPath }),
+      })
+
+      // Assert
+      expect(await publishedSourcesOf(asset.id)).toEqual([
+        AssetLinkSource.FOOTER,
+      ])
+    })
+
+    it("publishes a file linked from the notification", async () => {
+      // Arrange
+      const { site, asset, logoPath } = await setupSiteWithLogoAsset()
+
+      // Act
+      await caller.setNotification({
+        siteId: site.id,
+        notification: {
+          notification: {
+            title: "Notice",
+            content: {
+              type: "prose",
+              content: [
+                {
+                  type: "paragraph",
+                  content: [
+                    {
+                      type: "text",
+                      text: "Download",
+                      marks: [{ type: "link", attrs: { href: logoPath } }],
+                    },
+                  ],
+                },
+              ],
+            },
+          },
+        },
+      })
+
+      // Assert
+      expect(await publishedSourcesOf(asset.id)).toEqual([
+        AssetLinkSource.SITE_CONFIG,
+      ])
     })
   })
 })

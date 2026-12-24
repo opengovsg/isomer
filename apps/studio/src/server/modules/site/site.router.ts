@@ -21,8 +21,13 @@ import {
 } from "~/schemas/site"
 import { protectedProcedure, router } from "~/server/trpc"
 import { safeJsonParse } from "~/utils/safeJsonParse"
-import { IsomerAdminRole, RoleType } from "~prisma/generated/generatedEnums"
+import {
+  AssetLinkSource,
+  IsomerAdminRole,
+  RoleType,
+} from "~prisma/generated/generatedEnums"
 
+import { syncSiteWideAssetLinks } from "../asset/assetUsage.service"
 import { logConfigEvent, logPublishEvent } from "../audit/audit.service"
 import { publishSite } from "../aws/codebuild.service"
 import { AuditLogEvent, db, jsonb } from "../database"
@@ -151,6 +156,13 @@ export const siteRouter = router({
           .returningAll()
           .executeTakeFirstOrThrow()
 
+        await syncSiteWideAssetLinks(tx, {
+          gb: ctx.gb,
+          siteId,
+          source: AssetLinkSource.SITE_CONFIG,
+          content: updatedSite.config,
+        })
+
         await logConfigEvent(tx, {
           eventType: AuditLogEvent.SiteConfigUpdate,
           delta: { before: site, after: updatedSite },
@@ -227,6 +239,13 @@ export const siteRouter = router({
           .where("id", "=", siteId)
           .returningAll()
           .executeTakeFirstOrThrow()
+
+        await syncSiteWideAssetLinks(tx, {
+          gb: ctx.gb,
+          siteId,
+          source: AssetLinkSource.SITE_CONFIG,
+          content: updatedSite.config,
+        })
 
         await logConfigEvent(tx, {
           eventType: AuditLogEvent.SiteConfigUpdate,
@@ -394,6 +413,13 @@ export const siteRouter = router({
           })
         }
 
+        await syncSiteWideAssetLinks(tx, {
+          gb: ctx.gb,
+          siteId,
+          source: AssetLinkSource.FOOTER,
+          content: newFooter.content,
+        })
+
         await logConfigEvent(tx, {
           siteId,
           eventType: AuditLogEvent.FooterUpdate,
@@ -475,6 +501,13 @@ export const siteRouter = router({
           })
         }
 
+        await syncSiteWideAssetLinks(tx, {
+          gb: ctx.gb,
+          siteId,
+          source: AssetLinkSource.NAVBAR,
+          content: newNavbar.content,
+        })
+
         await logConfigEvent(tx, {
           siteId,
           eventType: AuditLogEvent.NavbarUpdate,
@@ -530,6 +563,7 @@ export const siteRouter = router({
         siteId,
         userId: ctx.user.id,
         notification,
+        gb: ctx.gb,
       })
 
       await publishSiteConfig(ctx.user.id, { site }, ctx.logger)
@@ -669,6 +703,19 @@ export const siteRouter = router({
             delta: { before: oldFooter, after: newFooter },
             by: ctx.user,
           })
+
+          for (const [source, content] of [
+            [AssetLinkSource.SITE_CONFIG, newSite.config],
+            [AssetLinkSource.NAVBAR, newNavbar.content],
+            [AssetLinkSource.FOOTER, newFooter.content],
+          ] as const) {
+            await syncSiteWideAssetLinks(tx, {
+              gb: ctx.gb,
+              siteId,
+              source,
+              content,
+            })
+          }
 
           return { newSite, newNavbar, newFooter }
         })
