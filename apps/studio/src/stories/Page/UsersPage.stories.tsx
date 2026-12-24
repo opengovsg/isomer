@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite"
-import { expect, userEvent, within } from "storybook/test"
+import { expect, userEvent, waitFor, within } from "storybook/test"
 import { meHandlers } from "tests/msw/handlers/me"
 import { resourceHandlers } from "tests/msw/handlers/resource"
 import { sitesHandlers } from "tests/msw/handlers/sites"
@@ -200,6 +200,8 @@ export const EditorWithAuditLogExport: Story = {
   },
 }
 
+let mainPocInput: unknown
+
 // With is-site-contacts-enabled on, admins see job functions, designations and
 // main POC stars they can toggle on Admin rows.
 export const AdminWithSiteContacts: Story = {
@@ -211,9 +213,14 @@ export const AdminWithSiteContacts: Story = {
         meHandlers.withContactDetails(),
         userHandlers.list.withContactDetails(),
         ...ADMIN_HANDLERS,
-        userHandlers.setMainPoc.success(),
+        userHandlers.setMainPoc.success((input) => {
+          mainPocInput = input
+        }),
       ],
     },
+  },
+  beforeEach: () => {
+    mainPocInput = undefined
   },
   play: async ({ canvasElement }) => {
     const screen = within(canvasElement)
@@ -234,6 +241,16 @@ export const AdminWithSiteContacts: Story = {
     ).toBeNull()
     await expect(screen.getByText("Vendor / Temp")).toBeVisible()
     await expect(screen.getByRole("tab", { name: /Site users/ })).toBeVisible()
+
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: "Mark IT Admin User as a main point of contact",
+      }),
+    )
+
+    await waitFor(() =>
+      expect(mainPocInput).toEqual({ siteId: 1, userId: "2", isMainPoc: true }),
+    )
   },
 }
 

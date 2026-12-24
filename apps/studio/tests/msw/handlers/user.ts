@@ -231,8 +231,10 @@ export const userHandlers = {
     },
   },
   updateDetails: {
-    success: () => {
-      return trpcMsw.user.updateDetails.mutation(() => {
+    // onSave lets a story check what the form sent
+    success: (onSave?: (input: unknown) => void) => {
+      return trpcMsw.user.updateDetails.mutation(({ input }) => {
+        onSave?.(input)
         return {
           name: "Test User",
           phone: "91234567",
@@ -318,8 +320,10 @@ export const userHandlers = {
     },
   },
   setMainPoc: {
-    success: () => {
+    // onSave lets a story check which user was starred
+    success: (onSave?: (input: unknown) => void) => {
       return trpcMsw.user.setMainPoc.mutation(({ input }) => {
+        onSave?.(input)
         return { userId: input.userId, isMainPoc: input.isMainPoc }
       })
     },
