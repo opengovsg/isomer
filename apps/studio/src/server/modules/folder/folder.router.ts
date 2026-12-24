@@ -10,6 +10,7 @@ import {
 } from "~/schemas/folder"
 import { protectedProcedure, router } from "~/server/trpc"
 
+import { syncDraftAssetLinks } from "../asset/assetUsage.service"
 import { logResourceEvent } from "../audit/audit.service"
 import {
   AuditLogEvent,
@@ -134,6 +135,13 @@ export const folderRouter = router({
               }
               throw err
             })
+
+          await syncDraftAssetLinks(tx, {
+            gb: ctx.gb,
+            siteId,
+            resourceId: indexPage.id,
+            content: createFolderIndexPage(folderTitle),
+          })
 
           await logResourceEvent(tx, {
             siteId,

@@ -1,5 +1,6 @@
 import { pick } from "lodash-es"
 import { resetTables } from "tests/integration/helpers/db"
+import { mockGrowthBook } from "tests/integration/helpers/growthbook/mockInstance"
 import {
   setupBlob,
   setupCollection,
@@ -648,6 +649,7 @@ describe("resource.service", () => {
           siteId: site.id,
           pageId: 99999,
           content: PAGE_BLOB,
+          gb: mockGrowthBook,
         })
       })
 
@@ -678,6 +680,7 @@ describe("resource.service", () => {
           siteId: site.id,
           pageId: Number(page.id),
           content: PAGE_BLOB,
+          gb: mockGrowthBook,
         })
       })
 
@@ -712,6 +715,7 @@ describe("resource.service", () => {
           siteId: site.id,
           pageId: Number(page.id),
           content: PAGE_BLOB,
+          gb: mockGrowthBook,
         })
       })
 
@@ -735,6 +739,7 @@ describe("resource.service", () => {
           siteId: 99999,
           pageId: Number(page.id),
           content: PAGE_BLOB,
+          gb: mockGrowthBook,
         })
       })
 

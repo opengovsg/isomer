@@ -1,0 +1,144 @@
+import type { GrowthBook } from "@growthbook/growthbook"
+import { IS_ASSET_REGISTRY_ENABLED_FEATURE_KEY } from "~/lib/growthbook"
+import { createBaseLogger } from "~/lib/logger"
+import { AssetLinkSource, AssetStatus } from "~prisma/generated/generatedEnums"
+
+import type { DB, Transaction } from "../database"
+import { lockAssets, recalculateUnreferencedAt } from "./assetLink.service"
+
+const logger = createBaseLogger({ path: "assetUsage.service" })
+
+const MAX_LOGGED_UNREGISTERED_FOLDERS = 10
+
+// Finds `/<siteId>/<uuid>/` anywhere in a string, so it matches a relative
+// path (`/1/<uuid>/a.png`), an absolute assets-domain URL and an href inside
+// prose alike. The filename is not captured: an asset owns its whole folder.
+const ASSET_FOLDER_PATTERN =
+  /\/(\d+)\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\//gi
+
+// Returns this site's asset folders as `<siteId>/<uuid>/`, the key prefix of
+// every object in the folder. Other sites' paths are outside tracked scope.
+export const extractAssetFolders = (content: unknown, siteId: number) => {
+  const folders = new Set<string>()
+
+  for (const [, pathSiteId, uuid] of JSON.stringify(content).matchAll(
+    ASSET_FOLDER_PATTERN,
+  )) {
+    if (Number(pathSiteId) === siteId) {
+      folders.add(`${siteId}/${uuid}/`)
+    }
+  }
+
+  return [...folders]
+}
+
+// Separate ORed LIKEs, not LIKE ANY, so Postgres uses Asset_s3Key_idx
+const findAssetsInFolders = async (
+  tx: Transaction<DB>,
+  { siteId, folders }: { siteId: number; folders: string[] },
+) => {
+  if (folders.length === 0) return []
+
+  const assets = await tx
+    .selectFrom("Asset")
+    .where("Asset.siteId", "=", siteId)
+    .where((eb) =>
+      eb.or(folders.map((folder) => eb("Asset.s3Key", "like", `${folder}%`))),
+    )
+    .select(["Asset.id", "Asset.s3Key"])
+    .execute()
+
+  const unregistered = folders.filter(
+    (folder) => !assets.some(({ s3Key }) => s3Key.startsWith(folder)),
+  )
+  if (unregistered.length > 0) {
+    logger.info(
+      {
+        siteId,
+        count: unregistered.length,
+        sample: unregistered.slice(0, MAX_LOGGED_UNREGISTERED_FOLDERS),
+      },
+      "Ignoring referenced asset folders with no registry row",
+    )
+  }
+
+  return assets.map(({ id }) => id)
+}
+
+interface SyncDraftAssetLinksProps {
+  gb: GrowthBook
+  siteId: number
+  resourceId: string
+  content: unknown
+}
+
+// Makes the resource's links match its saved draft. Runs in the content
+// write's transaction so a failure rolls the save back.
+export const syncDraftAssetLinks = async (
+  tx: Transaction<DB>,
+  { gb, siteId, resourceId, content }: SyncDraftAssetLinksProps,
+) => {
+  if (!gb.isOn(IS_ASSET_REGISTRY_ENABLED_FEATURE_KEY)) return
+
+  const referencedIds = await findAssetsInFolders(tx, {
+    siteId,
+    folders: extractAssetFolders(content, siteId),
+  })
+  const previouslyUsed = await tx
+    .selectFrom("AssetLink")
+    .where("AssetLink.resourceId", "=", resourceId)
+    .where("AssetLink.usedInDraft", "=", true)
+    .select("AssetLink.assetId")
+    .execute()
+
+  const lockedIds = await lockAssets(tx, [
+    ...new Set([
+      ...referencedIds,
+      ...previouslyUsed.map(({ assetId }) => assetId),
+    ]),
+  ])
+  if (lockedIds.length === 0) return
+
+  // An asset removed between the lookup and the lock is no longer linkable
+  const usedIds = referencedIds.filter((id) => lockedIds.includes(id))
+
+  if (usedIds.length > 0) {
+    await tx
+      .insertInto("AssetLink")
+      .values(
+        usedIds.map((assetId) => ({
+          assetId,
+          resourceId,
+          source: AssetLinkSource.RESOURCE,
+          usedInDraft: true,
+        })),
+      )
+      .onConflict((oc) =>
+        oc
+          .columns(["assetId", "source", "resourceId"])
+          .doUpdateSet({ usedInDraft: true })
+          .where("AssetLink.usedInDraft", "=", false),
+      )
+      .execute()
+
+    // Content only references a path after its upload succeeded
+    await tx
+      .updateTable("Asset")
+      .set({ status: AssetStatus.UPLOADED })
+      .where("Asset.id", "in", usedIds)
+      .where("Asset.status", "=", AssetStatus.PENDING_UPLOAD)
+      .execute()
+  }
+
+  await tx
+    .updateTable("AssetLink")
+    .set({ usedInDraft: false })
+    .where("AssetLink.resourceId", "=", resourceId)
+    .where("AssetLink.usedInDraft", "=", true)
+    .$if(usedIds.length > 0, (qb) =>
+      qb.where("AssetLink.assetId", "not in", usedIds),
+    )
+    .execute()
+
+  await recalculateUnreferencedAt(tx, lockedIds)
+}

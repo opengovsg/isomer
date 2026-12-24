@@ -24,6 +24,8 @@ import { mockFeatureFlags } from "~/lib/growthbookOffline"
 import * as s3Lib from "~/lib/s3"
 import { createCallerFactory } from "~/server/trpc"
 import {
+  AssetLinkSource,
+  AssetStatus,
   AuditLogEvent,
   IsomerAdminRole,
   ResourceType,
@@ -38,6 +40,27 @@ vi.mock("~/lib/algolia")
 import { db } from "../../database"
 import { gazetteRouter } from "../gazette.router"
 import * as gazetteService from "../gazette.service"
+
+const linkAssetToResource = async (siteId: number, resourceId: string) => {
+  const asset = await db
+    .insertInto("Asset")
+    .values({
+      siteId,
+      s3Key: `${siteId}/${crypto.randomUUID()}/notice.png`,
+      status: AssetStatus.UPLOADED,
+    })
+    .returning("id")
+    .executeTakeFirstOrThrow()
+  await db
+    .insertInto("AssetLink")
+    .values({
+      assetId: asset.id,
+      resourceId,
+      source: AssetLinkSource.RESOURCE,
+      usedInDraft: true,
+    })
+    .execute()
+}
 
 const createCaller = createCallerFactory(gazetteRouter)
 
@@ -889,6 +912,41 @@ describe("gazette.router", async () => {
       expect(markCancelled).toHaveBeenCalledTimes(1)
     })
 
+    it("clears the gazette's asset links so the delete is not blocked", async () => {
+      // Arrange
+      const { site, collection } = await seedToppanWithCollection()
+      vi.spyOn(s3Lib, "markScheduledAssetAsCancelled").mockResolvedValue(
+        {} as never,
+      )
+      const { gazetteId } = await caller.create({
+        siteId: site.id,
+        collectionId: Number(collection.id),
+        title: "Linked gazette",
+        permalink: crypto.randomUUID(),
+        ref: "/1/abc/linked.pdf",
+        category: "Government Gazette",
+        date: "30/04/2026",
+        tagged: ["sub-1"],
+        scheduledAt: PAST_DATE,
+      })
+      await linkAssetToResource(site.id, String(gazetteId))
+
+      // Act
+      await caller.cancelScheduledPublish({
+        siteId: site.id,
+        gazetteId: Number(gazetteId),
+      })
+
+      // Assert
+      expect(
+        await db
+          .selectFrom("Resource")
+          .where("id", "=", String(gazetteId))
+          .select("id")
+          .executeTakeFirst(),
+      ).toBeUndefined()
+    })
+
     it("rejects a gazette that is not currently scheduled", async () => {
       const { site, collection } = await seedToppanWithCollection()
       const { collectionLink } = await setupCollectionLink({
@@ -1161,6 +1219,30 @@ describe("gazette.router", async () => {
       // Flag is OFF (default) so the Algolia path runs.
       expect(gazetteService.removeGazetteFromAlgolia).toHaveBeenCalledTimes(1)
       expect(gazetteService.deleteGazetteAsset).toHaveBeenCalledTimes(1)
+    })
+
+    it("clears the gazette's asset links so the delete is not blocked", async () => {
+      // Arrange
+      const { site, collection, user } = await seedToppanWithCollection()
+      const { gazetteId } = await seedPublishedGazette({
+        siteId: site.id,
+        collectionId: collection.id,
+        publishedAt: subMinutes(FIXED_NOW, 10),
+        userId: user.id,
+      })
+      await linkAssetToResource(site.id, String(gazetteId))
+
+      // Act
+      await caller.delete({ siteId: site.id, gazetteId })
+
+      // Assert
+      expect(
+        await db
+          .selectFrom("Resource")
+          .where("id", "=", String(gazetteId))
+          .select("id")
+          .executeTakeFirst(),
+      ).toBeUndefined()
     })
 
     it("deletes a gazette published exactly 15 minutes ago", async () => {
