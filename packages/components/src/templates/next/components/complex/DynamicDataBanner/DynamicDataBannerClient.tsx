@@ -157,10 +157,14 @@ export const DynamicDataBannerClient = ({
     fetch(apiEndpoint)
       .then((res) => res.json())
       .then((apiData) => {
-        if (!apiData?.[getSingaporeDateYYYYMMDD()]) {
+        // One clock read so the label and data agree if midnight passed mid-fetch
+        const now = new Date()
+        const todayKey = getSingaporeDateYYYYMMDD(now)
+        if (!apiData?.[todayKey]) {
           throw new Error("No data found for current date")
         }
-        setDynamicData(apiData[getSingaporeDateYYYYMMDD()])
+        setDate(getSingaporeDateLong(now))
+        setDynamicData(apiData[todayKey])
         setLoading(false)
       })
       .catch((error) => {
