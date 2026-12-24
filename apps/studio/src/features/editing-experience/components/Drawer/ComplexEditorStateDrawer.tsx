@@ -1,27 +1,19 @@
 import type { IsomerComponent } from "@opengovsg/isomer-components"
-import type { ModifiedAsset } from "~/types/assets"
 import { Box, Flex, HStack, useDisclosure } from "@chakra-ui/react"
-import { Button, IconButton, useToast } from "@opengovsg/design-system-react"
+import { Button, IconButton } from "@opengovsg/design-system-react"
 import { getComponentSchema } from "@opengovsg/isomer-components"
-import { cloneDeep, isEmpty, isEqual } from "lodash-es"
+import { isEmpty, isEqual } from "lodash-es"
 import { useCallback, useMemo } from "react"
 import { BiTrash } from "react-icons/bi"
-import { BRIEF_TOAST_SETTINGS } from "~/constants/toast"
 import { useEditorDrawerContext } from "~/contexts/useEditorDrawerContext"
-import { useQueryParse } from "~/hooks/useQueryParse"
-import { useUploadAssetMutation } from "~/hooks/useUploadAssetMutation"
-import { captureSiteEvent } from "~/lib/posthogCapture"
+import { useSavePageBlob } from "~/features/editing-experience/hooks/useSavePageBlob"
+import { useUploadBlockAssets } from "~/features/editing-experience/hooks/useUploadBlockAssets"
 import { ajv } from "~/utils/ajv"
-import { trpc } from "~/utils/trpc"
-import { ResourceType } from "~prisma/generated/generatedEnums"
 
-import { pageSchema } from "../../schema"
-import { CHANGES_SAVED_PLEASE_PUBLISH_MESSAGE } from "../constants"
 import { DeleteBlockModal } from "../DeleteBlockModal"
 import { DiscardChangesModal } from "../DiscardChangesModal"
 import { ErrorProvider, useBuilderErrors } from "../form-builder/ErrorProvider"
 import FormBuilder from "../form-builder/FormBuilder"
-import { uploadModifiedAssets } from "../utils"
 import { DrawerHeader } from "./DrawerHeader"
 
 export default function ComplexEditorStateDrawer(): JSX.Element {
@@ -36,7 +28,6 @@ export default function ComplexEditorStateDrawer(): JSX.Element {
     onClose: onDiscardChangesModalClose,
   } = useDisclosure()
   const {
-    type,
     addedBlockIndex,
     setAddedBlockIndex,
     setDrawerState,
@@ -45,38 +36,14 @@ export default function ComplexEditorStateDrawer(): JSX.Element {
     setSavedPageState,
     previewPageState,
     setPreviewPageState,
-    modifiedAssets,
     setModifiedAssets,
   } = useEditorDrawerContext()
-  const toast = useToast()
 
-  const { pageId, siteId } = useQueryParse(pageSchema)
-  const utils = trpc.useUtils()
+  const { savePageBlob, isSaving: isSavingPage } = useSavePageBlob()
+  const { uploadBlockAssets, isUploading } = useUploadBlockAssets()
+  const isSaving = isSavingPage || isUploading
 
-  const { mutate: savePage, isPending: isSavingPage } =
-    trpc.page.updatePageBlob.useMutation({
-      onSuccess: async () => {
-        captureSiteEvent("page_changes_saved", siteId)
-        await utils.page.readPageAndBlob.invalidate({ pageId, siteId })
-        await utils.page.readPage.invalidate({ pageId, siteId })
-        if (type === ResourceType.CollectionPage) {
-          void utils.collection.countFilterUsage.invalidate()
-        }
-        toast({
-          status: "success",
-          title: CHANGES_SAVED_PLEASE_PUBLISH_MESSAGE,
-          ...BRIEF_TOAST_SETTINGS,
-        })
-      },
-    })
-
-  const { mutateAsync: uploadAsset, isPending: isUploadingAsset } =
-    useUploadAssetMutation({
-      siteId,
-      target: { resourceId: String(pageId) },
-    })
-
-  const handleDeleteBlock = useCallback(() => {
+  const handleDeleteBlock = useCallback(async () => {
     const currentBlock = savedPageState.content[currActiveIdx]
     const updatedBlocks = Array.from(savedPageState.content)
 
@@ -94,35 +61,18 @@ export default function ComplexEditorStateDrawer(): JSX.Element {
       ...previewPageState,
       content: updatedBlocks,
     }
-    onDeleteBlockModalClose()
-    setDrawerState({ state: "root" })
-    setAddedBlockIndex(null)
-    savePage({
-      pageId,
-      siteId,
-      content: JSON.stringify(newPageState),
-    })
-    // NOTE: This chunk needs to be AFTER `setDrawerState`.
-    // This is because we set the state of the drawer and then
-    // use `flushSync` to force a re-render.
-    // As this state is also read by `FormBuilder`,
-    // setting the state here will lead to a crash
-    // as the component will then re-render with an invalid
-    // state being fed to `FormBuilder`.
-    setSavedPageState(newPageState)
-    setPreviewPageState(newPageState)
+
+    if (await savePageBlob(newPageState)) {
+      setAddedBlockIndex(null)
+      onDeleteBlockModalClose()
+    }
   }, [
     currActiveIdx,
     onDeleteBlockModalClose,
-    pageId,
     previewPageState,
-    savePage,
+    savePageBlob,
     savedPageState.content,
     setAddedBlockIndex,
-    setDrawerState,
-    setPreviewPageState,
-    setSavedPageState,
-    siteId,
   ])
 
   const handleDiscardChanges = useCallback(() => {
@@ -169,82 +119,13 @@ export default function ComplexEditorStateDrawer(): JSX.Element {
   )
 
   const handleSave = useCallback(async () => {
-    let newPageState = previewPageState
-
-    if (modifiedAssets.length > 0) {
-      const updatedBlocks = Array.from(previewPageState.content)
-      const newBlock = cloneDeep(updatedBlocks[currActiveIdx])
-
-      if (!newBlock) {
-        return
-      }
-
-      const isUploadingSuccessful = await uploadModifiedAssets({
-        block: newBlock,
-        modifiedAssets,
-        uploadAsset,
-        onSuccess: (block: IsomerComponent) => {
-          updatedBlocks[currActiveIdx] = block
-          newPageState = {
-            ...previewPageState,
-            content: updatedBlocks,
-          }
-        },
-        onError: (failedUploads: ModifiedAsset[]) => {
-          const failedUploadsCount = failedUploads.length
-          const totalUploadsCount = modifiedAssets.length
-
-          toast({
-            title: "Error uploading files/images",
-            description: `An error occurred while uploading ${failedUploadsCount}/${totalUploadsCount} files/images. Please try again later.`,
-            status: "error",
-            ...BRIEF_TOAST_SETTINGS,
-          })
-
-          // NOTE: Do not save page if there are errors uploading assets
-          setModifiedAssets(failedUploads)
-          setPreviewPageState(newPageState)
-        },
-      })
-
-      if (!isUploadingSuccessful) {
-        return
-      }
+    const nextPageState = await uploadBlockAssets()
+    if (!nextPageState) return
+    if (await savePageBlob(nextPageState)) {
+      setModifiedAssets([])
+      setAddedBlockIndex(null)
     }
-
-    savePage(
-      {
-        pageId,
-        siteId,
-        content: JSON.stringify(newPageState),
-      },
-      {
-        onSuccess: () => {
-          setModifiedAssets([])
-          setPreviewPageState(newPageState)
-          setSavedPageState(newPageState)
-          setDrawerState({ state: "root" })
-          setAddedBlockIndex(null)
-        },
-      },
-    )
-  }, [
-    currActiveIdx,
-    modifiedAssets,
-    pageId,
-    previewPageState,
-    savePage,
-    setAddedBlockIndex,
-    setDrawerState,
-    setModifiedAssets,
-    setPreviewPageState,
-    setSavedPageState,
-    siteId,
-    toast,
-    uploadAsset,
-  ])
-
-  const isLoading = isSavingPage || isUploadingAsset
+  }, [savePageBlob, setAddedBlockIndex, setModifiedAssets, uploadBlockAssets])
 
   const component = previewPageState.content[currActiveIdx]
   const componentType = component?.type
@@ -284,6 +165,7 @@ export default function ComplexEditorStateDrawer(): JSX.Element {
         isOpen={isDeleteBlockModalOpen}
         onClose={onDeleteBlockModalClose}
         onDelete={handleDeleteBlock}
+        isDeleting={isSaving}
       />
 
       <DiscardChangesModal
@@ -294,7 +176,7 @@ export default function ComplexEditorStateDrawer(): JSX.Element {
 
       <Flex flexDir="column" position="relative" h="100%" w="100%">
         <DrawerHeader
-          isDisabled={isLoading}
+          isDisabled={isSaving}
           onBackClick={() => {
             if (!isEqual(previewPageState, savedPageState)) {
               onDiscardChangesModalOpen()
@@ -332,7 +214,7 @@ export default function ComplexEditorStateDrawer(): JSX.Element {
               <Box w="100%">
                 <SaveButton
                   onClick={handleSave}
-                  isLoading={isLoading}
+                  isLoading={isSaving}
                   isNonEditableBlock={
                     component.type === "antiscambanner" &&
                     // Exclude the "just added this block" case so Save can persist the insert (discard would remove it).
@@ -356,7 +238,7 @@ const SaveButton = ({
   isLoading,
   isNonEditableBlock,
 }: {
-  onClick: () => void
+  onClick: () => void | Promise<void>
   isLoading: boolean
   isNonEditableBlock: boolean
 }) => {
@@ -367,7 +249,7 @@ const SaveButton = ({
       w="100%"
       isLoading={isLoading}
       isDisabled={isNonEditableBlock || !isEmpty(errors)}
-      onClick={onClick}
+      onClick={() => void onClick()}
     >
       Save changes
     </Button>

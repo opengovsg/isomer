@@ -1,22 +1,18 @@
 import type { getLayoutPageSchema } from "@opengovsg/isomer-components"
 import type { Static } from "@sinclair/typebox"
 import { Box, Flex, Text, useDisclosure } from "@chakra-ui/react"
-import { Button, Infobox, useToast } from "@opengovsg/design-system-react"
+import { Button, Infobox } from "@opengovsg/design-system-react"
 import {
   getScopedSchema,
   ISOMER_USABLE_PAGE_LAYOUTS,
 } from "@opengovsg/isomer-components"
 import { isEmpty, isEqual } from "lodash-es"
 import { useCallback, useMemo } from "react"
-import { BRIEF_TOAST_SETTINGS } from "~/constants/toast"
 import { useEditorDrawerContext } from "~/contexts/useEditorDrawerContext"
 import { useCanManageCollectionFilters } from "~/features/editing-experience/hooks/canManageCollectionFilters"
-import { useQueryParse } from "~/hooks/useQueryParse"
-import { captureSiteEvent } from "~/lib/posthogCapture"
+import { useSavePageBlob } from "~/features/editing-experience/hooks/useSavePageBlob"
 import { ajv } from "~/utils/ajv"
-import { trpc } from "~/utils/trpc"
 
-import { pageSchema } from "../../schema"
 import {
   COLLECTION_DISPLAY_SAVED_MESSAGE,
   FILTER_SAVED_MESSAGE,
@@ -36,15 +32,11 @@ export default function CollectionEditorStateDrawer(): JSX.Element {
     drawerState,
     setDrawerState,
     savedPageState,
-    setSavedPageState,
-    previewPageState,
     setPreviewPageState,
+    previewPageState,
   } = useEditorDrawerContext()
 
   const canManageFilters = useCanManageCollectionFilters()
-  const { pageId, siteId } = useQueryParse(pageSchema)
-  const toast = useToast()
-  const utils = trpc.useUtils()
 
   const drawerStateType = useMemo(() => {
     if (drawerState.state !== "collectionEditor") {
@@ -53,20 +45,11 @@ export default function CollectionEditorStateDrawer(): JSX.Element {
     return drawerState.type
   }, [drawerState])
 
-  const { mutate, isPending } = trpc.page.updatePageBlob.useMutation({
-    onSuccess: async () => {
-      captureSiteEvent("page_changes_saved", siteId)
-      await utils.page.readPageAndBlob.invalidate({ pageId, siteId })
-      await utils.page.readPage.invalidate({ pageId, siteId })
-      toast({
-        status: "success",
-        title:
-          drawerStateType === "filter"
-            ? FILTER_SAVED_MESSAGE
-            : COLLECTION_DISPLAY_SAVED_MESSAGE,
-        ...BRIEF_TOAST_SETTINGS,
-      })
-    },
+  const { savePageBlob, isSaving } = useSavePageBlob({
+    successToastTitle:
+      drawerStateType === "filter"
+        ? FILTER_SAVED_MESSAGE
+        : COLLECTION_DISPLAY_SAVED_MESSAGE,
   })
 
   const schemaFields = useMemo(() => {
@@ -102,27 +85,8 @@ export default function CollectionEditorStateDrawer(): JSX.Element {
   )
 
   const handleSaveChanges = useCallback(() => {
-    setSavedPageState(previewPageState)
-    mutate(
-      {
-        pageId,
-        siteId,
-        content: JSON.stringify(previewPageState),
-      },
-      {
-        onSuccess: () => {
-          setDrawerState({ state: "root" })
-        },
-      },
-    )
-  }, [
-    mutate,
-    pageId,
-    previewPageState,
-    setDrawerState,
-    setSavedPageState,
-    siteId,
-  ])
+    void savePageBlob(previewPageState)
+  }, [previewPageState, savePageBlob])
 
   const handleChange = (data: unknown) => {
     if (validateFn(data)) {
@@ -149,7 +113,7 @@ export default function CollectionEditorStateDrawer(): JSX.Element {
 
       <Flex flexDir="column" position="relative" h="100%" w="100%">
         <DrawerHeader
-          isDisabled={isPending}
+          isDisabled={isSaving}
           onBackClick={() => {
             if (!isEqual(previewPageState, savedPageState)) {
               onDiscardChangesModalOpen()
@@ -198,7 +162,7 @@ export default function CollectionEditorStateDrawer(): JSX.Element {
             py="1.5rem"
             px="2rem"
           >
-            <SaveButton isLoading={isPending} onClick={handleSaveChanges} />
+            <SaveButton isLoading={isSaving} onClick={handleSaveChanges} />
           </Box>
         </ErrorProvider>
       </Flex>

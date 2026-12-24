@@ -14,17 +14,28 @@ vi.mock("next/router", () => ({
   useRouter: () => ({ query: { pageId: "1", siteId: "1" } }),
 }))
 
+vi.mock("~/lib/posthogCapture", () => ({
+  captureSiteEvent: noop,
+}))
+
 vi.mock("~/utils/trpc", () => ({
   trpc: {
     page: {
       updatePageBlob: {
-        useMutation: () => ({ mutate: noop, isPending: false }),
+        useMutation: () => ({
+          mutate: noop,
+          mutateAsync: () => Promise.resolve(undefined),
+          isPending: false,
+        }),
       },
     },
     useUtils: () => ({
       page: {
         readPage: { invalidate: noop },
         readPageAndBlob: { invalidate: noop },
+      },
+      collection: {
+        countFilterUsage: { invalidate: noop },
       },
     }),
   },

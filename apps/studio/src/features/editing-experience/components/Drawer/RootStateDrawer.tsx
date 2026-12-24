@@ -35,9 +35,9 @@ import { BlockEditingPlaceholder } from "~/components/Svg"
 import { BRIEF_TOAST_SETTINGS } from "~/constants/toast"
 import { useEditorDrawerContext } from "~/contexts/useEditorDrawerContext"
 import { CanManageCollectionFilters } from "~/features/editing-experience/hooks/canManageCollectionFilters"
+import { useSavePageBlob } from "~/features/editing-experience/hooks/useSavePageBlob"
 import { useIsUserIsomerAdmin } from "~/hooks/useIsUserIsomerAdmin"
 import { useQueryParse } from "~/hooks/useQueryParse"
-import { captureSiteEvent } from "~/lib/posthogCapture"
 import { ajv } from "~/utils/ajv"
 import { trpc } from "~/utils/trpc"
 import { IsomerAdminRole, ResourceType } from "~prisma/generated/generatedEnums"
@@ -49,7 +49,6 @@ import { ActivateRawJsonEditorMode } from "../ActivateRawJsonEditorMode"
 import { BaseBlock } from "../Block/BaseBlock"
 import { DraggableBlock } from "../Block/DraggableBlock"
 import { ConfirmConvertIndexPageModal } from "../ConfirmConvertIndexPageModal"
-import { CHANGES_SAVED_PLEASE_PUBLISH_MESSAGE } from "../constants"
 
 const validateHeroComponentFn = ajv.compile<IsomerComponent>(
   getComponentSchema({ component: "hero" }),
@@ -232,30 +231,9 @@ export default function RootStateDrawer() {
     },
   })
 
-  const { mutate: savePage, isPending: isSavingPage } =
-    trpc.page.updatePageBlob.useMutation({
-      onSuccess: async () => {
-        captureSiteEvent("page_changes_saved", siteId)
-        await utils.page.readPageAndBlob.invalidate({ pageId, siteId })
-        await utils.page.readPage.invalidate({ pageId, siteId })
-        if (type === ResourceType.CollectionPage) {
-          void utils.collection.countFilterUsage.invalidate()
-        }
-        toast({
-          status: "success",
-          title: CHANGES_SAVED_PLEASE_PUBLISH_MESSAGE,
-          ...BRIEF_TOAST_SETTINGS,
-        })
-      },
-      onError: (error) => {
-        toast({
-          title: "Failed to convert page",
-          description: error.message,
-          status: "error",
-          ...BRIEF_TOAST_SETTINGS,
-        })
-      },
-    })
+  const { savePageBlob: savePage, isSaving: isSavingPage } = useSavePageBlob({
+    errorToastTitle: "Failed to convert page",
+  })
 
   const onDragEnd = useCallback(
     (result: DropResult) => {
@@ -318,30 +296,13 @@ export default function RootStateDrawer() {
   }, [savedPageState, setPreviewPageState])
 
   const handleSaveConversionToIndexPage = useCallback(() => {
-    savePage(
-      {
-        pageId,
-        siteId,
-        content: JSON.stringify(previewPageState),
-      },
-      {
-        onSuccess: () => {
-          setIsPreviewingIndexPage(false)
-          setSavedPageState(previewPageState)
-          onConfirmConvertIndexPageModalClose()
-          setDrawerState({ state: "root" })
-        },
-      },
-    )
-  }, [
-    onConfirmConvertIndexPageModalClose,
-    pageId,
-    previewPageState,
-    savePage,
-    setDrawerState,
-    setSavedPageState,
-    siteId,
-  ])
+    void savePage(previewPageState).then((didSave) => {
+      if (didSave) {
+        setIsPreviewingIndexPage(false)
+        onConfirmConvertIndexPageModalClose()
+      }
+    })
+  }, [onConfirmConvertIndexPageModalClose, previewPageState, savePage])
 
   const pageLayout = previewPageState.layout
 
