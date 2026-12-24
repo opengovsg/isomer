@@ -18,6 +18,8 @@ import { deleteAssetLinksForResourceTree } from "../assetLink.service"
 import { extractAssetFolders } from "../assetUsage.service"
 
 const UUID_A = "11111111-1111-4111-8111-111111111111"
+// Postgres error raised by NOWAIT when another transaction holds the lock
+const PG_LOCK_NOT_AVAILABLE = "55P03"
 const UUID_B = "22222222-2222-4222-8222-222222222222"
 
 const pageContent = (...srcs: string[]) => ({
@@ -332,11 +334,27 @@ describe("deleting a resource while another resource saves", () => {
       markDeleteRan()
       await deleteHeld
     })
-    await deleteRan
-    const saving = save(pageB.id, pageContent())
-    // Give B the chance to finish ahead of A if nothing serialises them
-    await new Promise((resolve) => setTimeout(resolve, 200))
-    releaseDelete()
+    let saving: Promise<unknown> = Promise.resolve()
+    try {
+      await deleteRan
+
+      // Assert: the open delete holds the asset's lock
+      await expect(
+        db
+          .selectFrom("Asset")
+          .where("id", "=", asset.id)
+          .forUpdate()
+          .noWait()
+          .select("id")
+          .execute(),
+      ).rejects.toMatchObject({ code: PG_LOCK_NOT_AVAILABLE })
+
+      saving = save(pageB.id, pageContent())
+      // Give B the chance to finish ahead of A if nothing serialises them
+      await new Promise((resolve) => setTimeout(resolve, 200))
+    } finally {
+      releaseDelete()
+    }
     await Promise.all([deleting, saving])
 
     // Assert
