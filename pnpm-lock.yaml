@@ -716,17 +716,17 @@ catalogs:
       version: 3.35.2
   trpc:
     '@trpc/client':
-      specifier: ^11.36.9
-      version: 11.36.15
+      specifier: ^11.36.17
+      version: 11.37.2
     '@trpc/next':
-      specifier: ^11.36.9
-      version: 11.36.15
+      specifier: ^11.36.17
+      version: 11.37.2
     '@trpc/react-query':
       specifier: ^11.28.5
       version: 11.28.5
     '@trpc/server':
-      specifier: ^11.36.9
-      version: 11.36.15
+      specifier: ^11.36.17
+      version: 11.37.2
   vitest:
     '@vitejs/plugin-react':
       specifier: ^6.3.1
@@ -969,16 +969,16 @@ importers:
         version: 3.35.2(@floating-ui/dom@1.8.0)(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2)(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@trpc/client':
         specifier: catalog:trpc
-        version: 11.36.15(@trpc/server@11.36.15(@types/ws@8.18.1)(next@16.5.2(patch_hash=d95a10442b38e361d0aa1e6ed99072c32858b7ad15cbe7f2b1c92c68af949176)(@babel/core@8.0.1)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.106.1))(typescript@6.0.3))(typescript@6.0.3)
+        version: 11.37.2(@trpc/server@11.37.2(@types/ws@8.18.1)(next@16.5.2(patch_hash=d95a10442b38e361d0aa1e6ed99072c32858b7ad15cbe7f2b1c92c68af949176)(@babel/core@8.0.1)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.106.1))(typescript@6.0.3))(typescript@6.0.3)
       '@trpc/next':
         specifier: catalog:trpc
-        version: 11.36.15(57ed24b3f58ce427d2b961556eb69537)
+        version: 11.37.2(6bb85ef99afc4aa6477b4cfc7bde8ae1)
       '@trpc/react-query':
         specifier: catalog:trpc
-        version: 11.28.5(@tanstack/react-query@5.108.9(@types/react@18.3.31)(react@18.3.1))(@trpc/client@11.36.15(@trpc/server@11.36.15(@types/ws@8.18.1)(next@16.5.2(patch_hash=d95a10442b38e361d0aa1e6ed99072c32858b7ad15cbe7f2b1c92c68af949176)(@babel/core@8.0.1)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.106.1))(typescript@6.0.3))(typescript@6.0.3))(@trpc/server@11.36.15(@types/ws@8.18.1)(next@16.5.2(patch_hash=d95a10442b38e361d0aa1e6ed99072c32858b7ad15cbe7f2b1c92c68af949176)(@babel/core@8.0.1)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.106.1))(typescript@6.0.3))(react@18.3.1)(typescript@6.0.3)
+        version: 11.28.5(@tanstack/react-query@5.108.9(@types/react@18.3.31)(react@18.3.1))(@trpc/client@11.37.2(@trpc/server@11.37.2(@types/ws@8.18.1)(next@16.5.2(patch_hash=d95a10442b38e361d0aa1e6ed99072c32858b7ad15cbe7f2b1c92c68af949176)(@babel/core@8.0.1)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.106.1))(typescript@6.0.3))(typescript@6.0.3))(@trpc/server@11.37.2(@types/ws@8.18.1)(next@16.5.2(patch_hash=d95a10442b38e361d0aa1e6ed99072c32858b7ad15cbe7f2b1c92c68af949176)(@babel/core@8.0.1)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.106.1))(typescript@6.0.3))(react@18.3.1)(typescript@6.0.3)
       '@trpc/server':
         specifier: catalog:trpc
-        version: 11.36.15(@types/ws@8.18.1)(next@16.5.2(patch_hash=d95a10442b38e361d0aa1e6ed99072c32858b7ad15cbe7f2b1c92c68af949176)(@babel/core@8.0.1)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.106.1))(typescript@6.0.3)
+        version: 11.37.2(@types/ws@8.18.1)(next@16.5.2(patch_hash=d95a10442b38e361d0aa1e6ed99072c32858b7ad15cbe7f2b1c92c68af949176)(@babel/core@8.0.1)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.106.1))(typescript@6.0.3)
       '@uidotdev/usehooks':
         specifier: 'catalog:'
         version: 2.4.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -1240,7 +1240,7 @@ importers:
         version: 3.0.3(msw@3.0.10(@types/node@26.6.12)(graphql@16.13.2)(supports-color@8.1.1)(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.1)(jiti@1.21.7)(sass@1.106.1)(terser@5.51.4)(tsx@4.23.15)(yaml@2.8.3)))(storybook@11.0.7(@types/react@18.3.31)(prettier@3.8.1)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
       msw-trpc:
         specifier: 'catalog:'
-        version: 2.0.1(@trpc/server@11.36.15(@types/ws@8.18.1)(next@16.5.2(patch_hash=d95a10442b38e361d0aa1e6ed99072c32858b7ad15cbe7f2b1c92c68af949176)(@babel/core@8.0.1)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.106.1))(typescript@6.0.3))(msw@3.0.10(@types/node@26.6.12)(graphql@16.13.2)(supports-color@8.1.1)(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.1)(jiti@1.21.7)(sass@1.106.1)(terser@5.51.4)(tsx@4.23.15)(yaml@2.8.3)))(typescript@6.0.3)
+        version: 2.0.1(@trpc/server@11.37.2(@types/ws@8.18.1)(next@16.5.2(patch_hash=d95a10442b38e361d0aa1e6ed99072c32858b7ad15cbe7f2b1c92c68af949176)(@babel/core@8.0.1)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.106.1))(typescript@6.0.3))(msw@3.0.10(@types/node@26.6.12)(graphql@16.13.2)(supports-color@8.1.1)(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.1)(jiti@1.21.7)(sass@1.106.1)(terser@5.51.4)(tsx@4.23.15)(yaml@2.8.3)))(typescript@6.0.3)
       node-mocks-http:
         specifier: 'catalog:'
         version: 1.18.1(@types/node@26.6.12)
@@ -6690,19 +6690,19 @@ packages:
       react: ^17.0.0 || ^18.0.0 || ^19.0.0
       react-dom: ^17.0.0 || ^18.0.0 || ^19.0.0
 
-  '@trpc/client@11.36.15':
-    resolution: {integrity: sha512-2vtexava9PsC7GM/G7QXjDeSFnOxTD+tzJ6oSPw96TKyoyatO6mkvRsvNkVWCvQwuTZt03CZUY1eDaokTga33A==}
+  '@trpc/client@11.37.2':
+    resolution: {integrity: sha512-OjypqhC9UFWAKAkZ0uLHNlnNti7bsClL0rJJb6YAz6igwLY1hWFhCxA81Cf/YIpLjy7L1MlpuwtW164UDxhrnA==}
     peerDependencies:
-      '@trpc/server': 11.36.15
+      '@trpc/server': 11.37.2
       typescript: '>=5.7.2'
 
-  '@trpc/next@11.36.15':
-    resolution: {integrity: sha512-dzntpQo0DAlUg1k5znlrkBodAeZYKja+6yVBXd8dz2n1c6Ki2gp921Wq1BvnMf+YXmZa1ia0aMCmyPPK4L1tjw==}
+  '@trpc/next@11.37.2':
+    resolution: {integrity: sha512-Wx8bU/ymJXT1/A57NajaM6NSr1wPrMaU7kbGslN0ApMKrktLCfje1PSrvT9EViqyHOIBBJJPGcKvP7MA1p6W8g==}
     peerDependencies:
       '@tanstack/react-query': ^5.59.15
-      '@trpc/client': 11.36.15
-      '@trpc/react-query': 11.36.15
-      '@trpc/server': 11.36.15
+      '@trpc/client': 11.37.2
+      '@trpc/react-query': 11.37.2
+      '@trpc/server': 11.37.2
       next: '*'
       react: '>=16.8.0'
       react-dom: '>=16.8.0'
@@ -6722,8 +6722,8 @@ packages:
       react: '>=18.2.0'
       typescript: '>=5.7.2'
 
-  '@trpc/server@11.36.15':
-    resolution: {integrity: sha512-DVkajQXJurSAmRZvMHje2FdHR31y90S9agENaDf3LTJDvQR5l9c2wVn/66mL/VTUnmWzw8yVVi93cyPr87q9rA==}
+  '@trpc/server@11.37.2':
+    resolution: {integrity: sha512-JiDQhI5lFWBf2x0uBEVFrKCLaaBGMSCBgM92SCOWH11SHcfw57Uh8GUpV9veYQ7r7y17lrIxOachtxE3kPZt5A==}
     peerDependencies:
       '@types/aws-lambda': '*'
       '@types/express': '*'
@@ -16894,32 +16894,32 @@ snapshots:
     transitivePeerDependencies:
       - '@floating-ui/dom'
 
-  '@trpc/client@11.36.15(@trpc/server@11.36.15(@types/ws@8.18.1)(next@16.5.2(patch_hash=d95a10442b38e361d0aa1e6ed99072c32858b7ad15cbe7f2b1c92c68af949176)(@babel/core@8.0.1)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.106.1))(typescript@6.0.3))(typescript@6.0.3)':
+  '@trpc/client@11.37.2(@trpc/server@11.37.2(@types/ws@8.18.1)(next@16.5.2(patch_hash=d95a10442b38e361d0aa1e6ed99072c32858b7ad15cbe7f2b1c92c68af949176)(@babel/core@8.0.1)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.106.1))(typescript@6.0.3))(typescript@6.0.3)':
     dependencies:
-      '@trpc/server': 11.36.15(@types/ws@8.18.1)(next@16.5.2(patch_hash=d95a10442b38e361d0aa1e6ed99072c32858b7ad15cbe7f2b1c92c68af949176)(@babel/core@8.0.1)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.106.1))(typescript@6.0.3)
+      '@trpc/server': 11.37.2(@types/ws@8.18.1)(next@16.5.2(patch_hash=d95a10442b38e361d0aa1e6ed99072c32858b7ad15cbe7f2b1c92c68af949176)(@babel/core@8.0.1)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.106.1))(typescript@6.0.3)
       typescript: 6.0.3
 
-  '@trpc/next@11.36.15(57ed24b3f58ce427d2b961556eb69537)':
+  '@trpc/next@11.37.2(6bb85ef99afc4aa6477b4cfc7bde8ae1)':
     dependencies:
-      '@trpc/client': 11.36.15(@trpc/server@11.36.15(@types/ws@8.18.1)(next@16.5.2(patch_hash=d95a10442b38e361d0aa1e6ed99072c32858b7ad15cbe7f2b1c92c68af949176)(@babel/core@8.0.1)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.106.1))(typescript@6.0.3))(typescript@6.0.3)
-      '@trpc/server': 11.36.15(@types/ws@8.18.1)(next@16.5.2(patch_hash=d95a10442b38e361d0aa1e6ed99072c32858b7ad15cbe7f2b1c92c68af949176)(@babel/core@8.0.1)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.106.1))(typescript@6.0.3)
+      '@trpc/client': 11.37.2(@trpc/server@11.37.2(@types/ws@8.18.1)(next@16.5.2(patch_hash=d95a10442b38e361d0aa1e6ed99072c32858b7ad15cbe7f2b1c92c68af949176)(@babel/core@8.0.1)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.106.1))(typescript@6.0.3))(typescript@6.0.3)
+      '@trpc/server': 11.37.2(@types/ws@8.18.1)(next@16.5.2(patch_hash=d95a10442b38e361d0aa1e6ed99072c32858b7ad15cbe7f2b1c92c68af949176)(@babel/core@8.0.1)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.106.1))(typescript@6.0.3)
       next: 16.5.2(patch_hash=d95a10442b38e361d0aa1e6ed99072c32858b7ad15cbe7f2b1c92c68af949176)(@babel/core@8.0.1)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.106.1)
       react: 18.3.1
       react-dom: 18.3.1(react@18.3.1)
       typescript: 6.0.3
     optionalDependencies:
       '@tanstack/react-query': 5.108.9(@types/react@18.3.31)(react@18.3.1)
-      '@trpc/react-query': 11.28.5(@tanstack/react-query@5.108.9(@types/react@18.3.31)(react@18.3.1))(@trpc/client@11.36.15(@trpc/server@11.36.15(@types/ws@8.18.1)(next@16.5.2(patch_hash=d95a10442b38e361d0aa1e6ed99072c32858b7ad15cbe7f2b1c92c68af949176)(@babel/core@8.0.1)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.106.1))(typescript@6.0.3))(typescript@6.0.3))(@trpc/server@11.36.15(@types/ws@8.18.1)(next@16.5.2(patch_hash=d95a10442b38e361d0aa1e6ed99072c32858b7ad15cbe7f2b1c92c68af949176)(@babel/core@8.0.1)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.106.1))(typescript@6.0.3))(react@18.3.1)(typescript@6.0.3)
+      '@trpc/react-query': 11.28.5(@tanstack/react-query@5.108.9(@types/react@18.3.31)(react@18.3.1))(@trpc/client@11.37.2(@trpc/server@11.37.2(@types/ws@8.18.1)(next@16.5.2(patch_hash=d95a10442b38e361d0aa1e6ed99072c32858b7ad15cbe7f2b1c92c68af949176)(@babel/core@8.0.1)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.106.1))(typescript@6.0.3))(typescript@6.0.3))(@trpc/server@11.37.2(@types/ws@8.18.1)(next@16.5.2(patch_hash=d95a10442b38e361d0aa1e6ed99072c32858b7ad15cbe7f2b1c92c68af949176)(@babel/core@8.0.1)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.106.1))(typescript@6.0.3))(react@18.3.1)(typescript@6.0.3)
 
-  '@trpc/react-query@11.28.5(@tanstack/react-query@5.108.9(@types/react@18.3.31)(react@18.3.1))(@trpc/client@11.36.15(@trpc/server@11.36.15(@types/ws@8.18.1)(next@16.5.2(patch_hash=d95a10442b38e361d0aa1e6ed99072c32858b7ad15cbe7f2b1c92c68af949176)(@babel/core@8.0.1)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.106.1))(typescript@6.0.3))(typescript@6.0.3))(@trpc/server@11.36.15(@types/ws@8.18.1)(next@16.5.2(patch_hash=d95a10442b38e361d0aa1e6ed99072c32858b7ad15cbe7f2b1c92c68af949176)(@babel/core@8.0.1)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.106.1))(typescript@6.0.3))(react@18.3.1)(typescript@6.0.3)':
+  '@trpc/react-query@11.28.5(@tanstack/react-query@5.108.9(@types/react@18.3.31)(react@18.3.1))(@trpc/client@11.37.2(@trpc/server@11.37.2(@types/ws@8.18.1)(next@16.5.2(patch_hash=d95a10442b38e361d0aa1e6ed99072c32858b7ad15cbe7f2b1c92c68af949176)(@babel/core@8.0.1)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.106.1))(typescript@6.0.3))(typescript@6.0.3))(@trpc/server@11.37.2(@types/ws@8.18.1)(next@16.5.2(patch_hash=d95a10442b38e361d0aa1e6ed99072c32858b7ad15cbe7f2b1c92c68af949176)(@babel/core@8.0.1)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.106.1))(typescript@6.0.3))(react@18.3.1)(typescript@6.0.3)':
     dependencies:
       '@tanstack/react-query': 5.108.9(@types/react@18.3.31)(react@18.3.1)
-      '@trpc/client': 11.36.15(@trpc/server@11.36.15(@types/ws@8.18.1)(next@16.5.2(patch_hash=d95a10442b38e361d0aa1e6ed99072c32858b7ad15cbe7f2b1c92c68af949176)(@babel/core@8.0.1)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.106.1))(typescript@6.0.3))(typescript@6.0.3)
-      '@trpc/server': 11.36.15(@types/ws@8.18.1)(next@16.5.2(patch_hash=d95a10442b38e361d0aa1e6ed99072c32858b7ad15cbe7f2b1c92c68af949176)(@babel/core@8.0.1)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.106.1))(typescript@6.0.3)
+      '@trpc/client': 11.37.2(@trpc/server@11.37.2(@types/ws@8.18.1)(next@16.5.2(patch_hash=d95a10442b38e361d0aa1e6ed99072c32858b7ad15cbe7f2b1c92c68af949176)(@babel/core@8.0.1)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.106.1))(typescript@6.0.3))(typescript@6.0.3)
+      '@trpc/server': 11.37.2(@types/ws@8.18.1)(next@16.5.2(patch_hash=d95a10442b38e361d0aa1e6ed99072c32858b7ad15cbe7f2b1c92c68af949176)(@babel/core@8.0.1)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.106.1))(typescript@6.0.3)
       react: 18.3.1
       typescript: 6.0.3
 
-  '@trpc/server@11.36.15(@types/ws@8.18.1)(next@16.5.2(patch_hash=d95a10442b38e361d0aa1e6ed99072c32858b7ad15cbe7f2b1c92c68af949176)(@babel/core@8.0.1)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.106.1))(typescript@6.0.3)':
+  '@trpc/server@11.37.2(@types/ws@8.18.1)(next@16.5.2(patch_hash=d95a10442b38e361d0aa1e6ed99072c32858b7ad15cbe7f2b1c92c68af949176)(@babel/core@8.0.1)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.106.1))(typescript@6.0.3)':
     dependencies:
       typescript: 6.0.3
     optionalDependencies:
@@ -20330,10 +20330,10 @@ snapshots:
       msw: 3.0.10(@types/node@26.6.12)(graphql@16.13.2)(supports-color@8.1.1)(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.1)(jiti@1.21.7)(sass@1.106.1)(terser@5.51.4)(tsx@4.23.15)(yaml@2.8.3))
       storybook: 11.0.7(@types/react@18.3.31)(prettier@3.8.1)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
 
-  msw-trpc@2.0.1(@trpc/server@11.36.15(@types/ws@8.18.1)(next@16.5.2(patch_hash=d95a10442b38e361d0aa1e6ed99072c32858b7ad15cbe7f2b1c92c68af949176)(@babel/core@8.0.1)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.106.1))(typescript@6.0.3))(msw@3.0.10(@types/node@26.6.12)(graphql@16.13.2)(supports-color@8.1.1)(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.1)(jiti@1.21.7)(sass@1.106.1)(terser@5.51.4)(tsx@4.23.15)(yaml@2.8.3)))(typescript@6.0.3):
+  msw-trpc@2.0.1(@trpc/server@11.37.2(@types/ws@8.18.1)(next@16.5.2(patch_hash=d95a10442b38e361d0aa1e6ed99072c32858b7ad15cbe7f2b1c92c68af949176)(@babel/core@8.0.1)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.106.1))(typescript@6.0.3))(msw@3.0.10(@types/node@26.6.12)(graphql@16.13.2)(supports-color@8.1.1)(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.1)(jiti@1.21.7)(sass@1.106.1)(terser@5.51.4)(tsx@4.23.15)(yaml@2.8.3)))(typescript@6.0.3):
     dependencies:
-      '@trpc/client': 11.36.15(@trpc/server@11.36.15(@types/ws@8.18.1)(next@16.5.2(patch_hash=d95a10442b38e361d0aa1e6ed99072c32858b7ad15cbe7f2b1c92c68af949176)(@babel/core@8.0.1)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.106.1))(typescript@6.0.3))(typescript@6.0.3)
-      '@trpc/server': 11.36.15(@types/ws@8.18.1)(next@16.5.2(patch_hash=d95a10442b38e361d0aa1e6ed99072c32858b7ad15cbe7f2b1c92c68af949176)(@babel/core@8.0.1)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.106.1))(typescript@6.0.3)
+      '@trpc/client': 11.37.2(@trpc/server@11.37.2(@types/ws@8.18.1)(next@16.5.2(patch_hash=d95a10442b38e361d0aa1e6ed99072c32858b7ad15cbe7f2b1c92c68af949176)(@babel/core@8.0.1)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.106.1))(typescript@6.0.3))(typescript@6.0.3)
+      '@trpc/server': 11.37.2(@types/ws@8.18.1)(next@16.5.2(patch_hash=d95a10442b38e361d0aa1e6ed99072c32858b7ad15cbe7f2b1c92c68af949176)(@babel/core@8.0.1)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.106.1))(typescript@6.0.3)
       msw: 3.0.10(@types/node@26.6.12)(graphql@16.13.2)(supports-color@8.1.1)(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.1)(jiti@1.21.7)(sass@1.106.1)(terser@5.51.4)(tsx@4.23.15)(yaml@2.8.3))
     transitivePeerDependencies:
       - typescript
