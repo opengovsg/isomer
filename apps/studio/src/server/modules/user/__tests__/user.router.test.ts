@@ -1063,6 +1063,30 @@ describe("user.router", () => {
       ])
     })
 
+    it("should return isMainPoc as false for Isomer admins with a flagged permission", async () => {
+      // Arrange: starred before becoming an Isomer admin
+      await setupEditorPermissions({ userId: session.userId, siteId })
+      const isomerAdmin = await setupUser({ email: "isomer@open.gov.sg" })
+      await setupIsomerAdmin({ userId: isomerAdmin.id })
+      const permission = await setupAdminPermissions({
+        userId: isomerAdmin.id,
+        siteId,
+      })
+      await db
+        .updateTable("ResourcePermission")
+        .where("id", "=", permission.id)
+        .set({ isMainPoc: true })
+        .execute()
+
+      // Act
+      const result = await caller.list({ siteId, adminType: "isomer" })
+
+      // Assert
+      expect(result).toEqual([
+        expect.objectContaining({ id: isomerAdmin.id, isMainPoc: false }),
+      ])
+    })
+
     it("should throw 401 if not logged in", async () => {
       const unauthedSession = applySession()
       const unauthedCaller = createCaller(createMockRequest(unauthedSession))
