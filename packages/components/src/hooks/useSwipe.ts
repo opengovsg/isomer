@@ -1,8 +1,9 @@
 import { useRef, type MouseEvent, type PointerEvent } from "react"
 
 const SWIPE_THRESHOLD_PX = 40
-// Browsers often send no click after a swipe, so suppression has to expire.
-// Otherwise it swallows a later keyboard click, which has no pointerdown.
+// Pointer clicks after a swipe should not follow a link. Keyboard activation
+// synthesizes a click with detail 0 and no pointerdown, so it must pass through.
+// Browsers often send no click after a swipe, so leftover suppression expires.
 const CLICK_SUPPRESSION_WINDOW_MS = 500
 
 interface UseSwipeProps {
@@ -63,6 +64,7 @@ export const useSwipe = ({ onPrev, onNext }: UseSwipeProps) => {
     lastSwipeAtRef.current = null
     if (
       lastSwipeAt === null ||
+      event.detail === 0 ||
       event.timeStamp - lastSwipeAt > CLICK_SUPPRESSION_WINDOW_MS
     ) {
       return

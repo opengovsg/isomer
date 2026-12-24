@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { page } from "vitest/browser"
+import { page, userEvent } from "vitest/browser"
 import { INFOCARDS_CAROUSEL_MAX_CARDS, INFOCARDS_DISPLAY } from "~/interfaces"
 import { generateSiteConfig } from "~/stories/helpers"
 
@@ -306,7 +306,7 @@ describe("InfoCards carousel paging", () => {
 
     link.focus()
     swipe(link, 200, 100)
-    fireEvent.click(link)
+    fireEvent.click(link, { detail: 1 })
     expect(status()).toBe("Page 2 of 6")
     expect(onClick).not.toHaveBeenCalled()
     expect(document.activeElement).toBe(
@@ -371,11 +371,10 @@ describe("InfoCards carousel paging", () => {
     const onClick = vi.fn((event: Event) => event.preventDefault())
     secondLink!.addEventListener("click", onClick)
     swipeLeft(firstLink!)
-    await new Promise((resolve) => setTimeout(resolve, 600))
 
     // Act
-    // Pressing Enter on a link sends a click with no pointerdown before it.
-    fireEvent.click(secondLink!)
+    secondLink!.focus()
+    await userEvent.keyboard("{Enter}")
 
     // Assert
     expect(onClick).toHaveBeenCalledOnce()

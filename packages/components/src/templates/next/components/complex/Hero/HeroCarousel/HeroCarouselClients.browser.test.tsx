@@ -847,7 +847,7 @@ describe("hero carousel rotation", () => {
       // Act
       touch(callToAction, "pointerDown", 200)
       touch(callToAction, "pointerUp", 100)
-      fireEvent.click(callToAction)
+      fireEvent.click(callToAction, { detail: 1 })
 
       // Assert
       expect(liveRegion().textContent).toBe("Slide 2 of 2: Second")
