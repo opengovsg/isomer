@@ -1,6 +1,10 @@
 import { resetTables } from "tests/integration/helpers/db"
 import { mockGrowthBook } from "tests/integration/helpers/growthbook/mockInstance"
-import { setupPageResource, setupSite } from "tests/integration/helpers/seed"
+import {
+  setupFolder,
+  setupPageResource,
+  setupSite,
+} from "tests/integration/helpers/seed"
 import { IS_ASSET_REGISTRY_ENABLED_FEATURE_KEY } from "~/lib/growthbook"
 import {
   applyGrowthBookOverride,
@@ -14,7 +18,10 @@ import {
 
 import { db } from "../../database"
 import { updateBlobById } from "../../resource/resource.service"
-import { deleteAssetLinksForResourceTree } from "../assetLink.service"
+import {
+  deleteAssetLinksForResourceTree,
+  lockAssets,
+} from "../assetLink.service"
 import { extractAssetFolders } from "../assetUsage.service"
 
 const UUID_A = "11111111-1111-4111-8111-111111111111"
@@ -364,6 +371,107 @@ describe("deleting a resource while another resource saves", () => {
       .select("unreferencedAt")
       .executeTakeFirstOrThrow()
     expect(unreferencedAt).not.toBeNull()
+    mockGrowthBook.setForcedFeatures(mockFeatureFlags)
+  })
+})
+
+describe("deleting a folder while a page inside it is edited", () => {
+  // Resolves once some connection is blocked on a lock
+  const waitForLockWait = async () => {
+    for (let attempt = 0; attempt < 100; attempt++) {
+      const waiting = await db
+        .selectFrom("pg_stat_activity" as never)
+        .where("wait_event_type" as never, "=", "Lock" as never)
+        .select((eb) => eb.fn.countAll<string>().as("count"))
+        .executeTakeFirstOrThrow()
+      if (Number(waiting.count) > 0) return
+      await new Promise((resolve) => setTimeout(resolve, 20))
+    }
+    throw new Error("No transaction ever waited on a lock")
+  }
+
+  it("takes the page lock before any asset lock, so the two never deadlock", async () => {
+    // Arrange: a page in the folder uses the asset
+    await resetTables("AssetLink", "Asset", "Resource", "Site")
+    applyGrowthBookOverride(
+      mockGrowthBook,
+      IS_ASSET_REGISTRY_ENABLED_FEATURE_KEY,
+      true,
+    )
+    const { site, folder } = await setupFolder()
+    const { page } = await setupPageResource({
+      siteId: site.id,
+      parentId: folder.id,
+      resourceType: ResourceType.Page,
+    })
+    const asset = await db
+      .insertInto("Asset")
+      .values({
+        siteId: site.id,
+        s3Key: `${site.id}/${UUID_A}/image.png`,
+        status: AssetStatus.UPLOADED,
+      })
+      .returningAll()
+      .executeTakeFirstOrThrow()
+    await db.transaction().execute((tx) =>
+      updateBlobById(tx, {
+        pageId: Number(page.id),
+        siteId: site.id,
+        content: pageContent(`/${site.id}/${UUID_A}/image.png`),
+        gb: mockGrowthBook,
+      }),
+    )
+
+    let releaseEdit = () => {}
+    const editHeld = new Promise<void>((resolve) => {
+      releaseEdit = resolve
+    })
+    let markEditLocked = () => {}
+    const editLocked = new Promise<void>((resolve) => {
+      markEditLocked = resolve
+    })
+
+    // Act: an edit holds the page row, as updateMeta does, before its sync
+    // locks the asset
+    const editing = db.transaction().execute(async (tx) => {
+      await tx
+        .selectFrom("Resource")
+        .where("id", "=", page.id)
+        .forUpdate()
+        .select("id")
+        .execute()
+      markEditLocked()
+      await editHeld
+      await lockAssets(tx, [asset.id])
+    })
+    await editLocked
+    const deleting = db.transaction().execute(async (tx) => {
+      await deleteAssetLinksForResourceTree(tx, {
+        siteId: site.id,
+        resourceIds: [folder.id],
+      })
+      await tx.deleteFrom("Resource").where("id", "=", folder.id).execute()
+    })
+
+    try {
+      await waitForLockWait()
+
+      // Assert: the blocked delete holds no asset lock the edit will need
+      await expect(
+        db
+          .selectFrom("Asset")
+          .where("id", "=", asset.id)
+          .forUpdate()
+          .noWait()
+          .select("id")
+          .execute(),
+      ).resolves.toHaveLength(1)
+    } finally {
+      releaseEdit()
+    }
+
+    // Assert: both commit
+    await expect(Promise.all([editing, deleting])).resolves.toBeDefined()
     mockGrowthBook.setForcedFeatures(mockFeatureFlags)
   })
 })

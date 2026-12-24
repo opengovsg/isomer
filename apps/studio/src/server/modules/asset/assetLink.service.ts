@@ -15,28 +15,51 @@ export const deleteAssetLinksForResourceTree = async (
 ) => {
   if (resourceIds.length === 0) return
 
-  // Locked before the delete so a concurrent save sharing these assets sees
-  // the links gone, or this transaction sees its update, never neither
+  const readSubtree = async () => {
+    const rows = await tx
+      .withRecursive("subtree", (eb) =>
+        eb
+          .selectFrom("Resource")
+          .where("Resource.siteId", "=", siteId)
+          .where("Resource.id", "in", resourceIds)
+          .select("Resource.id")
+          // `union` dedupes, so a cyclic parent chain cannot recurse forever
+          .union((fb) =>
+            fb
+              .selectFrom("Resource")
+              .innerJoin("subtree", "subtree.id", "Resource.parentId")
+              .where("Resource.siteId", "=", siteId)
+              .select("Resource.id"),
+          ),
+      )
+      .selectFrom("subtree")
+      .select("subtree.id")
+      .execute()
+    return rows.map(({ id }) => id)
+  }
+
+  // Resources before assets, the order saves take them in, so a delete and a
+  // save never wait on each other in a cycle
+  const candidates = await readSubtree()
+  if (candidates.length === 0) return
+  await tx
+    .selectFrom("Resource")
+    .where("Resource.id", "in", candidates)
+    .orderBy("Resource.id")
+    .forUpdate()
+    .select("Resource.id")
+    .execute()
+
+  // Re-read under the locks: a page moved out before them keeps its links,
+  // and a locked page cannot move out until this commits
+  const subtree = await readSubtree()
+  if (subtree.length === 0) return
+
+  // Assets are locked before their links go, so a concurrent save sharing
+  // them sees the links gone, or this transaction sees its update
   const linked = await tx
-    .withRecursive("subtree", (eb) =>
-      eb
-        .selectFrom("Resource")
-        .where("Resource.siteId", "=", siteId)
-        .where("Resource.id", "in", resourceIds)
-        .select("Resource.id")
-        // `union` dedupes, so a cyclic parent chain cannot recurse forever
-        .union((fb) =>
-          fb
-            .selectFrom("Resource")
-            .innerJoin("subtree", "subtree.id", "Resource.parentId")
-            .where("Resource.siteId", "=", siteId)
-            .select("Resource.id"),
-        ),
-    )
     .selectFrom("AssetLink")
-    .where("AssetLink.resourceId", "in", (eb) =>
-      eb.selectFrom("subtree").select("subtree.id"),
-    )
+    .where("AssetLink.resourceId", "in", subtree)
     .select(["AssetLink.id", "AssetLink.assetId"])
     .execute()
   if (linked.length === 0) return
