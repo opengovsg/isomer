@@ -498,6 +498,11 @@ export const BLOCK_TO_META: Record<
   },
 } as const
 
+export const blockTypeLabel = (type: string) =>
+  Object.hasOwn(BLOCK_TO_META, type)
+    ? BLOCK_TO_META[type as keyof typeof BLOCK_TO_META].label
+    : "Unknown"
+
 type AllowedBlockSections = {
   label: string
   types: IsomerComponent["type"][]

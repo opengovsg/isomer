@@ -44,6 +44,8 @@ function TipTapProseComponent({ content }: TipTapComponentProps) {
     currActiveIdx,
     addedBlockIndex,
     setAddedBlockIndex,
+    addedBlockBaseline,
+    setAddedBlockBaseline,
   } = useEditorDrawerContext()
 
   const [isContentValid, setIsContentValid] = useState(() =>
@@ -95,6 +97,7 @@ function TipTapProseComponent({ content }: TipTapComponentProps) {
     setPreviewPageState(newPageState)
     onDeleteBlockModalClose()
     setAddedBlockIndex(null)
+    setAddedBlockBaseline(null)
     mutate({
       pageId,
       siteId,
@@ -103,11 +106,17 @@ function TipTapProseComponent({ content }: TipTapComponentProps) {
   }
 
   const handleDiscardChanges = () => {
+    // Leave the prose editor before the preview updates. setPreviewPageState
+    // flushes synchronously, and a discarded insert would otherwise still be
+    // mounted while the active index points at the next block.
+    setDrawerState({ state: "root" })
     if (addedBlockIndex !== null) {
-      const updatedBlocks = Array.from(savedPageState.content)
-      updatedBlocks.splice(addedBlockIndex, 1)
+      const updatedBlocks = addedBlockBaseline
+        ? [...addedBlockBaseline]
+        : Array.from(savedPageState.content)
+      if (!addedBlockBaseline) updatedBlocks.splice(addedBlockIndex, 1)
       const newPageState = {
-        ...previewPageState,
+        ...savedPageState,
         content: updatedBlocks,
       }
       setSavedPageState(newPageState)
@@ -116,8 +125,8 @@ function TipTapProseComponent({ content }: TipTapComponentProps) {
       setPreviewPageState(savedPageState)
     }
     setAddedBlockIndex(null)
+    setAddedBlockBaseline(null)
     onDiscardChangesModalClose()
-    setDrawerState({ state: "root" })
   }
 
   const utils = trpc.useUtils()
@@ -182,6 +191,7 @@ function TipTapProseComponent({ content }: TipTapComponentProps) {
                     {
                       onSuccess: () => {
                         setAddedBlockIndex(null)
+                        setAddedBlockBaseline(null)
                         setDrawerState({ state: "root" })
                       },
                     },
