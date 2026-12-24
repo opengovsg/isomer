@@ -319,7 +319,7 @@ describe("InfoCards carousel paging", () => {
     swipe(viewport, 100, 200)
     expect(status()).toBe("Page 1 of 6")
 
-    for (let i = 0; i < 6; i++) swipe(viewport, 200, 100)
+    for (let i = 0; i < 7; i++) swipe(viewport, 200, 100)
     expect(status()).toBe("Page 6 of 6")
   })
 
