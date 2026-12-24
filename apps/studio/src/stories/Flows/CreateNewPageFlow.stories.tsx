@@ -40,7 +40,7 @@ const meta: Meta<typeof SitePage> = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-export const SelectPageLayout: Story = {
+export const ChooseHowToStart: Story = {
   play: async ({ canvasElement }) => {
     const rootScreen = within(canvasElement.ownerDocument.body)
     const screen = within(canvasElement)
@@ -54,6 +54,19 @@ export const SelectPageLayout: Story = {
       name: /page/i,
     })
     await userEvent.click(menuItem)
+    await rootScreen.findByText("How do you want to start?")
+  },
+}
+
+export const SelectPageLayout: Story = {
+  play: async (context) => {
+    const screen = within(context.canvasElement.ownerDocument.body)
+    await ChooseHowToStart.play?.(context)
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: /start from scratch/i }),
+    )
+    await screen.findByText(/database layout/i)
   },
 }
 

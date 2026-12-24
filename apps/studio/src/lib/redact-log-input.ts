@@ -19,6 +19,7 @@ const SIZE_ONLY_KEYS = new Set(["content", "blocks"])
 
 // OAuth callbacks carry the authorization code and state; keep them out of logs.
 const UNLOGGED_INPUT_PATHS = new Set([
+  "ai.generatePageFromDocument",
   "auth.oneGovSg.callback",
   "auth.singpass.callback",
 ])

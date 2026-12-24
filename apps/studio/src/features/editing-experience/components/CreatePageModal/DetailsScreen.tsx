@@ -24,10 +24,14 @@ import { AppGrid } from "~/templates/AppGrid"
 
 import { generateResourceUrl } from "../utils"
 import { useCreatePageWizard } from "./CreatePageWizardContext"
+import { DocumentPreview } from "./DocumentPreview"
+import { DocumentUploadField } from "./DocumentUpload"
 import { PreviewLayout } from "./PreviewLayout"
 
 export const CreatePageDetailsScreen = () => {
   const {
+    source,
+    upload,
     formMethods,
     onClose,
     handleBackToLayoutScreen,
@@ -101,7 +105,7 @@ export const CreatePageDetailsScreen = () => {
               Choose different layout
             </Button>
             <Button onClick={handleCreatePage} isLoading={isLoading}>
-              Start editing
+              {source === "document" ? "Create page" : "Start editing"}
             </Button>
           </Wrap>
         </Stack>
@@ -117,6 +121,8 @@ export const CreatePageDetailsScreen = () => {
                 <Text textStyle="body-2">You can change these later.</Text>
               </Stack>
               <Stack gap="1.5rem">
+                {source === "document" && <DocumentUploadField />}
+
                 {/* Section 1: Page Title */}
                 <FormControl isRequired isInvalid={!!errors.title}>
                   <FormLabel color="base.content.strong" mb={0}>
@@ -197,7 +203,11 @@ export const CreatePageDetailsScreen = () => {
             </Stack>
           </Stack>
           <Flex gridColumn="5 / 13">
-            <PreviewLayout />
+            {source === "document" && upload.status === "ready" ? (
+              <DocumentPreview document={upload.document} />
+            ) : (
+              <PreviewLayout />
+            )}
           </Flex>
         </AppGrid>
       </ModalBody>

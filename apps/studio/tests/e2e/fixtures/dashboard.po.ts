@@ -72,11 +72,31 @@ export class DashboardPO {
   }
 
   async fillPageWizard(title: string) {
+    await this.page.getByRole("button", { name: "Start from scratch" }).click()
     await this.page
       .getByRole("button", { name: "Next: Page title and URL" })
       .click()
     await this.page.getByLabel("Page title").fill(title)
     await this.page.getByRole("button", { name: "Start editing" }).click()
+  }
+
+  async fillPageFromDocumentWizard({
+    title,
+    documentPath,
+  }: {
+    title: string
+    documentPath: string
+  }) {
+    await this.page
+      .getByRole("button", { name: /Start from a document/ })
+      .click()
+    await this.page
+      .getByRole("button", { name: "Next: Page details and document" })
+      .click()
+    await this.page.locator("input[type=file]").setInputFiles(documentPath)
+    await expect(this.page.getByText("Here's what we found")).toBeVisible()
+    await this.page.getByLabel("Page title").fill(title)
+    await this.page.getByRole("button", { name: "Create page" }).click()
   }
 
   async fillFolderWizard(title: string) {

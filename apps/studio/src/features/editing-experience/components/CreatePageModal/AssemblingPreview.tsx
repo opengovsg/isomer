@@ -1,0 +1,172 @@
+import type { IframeCallbackFnProps } from "~/types/dom"
+import {
+  Box,
+  Skeleton,
+  useCallbackRef,
+  usePrefersReducedMotion,
+} from "@chakra-ui/react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { ErrorBoundary } from "react-error-boundary"
+import Suspense from "~/components/Suspense"
+import { useSiteThemeCssVars } from "~/hooks/useSiteThemeCssVars"
+
+import type { PageBuild } from "./useDocumentPage"
+import { PreviewIframe } from "../preview/PreviewIframe"
+import PreviewWithCustomSitemap from "../preview/PreviewWithCustomSitemap"
+import { BrowserFrame } from "./BrowserFrame"
+import { useCreatePageWizard } from "./CreatePageWizardContext"
+
+const DESKTOP_PAGE_WIDTH = 1280
+const REVEAL_MS = 5_000
+const MIN_BLOCK_MS = 160
+const MAX_BLOCK_MS = 650
+const REVEALED_PAUSE_MS = 900
+
+const isElement = (node: Node): node is HTMLElement =>
+  node.nodeType === Node.ELEMENT_NODE
+
+const isPageShell = (element: HTMLElement) =>
+  element.querySelector("footer") !== null
+
+const animateNewBlocks = ({ document, window }: IframeCallbackFnProps) => {
+  if (!document || !window) return
+  const observer = new MutationObserver((mutations) => {
+    const added = mutations
+      .flatMap(({ addedNodes }) => [...addedNodes])
+      .filter(isElement)
+      .filter((element) => !isPageShell(element))
+    for (const element of added) {
+      element.animate(
+        [
+          { opacity: 0, transform: "translateY(48px) scale(0.97)" },
+          { opacity: 1, transform: "none" },
+        ],
+        { duration: 600, easing: "cubic-bezier(0.2, 0.9, 0.3, 1.1)" },
+      )
+    }
+    const last = added.at(-1)
+    if (!last) return
+    const { bottom } = last.getBoundingClientRect()
+    window.scrollBy({
+      top: Math.max(0, bottom - window.innerHeight + 80),
+      behavior: "smooth",
+    })
+  })
+  observer.observe(document.body, { childList: true, subtree: true })
+  return () => observer.disconnect()
+}
+
+const RevealingPage = ({ preview, isStill }: RevealingPageProps) => {
+  const { siteId, formMethods, onRevealed } = useCreatePageWizard()
+  const finishReveal = useCallbackRef(onRevealed)
+  const themeCssVars = useSiteThemeCssVars({ siteId })
+  const [title, permalink] = formMethods.getValues(["title", "permalink"])
+  const blockCount = preview.content.length
+  const [shownCount, setShownCount] = useState(isStill ? blockCount : 0)
+  const [hasRendered, setHasRendered] = useState(false)
+  const frameWindow = useRef<Window | null>()
+  const handleFrame = useCallback((frame: IframeCallbackFnProps) => {
+    frameWindow.current = frame.window
+    return animateNewBlocks(frame)
+  }, [])
+  const handleRendered = useCallback(() => setHasRendered(true), [])
+
+  useEffect(() => {
+    if (!hasRendered) return
+    const isDone = shownCount >= blockCount
+    const blockMs = Math.min(
+      MAX_BLOCK_MS,
+      Math.max(MIN_BLOCK_MS, REVEAL_MS / blockCount),
+    )
+    const timer = setTimeout(
+      () => {
+        if (!isDone) {
+          setShownCount(shownCount + 1)
+          return
+        }
+        frameWindow.current?.scrollTo({ top: 0, behavior: "smooth" })
+        finishReveal()
+      },
+      isDone ? REVEALED_PAUSE_MS : blockMs,
+    )
+    return () => clearTimeout(timer)
+  }, [blockCount, finishReveal, hasRendered, shownCount])
+
+  const mutablePageCopy = useMemo(
+    () =>
+      structuredClone({
+        ...preview,
+        content: preview.content.slice(0, shownCount),
+      }),
+    [preview, shownCount],
+  )
+
+  return (
+    <PreviewIframe
+      preventPointerEvents
+      style={themeCssVars}
+      callback={isStill ? undefined : handleFrame}
+    >
+      <PreviewWithCustomSitemap
+        {...mutablePageCopy}
+        siteId={siteId}
+        permalink={`/${permalink}`}
+        overrides={{ page: { title } }}
+        siteMap={{
+          id: "0",
+          layout: "content",
+          title: "Root",
+          summary: "",
+          lastModified: new Date().toISOString(),
+          permalink: "",
+        }}
+        onRendered={handleRendered}
+      />
+    </PreviewIframe>
+  )
+}
+
+interface AssemblingPreviewProps {
+  preview: Extract<PageBuild, { preview: unknown }>["preview"]
+}
+interface RevealingPageProps extends AssemblingPreviewProps {
+  isStill: boolean
+}
+
+export const AssemblingPreview = ({ preview }: AssemblingPreviewProps) => {
+  const { onRevealed } = useCreatePageWizard()
+  const isStill = usePrefersReducedMotion()
+  const containerRef = useRef<HTMLDivElement>(null)
+  const [size, setSize] = useState({ width: DESKTOP_PAGE_WIDTH, height: 0 })
+
+  useEffect(() => {
+    if (!containerRef.current) return
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) setSize(entry.contentRect)
+    })
+    observer.observe(containerRef.current)
+    return () => observer.disconnect()
+  }, [])
+  const scale = Math.max(size.width / DESKTOP_PAGE_WIDTH, 0.1)
+
+  return (
+    <BrowserFrame>
+      <Box ref={containerRef} position="absolute" inset={0}>
+        <Box
+          w={`${DESKTOP_PAGE_WIDTH}px`}
+          transformOrigin="top left"
+          style={{
+            height: `${size.height / scale}px`,
+            transform: `scale(${scale})`,
+          }}
+        >
+          <ErrorBoundary fallback={<></>} onError={onRevealed}>
+            <Suspense fallback={<Skeleton h="100%" />}>
+              <RevealingPage preview={preview} isStill={isStill} />
+            </Suspense>
+          </ErrorBoundary>
+        </Box>
+      </Box>
+    </BrowserFrame>
+  )
+}

@@ -6,6 +6,7 @@ import {
   DEFAULT_TAG_CATEGORY_DISPLAY,
   TAG_CATEGORY_TYPE,
 } from "@opengovsg/isomer-components"
+import { TRPCError } from "@trpc/server"
 import { delay } from "msw"
 import { ResourceType } from "~prisma/generated/generatedEnums"
 
@@ -97,6 +98,16 @@ const pageListQuery = (wait?: DelayMode | number) => {
 }
 
 export const pageHandlers = {
+  createPage: {
+    default: () => trpcMsw.page.createPage.mutation(() => ({ pageId: "1" })),
+    conflict: () =>
+      trpcMsw.page.createPage.mutation(() => {
+        throw new TRPCError({
+          code: "CONFLICT",
+          message: "A resource with the same permalink already exists",
+        })
+      }),
+  },
   getCategories: {
     default: () => {
       return trpcMsw.page.getCategories.query(() => {
