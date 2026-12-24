@@ -67,7 +67,13 @@ export const findRuledTables = (boxes: Box[]): RuledTable[] => {
 const toTable = (borders: Box[]): RuledTable | undefined => {
   const horizontal = borders.filter(isHorizontal)
   const vertical = borders.filter((border) => !isHorizontal(border))
-  const ys = uniqueEdges(horizontal.map((b) => middle(b.top, b.bottom)))
+  if (vertical.length === 0) return undefined
+  // A row cut off by a page break has side borders but none above or below
+  const ys = uniqueEdges([
+    ...horizontal.map((b) => middle(b.top, b.bottom)),
+    Math.min(...vertical.map((b) => b.top)),
+    Math.max(...vertical.map((b) => b.bottom)),
+  ])
   const xs = uniqueEdges(vertical.map((b) => middle(b.x, b.right)))
   const rowCount = ys.length - 1
   const columnCount = xs.length - 1

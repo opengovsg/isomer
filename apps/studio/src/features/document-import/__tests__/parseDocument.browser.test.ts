@@ -53,6 +53,7 @@ const outline = ({ units }: ParsedDocument) =>
 interface PdfPageSpec {
   text?: string
   sidewaysText?: string
+  drawing?: string
   images?: {
     color: string
     x: number
@@ -89,7 +90,7 @@ const makePdf = (pages: PdfPageSpec[]) => {
   const stream = (dictionary: string, data: string) =>
     `<<${dictionary}/Length ${data.length}>>\nstream\n${data}\nendstream`
   const pageIds: number[] = []
-  for (const { text, sidewaysText, images = [] } of pages) {
+  for (const { text, sidewaysText, drawing: extra, images = [] } of pages) {
     const names: string[] = []
     const drawing: string[] = []
     for (const { color, x, y, width, height } of images) {
@@ -102,6 +103,7 @@ const makePdf = (pages: PdfPageSpec[]) => {
       names.push(`/I${id} ${id} 0 R`)
       drawing.push(`q ${width} 0 0 ${height} ${x} ${y} cm /I${id} Do Q`)
     }
+    if (extra) drawing.push(extra)
     if (text) drawing.push(`BT /F1 12 Tf 72 600 Td (${text}) Tj ET`)
     if (sidewaysText) {
       drawing.push(`BT /F1 12 Tf 0 1 -1 0 40 300 Tm (${sidewaysText}) Tj ET`)
@@ -127,6 +129,34 @@ const makePdf = (pages: PdfPageSpec[]) => {
 }
 
 describe("parseDocument", () => {
+  it("keeps text above a table out of it when the page has a clipping box", async () => {
+    // The table reaches the box's edges and continues on the next page, so its
+    // last row has no line below it
+    const clip = "72 72 468 648 re W n"
+    const across = [172, 122].map((y) => `90 ${y} m 540 ${y} l S`)
+    const down = [90, 183, 540].map((x) => `${x} 172 m ${x} 72 l S`)
+    const texts = [
+      [100, 145, "Scope"],
+      [200, 145, "Meaning"],
+      [100, 95, "Area"],
+      [200, 95, "A product"],
+    ].map(([x, y, text]) => `BT /F1 12 Tf ${x} ${y} Td (${text}) Tj ET`)
+
+    const result = await parseDocument(
+      makePdf([
+        {
+          text: "Text above the table",
+          drawing: [clip, ...across, ...down, ...texts].join("\n"),
+        },
+      ]),
+    )
+
+    expect(outline(result)).toEqual([
+      "paragraph: Text above the table",
+      "table: Scope | Meaning / Area | A product",
+    ])
+  })
+
   it("reads a Word document", async () => {
     const result = await parseDocument(await load(docxUrl, "a.docx"))
 

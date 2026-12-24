@@ -340,7 +340,8 @@ const readGraphics = async (
         matrix = Util.transform(matrix, args) as Matrix
         break
       case OPS.constructPath:
-        if (args?.[2]) {
+        // Paths that only clip aren't drawn, so they aren't borders
+        if (args?.[2] && args[0] !== OPS.endPath) {
           const [x1 = 0, y1 = 0, x2 = 0, y2 = 0] = args[2] as number[]
           const box = toBox(matrix, x1, y1, x2, y2)
           if (isDrawnBullet(box)) {
