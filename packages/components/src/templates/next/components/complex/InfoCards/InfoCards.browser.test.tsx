@@ -1,6 +1,6 @@
-import { act, render, screen } from "@testing-library/react"
-import { beforeEach, describe, expect, it } from "vitest"
-import { page } from "vitest/browser"
+import { act, fireEvent, render, screen } from "@testing-library/react"
+import { beforeEach, describe, expect, it, vi } from "vitest"
+import { page, userEvent } from "vitest/browser"
 import { INFOCARDS_CAROUSEL_MAX_CARDS, INFOCARDS_DISPLAY } from "~/interfaces"
 import { generateSiteConfig } from "~/stories/helpers"
 
@@ -270,5 +270,131 @@ describe("InfoCards carousel paging", () => {
       .toBeNull()
     expect(container.contains(document.activeElement)).toBe(true)
     expect(screen.getByRole("status").textContent).toBe("")
+  })
+
+  it("swipes between pages on mobile without wrapping or following the card link", async () => {
+    // Arrange
+    await page.viewport(375, 800)
+    const { container } = render(
+      <InfoCards
+        type="infocards"
+        site={generateSiteConfig()}
+        layout="homepage"
+        maxColumns="3"
+        display={INFOCARDS_DISPLAY.carousel}
+        variant="cardsWithoutImages"
+        title="Section title"
+        headingLevel={2}
+        cards={cards.map((card) => ({ ...card, url: "https://example.com" }))}
+      />,
+    )
+    await screen.findByRole("button", { name: "Next page" })
+    const slide = querySlides(container)[0]!
+    const viewport = slide.parentElement!.parentElement!
+    const link = slide.querySelector("a")!
+    const onClick = vi.fn((event: Event) => event.preventDefault())
+    link.addEventListener("click", onClick)
+    const swipe = (target: Element, from: number, to: number) => {
+      const touch = { pointerId: 1, pointerType: "touch", clientY: 100 }
+      fireEvent.pointerDown(target, { ...touch, clientX: from })
+      fireEvent.pointerUp(target, { ...touch, clientX: to })
+    }
+    const status = () => screen.getByRole("status").textContent
+
+    // Act + Assert
+    expect(getComputedStyle(viewport).touchAction).toBe("pan-y pinch-zoom")
+
+    link.focus()
+    swipe(link, 200, 100)
+    fireEvent.click(link, { detail: 1 })
+    expect(status()).toBe("Page 2 of 6")
+    expect(onClick).not.toHaveBeenCalled()
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Go to page 2 of 6" }),
+    )
+
+    swipe(viewport, 100, 200)
+    expect(status()).toBe("Page 1 of 6")
+
+    swipe(viewport, 100, 200)
+    expect(status()).toBe("Page 1 of 6")
+
+    for (let i = 0; i < 7; i++) swipe(viewport, 200, 100)
+    expect(status()).toBe("Page 6 of 6")
+  })
+
+  const renderLinkedCarousel = async () => {
+    const { container } = render(
+      <InfoCards
+        type="infocards"
+        site={generateSiteConfig()}
+        layout="homepage"
+        maxColumns="3"
+        display={INFOCARDS_DISPLAY.carousel}
+        variant="cardsWithoutImages"
+        title="Section title"
+        headingLevel={2}
+        cards={cards.map((card) => ({ ...card, url: "https://example.com" }))}
+      />,
+    )
+    await screen.findByRole("button", { name: "Next page" })
+    return querySlides(container).map((slide) => slide.querySelector("a")!)
+  }
+
+  const swipeLeft = (target: Element) => {
+    const touch = { pointerId: 1, pointerType: "touch", clientY: 100 }
+    fireEvent.pointerDown(target, { ...touch, clientX: 200 })
+    fireEvent.pointerUp(target, { ...touch, clientX: 100 })
+  }
+
+  it("does not scroll the page when a swipe moves focus to the dots", async () => {
+    // Arrange
+    await page.viewport(375, 200)
+    const [firstLink] = await renderLinkedCarousel()
+    firstLink!.focus({ preventScroll: true })
+    window.scrollTo(0, 0)
+    const dot = screen.getByRole("button", { name: "Go to page 2 of 6" })
+    expect(dot.getBoundingClientRect().top).toBeGreaterThan(window.innerHeight)
+
+    // Act
+    swipeLeft(firstLink!)
+
+    // Assert
+    expect(document.activeElement).toBe(dot)
+    expect(window.scrollY).toBe(0)
+  })
+
+  it("follows a card link activated by keyboard after a swipe that sent no click", async () => {
+    // Arrange
+    await page.viewport(375, 800)
+    const [firstLink, secondLink] = await renderLinkedCarousel()
+    const onClick = vi.fn((event: Event) => event.preventDefault())
+    secondLink!.addEventListener("click", onClick)
+    swipeLeft(firstLink!)
+
+    // Act
+    secondLink!.focus()
+    await userEvent.keyboard("{Enter}")
+
+    // Assert
+    expect(onClick).toHaveBeenCalledOnce()
+  })
+
+  it("does not change page on a mouse drag", async () => {
+    // Arrange
+    const { container } = renderCarousel()
+    const previous = await screen.findByRole("button", {
+      name: "Previous page",
+    })
+    const slide = querySlides(container)[0]!
+    const mouse = { pointerId: 1, pointerType: "mouse", clientY: 100 }
+
+    // Act
+    fireEvent.pointerDown(slide, { ...mouse, clientX: 200 })
+    fireEvent.pointerUp(slide, { ...mouse, clientX: 100 })
+
+    // Assert
+    expect(previous.hasAttribute("disabled")).toBe(true)
+    expect(slide.hasAttribute("inert")).toBe(false)
   })
 })
