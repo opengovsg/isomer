@@ -58,6 +58,7 @@ import {
   type HeaderToggleCommand,
 } from "./clearTableCellBackgroundOnKindChange"
 import { deleteEmptyTextblockBeforeTable } from "./deleteEmptyTextblockBeforeTable"
+import { PasteLists } from "./pasteLists"
 import { selectTableCellContent } from "./selectTableCellContent"
 
 export const HEADING_TYPE = "heading"
@@ -138,11 +139,15 @@ export const PROSE_EXTENSIONS: Extensions = [
   }),
   OrderedList.extend({
     name: "orderedList",
+    // Drops Tiptap's plain-text numbered-list paste on purpose: it would
+    // replace PasteLists' nesting and convert lines PasteLists leaves as text.
+    addProseMirrorPlugins: () => [],
   }).configure({
     HTMLAttributes: {
       class: "list-decimal",
     },
   }),
+  PasteLists,
   Strike,
   Superscript,
   Subscript,
