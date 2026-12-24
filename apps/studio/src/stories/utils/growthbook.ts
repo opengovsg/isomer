@@ -2,7 +2,6 @@ import type { BannerProps } from "@opengovsg/design-system-react"
 import { GrowthBook } from "@growthbook/growthbook"
 import {
   BANNER_FEATURE_KEY,
-  CREATE_PAGE_FROM_DOCUMENT_FEATURE_KEY,
   EGAZETTE_INFO_FEATURE_KEY,
   IS_AUDIT_LOG_ENABLED_FEATURE_KEY,
   IS_SINGPASS_ENABLED_FEATURE_KEY,
@@ -29,10 +28,6 @@ export const createBannerGbParameters = ({
   message: string
 }) => {
   return [BANNER_FEATURE_KEY, { variant, message }]
-}
-
-export const createPageFromDocumentGbParameters = (enabledSites: string[]) => {
-  return [CREATE_PAGE_FROM_DOCUMENT_FEATURE_KEY, { enabledSites }]
 }
 
 export const createSingpassEnabledGbParameters = (isEnabled: boolean) => {

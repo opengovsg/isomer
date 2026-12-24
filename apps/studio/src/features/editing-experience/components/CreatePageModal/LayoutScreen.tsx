@@ -15,7 +15,6 @@ import { PreviewLayout } from "./PreviewLayout"
 
 export const CreatePageLayoutScreen = () => {
   const {
-    canStartFromDocument,
     formMethods,
     onClose,
     handleBackToStartScreen,
@@ -50,11 +49,9 @@ export const CreatePageLayoutScreen = () => {
             <Button variant="clear" onClick={onClose}>
               Cancel
             </Button>
-            {canStartFromDocument && (
-              <Button variant="outline" onClick={handleBackToStartScreen}>
-                Back
-              </Button>
-            )}
+            <Button variant="outline" onClick={handleBackToStartScreen}>
+              Back
+            </Button>
             <Button onClick={handleNextToDetailScreen}>
               {source === "document"
                 ? "Next: Page details and document"

@@ -8,7 +8,6 @@ import { pageHandlers } from "tests/msw/handlers/page"
 import { resourceHandlers } from "tests/msw/handlers/resource"
 import { sitesHandlers } from "tests/msw/handlers/sites"
 import SitePage from "~/pages/sites/[siteId]"
-import { createPageFromDocumentGbParameters } from "~/stories/utils/growthbook"
 
 const wordDocumentUrl = new URL(
   "../../features/document-import/__tests__/fixtures/garden-grant.docx",
@@ -41,7 +40,6 @@ const meta: Meta<typeof SitePage> = {
   component: SitePage,
   parameters: {
     getLayout: SitePage.getLayout,
-    growthbook: [createPageFromDocumentGbParameters(["1"])],
     msw: {
       handlers: [
         ...COMMON_HANDLERS,

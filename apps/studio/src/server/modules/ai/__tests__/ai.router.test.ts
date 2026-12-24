@@ -12,7 +12,6 @@ import {
   setupSite,
   setupUser,
 } from "tests/integration/helpers/seed"
-import { createOfflineGrowthBook } from "~/lib/growthbookOffline"
 import { getLoggableInput } from "~/lib/redact-log-input"
 import { db } from "~/server/modules/database"
 import { createCallerFactory } from "~/server/trpc"
@@ -85,22 +84,6 @@ describe("ai.router", async () => {
       const result = caller.generatePageFromDocument(getInput(site.id))
 
       await expect(result).rejects.toMatchObject({ code: "FORBIDDEN" })
-      expect(generateObject).not.toHaveBeenCalled()
-    })
-
-    it("should throw 403 for a site that isn't in the feature flag", async () => {
-      const { site } = await setupSite()
-      await setupAdminPermissions({ userId: user.id, siteId: site.id })
-      const gb = createOfflineGrowthBook()
-      gb.setForcedFeatures(new Map())
-      const flaggedOff = createCaller({ ...createMockRequest(session), gb })
-
-      const result = flaggedOff.generatePageFromDocument(getInput(site.id))
-
-      await expect(result).rejects.toMatchObject({
-        code: "FORBIDDEN",
-        message: "Creating pages from documents isn't available here",
-      })
       expect(generateObject).not.toHaveBeenCalled()
     })
 

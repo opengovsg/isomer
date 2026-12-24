@@ -1,7 +1,6 @@
 import type { UseDisclosureReturn } from "@chakra-ui/react"
 import type { IsomerSchema } from "@opengovsg/isomer-components"
 import type { PropsWithChildren } from "react"
-import { useFeatureValue } from "@growthbook/growthbook-react"
 import { useToast } from "@opengovsg/design-system-react"
 import { TRPCClientError } from "@trpc/client"
 import { merge } from "lodash-es"
@@ -12,11 +11,6 @@ import articleLayoutPreview from "~/features/editing-experience/data/articleLayo
 import contentLayoutPreview from "~/features/editing-experience/data/contentLayoutPreview.json"
 import databaseLayoutPreview from "~/features/editing-experience/data/databaseLayoutPreview.json"
 import { useZodForm } from "~/lib/form"
-import {
-  CREATE_PAGE_FROM_DOCUMENT_FALLBACK,
-  CREATE_PAGE_FROM_DOCUMENT_FEATURE_KEY,
-  isDocumentPageEnabledForSite,
-} from "~/lib/growthbook"
 import { captureSiteEvent } from "~/lib/posthogCapture"
 import { DOCUMENT_PAGE_LAYOUTS } from "~/schemas/ai"
 import { createPageSchema } from "~/schemas/page"
@@ -68,17 +62,8 @@ const useCreatePageWizardContext = ({
   folderId,
   onClose,
 }: CreatePageWizardProps) => {
-  const canStartFromDocument = isDocumentPageEnabledForSite(
-    useFeatureValue(
-      CREATE_PAGE_FROM_DOCUMENT_FEATURE_KEY,
-      CREATE_PAGE_FROM_DOCUMENT_FALLBACK,
-    ),
-    siteId,
-  )
   const [currentStep, setCurrentStep] = useState<CreatePageFlowStates>(
-    canStartFromDocument
-      ? CreatePageFlowStates.Start
-      : CreatePageFlowStates.Layout,
+    CreatePageFlowStates.Start,
   )
 
   const [source, setSource] = useState<PageSource>("scratch")
@@ -242,7 +227,6 @@ const useCreatePageWizardContext = ({
 
   return {
     siteId,
-    canStartFromDocument,
     currentStep,
     formMethods,
     handleCreatePage:
