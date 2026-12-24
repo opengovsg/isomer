@@ -14,16 +14,16 @@ export const useProfileDetailsStatus = () => {
     IS_SITE_CONTACTS_ENABLED_FEATURE_KEY,
     false,
   )
-  const { isAdmin: isIsomerAdmin, isLoading } = useIsUserIsomerAdmin({
+  const { isAdmin: isIsomerAdmin, isSuccess } = useIsUserIsomerAdmin({
     roles: Object.values(IsomerAdminRole),
     // This runs on every page via the avatar menu
     enabled: isSiteContactsEnabled,
   })
 
-  // Isomer admins are exempt. Waiting for that check keeps the blocking modal
-  // from flashing open for them.
+  // Isomer admins are exempt, so ask only once that check succeeds: a failed
+  // check must not block them, and waiting keeps the modal from flashing open
   const requiresContactDetails =
-    isSiteContactsEnabled && !isLoading && !isIsomerAdmin
+    isSiteContactsEnabled && isSuccess && !isIsomerAdmin
   const isMissingDetails =
     !isOnboarded || (requiresContactDetails && !hasContactDetails(me))
   const isConfirmationDue =

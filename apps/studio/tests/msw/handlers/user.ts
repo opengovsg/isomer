@@ -1,3 +1,4 @@
+import { TRPCError } from "@trpc/server"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 import { trpcMsw } from "../mockTrpc"
@@ -344,6 +345,11 @@ export const userHandlers = {
     admin: () => {
       return trpcMsw.user.isIsomerAdmin.query(() => {
         return true
+      })
+    },
+    error: () => {
+      return trpcMsw.user.isIsomerAdmin.query(() => {
+        throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" })
       })
     },
   },
