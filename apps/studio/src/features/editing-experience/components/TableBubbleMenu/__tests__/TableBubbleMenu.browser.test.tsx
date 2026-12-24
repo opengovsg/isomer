@@ -1032,36 +1032,46 @@ describe("TableBubbleMenu", () => {
 
     // Arrange: body row, not the top row
     selectCells(editor, 3, 5)
+
     // Act
     await activateTableBubbleMenu(findByRole)
+
     // Assert
     expect(queryByRole("switch", { name: "Header row" })).toBeNull()
 
     // Arrange: exact header / top row
     selectCells(editor, 0, 2)
+
     // Act
     await activateTableBubbleMenu(findByRole)
+
     // Assert
     expect(await findByRole("switch", { name: "Header row" })).toBeChecked()
 
     // Arrange: top row + body row (overlaps top row but is not exactly it)
     selectCells(editor, 0, 5)
+
     // Act
     await activateTableBubbleMenu(findByRole)
+
     // Assert
     expect(queryByRole("switch", { name: "Header row" })).toBeNull()
 
     // Arrange: middle column, not the leftmost column
     selectCells(editor, 1, 7)
+
     // Act
     await activateTableBubbleMenu(findByRole)
+
     // Assert
     expect(queryByRole("switch", { name: "Header column" })).toBeNull()
 
     // Arrange: exact leftmost column
     selectCells(editor, 0, 6)
+
     // Act
     await activateTableBubbleMenu(findByRole)
+
     // Assert
     expect(
       await findByRole("switch", { name: "Header column" }),
@@ -1069,8 +1079,10 @@ describe("TableBubbleMenu", () => {
 
     // Arrange: leftmost + next column (overlaps leftmost but is not exactly it)
     selectCells(editor, 0, 7)
+
     // Act
     await activateTableBubbleMenu(findByRole)
+
     // Assert
     expect(queryByRole("switch", { name: "Header column" })).toBeNull()
   })
@@ -1287,35 +1299,53 @@ describe("TableBubbleMenu", () => {
   })
 
   it("clears every cell in a selected row without removing the row", async () => {
+    // Arrange
     const { editor, findByText, findByRole } = await renderHarness()
 
+    // Act
     selectCells(editor, 3, 5)
+
+    // Assert
     expect(rowTextsAt(editor, 1)).toEqual(["Row 1, A", "Row 1, B", "Row 1, C"])
+
+    // Arrange
     await activateTableBubbleMenu(findByRole)
 
     const clearRow = await findByText("Clear contents")
+
+    // Act
     act(() => {
       clearRow.click()
     })
 
+    // Assert
     expect(tableRowCount(editor)).toBe(3)
     expect(rowTextsAt(editor, 1)).toEqual(["", "", ""])
     expect(rowTextsAt(editor, 2)).toEqual(["Row 2, A", "Row 2, B", "Row 2, C"])
   })
 
   it("clears every cell in a selected column without removing the column", async () => {
+    // Arrange
     const { editor, findByText, findByRole } = await renderHarness()
 
+    // Act
     selectCells(editor, 1, 7)
+
+    // Assert
     expect(firstRowTexts(editor)).toEqual(["Column A", "Column B", "Column C"])
     expect(rowTextsAt(editor, 1)).toEqual(["Row 1, A", "Row 1, B", "Row 1, C"])
+
+    // Arrange
     await activateTableBubbleMenu(findByRole)
 
     const clearColumn = await findByText("Clear contents")
+
+    // Act
     act(() => {
       clearColumn.click()
     })
 
+    // Assert
     expect(tableColumnCount(editor)).toBe(3)
     expect(firstRowTexts(editor)).toEqual(["Column A", "", "Column C"])
     expect(rowTextsAt(editor, 1)).toEqual(["Row 1, A", "", "Row 1, C"])
@@ -1323,24 +1353,38 @@ describe("TableBubbleMenu", () => {
   })
 
   it("clears header row content while keeping the header row", async () => {
+    // Arrange
     const { editor, findByText, findByRole, queryByText } =
       await renderHarness()
 
+    // Act
     selectCells(editor, 0, 2)
+
+    // Assert
     expect(firstRowTexts(editor)).toEqual(["Column A", "Column B", "Column C"])
+
+    // Arrange
     await activateTableBubbleMenu(findByRole)
 
     const clearRow = await findByText("Clear contents")
+
+    // Act
     act(() => {
       clearRow.click()
     })
 
+    // Assert
     expect(tableRowCount(editor)).toBe(3)
     expect(firstRowTexts(editor)).toEqual(["", "", ""])
 
     // Header axes withhold Delete row even after clearing.
+    // Arrange
     selectCells(editor, 0, 2)
+
+    // Act
     await activateTableBubbleMenu(findByRole)
+
+    // Assert
     expect(await findByText("Clear contents")).toBeTruthy()
     expect(queryByText("Delete row")).toBeNull()
   })
@@ -1351,8 +1395,10 @@ describe("TableBubbleMenu", () => {
 
     // Arrange: full header row
     selectCells(editor, 0, 2)
+
     // Act
     await activateTableBubbleMenu(findByRole)
+
     // Assert
     const headerToggle = await findByRole("switch", { name: "Header row" })
     expect(headerToggle).toBeChecked()
@@ -1365,8 +1411,10 @@ describe("TableBubbleMenu", () => {
 
     // Arrange: header row + body row
     selectCells(editor, 0, 5)
+
     // Act
     await activateTableBubbleMenu(findByRole)
+
     // Assert
     expect(queryByRole("switch", { name: "Header row" })).toBeNull()
     expect(queryByText("Add row above")).toBeNull()
@@ -1409,8 +1457,10 @@ describe("TableBubbleMenu", () => {
 
     // Arrange: leftmost column before header column is enabled
     selectCells(editor, 0, 6)
+
     // Act
     await activateTableBubbleMenu(findByRole)
+
     // Assert
     expect(
       await findByRole("switch", { name: "Header column" }),
@@ -1423,6 +1473,7 @@ describe("TableBubbleMenu", () => {
     act(() => {
       editor.chain().focus().toggleHeaderColumn().run()
     })
+
     // Assert
     expect(await findByRole("switch", { name: "Header column" })).toBeChecked()
     expect(queryByText("Add column left")).toBeNull()
@@ -1433,8 +1484,10 @@ describe("TableBubbleMenu", () => {
 
     // Arrange: header column + next column
     selectCells(editor, 0, 7)
+
     // Act
     await activateTableBubbleMenu(findByRole)
+
     // Assert
     expect(queryByRole("switch", { name: "Header column" })).toBeNull()
     expect(queryByText("Delete column")).toBeNull()
@@ -1480,6 +1533,7 @@ describe("TableBubbleMenu", () => {
     expect(rowCellCount(editor, 1)).toBe(1)
 
     selectRowAtCell(editor, 3)
+
     // Act
     await activateTableBubbleMenu(findByRole)
 
@@ -1826,18 +1880,27 @@ describe("TableBubbleMenu", () => {
   })
 
   it("clears every cell in a multi-cell block without removing cells", async () => {
+    // Arrange
     const { editor, findByText, findByRole } = await renderHarness()
 
+    // Act
     selectCells(editor, 3, 7)
+
+    // Assert
     expect(rowTextsAt(editor, 1)).toEqual(["Row 1, A", "Row 1, B", "Row 1, C"])
     expect(rowTextsAt(editor, 2)).toEqual(["Row 2, A", "Row 2, B", "Row 2, C"])
+
+    // Arrange
     await activateTableBubbleMenu(findByRole)
 
     const clearBlock = await findByText("Clear contents")
+
+    // Act
     act(() => {
       clearBlock.click()
     })
 
+    // Assert
     expect(tableRowCount(editor)).toBe(3)
     expect(tableColumnCount(editor)).toBe(3)
     expect(rowTextsAt(editor, 1)).toEqual(["", "", "Row 1, C"])
@@ -1865,12 +1928,16 @@ describe("TableBubbleMenu", () => {
   })
 
   it("shows Clear contents and Delete table for a whole-table selection", async () => {
+    // Arrange
     const { editor, findByText, findByRole, queryByText } =
       await renderHarness()
 
     selectCells(editor, 0, 8)
+
+    // Act
     await activateTableBubbleMenu(findByRole)
 
+    // Assert
     expect(await findByText("Clear contents")).toBeTruthy()
     expect(await findByText("Delete table")).toBeTruthy()
     expect(queryByText("Merge cells")).toBeNull()
@@ -1878,16 +1945,20 @@ describe("TableBubbleMenu", () => {
   })
 
   it("clears every cell in a whole-table selection without removing the table", async () => {
+    // Arrange
     const { editor, findByText, findByRole } = await renderHarness()
 
     selectCells(editor, 0, 8)
     await activateTableBubbleMenu(findByRole)
 
     const clearTable = await findByText("Clear contents")
+
+    // Act
     act(() => {
       clearTable.click()
     })
 
+    // Assert
     expect(tableRowCount(editor)).toBe(3)
     expect(tableColumnCount(editor)).toBe(3)
     expect(firstRowTexts(editor)).toEqual(["", "", ""])
@@ -1932,42 +2003,58 @@ describe("TableBubbleMenu", () => {
   })
 
   it("shows Set background color for a full header row selection", async () => {
+    // Arrange
     const { editor, findByText, findByRole } = await renderHarness()
 
     selectCells(editor, 0, 2)
     await activateTableBubbleMenu(findByRole)
+
+    // Act
     await findByText("Add row below")
 
+    // Assert
     expect(await findByText("Set background color")).toBeTruthy()
     expect(await findByRole("button", { name: "Blue" })).toBeTruthy()
   })
 
   it("shows Set background color for a mixed header and body selection", async () => {
+    // Arrange
     const { editor, findByText, findByRole } = await renderHarness()
 
     selectCells(editor, 0, 6)
     await activateTableBubbleMenu(findByRole)
+
+    // Act
     await findByText("Add column left")
 
+    // Assert
     expect(await findByText("Set background color")).toBeTruthy()
     expect(await findByRole("button", { name: "Blue" })).toBeTruthy()
   })
 
   it("clears background colour when toggling header row off", async () => {
+    // Arrange
     const { editor, findByRole, container } = await renderHarness({
       type: "prose",
       content: [createSeedTable("Coloured header row", "blue")],
     })
 
     selectCells(editor, 0, 0)
+
+    // Act
     act(() => {
       editor.chain().focus().toggleHeaderRow().run()
     })
 
+    // Assert
     expect(
       container.querySelector("td[data-background-color='blue']"),
     ).toBeNull()
+
+    // Arrange / Act
     await activateTableBubbleMenu(findByRole)
+
+    // Assert
     expect(
       container.querySelector("td.selectedCell[data-background-color='blue']"),
     ).toBeNull()
@@ -2140,75 +2227,113 @@ describe("TableBubbleMenu", () => {
   })
 
   it("clears a single selected cell without removing the cell", async () => {
+    // Arrange
     const { editor, findByText, findByRole } = await renderHarness()
 
+    // Act
     selectCells(editor, 6, 6)
+
+    // Assert
     expect(rowTextsAt(editor, 2)).toEqual(["Row 2, A", "Row 2, B", "Row 2, C"])
 
+    // Arrange
     await activateTableBubbleMenu(findByRole)
     const clearCell = await findByText("Clear contents")
+
+    // Act
     act(() => {
       clearCell.click()
     })
 
+    // Assert
     expect(tableRowCount(editor)).toBe(3)
     expect(rowTextsAt(editor, 2)).toEqual(["", "Row 2, B", "Row 2, C"])
   })
 
   it("clears a merged cell without splitting it", async () => {
+    // Arrange
     const { editor } = await renderHarness()
 
     selectCells(editor, 3, 4)
+
+    // Act
     act(() => {
       editor.chain().focus().mergeCells().run()
     })
+
+    // Assert
     expect(rowCellCount(editor, 1)).toBe(2)
+
+    // Arrange / Act
     const mergedCell = editor.state.doc.nodeAt(nthCellPos(editor, 3))
+
+    // Assert
     expect(mergedCell?.attrs.colspan).toBe(2)
 
+    // Arrange
     selectCells(editor, 3, 3)
+
+    // Act
     act(() => {
       clearSelectedCells(editor)
     })
 
+    // Assert
     expect(rowCellCount(editor, 1)).toBe(2)
     expect(rowTextsAt(editor, 1)).toEqual(["", "Row 1, C"])
+
+    // Arrange / Act
     const clearedMergedCell = editor.state.doc.nodeAt(nthCellPos(editor, 3))
+
+    // Assert
     expect(clearedMergedCell?.attrs.colspan).toBe(2)
     expect(clearedMergedCell?.attrs.rowspan).toBe(1)
   })
 
   it("keeps the cell selection after clearing", async () => {
+    // Arrange
     const { editor } = await renderHarness()
 
+    // Act
     selectCells(editor, 3, 5)
+
+    // Assert
     expect(cellSelectionIndices(editor)).toEqual({ start: 3, end: 5 })
 
+    // Arrange / Act
     act(() => {
       clearSelectedCells(editor)
     })
 
+    // Assert
     expect(cellSelectionIndices(editor)).toEqual({ start: 3, end: 5 })
     expect(rowTextsAt(editor, 1)).toEqual(["", "", ""])
   })
 
   it("clears header column content while preserving header column cells", async () => {
+    // Arrange
     const { editor } = await renderHarness()
 
     act(() => {
       editor.chain().focus().toggleHeaderColumn().run()
     })
+
+    // Act
     selectCells(editor, 0, 6)
+
+    // Assert
     expect(columnCellTypesAt(editor, 0)).toEqual([
       "tableHeader",
       "tableHeader",
       "tableHeader",
     ])
 
+    // Arrange / Act
     act(() => {
       clearSelectedCells(editor)
     })
 
+    // Assert
     expect(tableColumnCount(editor)).toBe(3)
     expect(firstRowTexts(editor)).toEqual(["", "Column B", "Column C"])
     expect(rowTextsAt(editor, 1)).toEqual(["", "Row 1, B", "Row 1, C"])
@@ -2220,19 +2345,28 @@ describe("TableBubbleMenu", () => {
   })
 
   it("replaces multi-paragraph cell content with a single empty paragraph", async () => {
+    // Arrange
     const { editor } = await renderHarness()
 
     selectCells(editor, 6, 6)
+
+    // Act
     insertParagraphInCell(editor, 6, "Second paragraph")
+
+    // Assert
     expect(cellBlockCountAt(editor, 6)).toBe(2)
     expect(rowTextsAt(editor, 2)[0]).toContain("Row 2, A")
     expect(rowTextsAt(editor, 2)[0]).toContain("Second paragraph")
 
+    // Arrange
     selectCells(editor, 6, 6)
+
+    // Act
     act(() => {
       clearSelectedCells(editor)
     })
 
+    // Assert
     expect(cellBlockCountAt(editor, 6)).toBe(1)
     expect(rowTextsAt(editor, 2)).toEqual(["", "Row 2, B", "Row 2, C"])
   })

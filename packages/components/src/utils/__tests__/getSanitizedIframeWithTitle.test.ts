@@ -5,11 +5,13 @@ import { getSanitizedIframeWithTitle } from "../getSanitizedIframeWithTitle"
 
 describe("getSanitizedIframeWithTitle", () => {
   it("sanitizes iframe and sets accessibility attributes", () => {
+    // Arrange / Act
     const iframe = getSanitizedIframeWithTitle(
       '<iframe src="https://example.com" onload="alert(1)"></iframe>',
       "My embed",
     )
 
+    // Assert
     expect(iframe).not.toBeNull()
     expect(iframe?.tagName).toBe("IFRAME")
     expect(iframe?.getAttribute("src")).toBe("https://example.com")
@@ -23,11 +25,13 @@ describe("getSanitizedIframeWithTitle", () => {
   })
 
   it("handles leading whitespace before the iframe", () => {
+    // Arrange / Act
     const iframe = getSanitizedIframeWithTitle(
       '\n  <iframe src="https://example.com"></iframe>',
       "Whitespace embed",
     )
 
+    // Assert
     expect(iframe).not.toBeNull()
     expect(iframe?.tagName).toBe("IFRAME")
     expect(iframe?.getAttribute("src")).toBe("https://example.com")
@@ -35,11 +39,13 @@ describe("getSanitizedIframeWithTitle", () => {
   })
 
   it("returns null when sanitized content does not include an iframe", () => {
+    // Arrange / Act / Assert
     expect(getSanitizedIframeWithTitle("", "Empty embed")).toBeNull()
     expect(getSanitizedIframeWithTitle("plain text", "Text embed")).toBeNull()
   })
 
   it("does not leak hooks across multiple calls", () => {
+    // Arrange
     for (let i = 0; i < 10; i++) {
       getSanitizedIframeWithTitle(
         `<iframe src="https://example.com/${i}"></iframe>`,
@@ -54,8 +60,11 @@ describe("getSanitizedIframeWithTitle", () => {
         RETURN_DOM_FRAGMENT: true,
       },
     )
+
+    // Act
     const unrelated = unrelatedFragment?.firstChild as HTMLIFrameElement | null
 
+    // Assert
     expect(unrelated?.getAttribute("title")).toBeNull()
   })
 })

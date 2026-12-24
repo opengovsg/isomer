@@ -74,12 +74,15 @@ const renderComponent = (content: ProseProps) =>
 
 describe("TipTapProseComponent", () => {
   it("enables Save for schema-valid prose content", () => {
+    // Arrange / Act
     renderComponent(VALID_PROSE as ProseProps)
 
+    // Assert
     expect(screen.getByRole("button", { name: "Save changes" })).toBeEnabled()
   })
 
   it("disables Save when prose content fails schema validation", () => {
+    // Arrange / Act
     renderComponent({
       type: "prose",
       content: [
@@ -90,6 +93,7 @@ describe("TipTapProseComponent", () => {
       ],
     } as ProseProps)
 
+    // Assert
     expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled()
   })
 })

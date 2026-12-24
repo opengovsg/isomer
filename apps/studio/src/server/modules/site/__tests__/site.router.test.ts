@@ -506,6 +506,7 @@ describe("site.router", async () => {
         userId: session.userId,
         siteId: site.id,
       })
+
       // Act
       const result = caller.updateSiteConfig({
         siteName: MOCK_SITE_NAME,
@@ -757,6 +758,7 @@ describe("site.router", async () => {
       // Guards the premise of the tampering tests below: a malformed clientId
       // is rejected downstream anyway, so the fixtures have to be well-formed
       // for those tests to cover the case that actually reaches SearchSG.
+      // Arrange / Act / Assert
       expect(
         searchSgService.isValidSearchSGClientId(MOCK_SEARCHSG_CLIENT_ID),
       ).toBe(true)
@@ -949,6 +951,7 @@ describe("site.router", async () => {
         userId: session.userId,
         siteId: site.id,
       })
+
       // Act
       const result = caller.updateSiteIntegrations({
         siteId: site.id,

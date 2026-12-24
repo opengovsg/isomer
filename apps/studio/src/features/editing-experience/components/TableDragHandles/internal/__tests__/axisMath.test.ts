@@ -52,16 +52,19 @@ const LOCKED_BOUNDARIES = [120, 140, 160, 180]
 
 describe("collectAxisBoundaries", () => {
   it("collects the leading edge of the first slot then every trailing edge", () => {
+    // Arrange / Act / Assert
     expect(collectAxisBoundaries(ROW_RECTS, 0, ROW)).toEqual(
       UNLOCKED_BOUNDARIES,
     )
   })
 
   it("omits boundaries inside a locked header axis", () => {
+    // Arrange / Act / Assert
     expect(collectAxisBoundaries(ROW_RECTS, 1, ROW)).toEqual(LOCKED_BOUNDARIES)
   })
 
   it("reads the other coordinate for the column axis", () => {
+    // Arrange / Act / Assert
     expect(collectAxisBoundaries(COL_RECTS, 0, COLUMN)).toEqual([
       50, 150, 250, 350,
     ])
@@ -69,20 +72,25 @@ describe("collectAxisBoundaries", () => {
   })
 
   it("skips unmeasured slots", () => {
+    // Arrange / Act
     const rects = [ROW_RECTS[0]!, null, ROW_RECTS[2]!]
 
     // The null row contributes nothing, so only two trailing edges survive
     // alongside the first slot's leading edge.
+    // Assert
     expect(collectAxisBoundaries(rects, 0, ROW)).toEqual([100, 120, 160])
   })
 
   it("has no leading edge when the first movable slot is unmeasured", () => {
+    // Arrange / Act
     const rects = [null, ROW_RECTS[1]!, ROW_RECTS[2]!]
 
+    // Assert
     expect(collectAxisBoundaries(rects, 0, ROW)).toEqual([140, 160])
   })
 
   it("returns nothing for a table with no measured slots", () => {
+    // Arrange / Act / Assert
     expect(collectAxisBoundaries([null, null], 0, ROW)).toEqual([])
     expect(collectAxisBoundaries([], 0, ROW)).toEqual([])
   })
@@ -90,6 +98,7 @@ describe("collectAxisBoundaries", () => {
 
 describe("nearestBoundaryIndex", () => {
   it("finds the closest boundary", () => {
+    // Arrange / Act / Assert
     expect(nearestBoundaryIndex(105, UNLOCKED_BOUNDARIES)).toBe(0)
     expect(nearestBoundaryIndex(131, UNLOCKED_BOUNDARIES)).toBe(2)
     expect(nearestBoundaryIndex(1000, UNLOCKED_BOUNDARIES)).toBe(4)
@@ -97,10 +106,12 @@ describe("nearestBoundaryIndex", () => {
   })
 
   it("resolves an exact tie towards the earlier boundary", () => {
+    // Arrange / Act / Assert
     expect(nearestBoundaryIndex(130, UNLOCKED_BOUNDARIES)).toBe(1)
   })
 
   it("falls back to the first index when there are no boundaries", () => {
+    // Arrange / Act / Assert
     expect(nearestBoundaryIndex(130, [])).toBe(0)
   })
 })
@@ -119,6 +130,7 @@ describe("resolveDropIndex", () => {
     ]
 
     it.each(cases)("%s", (_description, from, pointer, expected) => {
+      // Arrange / Act / Assert
       expect(
         resolveDropIndex({
           pointer,
@@ -142,6 +154,7 @@ describe("resolveDropIndex", () => {
     ]
 
     it.each(cases)("%s", (_description, from, pointer, expected) => {
+      // Arrange / Act / Assert
       expect(
         resolveDropIndex({
           pointer,
@@ -154,6 +167,7 @@ describe("resolveDropIndex", () => {
   })
 
   it("stays on the locked floor when nothing was measured", () => {
+    // Arrange / Act / Assert
     expect(
       resolveDropIndex({
         pointer: 130,
@@ -169,10 +183,12 @@ describe("geometryAt", () => {
   const other: TableGeometry = { ...GEOMETRY, pos: 42 }
 
   it("finds the geometry for a table position", () => {
+    // Arrange / Act / Assert
     expect(geometryAt([other, GEOMETRY], GEOMETRY.pos)).toBe(GEOMETRY)
   })
 
   it("returns null when that table is not measured", () => {
+    // Arrange / Act / Assert
     expect(geometryAt([other], GEOMETRY.pos)).toBeNull()
     expect(geometryAt([], GEOMETRY.pos)).toBeNull()
   })
@@ -180,6 +196,7 @@ describe("geometryAt", () => {
 
 describe("getTableBounds", () => {
   it("spans the first and last measured row and column", () => {
+    // Arrange / Act / Assert
     expect(getTableBounds(GEOMETRY)).toEqual({
       left: 50,
       top: 100,
@@ -189,26 +206,31 @@ describe("getTableBounds", () => {
   })
 
   it("spans the outermost measured slots when one is missing", () => {
+    // Arrange / Act
     const bounds = getTableBounds({
       ...GEOMETRY,
       rowRects: [ROW_RECTS[0]!, null, ROW_RECTS[3]!],
     })
 
+    // Assert
     expect(bounds).toEqual({ left: 50, top: 100, width: 300, height: 80 })
   })
 
   it("returns null when an axis has nothing measured", () => {
+    // Arrange / Act / Assert
     expect(getTableBounds({ ...GEOMETRY, rowRects: [null] })).toBeNull()
     expect(getTableBounds({ ...GEOMETRY, colRects: [] })).toBeNull()
   })
 
   it("collapses to a single slot's size for a one-row, one-column table", () => {
+    // Arrange / Act
     const bounds = getTableBounds({
       ...GEOMETRY,
       rowRects: [ROW_RECTS[0]!],
       colRects: [COL_RECTS[0]!],
     })
 
+    // Assert
     expect(bounds).toEqual({ left: 50, top: 100, width: 100, height: 20 })
   })
 })

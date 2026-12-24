@@ -49,6 +49,7 @@ describe("isValidProse", () => {
   })
 
   it("should return false for undefined", () => {
+    // Arrange / Act / Assert
     expect(isValidProse(undefined)).toBe(false)
   })
 })

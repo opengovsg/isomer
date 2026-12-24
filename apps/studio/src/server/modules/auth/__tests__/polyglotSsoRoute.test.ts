@@ -98,14 +98,17 @@ describe("GET /api/polyglot/sso", () => {
   })
 
   it("302s a site Publisher to Polyglot with a valid signed token", async () => {
+    // Arrange
     const { site } = await setupSite()
     const user = await setupWhitelistedUser()
     await setupPublisherPermissions({ userId: user.id, siteId: site.id })
 
+    // Act
     const payload = await verifyToken(
       await callRoute({ userId: user.id, siteId: site.id }),
     )
 
+    // Assert
     expect(payload).toMatchObject({ email: user.email, siteId: site.id })
     expect(payload.jti).toEqual(expect.any(String))
     // Polyglot rejects lifetimes over 120s
@@ -115,21 +118,29 @@ describe("GET /api/polyglot/sso", () => {
   it.each([IsomerAdminRole.Core, IsomerAdminRole.Migrator])(
     "lets a %s admin with no site role through",
     async (role) => {
+      // Arrange
       const { site } = await setupSite()
       const user = await setupWhitelistedUser()
       await setupIsomerAdmin({ userId: user.id, role })
 
+      // Act
       const payload = await verifyToken(
         await callRoute({ userId: user.id, siteId: site.id }),
       )
 
+      // Assert
       expect(payload.email).toBe(user.email)
     },
   )
 
   it("falls back for an Isomer admin requesting a nonexistent site", async () => {
+    // Arrange
     const user = await setupWhitelistedUser()
+
+    // Act
     await setupIsomerAdmin({ userId: user.id })
+
+    // Assert
     expect(await callRoute({ userId: user.id, siteId: 2147483647 })).toBe(
       POLYGLOT_URL,
     )
@@ -142,24 +153,36 @@ describe("GET /api/polyglot/sso", () => {
       }),
     ),
   )("falls back for invalid siteId $siteId", async ({ siteId }) => {
+    // Arrange / Act
     const user = await setupWhitelistedUser()
+
+    // Assert
     expect(await callRoute({ userId: user.id, siteId })).toBe(POLYGLOT_URL)
     expect(await callRoute({ siteId })).toBe("/sign-in")
   })
 
   it("rejects a non-GET request", async () => {
+    // Arrange
     const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
       method: "POST",
     })
+
+    // Act
     await handler(req, res)
+
+    // Assert
     expect(res._getStatusCode()).toBe(405)
   })
 
   it("falls back to plain Polyglot for an Editor", async () => {
+    // Arrange
     const { site } = await setupSite()
     const user = await setupWhitelistedUser()
+
+    // Act
     await setupEditorPermissions({ userId: user.id, siteId: site.id })
 
+    // Assert
     expect(await callRoute({ userId: user.id, siteId: site.id })).toBe(
       POLYGLOT_URL,
     )
@@ -172,14 +195,18 @@ describe("GET /api/polyglot/sso", () => {
   ])(
     "falls back when SSO is incomplete (key=$keyConfigured, URL=$url)",
     async ({ keyConfigured, url }) => {
+      // Arrange
       mockEnv.POLYGLOT_SSO_PRIVATE_KEY = keyConfigured
         ? privateKeyPem
         : undefined
       mockEnv.POLYGLOT_STUDIO_URL = url
       const { site } = await setupSite()
       const user = await setupWhitelistedUser()
+
+      // Act
       await setupPublisherPermissions({ userId: user.id, siteId: site.id })
 
+      // Assert
       expect(await callRoute({ userId: user.id, siteId: site.id })).toBe(
         url ?? DEFAULT_POLYGLOT_STUDIO_URL,
       )
@@ -210,10 +237,14 @@ describe("GET /api/polyglot/sso", () => {
   ])(
     "redirects a Publisher whose account is $name to sign-in",
     async ({ setup }) => {
+      // Arrange
       const { site } = await setupSite()
       const user = await setup()
+
+      // Act
       await setupPublisherPermissions({ userId: user.id, siteId: site.id })
 
+      // Assert
       expect(await callRoute({ userId: user.id, siteId: site.id })).toBe(
         "/sign-in",
       )
@@ -221,12 +252,16 @@ describe("GET /api/polyglot/sso", () => {
   )
 
   it("resumes SSO for the selected site after sign-in", async () => {
+    // Arrange
     const { site } = await setupSite()
 
+    // Act
     const redirect = new URL(
       await callRoute({ siteId: site.id }),
       "https://studio.example",
     )
+
+    // Assert
     expect(redirect.pathname).toBe("/sign-in")
     expect(redirect.searchParams.get("callbackUrl")).toBe(
       `/api/polyglot/sso?siteId=${site.id}`,

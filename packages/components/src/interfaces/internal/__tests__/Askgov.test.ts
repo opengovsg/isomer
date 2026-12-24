@@ -44,10 +44,12 @@ const REJECTED = [
 
 describe("AskgovSchema", () => {
   it.each(ACCEPTED)("accepts %j", (value) => {
+    // Arrange / Act / Assert
     expect(isValidAgencyInput(value)).toBe(true)
   })
 
   it.each(REJECTED)("rejects %j", (value) => {
+    // Arrange / Act / Assert
     expect(isValidAgencyInput(value)).toBe(false)
   })
 
@@ -57,6 +59,7 @@ describe("AskgovSchema", () => {
   it.each([...ACCEPTED, ...REJECTED])(
     "agrees with getAskgovIdFromString on %j",
     (value) => {
+      // Arrange / Act / Assert
       expect(isValidAgencyInput(value)).toBe(
         getAskgovIdFromString(value) !== null,
       )
@@ -64,6 +67,7 @@ describe("AskgovSchema", () => {
   )
 
   it("provides the AskGov-specific validation message", () => {
+    // Arrange / Act / Assert
     expect(AskgovSchema.properties["data-agency"]).toMatchObject({
       errorMessage: {
         pattern: "must be an ID or a valid ask.gov.sg URL",

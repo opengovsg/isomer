@@ -90,26 +90,36 @@ describe("PublishOrUnpublishNowModal redirect-check gating", () => {
   // is false while the warning still shows "Checking…". Gating on isLoading let
   // the user unpublish before the redirect check resolved.
   it("keeps unpublish disabled while the redirect check is pending (incl. an offline-paused fetch)", () => {
+    // Arrange
     redirectQuery.value = {
       data: undefined,
       isPending: true,
       isLoading: false, // paused, not fetching — the offline case
       isError: false,
     }
+
+    // Act
     renderModal("unpublish")
+
+    // Assert
     expect(
       screen.getByRole("button", { name: "Yes, unpublish now" }),
     ).toBeDisabled()
   })
 
   it("enables unpublish once the redirect check resolves", () => {
+    // Arrange
     redirectQuery.value = {
       data: 2,
       isPending: false,
       isLoading: false,
       isError: false,
     }
+
+    // Act
     renderModal("unpublish")
+
+    // Assert
     expect(
       screen.getByRole("button", { name: "Yes, unpublish now" }),
     ).toBeEnabled()
@@ -118,13 +128,18 @@ describe("PublishOrUnpublishNowModal redirect-check gating", () => {
   // The gate is scoped to unpublish: publish's redirect query is disabled, so it
   // reports isPending forever — gating on bare isPending would freeze publish.
   it("keeps publish enabled even though its disabled redirect query reports pending", () => {
+    // Arrange
     redirectQuery.value = {
       data: undefined,
       isPending: true,
       isLoading: false,
       isError: false,
     }
+
+    // Act
     renderModal("publish")
+
+    // Assert
     expect(
       screen.getByRole("button", { name: "Yes, publish now" }),
     ).toBeEnabled()
@@ -136,9 +151,14 @@ describe("PublishOrUnpublishNowModal redirect-count analytics", () => {
   // errored check the modal must tag the count unknown (null), not send the
   // stale value as if it were current.
   it("tags redirect_count null on the success event when the check errored", () => {
+    // Arrange
     redirectQuery.value = { data: 3, isPending: false, isError: true }
     renderModal("unpublish")
+
+    // Act
     fireEvent.click(screen.getByRole("button", { name: "Yes, unpublish now" }))
+
+    // Assert
     expect(posthog.capture).toHaveBeenCalledWith(
       "page_unpublished",
       expect.objectContaining({

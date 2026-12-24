@@ -5,34 +5,46 @@ import { getAvailableLinkTypes, linkEditorSchema } from "./LinkEditorModal"
 
 describe("linkEditorSchema", () => {
   it("accepts a valid external link", () => {
+    // Arrange / Act
     const result = linkEditorSchema.safeParse({
       linkText: "Isomer",
       linkHref: "https://isomer.gov.sg",
     })
+
+    // Assert
     expect(result.success).toBe(true)
   })
 
   it("rejects an empty linkText", () => {
+    // Arrange / Act
     const result = linkEditorSchema.safeParse({
       linkText: "",
       linkHref: "https://isomer.gov.sg",
     })
+
+    // Assert
     expect(result.success).toBe(false)
   })
 
   it("rejects an empty linkHref", () => {
+    // Arrange / Act
     const result = linkEditorSchema.safeParse({
       linkText: "Isomer",
       linkHref: "",
     })
+
+    // Assert
     expect(result.success).toBe(false)
   })
 
   it("trims stray leading/trailing whitespace from a valid linkHref", () => {
+    // Arrange / Act
     const result = linkEditorSchema.safeParse({
       linkText: "Isomer",
       linkHref: "  https://isomer.gov.sg  ",
     })
+
+    // Assert
     expect(result.success).toBe(true)
     if (result.success) {
       expect(result.data.linkHref).toBe("https://isomer.gov.sg")
@@ -40,66 +52,90 @@ describe("linkEditorSchema", () => {
   })
 
   it("rejects a linkHref that is only whitespace", () => {
+    // Arrange / Act
     const result = linkEditorSchema.safeParse({
       linkText: "Isomer",
       linkHref: "   ",
     })
+
+    // Assert
     expect(result.success).toBe(false)
   })
 
   it("does not reject a valid link containing internal whitespace-like characters", () => {
+    // Arrange / Act
     const result = linkEditorSchema.safeParse({
       linkText: "Isomer",
       linkHref: "https://example.com/foo\tbar\nbaz",
     })
+
+    // Assert
     expect(result.success).toBe(true)
   })
 
   it("rejects a bare https:// scheme with no domain", () => {
+    // Arrange / Act
     const result = linkEditorSchema.safeParse({
       linkText: "Isomer",
       linkHref: "https://",
     })
+
+    // Assert
     expect(result.success).toBe(false)
   })
 
   it("rejects a bare mailto: scheme with no address", () => {
+    // Arrange / Act
     const result = linkEditorSchema.safeParse({
       linkText: "Isomer",
       linkHref: "mailto:",
     })
+
+    // Assert
     expect(result.success).toBe(false)
   })
 
   it("rejects an external link with a malformed host", () => {
+    // Arrange / Act
     const result = linkEditorSchema.safeParse({
       linkText: "Isomer",
       linkHref: "https://exa mple.com",
     })
+
+    // Assert
     expect(result.success).toBe(false)
   })
 
   it("accepts a well-formed mailto: link", () => {
+    // Arrange / Act
     const result = linkEditorSchema.safeParse({
       linkText: "Isomer",
       linkHref: "mailto:foo@example.com",
     })
+
+    // Assert
     expect(result.success).toBe(true)
   })
 
   it("accepts a Page-type reference link, unaffected by the URL check", () => {
+    // Arrange / Act
     const result = linkEditorSchema.safeParse({
       linkText: "Isomer",
       linkHref: "[resource:1:2]",
     })
+
+    // Assert
     expect(result.success).toBe(true)
   })
 
   it("accepts a File-type link, unaffected by the URL check", () => {
+    // Arrange / Act
     const result = linkEditorSchema.safeParse({
       linkText: "Isomer",
       linkHref: "/123/550e8400-e29b-41d4-a716-446655440000/file.pdf",
     })
+
+    // Assert
     expect(result.success).toBe(true)
   })
 
@@ -110,10 +146,13 @@ describe("linkEditorSchema", () => {
   it.each(["//example.com", "example.com"])(
     "rejects an unprefixed external-looking href: %s (known limitation)",
     (linkHref) => {
+      // Arrange / Act
       const result = linkEditorSchema.safeParse({
         linkText: "Isomer",
         linkHref,
       })
+
+      // Assert
       expect(result.success).toBe(false)
     },
   )
@@ -131,10 +170,13 @@ describe("linkEditorSchema", () => {
     "java\rscript:alert(1)",
     "\tjavascript:alert(1)",
   ])("rejects a disallowed href scheme: %s", (linkHref) => {
+    // Arrange / Act
     const result = linkEditorSchema.safeParse({
       linkText: "Isomer",
       linkHref,
     })
+
+    // Assert
     expect(result.success).toBe(false)
   })
 })
