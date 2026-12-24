@@ -94,7 +94,9 @@ export class DashboardPO {
       .getByRole("button", { name: "Next: Page details and document" })
       .click()
     await this.page.locator("input[type=file]").setInputFiles(documentPath)
-    await expect(this.page.getByText("Here's what we found")).toBeVisible()
+    await expect(
+      this.page.getByRole("img", { name: "We can read this document" }),
+    ).toBeVisible()
     await this.page.getByLabel("Page title").fill(title)
     await this.page.getByRole("button", { name: "Create page" }).click()
   }

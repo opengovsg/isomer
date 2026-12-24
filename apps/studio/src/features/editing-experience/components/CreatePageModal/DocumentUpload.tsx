@@ -65,17 +65,17 @@ export const DocumentUploadField = () => {
     <FormControl isRequired isInvalid={!!error}>
       <FormLabel color="base.content.strong">
         Your document
-        <FormHelperText color="base.content.default">
-          Upload a Word document (.docx) or PDF, up to {MAX_DOCUMENT_PDF_PAGES}{" "}
-          pages. We can only read text you can select, so text inside images or
-          scanned pages won't be included.
-        </FormHelperText>
+        {upload.status === "empty" && (
+          <FormHelperText color="base.content.default">
+            Word (.docx) or PDF, up to {MAX_DOCUMENT_PDF_PAGES} pages. Text in
+            images or scanned pages won't be included.
+          </FormHelperText>
+        )}
       </FormLabel>
       <Infobox variant="warning" size="sm" my="0.75rem">
         <Text textStyle="body-2">
-          Your document will be processed by an external AI service. Only upload
-          content that's meant to be published. Don't upload classified or
-          sensitive information.
+          An external AI service will process this. Only upload content meant to
+          be published, nothing classified or sensitive.
         </Text>
       </Infobox>
       <Attachment
@@ -105,44 +105,34 @@ export const DocumentUploadField = () => {
           </Flex>
         )}
         {upload.status === "ready" && (
-          <Box
-            mt="0.75rem"
-            p="1rem"
-            borderRadius="0.5rem"
-            bg="interaction.success-subtle.default"
-          >
-            <Flex align="center" gap="0.5rem" mb="0.75rem">
-              <Icon
-                as={BiSolidCheckCircle}
-                color="interaction.success.default"
-                fontSize="1.25rem"
-              />
-              <Text textStyle="subhead-2" color="base.content.strong">
-                We can read this. Here's what we found:
+          <Wrap spacing="0.5rem" align="center" mt="0.75rem" sx={KEYFRAMES}>
+            <Icon
+              as={BiSolidCheckCircle}
+              role="img"
+              aria-label="We can read this document"
+              color="interaction.success.default"
+              fontSize="1.25rem"
+            />
+            {getFindings(upload.document).map((finding, index) => (
+              <Text
+                key={finding}
+                textStyle="caption-1"
+                color="interaction.success.active"
+                bg="interaction.success-subtle.default"
+                px="0.625rem"
+                py="0.25rem"
+                borderRadius="full"
+                animation={`documentFindingPop 400ms cubic-bezier(0.34, 1.56, 0.64, 1) ${index * 90}ms backwards`}
+                sx={{
+                  "@media (prefers-reduced-motion: reduce)": {
+                    animation: "none",
+                  },
+                }}
+              >
+                {finding}
               </Text>
-            </Flex>
-            <Wrap spacing="0.5rem" sx={KEYFRAMES}>
-              {getFindings(upload.document).map((finding, index) => (
-                <Text
-                  key={finding}
-                  textStyle="caption-1"
-                  color="interaction.success.active"
-                  bg="white"
-                  px="0.625rem"
-                  py="0.25rem"
-                  borderRadius="full"
-                  animation={`documentFindingPop 400ms cubic-bezier(0.34, 1.56, 0.64, 1) ${index * 90}ms backwards`}
-                  sx={{
-                    "@media (prefers-reduced-motion: reduce)": {
-                      animation: "none",
-                    },
-                  }}
-                >
-                  {finding}
-                </Text>
-              ))}
-            </Wrap>
-          </Box>
+            ))}
+          </Wrap>
         )}
       </Box>
     </FormControl>

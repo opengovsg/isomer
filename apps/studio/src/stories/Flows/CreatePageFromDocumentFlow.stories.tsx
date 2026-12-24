@@ -137,7 +137,7 @@ export const DocumentRead: Story = {
     await EnterDetails.play?.(context)
     await uploadFile(context, await load(wordDocumentUrl, "garden-grant.docx"))
 
-    await screen.findByText(/here's what we found/i)
+    await screen.findByRole("img", { name: "We can read this document" })
     await expect(screen.getByLabelText(/page title/i)).toHaveValue(
       "Community gardens",
     )
