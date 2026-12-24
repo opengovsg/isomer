@@ -173,6 +173,7 @@ export interface ResourcePermission {
   siteId: number
   resourceId: string | null
   role: RoleType
+  isMainPoc: Generated<boolean>
   createdAt: Generated<Timestamp>
   updatedAt: Generated<Timestamp>
   deletedAt: Timestamp | null
@@ -200,6 +201,20 @@ export interface User {
   email: string
   phone: string
   singpassUuid: string | null
+  /**
+   * !['ItOfficer' | 'CorpCommsOfficer' | 'ContentOwnerOrEditor' | 'VendorOrTemp']
+   * @kyselyType(('ItOfficer' | 'CorpCommsOfficer' | 'ContentOwnerOrEditor' | 'VendorOrTemp'))
+   */
+  jobFunctions: Generated<
+    (
+      | "ItOfficer"
+      | "CorpCommsOfficer"
+      | "ContentOwnerOrEditor"
+      | "VendorOrTemp"
+    )[]
+  >
+  designation: string | null
+  detailsConfirmedAt: Timestamp | null
   createdAt: Generated<Timestamp>
   updatedAt: Generated<Timestamp>
   deletedAt: Timestamp | null

@@ -141,6 +141,15 @@ model User {
 
   singpassUuid String? @db.Uuid // UUID of the user's Singpass account
 
+  // Allowed values are enforced in the app, not by a CHECK constraint, so that
+  // expanding the list needs no migration.
+  // prisma-json-types-generator only reads the annotation on the first line
+  /// !['ItOfficer' | 'CorpCommsOfficer' | 'ContentOwnerOrEditor' | 'VendorOrTemp']
+  /// @kyselyType(('ItOfficer' | 'CorpCommsOfficer' | 'ContentOwnerOrEditor' | 'VendorOrTemp'))
+  jobFunctions       String[]  @default([])
+  designation        String?
+  detailsConfirmedAt DateTime?
+
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @default(now()) @updatedAt
   deletedAt   DateTime?
@@ -240,6 +249,7 @@ model ResourcePermission {
   resourceId BigInt?
   resource   Resource? @relation(fields: [resourceId], references: [id])
   role       RoleType
+  isMainPoc  Boolean   @default(false)
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @default(now()) @updatedAt
   deletedAt  DateTime?
