@@ -97,6 +97,7 @@ const ModifyGazetteModalContent = ({
     useUploadGazetteMutation({
       siteId,
       resourceId: String(collectionId),
+      gazetteId: String(gazetteId),
     })
   const { mutateAsync: updateGazette, isPending: isUpdatingGazette } =
     trpc.gazette.update.useMutation()
@@ -139,6 +140,8 @@ const ModifyGazetteModalContent = ({
         const { path } = await uploadFile({
           file: newFile,
           fileName: data.fileId,
+          notificationNumber: data.notificationNumber,
+          subcategoryId: data.subcategory,
           scheduledAt,
           year: data.publishDate.getFullYear(),
           category: data.category,
