@@ -410,6 +410,35 @@ export const resourceHandlers = {
         }
       })
     },
+    urlResults: () => {
+      return trpcMsw.resource.search.query(() => {
+        return {
+          totalCount: 2,
+          resources: [
+            {
+              id: "1",
+              title: "Planning circular on outdoor refreshment areas",
+              permalink: "dc24-01",
+              type: "Page",
+              parentId: "10",
+              lastUpdatedAt: new Date("2024-01-02"),
+              fullPermalink: "circulars/2024/dc24-01",
+            },
+            {
+              id: "2",
+              title: "Annex to planning circular",
+              permalink: "dc24-01-annex",
+              type: "Page",
+              parentId: "10",
+              lastUpdatedAt: new Date("2024-01-01"),
+              fullPermalink: "circulars/2024/dc24-01-annex",
+            },
+          ],
+          recentlyEdited: [],
+          nextOffset: null,
+        }
+      })
+    },
     loading: () => {
       return trpcMsw.resource.search.query(() => {
         return new Promise(() => {

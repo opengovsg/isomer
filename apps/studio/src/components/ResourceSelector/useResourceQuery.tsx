@@ -82,30 +82,33 @@ export const useResourceQuery = ({
   // the picker can offer a retry instead of displaying partial results.
   const hasAncestryError = ancestryQueries.some((query) => query.isError)
 
-  // Merge completed query results into the cache so subsequent renders (and
-  // subsequent Load-more clicks) don't re-query the same ids. The mutation is
-  // idempotent (same id → same stack), so repeating it is safe.
-  if (!isFetchingAncestry && !hasAncestryError && !useResourceIdsFromSearch) {
+  // Browse merges completed results into the cache so subsequent renders (and
+  // subsequent Load-more clicks) don't re-query the same ids; search fetches its
+  // ids afresh. The mutation is idempotent (same id → same stack), so repeating it is safe.
+  const stackById = useResourceIdsFromSearch
+    ? new Map<string, ResourceItemContent[]>()
+    : ancestryCacheRef.current
+  if (!isFetchingAncestry && !hasAncestryError) {
     for (const query of ancestryQueries) {
       for (const stack of query.data ?? []) {
         // Stacks are ordered root → ... → self, so the resource the stack
         // was requested for is the last element, not the first.
         const self = lastResourceItemInAncestryStack(stack)
-        if (self) ancestryCacheRef.current.set(self.id, stack)
+        if (self) stackById.set(self.id, stack)
       }
     }
   }
 
+  // The ancestry endpoint returns stacks in no particular order, so read them
+  // back in the requested order (search ranking or browse order)
   const resourceItemsWithAncestryStack =
     isLoadingChildren || isFetchingAncestry || hasAncestryError
       ? undefined
-      : useResourceIdsFromSearch
-        ? ancestryQueries.flatMap((query) => query.data ?? [])
-        : allBrowseIds
-            .map((id) => ancestryCacheRef.current.get(id))
-            .filter(
-              (stack): stack is ResourceItemContent[] => stack !== undefined,
-            )
+      : (resourceIds ?? allBrowseIds)
+          .map((id) => stackById.get(id))
+          .filter(
+            (stack): stack is ResourceItemContent[] => stack !== undefined,
+          )
 
   return {
     resourceItemsWithAncestryStack,

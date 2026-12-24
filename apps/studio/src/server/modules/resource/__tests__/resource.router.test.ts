@@ -5865,6 +5865,300 @@ describe("resource.router", async () => {
       expect(result).toEqual(expected)
     })
 
+    it("should match a search term against the start of a slug segment", async () => {
+      // Arrange
+      const { site } = await setupSite()
+      await setupAdminPermissions({
+        userId: session.userId,
+        siteId: site.id,
+      })
+      const { page } = await setupPageResource({
+        resourceType: "Page",
+        siteId: site.id,
+        title: "Planning circular",
+        permalink: "dc24-01",
+      })
+      await setupPageResource({
+        resourceType: "Page",
+        siteId: site.id,
+        title: "Another circular",
+        permalink: "dc2401", // "01" is mid-segment
+      })
+
+      // Act
+      const result = await caller.search({
+        siteId: String(site.id),
+        query: "01",
+      })
+
+      // Assert
+      const expected = {
+        totalCount: 1,
+        resources: [
+          {
+            ...pick(page, RESOURCE_FIELDS_TO_PICK),
+            fullPermalink: page.permalink,
+            lastUpdatedAt: page.updatedAt,
+          },
+        ],
+        recentlyEdited: [],
+        nextOffset: null,
+      }
+      expect(result).toEqual(expected)
+    })
+
+    it("should match each search term against either the title or the slug", async () => {
+      // Arrange
+      const { site } = await setupSite()
+      await setupAdminPermissions({
+        userId: session.userId,
+        siteId: site.id,
+      })
+      const { page } = await setupPageResource({
+        resourceType: "Page",
+        siteId: site.id,
+        title: "Planning circular",
+        permalink: "dc24-01",
+      })
+      await setupPageResource({
+        resourceType: "Page",
+        siteId: site.id,
+        title: "Planning circular",
+        permalink: "dc24-02",
+      })
+
+      // Act
+      const result = await caller.search({
+        siteId: String(site.id),
+        query: "circular 01",
+      })
+
+      // Assert
+      expect(result.resources.map(({ id }) => id)).toEqual([page.id])
+    })
+
+    it("should search a pasted URL by its last segment and rank the exact slug first", async () => {
+      // Arrange
+      const { site } = await setupSite()
+      await setupAdminPermissions({
+        userId: session.userId,
+        siteId: site.id,
+      })
+      const { folder } = await setupFolder({
+        siteId: site.id,
+        permalink: "circulars",
+        title: "Circulars",
+      })
+      const { page: exactPage } = await setupPageResource({
+        resourceType: "Page",
+        siteId: site.id,
+        parentId: folder.id,
+        title: "Planning circular",
+        permalink: "dc24-01",
+      })
+      // Created later, so it would come first if ordered by recency alone
+      const { page: prefixPage } = await setupPageResource({
+        resourceType: "Page",
+        siteId: site.id,
+        parentId: folder.id,
+        title: "Planning circular annex",
+        permalink: "dc24-01-annex",
+      })
+
+      // Act
+      const result = await caller.search({
+        siteId: String(site.id),
+        query: "https://www.agency.gov.sg/circulars/dc24-01/?ref=home",
+      })
+
+      // Assert
+      expect(result.resources.map(({ id }) => id)).toEqual([
+        exactPage.id,
+        prefixPage.id,
+      ])
+    })
+
+    it("should rank the page at a pasted URL's exact path first among same-slug pages", async () => {
+      // Arrange
+      const { site } = await setupSite()
+      await setupAdminPermissions({
+        userId: session.userId,
+        siteId: site.id,
+      })
+      const { folder: oldestFolder } = await setupFolder({
+        siteId: site.id,
+        permalink: "2014",
+        title: "2014",
+      })
+      const { page: oldestPage } = await setupPageResource({
+        resourceType: "Page",
+        siteId: site.id,
+        parentId: oldestFolder.id,
+        title: "Budget",
+        permalink: "budget",
+      })
+      // One more than the default page size, all newer than the pasted page
+      for (let year = 2015; year <= 2025; year++) {
+        const { folder } = await setupFolder({
+          siteId: site.id,
+          permalink: String(year),
+          title: String(year),
+        })
+        await setupPageResource({
+          resourceType: "Page",
+          siteId: site.id,
+          parentId: folder.id,
+          title: "Budget",
+          permalink: "budget",
+        })
+      }
+
+      // Act
+      const result = await caller.search({
+        siteId: String(site.id),
+        query: "https://www.agency.gov.sg/2014/budget?ref=home",
+      })
+
+      // Assert
+      expect(result.resources[0]?.id).toBe(oldestPage.id)
+    })
+
+    it("should treat LIKE wildcards in search terms literally", async () => {
+      // Arrange
+      const { site } = await setupSite()
+      await setupAdminPermissions({
+        userId: session.userId,
+        siteId: site.id,
+      })
+      await setupPageResource({
+        resourceType: "Page",
+        siteId: site.id,
+        // Unescaped, "_" would match the "-" in both title and slug
+        title: "dc24-01 planning circular",
+        permalink: "dc24-01",
+      })
+
+      // Act
+      const result = await caller.search({
+        siteId: String(site.id),
+        query: "dc24_01",
+      })
+
+      // Assert
+      expect(result.totalCount).toBe(0)
+    })
+
+    it("should rank title matches above newer slug-only matches for a single term", async () => {
+      // Arrange
+      const { site } = await setupSite()
+      await setupAdminPermissions({
+        userId: session.userId,
+        siteId: site.id,
+      })
+      const { page: titlePage } = await setupPageResource({
+        resourceType: "Page",
+        siteId: site.id,
+        title: "Budget",
+        permalink: "finance",
+      })
+      // One more than the default page size, all newer than the title match
+      for (let index = 1; index <= 11; index++) {
+        await setupPageResource({
+          resourceType: "Page",
+          siteId: site.id,
+          title: `Annex ${index}`,
+          permalink: `budget-${index}`,
+        })
+      }
+
+      // Act
+      const result = await caller.search({
+        siteId: String(site.id),
+        query: "budget",
+      })
+
+      // Assert
+      expect(result.resources[0]?.id).toBe(titlePage.id)
+    })
+
+    it("should match a collection link by its title", async () => {
+      // Arrange
+      const { site } = await setupSite()
+      await setupAdminPermissions({
+        userId: session.userId,
+        siteId: site.id,
+      })
+      const { collection } = await setupCollection({ siteId: site.id })
+      const { collectionLink } = await setupCollectionLink({
+        siteId: site.id,
+        collectionId: collection.id,
+        title: "Budget statement",
+        permalink: "5f0c2b1e-8a3d-4c7e-9b2a-1d3e4f5a6b7c",
+      })
+
+      // Act
+      const result = await caller.search({
+        siteId: String(site.id),
+        query: "budget",
+      })
+
+      // Assert
+      expect(result.resources.map(({ id }) => id)).toEqual([collectionLink.id])
+    })
+
+    it("should not match a collection link by its generated slug", async () => {
+      // Arrange
+      const { site } = await setupSite()
+      await setupAdminPermissions({
+        userId: session.userId,
+        siteId: site.id,
+      })
+      const { collection } = await setupCollection({ siteId: site.id })
+      await setupCollectionLink({
+        siteId: site.id,
+        collectionId: collection.id,
+        title: "Budget statement",
+        // Every UUID v4 has a group starting with "4"
+        permalink: "5f0c2b1e-8a3d-4c7e-9b2a-1d3e4f5a6b7c",
+      })
+
+      // Act
+      const result = await caller.search({
+        siteId: String(site.id),
+        query: "4c7e",
+      })
+
+      // Assert
+      expect(result.totalCount).toBe(0)
+    })
+
+    it("should return no resources if the query has no searchable terms", async () => {
+      // Arrange
+      const { site } = await setupSite()
+      await setupAdminPermissions({
+        userId: session.userId,
+        siteId: site.id,
+      })
+      await setupPageResource({
+        resourceType: "Page",
+        siteId: site.id,
+      })
+
+      // Act
+      const result = await caller.search({
+        siteId: String(site.id),
+        query: "/",
+      })
+
+      // Assert
+      expect(result).toEqual({
+        totalCount: 0,
+        resources: [],
+        recentlyEdited: [],
+        nextOffset: null,
+      })
+    })
+
     it("should not return resources that do not match the search query", async () => {
       // Arrange
       const { site } = await setupSite()
@@ -5876,6 +6170,7 @@ describe("resource.router", async () => {
         resourceType: "Page",
         siteId: site.id,
         title: "whatever",
+        permalink: "whatever",
       })
 
       // Act

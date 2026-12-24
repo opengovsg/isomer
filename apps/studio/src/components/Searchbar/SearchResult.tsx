@@ -1,9 +1,10 @@
 import type { SearchResultResource } from "~/server/modules/resource/resource.types"
 import { Box, HStack, Icon, Skeleton, Text, VStack } from "@chakra-ui/react"
-import { type ReactNode } from "react"
+import { HighlightedText } from "~/components/HighlightedText"
 import { formatDate } from "~/utils/formatDate"
 import { getLinkToResource } from "~/utils/resource"
 import { getIcon, isAllowedToHaveLastEditedText } from "~/utils/resources"
+import { ResourceType } from "~prisma/generated/generatedEnums"
 
 export interface SearchResultProps {
   siteId: string
@@ -23,43 +24,13 @@ export const SearchResult = ({
   shouldHideLastEditedText = false,
 }: SearchResultProps) => {
   const { id, title, type, fullPermalink, lastUpdatedAt } = item
-  const titleWithHighlightedText: ReactNode[] = title
-    .split(" ")
-    .map((titleWord) => {
-      let matchingSearchTerm: string | null = null
-      for (const searchTerm of searchTerms) {
-        if (titleWord.toLowerCase().startsWith(searchTerm.toLowerCase())) {
-          matchingSearchTerm = searchTerm
-          break
-        }
-      }
-      const highlightedText: string = titleWord.slice(
-        0,
-        matchingSearchTerm?.length ?? 0,
-      )
-      const nonHighlightedText: string = titleWord.slice(
-        matchingSearchTerm?.length ?? 0,
-      )
-      return (
-        <Box display="flex" whiteSpace="nowrap">
-          {!!highlightedText && (
-            <Text
-              textStyle="subhead-2"
-              textColor="base.content.default"
-              backgroundColor="interaction.main-subtle.default"
-              borderRadius="base"
-            >
-              {highlightedText}
-            </Text>
-          )}
-          {!!nonHighlightedText && (
-            <Text textStyle="subhead-2" textColor="base.content.default">
-              {nonHighlightedText}
-            </Text>
-          )}
-        </Box>
-      )
-    })
+  // Only the resource's own slug is searched, so highlight just the last path segment
+  const lastSlashIndex = fullPermalink.lastIndexOf("/")
+  const parentPath = fullPermalink.slice(0, lastSlashIndex + 1)
+  const slug = fullPermalink.slice(lastSlashIndex + 1)
+  // Search skips CollectionLink slugs (random UUIDs), so don't highlight them either
+  const slugSearchTerms =
+    type === ResourceType.CollectionLink ? [] : searchTerms
 
   const shouldShowLastEditedText: boolean =
     !shouldHideLastEditedText && isAllowedToHaveLastEditedText(type)
@@ -79,7 +50,11 @@ export const SearchResult = ({
         </Text>
       )
     }
-    return titleWithHighlightedText
+    return (
+      <Text textStyle="subhead-2" textColor="base.content.default">
+        <HighlightedText text={title} searchTerms={searchTerms} separator=" " />
+      </Text>
+    )
   }
 
   const renderPermalink = () => {
@@ -90,7 +65,14 @@ export const SearchResult = ({
         {isLoading ? (
           <Skeleton width="18rem" height="1.125rem" variant="pulse" />
         ) : (
-          `/${fullPermalink}`
+          <>
+            {`/${parentPath}`}
+            <HighlightedText
+              text={slug}
+              searchTerms={slugSearchTerms}
+              separator="-"
+            />
+          </>
         )}
       </Text>
     )
@@ -120,14 +102,7 @@ export const SearchResult = ({
       />
       <Box display="flex" flexDir="column" gap="0.5rem">
         <VStack alignItems="flex-start" gap="0.25rem">
-          <Box
-            display="flex"
-            rowGap="0.125rem"
-            columnGap="0.25rem"
-            flexWrap="wrap"
-          >
-            {renderTitleContent()}
-          </Box>
+          {renderTitleContent()}
           {renderPermalink()}
         </VStack>
         {!!lastUpdatedAt && shouldShowLastEditedText && (
