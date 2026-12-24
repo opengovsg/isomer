@@ -1,3 +1,4 @@
+import { TRPCError } from "@trpc/server"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 import { trpcMsw } from "../mockTrpc"
@@ -145,6 +146,67 @@ export const userHandlers = {
         ]
       })
     },
+    withContactDetails: () => {
+      return trpcMsw.user.list.query(() => {
+        return [
+          {
+            id: "1",
+            name: "Admin User",
+            email: "admin@example.com",
+            role: RoleType.Admin,
+            jobFunctions: ["CorpCommsOfficer"],
+            designation: "Senior Manager (Digital Comms)",
+            isMainPoc: true,
+            createdAt: new Date(),
+            lastLoginAt: new Date(),
+          },
+          {
+            id: "2",
+            name: "IT Admin User",
+            email: "it-admin@example.com",
+            role: RoleType.Admin,
+            jobFunctions: ["ItOfficer"],
+            designation: "Deputy Director (IT)",
+            isMainPoc: false,
+            createdAt: new Date(),
+            lastLoginAt: new Date(),
+          },
+          {
+            id: "3",
+            name: "Publisher User",
+            email: "publisher@example.com",
+            role: RoleType.Publisher,
+            jobFunctions: ["ContentOwnerOrEditor"],
+            designation: "Manager (Policy)",
+            isMainPoc: false,
+            createdAt: new Date(),
+            lastLoginAt: new Date(),
+          },
+          {
+            id: "4",
+            name: "Vendor User",
+            email: "vendor@example.com",
+            role: RoleType.Editor,
+            jobFunctions: ["VendorOrTemp", "ItOfficer"],
+            designation: "Developer",
+            isMainPoc: false,
+            createdAt: new Date(),
+            lastLoginAt: null,
+          },
+          {
+            id: "5",
+            name: "Invited User",
+            email: "invited@example.com",
+            role: RoleType.Editor,
+            jobFunctions: [],
+            designation: null,
+            isMainPoc: false,
+            createdAt: new Date(),
+            lastLoginAt: null,
+          },
+        ]
+      })
+    },
     noUsers: () => {
       return trpcMsw.user.list.query(() => {
         return []
@@ -169,8 +231,10 @@ export const userHandlers = {
     },
   },
   updateDetails: {
-    success: () => {
-      return trpcMsw.user.updateDetails.mutation(() => {
+    // onSave lets a story check what the form sent
+    success: (onSave?: (input: unknown) => void) => {
+      return trpcMsw.user.updateDetails.mutation(({ input }) => {
+        onSave?.(input)
         return {
           name: "Test User",
           phone: "91234567",
@@ -255,6 +319,27 @@ export const userHandlers = {
       })
     },
   },
+  setMainPoc: {
+    // onSave lets a story check which user was starred
+    success: (onSave?: (input: unknown) => void) => {
+      return trpcMsw.user.setMainPoc.mutation(({ input }) => {
+        onSave?.(input)
+        return { userId: input.userId, isMainPoc: input.isMainPoc }
+      })
+    },
+  },
+  hasMainPoc: {
+    none: () => {
+      return trpcMsw.user.hasMainPoc.query(() => {
+        return false
+      })
+    },
+    exists: () => {
+      return trpcMsw.user.hasMainPoc.query(() => {
+        return true
+      })
+    },
+  },
   isIsomerAdmin: {
     default: () => {
       return trpcMsw.user.isIsomerAdmin.query(() => {
@@ -264,6 +349,11 @@ export const userHandlers = {
     admin: () => {
       return trpcMsw.user.isIsomerAdmin.query(() => {
         return true
+      })
+    },
+    error: () => {
+      return trpcMsw.user.isIsomerAdmin.query(() => {
+        throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" })
       })
     },
   },

@@ -1,11 +1,15 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite"
-import { expect, userEvent, within } from "storybook/test"
+import { expect, userEvent, waitFor, within } from "storybook/test"
 import { meHandlers } from "tests/msw/handlers/me"
 import { resourceHandlers } from "tests/msw/handlers/resource"
 import { sitesHandlers } from "tests/msw/handlers/sites"
 import { userHandlers } from "tests/msw/handlers/user"
 import UsersPage from "~/pages/sites/[siteId]/users"
-import { createAuditLogEnabledGbParameters } from "~/stories/utils/growthbook"
+import {
+  createAuditLogEnabledGbParameters,
+  createSingpassEnabledGbParameters,
+  createSiteContactsEnabledGbParameters,
+} from "~/stories/utils/growthbook"
 
 import { ADMIN_HANDLERS } from "../handlers"
 
@@ -192,6 +196,109 @@ export const EditorWithAuditLogExport: Story = {
     await screen.findByRole("button", { name: "Add new user" })
     await expect(
       screen.queryByRole("button", { name: "Export user access" }),
+    ).toBeNull()
+  },
+}
+
+let mainPocInput: unknown
+
+// With is-site-contacts-enabled on, admins see job functions, designations and
+// main POC stars they can toggle on Admin rows.
+export const AdminWithSiteContacts: Story = {
+  parameters: {
+    growthbook: [createSiteContactsEnabledGbParameters(true)],
+    msw: {
+      // Overrides come first; MSW uses the first matching handler
+      handlers: [
+        meHandlers.withContactDetails(),
+        userHandlers.list.withContactDetails(),
+        ...ADMIN_HANDLERS,
+        userHandlers.setMainPoc.success((input) => {
+          mainPocInput = input
+        }),
+      ],
+    },
+  },
+  beforeEach: () => {
+    mainPocInput = undefined
+  },
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement)
+    await expect(
+      await screen.findByRole("button", {
+        name: "Mark Admin User as a main point of contact",
+      }),
+    ).toHaveAttribute("aria-pressed", "true")
+    await expect(
+      screen.getByRole("button", {
+        name: "Mark IT Admin User as a main point of contact",
+      }),
+    ).toHaveAttribute("aria-pressed", "false")
+    await expect(
+      screen.queryByRole("button", {
+        name: "Mark Publisher User as a main point of contact",
+      }),
+    ).toBeNull()
+    await expect(screen.getByText("Vendor / Temp")).toBeVisible()
+    await expect(screen.getByRole("tab", { name: /Site users/ })).toBeVisible()
+
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: "Mark IT Admin User as a main point of contact",
+      }),
+    )
+
+    await waitFor(() =>
+      expect(mainPocInput).toEqual({ siteId: 1, userId: "2", isMainPoc: true }),
+    )
+  },
+}
+
+// Like other user changes, stars are locked during a Singpass outage.
+export const AdminWithSiteContactsSingpassDisabled: Story = {
+  parameters: {
+    growthbook: [
+      createSiteContactsEnabledGbParameters(true),
+      createSingpassEnabledGbParameters(false),
+    ],
+    msw: {
+      handlers: [
+        meHandlers.withContactDetails(),
+        userHandlers.list.withContactDetails(),
+        ...ADMIN_HANDLERS,
+      ],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement)
+    await expect(
+      await screen.findByRole("button", {
+        name: "Mark Admin User as a main point of contact",
+      }),
+    ).toBeDisabled()
+  },
+}
+
+// Editors and Publishers only see filled stars, and cannot change them.
+export const EditorWithSiteContacts: Story = {
+  parameters: {
+    growthbook: [createSiteContactsEnabledGbParameters(true)],
+    msw: {
+      handlers: [
+        resourceHandlers.getRolesFor.editor(),
+        meHandlers.withContactDetails(),
+        userHandlers.list.withContactDetails(),
+        ...ADMIN_HANDLERS,
+      ],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement)
+    await screen.findByRole("img", {
+      name: "Admin User is a main point of contact",
+    })
+    await expect(
+      screen.queryByRole("button", { name: /as a main point of contact/ }),
     ).toBeNull()
   },
 }
