@@ -248,13 +248,14 @@ export const userRouter = router({
           "ActiveUser.createdAt",
           "ActiveUser.jobFunctions",
           "ActiveUser.designation",
-          // Isomer admins may have no permission row
-          eb.fn
-            .coalesce(
-              eb.ref("ActiveResourcePermission.isMainPoc"),
-              eb.val(false),
-            )
-            .as("isMainPoc"),
+          // Isomer admins are never main POCs, even with a flagged permission
+          (adminType === "isomer"
+            ? eb.lit(false)
+            : eb.fn.coalesce(
+                eb.ref("ActiveResourcePermission.isMainPoc"),
+                eb.val(false),
+              )
+          ).as("isMainPoc"),
           // Isomer admins always have an effective Admin role regardless of
           // any explicit ResourcePermission entry; agency users use coalesce
           // to fall back to Admin only when no explicit role exists.
