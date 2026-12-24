@@ -1,5 +1,5 @@
 import type { ResourceItemContent } from "~/schemas/resource"
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { trpc } from "~/utils/trpc"
 import { ResourceType } from "~prisma/generated/generatedEnums"
 
@@ -61,18 +61,6 @@ export const useResourceStack = ({
     [resourceStack],
   )
 
-  const removeFromStack = useCallback(
-    (numberOfResources: number): ResourceItemContent[] => {
-      let updatedStack: ResourceItemContent[] = []
-      setResourceStack((prev) => {
-        updatedStack = prev.slice(0, -numberOfResources)
-        return updatedStack
-      })
-      return updatedStack
-    },
-    [],
-  )
-
   const fullPermalink = useMemo(() => {
     return resourceStack.map((resource) => resource.permalink).join("/")
   }, [resourceStack])
@@ -98,6 +86,5 @@ export const useResourceStack = ({
     isResourceHighlighted,
     setIsResourceHighlighted,
     setResourceStack,
-    removeFromStack,
   }
 }
