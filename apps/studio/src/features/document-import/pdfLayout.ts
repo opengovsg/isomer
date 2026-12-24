@@ -23,6 +23,7 @@ export interface PdfImage {
 }
 
 export interface PdfPage {
+  width: number
   height: number
   segments: PdfSegment[]
   images: PdfImage[]
@@ -40,6 +41,8 @@ interface TextBlock {
   bottom: number
   fontSize: number
   isBold: boolean
+  /** Beside other text, in what may be a table that we couldn't rebuild. */
+  isCell?: boolean
 }
 type Block =
   | TextBlock
@@ -294,14 +297,14 @@ const toInline = (block: TextBlock, { isPlain = false } = {}): ProseNode[] => {
         )
           text = ` ${text}`
       }
-      const marks = isPlain
+      const marks: NonNullable<ProseNode["marks"]> = isPlain
         ? []
         : [
             ...(segment.isBold ? [{ type: "bold" }] : []),
             ...(segment.isItalic ? [{ type: "italic" }] : []),
           ]
       if (segment.href) {
-        marks.push({ type: "link", attrs: { href: segment.href } } as never)
+        marks.push({ type: "link", attrs: { href: segment.href } })
       }
       if (
         previous?.text &&
@@ -710,7 +713,7 @@ export const layOutPdf = (
       } else {
         addText(
           block,
-          "isCell" in block
+          block.isCell
             ? `p${page + 1} x${Math.max(0, Math.round(block.x))} y${Math.max(0, Math.round(block.top))}`
             : undefined,
         )

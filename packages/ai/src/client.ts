@@ -12,20 +12,15 @@ export interface AiGatewayClientConfig {
   apiKey: string
 }
 
-export interface GenerateAiGatewayTextInput {
+export interface GenerateAiGatewayObjectInput<T> {
   modelId: string
   system?: string
   prompt: UserContent
-  maxOutputTokens?: number
-  abortSignal?: AbortSignal
-}
-
-export interface GenerateAiGatewayObjectInput<
-  T,
-> extends GenerateAiGatewayTextInput {
   schema: z.ZodType<T>
   /** How much the model thinks first. Omit for the provider's default. */
   reasoning?: "low" | "medium" | "high"
+  maxOutputTokens?: number
+  abortSignal?: AbortSignal
 }
 
 export interface GenerateAiGatewayObjectResult<T> {
@@ -42,7 +37,7 @@ const PRIVACY_PROVIDER_OPTIONS = {
   gateway: { zeroDataRetention: true, disallowPromptTraining: true },
 }
 
-export const generateObjectWithModel = async <T>(
+const generateObjectWithModel = async <T>(
   model: LanguageModel,
   {
     system,
@@ -62,6 +57,8 @@ export const generateObjectWithModel = async <T>(
       reasoning,
       maxOutputTokens,
       abortSignal,
+      // Callers decide whether to retry. The SDK would add two of its own.
+      maxRetries: 0,
       // Telemetry integrations record prompts and outputs by default.
       telemetry: { isEnabled: false },
       providerOptions: PRIVACY_PROVIDER_OPTIONS,
@@ -92,32 +89,7 @@ export const generateObjectWithModel = async <T>(
 export const createAiGatewayClient = ({ apiKey }: AiGatewayClientConfig) => {
   const gateway = createGateway({ apiKey })
 
-  const generateAiGatewayText = async ({
-    modelId,
-    system,
-    prompt,
-    maxOutputTokens,
-    abortSignal,
-  }: GenerateAiGatewayTextInput): Promise<string> => {
-    const response = await generateText({
-      model: gateway(modelId),
-      instructions: system,
-      messages: [{ role: "user", content: prompt }],
-      maxOutputTokens,
-      abortSignal,
-      providerOptions: PRIVACY_PROVIDER_OPTIONS,
-    })
-
-    const text = response.text.trim()
-    if (!text) {
-      throw new Error("AI Gateway returned no text")
-    }
-
-    return text
-  }
-
   return {
-    generateText: generateAiGatewayText,
     generateObject: <T>({
       modelId,
       ...input

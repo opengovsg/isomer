@@ -82,6 +82,13 @@ const toRows = (items: ReviewItem[]): ChecklistRow[] => {
           : `${count} visuals weren't added. Add them from your original document if you need them.`,
     })
   }
+  const scannedPages = items.find(isType("scannedPages"))?.pages
+  if (scannedPages) {
+    rows.push({
+      icon: BiImageAdd,
+      message: `We couldn't read any text on these pages of your document, so they weren't added: ${scannedPages.join(", ")}. They may be scans.`,
+    })
+  }
   if (has("undetectedVisuals")) {
     rows.push({
       icon: BiImageAdd,

@@ -1,16 +1,18 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite"
-import { userEvent, within } from "storybook/test"
+import { expect, userEvent, within } from "storybook/test"
 import { meHandlers } from "tests/msw/handlers/me"
 import { pageHandlers } from "tests/msw/handlers/page"
 import { resourceHandlers } from "tests/msw/handlers/resource"
 import { sitesHandlers } from "tests/msw/handlers/sites"
 import SitePage from "~/pages/sites/[siteId]"
+import { createPageFromDocumentGbParameters } from "~/stories/utils/growthbook"
 
 const meta: Meta<typeof SitePage> = {
   title: "Flows/Create New Page",
   component: SitePage,
   parameters: {
     getLayout: SitePage.getLayout,
+    growthbook: [createPageFromDocumentGbParameters(["1"])],
     msw: {
       handlers: [
         meHandlers.me(),
@@ -55,6 +57,23 @@ export const ChooseHowToStart: Story = {
     })
     await userEvent.click(menuItem)
     await rootScreen.findByText("How do you want to start?")
+  },
+}
+
+export const DocumentsTurnedOff: Story = {
+  parameters: { growthbook: [createPageFromDocumentGbParameters(["2"])] },
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement.ownerDocument.body)
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Create new..." }),
+    )
+    await userEvent.click(
+      await screen.findByRole("menuitem", { name: /page/i }),
+    )
+
+    await screen.findByText(/database layout/i)
+    await expect(screen.queryByText("How do you want to start?")).toBeNull()
+    await expect(screen.queryByRole("button", { name: "Back" })).toBeNull()
   },
 }
 

@@ -41,11 +41,8 @@ export const generatePageFromDocument = async ({
     logger,
     abortSignal,
   })
-  const { page, reviewItems, failedBlockTypes, isPlainText } = assemblePage({
-    layout,
-    units,
-    plan,
-  })
+  const { page, reviewItems, failedBlockTypes, isPlainText, isPlanRejected } =
+    assemblePage({ layout, units, plan })
   if (removedCharacters.size > 0) {
     reviewItems.push({
       type: "charactersRemoved",
@@ -68,6 +65,7 @@ export const generatePageFromDocument = async ({
       imageCount: units.filter(({ type }) => type === "image").length,
       durationMs: Date.now() - start,
       isPlainText,
+      isPlanRejected,
       blockCounts: countBy(page.content, "type"),
       failedBlockCounts: countBy(failedBlockTypes),
       reviewItemCounts: countBy(reviewItems, "type"),

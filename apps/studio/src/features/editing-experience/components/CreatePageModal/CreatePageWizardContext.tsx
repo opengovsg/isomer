@@ -1,6 +1,7 @@
 import type { UseDisclosureReturn } from "@chakra-ui/react"
 import type { IsomerSchema } from "@opengovsg/isomer-components"
 import type { PropsWithChildren } from "react"
+import { useFeatureValue } from "@growthbook/growthbook-react"
 import { useToast } from "@opengovsg/design-system-react"
 import { TRPCClientError } from "@trpc/client"
 import { merge } from "lodash-es"
@@ -11,6 +12,11 @@ import articleLayoutPreview from "~/features/editing-experience/data/articleLayo
 import contentLayoutPreview from "~/features/editing-experience/data/contentLayoutPreview.json"
 import databaseLayoutPreview from "~/features/editing-experience/data/databaseLayoutPreview.json"
 import { useZodForm } from "~/lib/form"
+import {
+  CREATE_PAGE_FROM_DOCUMENT_FALLBACK,
+  CREATE_PAGE_FROM_DOCUMENT_FEATURE_KEY,
+  isDocumentPageEnabledForSite,
+} from "~/lib/growthbook"
 import { captureSiteEvent } from "~/lib/posthogCapture"
 import { DOCUMENT_PAGE_LAYOUTS } from "~/schemas/ai"
 import { createPageSchema } from "~/schemas/page"
@@ -27,8 +33,6 @@ export enum CreatePageFlowStates {
 }
 
 export type PageSource = "scratch" | "document"
-
-const CELEBRATION_MS = 1_800
 
 const createPageFormSchema = createPageSchema.omit({
   siteId: true,
@@ -59,15 +63,23 @@ export const useCreatePageWizard = (): CreatePageWizardContextReturn => {
   return context
 }
 
-const INITIAL_STEP_STATE: CreatePageFlowStates = CreatePageFlowStates.Start
-
 const useCreatePageWizardContext = ({
   siteId,
   folderId,
   onClose,
 }: CreatePageWizardProps) => {
-  const [currentStep, setCurrentStep] =
-    useState<CreatePageFlowStates>(INITIAL_STEP_STATE)
+  const canStartFromDocument = isDocumentPageEnabledForSite(
+    useFeatureValue(
+      CREATE_PAGE_FROM_DOCUMENT_FEATURE_KEY,
+      CREATE_PAGE_FROM_DOCUMENT_FALLBACK,
+    ),
+    siteId,
+  )
+  const [currentStep, setCurrentStep] = useState<CreatePageFlowStates>(
+    canStartFromDocument
+      ? CreatePageFlowStates.Start
+      : CreatePageFlowStates.Layout,
+  )
 
   const [source, setSource] = useState<PageSource>("scratch")
   const {
@@ -148,7 +160,6 @@ const useCreatePageWizardContext = ({
           created_from: "document",
         })
         void utils.resource.listWithoutRoot.invalidate()
-        await new Promise((resolve) => setTimeout(resolve, CELEBRATION_MS))
         await router.push(`/sites/${siteId}/pages/${page.pageId}`)
         onClose()
       } catch (error) {
@@ -231,6 +242,7 @@ const useCreatePageWizardContext = ({
 
   return {
     siteId,
+    canStartFromDocument,
     currentStep,
     formMethods,
     handleCreatePage:

@@ -60,6 +60,10 @@ const reviewItemSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("missingSummary") }),
   z.object({ type: z.literal("visualsNotAdded"), count: z.number() }),
   z.object({ type: z.literal("undetectedVisuals") }),
+  z.object({
+    type: z.literal("scannedPages"),
+    pages: z.array(z.number().int().positive()),
+  }),
   z.object({ type: z.literal("blockAsText"), blockType: z.string() }),
   z.object({ type: z.literal("pageAsText") }),
   z.object({ type: z.literal("charactersRemoved"), characters: z.string() }),

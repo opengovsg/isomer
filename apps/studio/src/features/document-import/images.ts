@@ -74,6 +74,7 @@ export const prepareImages = async (
           : unit.image
       if (Math.min(bitmap.width, bitmap.height) < MIN_PICTURE_EDGE) {
         bitmap.close()
+        skippedCount += 1
         continue
       }
       const imageId = `img${images.size + 1}`

@@ -23,6 +23,7 @@ type TableNode = NodeOf<"table">
 type TableRowNode = TableNode["content"][number]
 type TableCellNode = TableRowNode["content"][number]
 type ParagraphNode = NodeOf<"paragraph">
+type HeadingLevel = NodeOf<"heading">["attrs"]["level"]
 type InlineNode = NonNullable<ParagraphNode["content"]>[number]
 type Marks = NonNullable<TextProps["marks"]>
 
@@ -256,7 +257,7 @@ const cleanHeading = (
   return {
     type: "heading",
     attrs: {
-      level: (level >= 2 && level <= 6 ? Math.trunc(level) : 2) as 2,
+      level: (level >= 2 && level <= 6 ? Math.trunc(level) : 2) as HeadingLevel,
     },
     content: [{ type: "text", text: getNodeText(paragraph) }],
   }

@@ -15,6 +15,8 @@ type PdfJs = typeof PdfJsModule
 
 const MIN_IMAGE_EDGE_PT = 40
 const MIN_CHART_PATHS = 40
+const FULL_PAGE_RATIO = 0.85
+const FINGERPRINT_EDGE = 16
 
 export const parsePdf = async (file: File): Promise<ParserResult> => {
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs")
@@ -36,32 +38,51 @@ export const parsePdf = async (file: File): Promise<ParserResult> => {
 
     const pages: PdfPage[] = []
     let hasChart = false
+    let unreadableCount = 0
+    const sidewaysText = new Set<string>()
     for (let number = 1; number <= pdf.numPages; number++) {
       const page = await pdf.getPage(number)
-      const { pathCount, images, boxes, dots } = await readGraphics(pdfjs, page)
-      const segments = await readText(pdfjs, page)
+      const { pathCount, images, boxes, dots, unreadableImages } =
+        await readGraphics(pdfjs, page)
+      const { segments, sideways } = await readText(pdfjs, page)
+      unreadableCount += unreadableImages
+      if (sideways) sidewaysText.add(sideways)
       hasChart ||= pathCount > MIN_CHART_PATHS
       const { width, height } = page.getViewport({ scale: 1 })
       pages.push({
+        width,
         height,
         segments,
         boxes,
         dots,
-        images: images.filter(
-          (image) =>
-            (image.right - image.x) * (image.bottom - image.top) <
-            width * height * 0.85,
-        ),
+        images,
       })
       page.cleanup()
     }
 
-    const { units, runningText } = layOutPdf(withoutRepeatedImages(pages))
+    const scannedPages = pages.flatMap((page, index) =>
+      page.segments.length === 0 &&
+      page.images.some((image) => isFullPage(image, page))
+        ? [index + 1]
+        : [],
+    )
+    const { pages: contentPages, removedCount } = withoutBackgroundImages(pages)
+    const visualCount = removedCount + unreadableCount
+    const { units, runningText } = layOutPdf(contentPages)
     return {
       units,
       pageCount: pdf.numPages,
       notices: [
-        ...runningText.map((text) => ({ type: "leftOut" as const, text })),
+        ...[...runningText, ...sidewaysText].map((text) => ({
+          type: "leftOut" as const,
+          text,
+        })),
+        ...(scannedPages.length > 0
+          ? [{ type: "scannedPages" as const, pages: scannedPages }]
+          : []),
+        ...(visualCount > 0
+          ? [{ type: "visualsNotAdded" as const, count: visualCount }]
+          : []),
         ...(hasChart ? [{ type: "undetectedVisuals" as const }] : []),
       ],
     }
@@ -70,30 +91,69 @@ export const parsePdf = async (file: File): Promise<ParserResult> => {
   }
 }
 
-const withoutRepeatedImages = (pages: PdfPage[]): PdfPage[] => {
-  const getKey = ({ image, x, right }: PdfImage) =>
-    `${image.width}x${image.height}@${Math.round(right - x)}`
-  const pagesByKey = new Map<string, Set<PdfPage>>()
+const isFullPage = (
+  { x, right, top, bottom }: Box,
+  { width, height }: PdfPage,
+): boolean => (right - x) * (bottom - top) >= width * height * FULL_PAGE_RATIO
+
+// Compares pixels because different photos often have the same dimensions
+const getFingerprint = (image: ImageBitmap): string => {
+  const canvas = document.createElement("canvas")
+  canvas.width = FINGERPRINT_EDGE
+  canvas.height = FINGERPRINT_EDGE
+  const context = canvas.getContext("2d", { willReadFrequently: true })
+  if (!context) throw new Error("Canvas isn't available")
+  context.drawImage(image, 0, 0, FINGERPRINT_EDGE, FINGERPRINT_EDGE)
+  const { data } = context.getImageData(
+    0,
+    0,
+    FINGERPRINT_EDGE,
+    FINGERPRINT_EDGE,
+  )
+  return `${image.width}x${image.height}:${data.join()}`
+}
+
+/**
+ * Leaves out logos that repeat across pages, and pictures that fill a page.
+ * Counts each distinct one, except scans, which are reported by page.
+ */
+const withoutBackgroundImages = (
+  pages: PdfPage[],
+): { pages: PdfPage[]; removedCount: number } => {
+  const fingerprints = new Map<PdfImage, string>()
+  const pagesByFingerprint = new Map<string, Set<PdfPage>>()
   for (const page of pages) {
     for (const image of page.images) {
-      const key = getKey(image)
-      pagesByKey.set(key, (pagesByKey.get(key) ?? new Set()).add(page))
+      const fingerprint = getFingerprint(image.image)
+      fingerprints.set(image, fingerprint)
+      pagesByFingerprint.set(
+        fingerprint,
+        (pagesByFingerprint.get(fingerprint) ?? new Set()).add(page),
+      )
     }
   }
-  return pages.map((page) => ({
+
+  const removed = new Set<string>()
+  const contentPages = pages.map((page) => ({
     ...page,
-    images: page.images.filter(
-      (image) =>
-        (pagesByKey.get(getKey(image))?.size ?? 0) < 2 ||
-        image.bottom - image.top > page.height * 0.15,
-    ),
+    images: page.images.filter((image) => {
+      const fingerprint = fingerprints.get(image) ?? ""
+      const isRepeatedLogo =
+        (pagesByFingerprint.get(fingerprint)?.size ?? 0) > 1 &&
+        image.bottom - image.top <= page.height * 0.15
+      if (!isRepeatedLogo && !isFullPage(image, page)) return true
+      const isScan = page.segments.length === 0 && isFullPage(image, page)
+      if (!isScan) removed.add(fingerprint)
+      return false
+    }),
   }))
+  return { pages: contentPages, removedCount: removed.size }
 }
 
 const readText = async (
   pdfjs: PdfJs,
   page: PDFPageProxy,
-): Promise<PdfSegment[]> => {
+): Promise<{ segments: PdfSegment[]; sideways: string }> => {
   const viewport = page.getViewport({ scale: 1 })
   const { items } = await page.getTextContent()
   const fontNames = new Set(
@@ -133,7 +193,8 @@ const readText = async (
     ]
   })
 
-  return items.flatMap((item): PdfSegment[] => {
+  const sideways: string[] = []
+  const segments = items.flatMap((item): PdfSegment[] => {
     if (!("str" in item) || !item.str.trim()) return []
     const { str, width, fontName, transform } = item
     const [a, b, , , x, y] = pdfjs.Util.transform(
@@ -141,7 +202,10 @@ const readText = async (
       transform,
     ) as Matrix
     const fontSize = Math.hypot(a, b)
-    if (Math.abs(b) > Math.abs(a)) return []
+    if (Math.abs(b) > Math.abs(a)) {
+      sideways.push(str.trim())
+      return []
+    }
     const segment: PdfSegment = {
       text: str,
       x,
@@ -157,6 +221,7 @@ const readText = async (
       [segment],
     )
   })
+  return { segments, sideways: sideways.join(" ") }
 }
 
 interface PdfFont {
@@ -244,6 +309,7 @@ const readGraphics = async (
   boxes: Box[]
   dots: Box[]
   pathCount: number
+  unreadableImages: number
 }> => {
   const { OPS, Util } = pdfjs
   const viewport = page.getViewport({ scale: 1 })
@@ -252,6 +318,7 @@ const readGraphics = async (
   const boxes: Box[] = []
   const dots: Box[] = []
   let pathCount = 0
+  let unreadableImages = 0
   let matrix = viewport.transform as Matrix
   const stack: Matrix[] = []
 
@@ -302,11 +369,12 @@ const readGraphics = async (
         }
         const image = await readImage(pdfjs, page, args?.[0])
         if (image) images.push({ ...box, image })
+        else unreadableImages += 1
         break
       }
     }
   }
-  return { images, boxes, dots, pathCount }
+  return { images, boxes, dots, pathCount, unreadableImages }
 }
 
 const toBox = (

@@ -1,6 +1,7 @@
 import { GrowthBook } from "@growthbook/growthbook"
 
 import {
+  CREATE_PAGE_FROM_DOCUMENT_FEATURE_KEY,
   IS_SINGPASS_ENABLED_FEATURE_KEY,
   IS_SINGPASS_ENABLED_FEATURE_KEY_FALLBACK_VALUE,
 } from "./growthbook"
@@ -10,6 +11,7 @@ export const mockFeatureFlags = new Map<string, unknown>([
     IS_SINGPASS_ENABLED_FEATURE_KEY,
     IS_SINGPASS_ENABLED_FEATURE_KEY_FALLBACK_VALUE,
   ],
+  [CREATE_PAGE_FROM_DOCUMENT_FEATURE_KEY, { enabledSites: "all" }],
 ])
 
 // Passing `features` marks the instance ready without a CDN fetch.

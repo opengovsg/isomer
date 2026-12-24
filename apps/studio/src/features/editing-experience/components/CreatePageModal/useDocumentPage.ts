@@ -142,6 +142,7 @@ export const useDocumentPage = ({ siteId, folderId }: UseDocumentPageProps) => {
       const revealed = new Promise<void>((resolve) => {
         finishReveal.current = resolve
         setTimeout(resolve, MAX_REVEAL_WAIT_MS)
+        signal.addEventListener("abort", () => resolve())
       })
       setBuild({
         stage: "assembling",
@@ -149,13 +150,12 @@ export const useDocumentPage = ({ siteId, folderId }: UseDocumentPageProps) => {
       })
 
       const paths = new Map<string, string>()
-      await Promise.all([
-        revealed,
-        ...files.map(async ({ imageId, file }) => {
+      await Promise.all(
+        files.map(async ({ imageId, file }) => {
           const path = await uploadImage(file, signal).catch(() => undefined)
           if (path) paths.set(imageId, path)
         }),
-      ])
+      )
       signal.throwIfAborted()
 
       setBuild((current) =>
@@ -182,6 +182,7 @@ export const useDocumentPage = ({ siteId, folderId }: UseDocumentPageProps) => {
           ? { ...current, stage: "ready" }
           : current,
       )
+      await revealed
       return { pageId }
     } catch (error) {
       setBuild(undefined)

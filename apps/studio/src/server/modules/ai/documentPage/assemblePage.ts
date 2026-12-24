@@ -613,6 +613,7 @@ export interface AssembledPage {
   reviewItems: ReviewItem[]
   failedBlockTypes: string[]
   isPlainText: boolean
+  isPlanRejected: boolean
 }
 
 interface AssemblePageProps {
@@ -622,16 +623,24 @@ interface AssemblePageProps {
 }
 
 export const assemblePage = (props: AssemblePageProps): AssembledPage => {
-  const assembled = tryAssemblePage(props)
-  if (!props.plan || validatePage(assembled.page)) return assembled
-  return tryAssemblePage({ ...props, plan: null })
+  if (props.plan) {
+    const planned = tryAssemblePage(props)
+    if (validatePage(planned.page)) return { ...planned, isPlanRejected: false }
+  }
+  const plainText = tryAssemblePage({ ...props, plan: null })
+  if (!validatePage(plainText.page)) {
+    throw new Error(
+      "The document doesn't make a valid page, even as plain text",
+    )
+  }
+  return { ...plainText, isPlanRejected: props.plan !== null }
 }
 
 const tryAssemblePage = ({
   layout,
   units,
   plan: maybePlan,
-}: AssemblePageProps): AssembledPage => {
+}: AssemblePageProps): Omit<AssembledPage, "isPlanRejected"> => {
   const plan = maybePlan ?? EMPTY_PLAN
   const leaves = getLeaves(units)
   const leavesById = new Map<string, Leaf[]>()
@@ -679,11 +688,11 @@ const tryAssemblePage = ({
   const maxSummaryLength = getMaxSummaryLength(layout)
   const summary = getSummary()
   if (page.layout === "article") {
-    page.page.articlePageHeader.summary = summary
+    if (summary) page.page.articlePageHeader.summary = summary
     const date = getStatedDate(plan.documentDate, leavesOf)
     if (date) page.page.date = format(date, "dd/MM/yyyy")
   } else {
-    page.page.contentPageHeader.summary = summary
+    if (summary) page.page.contentPageHeader.summary = summary
   }
 
   const pieces: Piece[] = plan.blocks.flatMap(buildBlock)
@@ -731,7 +740,7 @@ const tryAssemblePage = ({
   page.content = toComponents(pieces) as typeof page.content
   return { page, reviewItems, failedBlockTypes, isPlainText: !maybePlan }
 
-  function getSummary(): string {
+  function getSummary(): string | undefined {
     const [leaf, ...others] = leavesOf(plan.summary.sourceId)
     if (leaf && others.length === 0 && isTextLeaf(leaf)) {
       const text = getLeafText(leaf)
@@ -749,7 +758,7 @@ const tryAssemblePage = ({
       return generated
     }
     reviewItems.push({ type: "missingSummary" })
-    return "This is the page summary"
+    return undefined
   }
 
   function buildBlock(block: PlanBlock): Piece[] {

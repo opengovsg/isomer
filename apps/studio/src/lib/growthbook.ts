@@ -24,6 +24,20 @@ export const IS_CENTRAL_NOTIFICATION_BANNER_ENABLED_FEATURE_KEY =
 // registers anything uploaded while it is off.
 export const IS_ASSET_REGISTRY_ENABLED_FEATURE_KEY = "is-asset-registry-enabled"
 
+// Sites that can create a page from a document, which sends the document to an
+// external AI provider. No sites by default.
+export const CREATE_PAGE_FROM_DOCUMENT_FEATURE_KEY = "create-page-from-document"
+export interface CreatePageFromDocumentFeature {
+  enabledSites: string[] | "all"
+}
+export const CREATE_PAGE_FROM_DOCUMENT_FALLBACK: CreatePageFromDocumentFeature =
+  { enabledSites: [] }
+
+export const isDocumentPageEnabledForSite = (
+  { enabledSites }: CreatePageFromDocumentFeature,
+  siteId: number,
+): boolean => enabledSites === "all" || enabledSites.includes(String(siteId))
+
 export const IS_SINGPASS_ENABLED_FEATURE_KEY_FALLBACK_VALUE = true
 
 interface GetIsSingpassEnabledProps {

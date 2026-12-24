@@ -1,3 +1,4 @@
+import type { z } from "zod"
 import type { DocumentPageLayout } from "~/schemas/ai"
 import { get } from "lodash-es"
 import { aiGatewayClient } from "~/lib/aiGateway"
@@ -9,13 +10,26 @@ import type { SourceUnit } from "./units"
 import { PLAN_SCHEMAS } from "./plan"
 import { getSystemPrompt, getUserPrompt } from "./prompt"
 
-export const PLAN_MODEL_ID = "anthropic/claude-sonnet-5.6"
+const PLAN_MODEL_ID = "anthropic/claude-sonnet-5.6"
 
 const MAX_ATTEMPTS = 2
 // Two attempts must fit in the 300 seconds that Vercel allows a request
 const ATTEMPT_TIMEOUT_MS = 130_000
 // Covers the model's thinking as well as the plan, which is mostly short IDs
 const MAX_OUTPUT_TOKENS = 32_000
+
+export const getPlanRequest = ({
+  layout,
+  title,
+  units,
+}: Pick<GeneratePlanProps, "layout" | "title" | "units">) => ({
+  modelId: PLAN_MODEL_ID,
+  schema: PLAN_SCHEMAS[layout] as z.ZodType<Plan>,
+  system: getSystemPrompt(layout),
+  prompt: getUserPrompt({ title, units }),
+  reasoning: "medium" as const,
+  maxOutputTokens: MAX_OUTPUT_TOKENS,
+})
 
 interface GeneratePlanProps {
   layout: DocumentPageLayout
@@ -37,28 +51,24 @@ export const generatePlan = async ({
     return null
   }
 
-  const userPrompt = getUserPrompt({ title, units })
+  const request = getPlanRequest({ layout, title, units })
   let isInvalidLastTime = false
 
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     const start = Date.now()
     try {
       const { object, finishReason, usage } =
-        await aiGatewayClient.generateObject<Plan>({
-          modelId: PLAN_MODEL_ID,
-          schema: PLAN_SCHEMAS[layout],
-          system: getSystemPrompt(layout),
+        await aiGatewayClient.generateObject({
+          ...request,
           prompt: isInvalidLastTime
             ? [
-                ...userPrompt,
+                ...request.prompt,
                 {
                   type: "text",
                   text: "An earlier answer didn't match the required structure. Follow it exactly.",
                 },
               ]
-            : userPrompt,
-          reasoning: "medium",
-          maxOutputTokens: MAX_OUTPUT_TOKENS,
+            : request.prompt,
           abortSignal: AbortSignal.any([
             abortSignal,
             AbortSignal.timeout(ATTEMPT_TIMEOUT_MS),

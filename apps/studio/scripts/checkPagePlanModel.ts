@@ -1,11 +1,6 @@
 import { DOCUMENT_PAGE_LAYOUTS } from "~/schemas/ai"
 import { assemblePage } from "~/server/modules/ai/documentPage/assemblePage"
-import { PLAN_MODEL_ID } from "~/server/modules/ai/documentPage/generatePlan"
-import { PLAN_SCHEMAS } from "~/server/modules/ai/documentPage/plan"
-import {
-  getSystemPrompt,
-  getUserPrompt,
-} from "~/server/modules/ai/documentPage/prompt"
+import { getPlanRequest } from "~/server/modules/ai/documentPage/generatePlan"
 import { cleanUnits } from "~/server/modules/ai/documentPage/units"
 
 import { createAiGatewayClient } from "@isomer/ai"
@@ -40,16 +35,11 @@ const checkLayout = async (layout: (typeof DOCUMENT_PAGE_LAYOUTS)[number]) => {
   const start = Date.now()
   const { object, finishReason, usage } = await createAiGatewayClient({
     apiKey,
-  }).generateObject({
-    modelId: PLAN_MODEL_ID,
-    schema: PLAN_SCHEMAS[layout],
-    system: getSystemPrompt(layout),
-    prompt: getUserPrompt({ title, units }),
-    reasoning: "medium",
-    maxOutputTokens: 32_000,
-  })
+  }).generateObject(getPlanRequest({ layout, title, units }))
   if (!object) throw new Error(`${layout}: no usable plan (${finishReason})`)
-  const { page } = assemblePage({ layout, units, plan: object })
+  const { page, isPlanRejected } = assemblePage({ layout, units, plan: object })
+  if (isPlanRejected)
+    throw new Error(`${layout}: the plan made an invalid page`)
   console.log(
     `${layout}: OK in ${Date.now() - start} ms,`,
     `${usage?.inputTokens} tokens in, ${usage?.outputTokens} out.`,

@@ -50,6 +50,82 @@ const outline = ({ units }: ParsedDocument) =>
     return `${node.type}${typeof level === "number" ? level : ""}: ${inline(node)}`
   })
 
+interface PdfPageSpec {
+  text?: string
+  sidewaysText?: string
+  images?: {
+    color: string
+    x: number
+    y: number
+    width: number
+    height: number
+  }[]
+}
+
+const IMAGE_EDGE = 200
+
+const toJpegHex = (color: string) => {
+  const canvas = document.createElement("canvas")
+  canvas.width = IMAGE_EDGE
+  canvas.height = IMAGE_EDGE
+  const context = canvas.getContext("2d")
+  if (!context) throw new Error("Canvas isn't available")
+  context.fillStyle = color
+  context.fillRect(0, 0, IMAGE_EDGE, IMAGE_EDGE)
+  const jpeg = atob(canvas.toDataURL("image/jpeg").split(",")[1] ?? "")
+  return [...jpeg]
+    .map((byte) => byte.charCodeAt(0).toString(16).padStart(2, "0"))
+    .join("")
+}
+
+/** A US Letter PDF. Hex keeps the images as text, so lengths are simple. */
+const makePdf = (pages: PdfPageSpec[]) => {
+  const objects: string[] = [
+    "<</Type/Catalog/Pages 2 0 R>>",
+    "",
+    "<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>",
+  ]
+  const add = (body: string) => objects.push(body)
+  const stream = (dictionary: string, data: string) =>
+    `<<${dictionary}/Length ${data.length}>>\nstream\n${data}\nendstream`
+  const pageIds: number[] = []
+  for (const { text, sidewaysText, images = [] } of pages) {
+    const names: string[] = []
+    const drawing: string[] = []
+    for (const { color, x, y, width, height } of images) {
+      const id = add(
+        stream(
+          `/Type/XObject/Subtype/Image/Width ${IMAGE_EDGE}/Height ${IMAGE_EDGE}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter[/ASCIIHexDecode/DCTDecode]`,
+          `${toJpegHex(color)}>`,
+        ),
+      )
+      names.push(`/I${id} ${id} 0 R`)
+      drawing.push(`q ${width} 0 0 ${height} ${x} ${y} cm /I${id} Do Q`)
+    }
+    if (text) drawing.push(`BT /F1 12 Tf 72 600 Td (${text}) Tj ET`)
+    if (sidewaysText) {
+      drawing.push(`BT /F1 12 Tf 0 1 -1 0 40 300 Tm (${sidewaysText}) Tj ET`)
+    }
+    const contentId = add(stream("", drawing.join("\n")))
+    pageIds.push(
+      add(
+        `<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Contents ${contentId} 0 R/Resources<</Font<</F1 3 0 R>>/XObject<<${names.join(" ")}>>>>>>`,
+      ),
+    )
+  }
+  objects[1] = `<</Type/Pages/Count ${pageIds.length}/Kids[${pageIds.map((id) => `${id} 0 R`).join(" ")}]>>`
+
+  let body = "%PDF-1.4\n"
+  const offsets = objects.map((object, index) => {
+    const offset = body.length
+    body += `${index + 1} 0 obj\n${object}\nendobj\n`
+    return `${String(offset).padStart(10, "0")} 00000 n \n`
+  })
+  const xref = `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${offsets.join("")}`
+  const trailer = `trailer\n<</Size ${objects.length + 1}/Root 1 0 R>>\nstartxref\n${body.length}\n%%EOF`
+  return new File([body, xref, trailer], "made.pdf")
+}
+
 describe("parseDocument", () => {
   it("reads a Word document", async () => {
     const result = await parseDocument(await load(docxUrl, "a.docx"))
@@ -113,6 +189,41 @@ describe("parseDocument", () => {
     expect(result.images.size).toBe(1)
     expect(result.notices).toEqual([
       { type: "leftOut", text: "Ministry of Gardens" },
+    ])
+  })
+
+  it("keeps different photos of the same size and drops a repeated logo", async () => {
+    // Arrange
+    const box = { x: 72, y: 400, width: 100, height: 100 }
+    const logo = { color: "blue", x: 72, y: 700, width: 60, height: 60 }
+    const file = makePdf([
+      { text: "First page", images: [{ ...box, color: "red" }, logo] },
+      { text: "Second page", images: [{ ...box, color: "green" }, logo] },
+    ])
+
+    // Act
+    const { images, notices } = await parseDocument(file)
+
+    // Assert
+    expect(images.size).toBe(2)
+    expect(notices).toEqual([{ type: "visualsNotAdded", count: 1 }])
+  })
+
+  it("reports a scanned page and sideways text", async () => {
+    // Arrange
+    const file = makePdf([
+      { text: "First page", sidewaysText: "Draft copy" },
+      { images: [{ color: "red", x: 0, y: 0, width: 612, height: 792 }] },
+    ])
+
+    // Act
+    const { images, notices } = await parseDocument(file)
+
+    // Assert
+    expect(images.size).toBe(0)
+    expect(notices).toEqual([
+      { type: "leftOut", text: "Draft copy" },
+      { type: "scannedPages", pages: [2] },
     ])
   })
 

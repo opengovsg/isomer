@@ -1,5 +1,10 @@
 import type { ServerResponse } from "http"
 import { TRPCError } from "@trpc/server"
+import {
+  CREATE_PAGE_FROM_DOCUMENT_FALLBACK,
+  CREATE_PAGE_FROM_DOCUMENT_FEATURE_KEY,
+  isDocumentPageEnabledForSite,
+} from "~/lib/growthbook"
 import { generatePageFromDocumentSchema } from "~/schemas/ai"
 import { protectedProcedure, router } from "~/server/trpc"
 
@@ -30,6 +35,17 @@ export const aiRouter = router({
           userId: ctx.user.id,
           resourceIds: [parentId],
         })
+
+        const feature = ctx.gb.getFeatureValue(
+          CREATE_PAGE_FROM_DOCUMENT_FEATURE_KEY,
+          CREATE_PAGE_FROM_DOCUMENT_FALLBACK,
+        )
+        if (!isDocumentPageEnabledForSite(feature, siteId)) {
+          throw new TRPCError({
+            code: "FORBIDDEN",
+            message: "Creating pages from documents isn't available here",
+          })
+        }
 
         const existing = await db
           .selectFrom("Resource")
