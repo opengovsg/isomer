@@ -58,7 +58,7 @@
         "build:theme",
         "build:preview-tw"
       ],
-      "outputs": [".next/**", "!.next/cache/**", "public/assets/pdfjs/**"]
+      "outputs": [".next/**", "!.next/cache/**"]
     }
   }
 }

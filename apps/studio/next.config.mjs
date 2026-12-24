@@ -166,6 +166,12 @@ const config = {
     // CSP blocks. External scripts per route still hydrate.
     turbopackSharedRuntime: false,
   },
+  turbopack: {
+    rules: {
+      // Vite supports `?url` imports by default, but Turbopack doesn't
+      "*.{bcmap,wasm}": { condition: { query: "?url" }, type: "asset" },
+    },
+  },
   logging: {
     browserToTerminal: false,
   },

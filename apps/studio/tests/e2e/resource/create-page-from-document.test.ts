@@ -10,12 +10,13 @@ import { getResourceByTitle } from "../fixtures/resource.db"
 import { provisionE2ESite } from "../fixtures/site"
 import { ensureUserOnboarded } from "../fixtures/user"
 
-const DOCUMENT_PATH = fileURLToPath(
-  new URL(
-    "../../../src/features/document-import/__tests__/fixtures/garden-grant.docx",
-    import.meta.url,
-  ),
-)
+const getFixturePath = (name: string) =>
+  fileURLToPath(
+    new URL(
+      `../../../src/features/document-import/__tests__/fixtures/${name}`,
+      import.meta.url,
+    ),
+  )
 
 test.describe("admin", { tag: roleTag("admin") }, () => {
   test("admin gets a plain text page from a Word document when the AI model rejects the test key", async ({
@@ -36,7 +37,7 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     // Act
     await dashboard.fillPageFromDocumentWizard({
       title,
-      documentPath: DOCUMENT_PATH,
+      documentPath: getFixturePath("garden-grant.docx"),
     })
 
     // Assert
@@ -52,5 +53,34 @@ test.describe("admin", { tag: roleTag("admin") }, () => {
     )
     const created = await getResourceByTitle({ siteId, title })
     expect(created?.state).toBe("Draft")
+  })
+
+  test("admin gets the Chinese text from a PDF that needs a pdf.js character map", async ({
+    page,
+  }) => {
+    test.setTimeout(90_000)
+    // Arrange
+    await ensureUserOnboarded(TEST_EMAILS.admin)
+    const { siteId } = await provisionE2ESite({ roles: [RoleType.Admin] })
+    await mockAssetUploadRoutes(page)
+    await mockPresignedPutUrl(page)
+    const dashboard = new DashboardPO(page)
+    await dashboard.gotoSite(siteId)
+    await dashboard.openCreateMenu()
+    await dashboard.clickCreatePage()
+
+    // Act
+    await dashboard.fillPageFromDocumentWizard({
+      title: `E2E PDF ${crypto.randomUUID().slice(0, 8)}`,
+      documentPath: getFixturePath("chinese-and-jpeg2000.pdf"),
+    })
+
+    // Assert
+    await expect(
+      page.getByText("Check your page before you publish"),
+    ).toBeVisible({ timeout: 60_000 })
+    await expect(
+      page.frameLocator("iframe").first().getByText("社区花园"),
+    ).toBeVisible()
   })
 })

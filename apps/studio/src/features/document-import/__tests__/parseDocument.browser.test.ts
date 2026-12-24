@@ -5,6 +5,10 @@ import { parseDocument } from "../parseDocument"
 
 const docxUrl = new URL("./fixtures/garden-grant.docx", import.meta.url).href
 const pdfUrl = new URL("./fixtures/garden-grant.pdf", import.meta.url).href
+const runtimeAssetsUrl = new URL(
+  "./fixtures/chinese-and-jpeg2000.pdf",
+  import.meta.url,
+).href
 const noTextUrl = new URL("./fixtures/no-text.pdf", import.meta.url).href
 const passwordUrl = new URL("./fixtures/password.pdf", import.meta.url).href
 const longPdfUrl = new URL("./fixtures/21-pages.pdf", import.meta.url).href
@@ -72,6 +76,16 @@ describe("parseDocument", () => {
       preview: expect.stringMatching(new RegExp(`^${BASE64_JPEG_START}`)),
     })
     expect(result.notices).toEqual([])
+  })
+
+  it("reads PDF text and images that need pdf.js character maps and decoders", async () => {
+    const result = await parseDocument(await load(runtimeAssetsUrl, "a.pdf"))
+
+    expect(outline(result)).toEqual([
+      "paragraph: Community garden grant details here.",
+      "paragraph: 社区花园",
+      "image: undefined",
+    ])
   })
 
   it("reads a PDF", async () => {

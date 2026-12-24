@@ -6,24 +6,23 @@ import type { PdfImage, PdfPage, PdfSegment } from "./pdfLayout"
 import type { Box } from "./ruledTables"
 import type { ParserResult } from "./types"
 import { DocumentError } from "./errors"
+import { BundledPdfjsAssets, PDFJS_WORKER_URL } from "./pdfjsAssets"
 import { isDrawnBullet, layOutPdf } from "./pdfLayout"
 import { MAX_BORDER_WIDTH_PT } from "./ruledTables"
 
 type Matrix = [number, number, number, number, number, number]
 type PdfJs = typeof PdfJsModule
 
-const ASSETS_PATH = "/assets/pdfjs"
 const MIN_IMAGE_EDGE_PT = 40
 const MIN_CHART_PATHS = 40
 
 export const parsePdf = async (file: File): Promise<ParserResult> => {
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs")
-  pdfjs.GlobalWorkerOptions.workerSrc = `${ASSETS_PATH}/pdf.worker.js?v=${pdfjs.version}`
+  pdfjs.GlobalWorkerOptions.workerSrc = PDFJS_WORKER_URL
 
   const task = pdfjs.getDocument({
     data: await file.arrayBuffer(),
-    cMapUrl: `${ASSETS_PATH}/cmaps/`,
-    wasmUrl: `${ASSETS_PATH}/wasm/`,
+    BinaryDataFactory: BundledPdfjsAssets,
     // Includes font names, which show what's bold
     fontExtraProperties: true,
   })
