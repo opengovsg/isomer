@@ -184,6 +184,38 @@ describe("resolveAdjustmentConfig", () => {
     })
   })
 
+  describe("timeline (entry image, conditional Fit/Fill like InfoCards)", () => {
+    const config = resolveAdjustmentConfig({
+      block: { type: "timeline" },
+      fieldName: "imageSrc",
+    })
+
+    it("resolves a crop+focal config that owns the entry's imageFit", () => {
+      expect(config?.componentType).toBe("timeline")
+      expect(config?.cropMode).toBe("custom")
+      expect(config?.focalEnabled).toBe(true)
+      expect(config?.ownsImageFitField).toBe(true)
+    })
+
+    it("uses the framed 3:2 preview, since the block renders every entry", () => {
+      expect(config?.skipRealComponentPreview).toBe(true)
+      expect(config?.previewStates.map((state) => state.aspectRatio)).toEqual([
+        { width: 3, height: 2 },
+        { width: 3, height: 2 },
+        { width: 3, height: 2 },
+      ])
+    })
+
+    it("resolves nothing for the entry's other fields", () => {
+      expect(
+        resolveAdjustmentConfig({
+          block: { type: "timeline" },
+          fieldName: "imageCaption",
+        }),
+      ).toBeUndefined()
+    })
+  })
+
   describe("infocards (Tier C — conditional Fit/Fill)", () => {
     const withImages = resolveAdjustmentConfig({
       block: { type: "infocards", variant: "cardsWithImages" },
@@ -434,6 +466,12 @@ describe("resolveAdjustmentConfig", () => {
         block: { type: "infocards", variant: "cardsWithFullImages" },
         fieldName: "imageUrl",
         expectedHeight: 1200,
+      },
+      {
+        label: "timeline",
+        block: { type: "timeline" },
+        fieldName: "imageSrc",
+        expectedHeight: 480,
       },
     ]
 

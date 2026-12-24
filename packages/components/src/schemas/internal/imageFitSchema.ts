@@ -35,6 +35,15 @@ export const InfoCardsImageFitSchema = generateImageFitSchema({
   format: "hidden",
 })
 
+// Same pattern as InfoCardsImageFitSchema, for a Timeline entry image. The
+// help text names tall images because most timeline photos are landscape and
+// the frame is 3:2.
+export const TimelineImageFitSchema = generateImageFitSchema({
+  title: "Image display",
+  description: `Select "Resize image to fit" only if the image is tall or would lose something important when cropped.`,
+  format: "hidden",
+})
+
 // Same pattern as InfoCardsImageFitSchema, for the collection item thumbnail
 // (page.image).
 export const CollectionThumbnailImageFitSchema = generateImageFitSchema({
