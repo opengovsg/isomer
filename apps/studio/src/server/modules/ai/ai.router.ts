@@ -20,7 +20,7 @@ const abortSignalFromResponse = (res: ServerResponse): AbortSignal => {
 export const aiRouter = router({
   generatePageFromDocument: protectedProcedure
     .input(generatePageFromDocumentSchema)
-    .meta({ rateLimitOptions: { max: 5, windowMs: 600_000, perUser: true } })
+    .meta({ rateLimitOptions: { max: 30, windowMs: 600_000, perUser: true } })
     .mutation(
       async ({ ctx, input: { siteId, folderId, permalink, ...document } }) => {
         const parentId = folderId ? String(folderId) : null
