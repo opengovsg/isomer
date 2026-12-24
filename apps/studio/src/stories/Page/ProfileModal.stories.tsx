@@ -212,6 +212,8 @@ export const MissingContactDetails: Story = {
   },
 }
 
+let confirmedDetails: unknown
+
 // B2: details confirmed a year or more ago are pre-filled and confirmed in
 // one click
 export const ContactDetailsConfirmationDue: Story = {
@@ -221,18 +223,37 @@ export const ContactDetailsConfirmationDue: Story = {
       handlers: {
         ...SITE_CONTACTS_HANDLERS,
         me: meHandlers.contactDetailsConfirmationDue(),
+        updateDetails: userHandlers.updateDetails.success((input) => {
+          confirmedDetails = input
+        }),
       },
     },
   },
+  beforeEach: () => {
+    confirmedDetails = undefined
+  },
   play: async ({ canvasElement }) => {
     const screen = within(canvasElement.ownerDocument.body)
-    await screen.findByText("Are your details still correct?")
+    const modalHeader = await screen.findByText(
+      "Are your details still correct?",
+    )
     await expect(
       screen.getByRole("checkbox", { name: "Corp comms officer" }),
     ).toBeChecked()
-    await expect(
+
+    await userEvent.click(
       screen.getByRole("button", { name: "Confirm details" }),
-    ).toBeEnabled()
+    )
+
+    await waitFor(() =>
+      expect(confirmedDetails).toEqual(
+        expect.objectContaining({
+          jobFunctions: ["CorpCommsOfficer"],
+          designation: "Senior Manager (Digital Comms)",
+        }),
+      ),
+    )
+    await waitFor(() => expect(modalHeader).not.toBeInTheDocument())
   },
 }
 
