@@ -311,19 +311,23 @@ export const updateUserMainPoc = async ({
   isMainPoc,
 }: UpdateUserMainPocProps) => {
   return await db.transaction().execute(async (tx) => {
+    // Rechecked under a row lock: a concurrent role change can replace the
+    // Admin row the caller checked with a non-Admin one
     const before = await tx
       .selectFrom("ResourcePermission")
       .where("userId", "=", userId)
       .where("siteId", "=", siteId)
       .where("resourceId", "is", null)
       .where("deletedAt", "is", null)
+      .where("role", "=", RoleType.Admin)
       .selectAll()
+      .forUpdate()
       .executeTakeFirst()
 
     if (!before) {
       throw new TRPCError({
         code: "NOT_FOUND",
-        message: "User permission not found",
+        message: "Admin permission not found",
       })
     }
 
