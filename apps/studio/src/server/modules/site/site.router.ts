@@ -10,11 +10,13 @@ import {
   getLocalisedSitemapSchema,
   getNameSchema,
   getNotificationSchema,
+  getTableOfContentsSchema,
   publishSiteSchema,
   setFooterSchema,
   setNavbarSchema,
   setNotificationSchema,
   setSiteConfigByAdminSchema,
+  setTableOfContentsSchema,
   setThemeSchema,
   updateSiteConfigSchema,
   updateSiteIntegrationsSchema,
@@ -42,9 +44,11 @@ import {
   getNotification,
   getSiteConfig,
   getSiteTheme,
+  getTableOfContentsSettings,
   normalizeAskgovConfig,
   resolveSearchConfig,
   setSiteNotification,
+  setSiteTableOfContents,
   validateUserPermissionsForSite,
 } from "./site.service"
 
@@ -537,6 +541,36 @@ export const siteRouter = router({
       return site.config.notification
     },
   ),
+  getTableOfContents: protectedProcedure
+    .input(getTableOfContentsSchema)
+    .query(async ({ ctx, input: { siteId } }) => {
+      await validateUserPermissionsForSite({
+        siteId,
+        userId: ctx.user.id,
+        action: "read",
+      })
+
+      return getTableOfContentsSettings(siteId)
+    }),
+  setTableOfContents: protectedProcedure
+    .input(setTableOfContentsSchema)
+    .mutation(async ({ ctx, input: { siteId, display } }) => {
+      await validateUserPermissionsForSite({
+        siteId,
+        userId: ctx.user.id,
+        action: "update",
+      })
+
+      const site = await setSiteTableOfContents({
+        siteId,
+        userId: ctx.user.id,
+        display,
+      })
+
+      await publishSiteConfig(ctx.user.id, { site }, ctx.logger)
+
+      return site.config.tableOfContents
+    }),
   setSiteConfigByAdmin: protectedProcedure
     .input(setSiteConfigByAdminSchema)
     .mutation(

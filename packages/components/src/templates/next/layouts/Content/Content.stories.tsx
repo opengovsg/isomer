@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { http, HttpResponse } from "msw"
+import { expect, waitFor, within } from "storybook/test"
 import { generateDgsUrl } from "~/hooks/useDgsData/generateDgsUrl"
 import { generateSiteConfig } from "~/stories/helpers"
 
@@ -5343,5 +5344,39 @@ export const VideoEmbedStory: Story = {
         url: "https://www.facebook.com/plugins/video.php?height=476&href=https%3A%2F%2Fwww.facebook.com%2Freel%2F3028033664054832%2F&show_text=false&width=267&t=0",
       },
     ],
+  },
+}
+
+// The site-wide "Bar" choice: the table of contents becomes a sticky bar under
+// the page header (a row of links, or the "On this page" menu if they do not fit).
+export const WithTableOfContentsBar: Story = {
+  args: {
+    ...Default.args,
+    site: Default.args?.site && {
+      ...Default.args.site,
+      tableOfContents: { display: "bar" },
+    },
+  },
+  // The bar and "Back to top" both stick to the top of the screen, so check
+  // readers can still reach the button once they have scrolled.
+  play: async ({ canvasElement }) => {
+    const win = canvasElement.ownerDocument.defaultView
+    // The right column that holds the button only shows from 1024px.
+    if (!win?.matchMedia("(min-width: 1024px)").matches) return
+
+    const button = await within(canvasElement).findByRole("button", {
+      name: /back to top/i,
+    })
+    win.scrollTo(0, 2600)
+    await waitFor(async () => {
+      const { left, top, width, height } = button.getBoundingClientRect()
+      await expect(top).toBeLessThan(200)
+      const topmost = button.ownerDocument.elementFromPoint(
+        left + width / 2,
+        top + height / 2,
+      )
+      await expect(button.contains(topmost)).toBe(true)
+    })
+    win.scrollTo(0, 0)
   },
 }

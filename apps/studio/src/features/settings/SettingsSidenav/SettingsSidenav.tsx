@@ -83,6 +83,11 @@ export const SettingsSidenav = ({ onSidenavClose }: SettingsSidenavProps) => {
           label: "Navigation bar",
           href: `/sites/${siteId}/settings/navbar`,
         },
+        // Between Navigation bar and Footer, in the order they sit on a page.
+        {
+          label: "Table of contents",
+          href: `/sites/${siteId}/settings/table-of-contents`,
+        },
         {
           label: "Footer",
           href: `/sites/${siteId}/settings/footer`,
