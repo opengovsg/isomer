@@ -222,8 +222,8 @@ catalogs:
       specifier: ^1.35.1
       version: 1.35.1
     '@opengovsg/validators':
-      specifier: ^1.4.1
-      version: 1.4.1
+      specifier: ^1.4.2
+      version: 1.4.2
     '@oxlint/plugins':
       specifier: 1.97.0
       version: 1.97.0
@@ -867,7 +867,7 @@ importers:
         version: link:../../packages/components
       '@opengovsg/validators':
         specifier: 'catalog:'
-        version: 1.4.1(zod@4.6.7)
+        version: 1.4.2(zod@4.6.7)
       '@paralleldrive/cuid2':
         specifier: 'catalog:'
         version: 3.3.0
@@ -4674,8 +4674,8 @@ packages:
       react: ^18.2.0
       react-dom: ^18.2.0
 
-  '@opengovsg/validators@1.4.1':
-    resolution: {integrity: sha512-jynSts9f51gG2CP3vApgtIVx/GTE/5DanWDN7UnISyjDIfjT1mpoit43Mxl9UAxh5UwjLrfcJxKJHQHPj7A9QA==}
+  '@opengovsg/validators@1.4.2':
+    resolution: {integrity: sha512-lHPEp3RYGjFYPfD4jmWSofIDyh0hCqtUDdzK9eMWJhd7ghxICzvuYKyCAcD9dtJuqd58X8O08tWXg6DUIUtJsg==}
     peerDependencies:
       zod: ^3.25.0 || ^4.0.0
 
@@ -15382,7 +15382,7 @@ snapshots:
       - prop-types
       - supports-color
 
-  '@opengovsg/validators@1.4.1(zod@4.6.7)':
+  '@opengovsg/validators@1.4.2(zod@4.6.7)':
     dependencies:
       email-addresses: 5.0.0
       zod: 4.6.7
