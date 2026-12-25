@@ -15,6 +15,12 @@ export interface EditorDrawerProviderProps extends PropsWithChildren {
   title: string
 }
 
+export interface PreviewBlockCommit {
+  pageState: IsomerSchema
+  index: number
+  drawerState: DrawerState
+}
+
 export interface DrawerContextType extends Pick<
   EditorDrawerProviderProps,
   "type" | "permalink" | "siteId" | "pageId" | "updatedAt" | "title"
@@ -27,6 +33,7 @@ export interface DrawerContextType extends Pick<
   setSavedPageState: Dispatch<SetStateAction<IsomerSchema>>
   previewPageState: IsomerSchema
   setPreviewPageState: (nextState: SetStateAction<IsomerSchema>) => void
+  commitPreviewBlock: (next: PreviewBlockCommit) => void
   modifiedAssets: ModifiedAsset[]
   setModifiedAssets: Dispatch<SetStateAction<ModifiedAsset[]>>
   addedBlockIndex: number | null

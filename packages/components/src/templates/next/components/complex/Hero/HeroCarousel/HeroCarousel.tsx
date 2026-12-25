@@ -7,6 +7,7 @@ import { getFocalObjectPosition } from "~/utils/getFocalObjectPosition"
 import { getHeadingTag } from "~/utils/getHeadingTag"
 import { getReferenceLinkHref } from "~/utils/getReferenceLinkHref"
 
+import { type ContentBlockIndexProps } from "../../../../render/contentBlockIndex"
 import { HeroCarouselBlockClient } from "./HeroCarouselBlockClient"
 import { HeroCarouselGradientClient } from "./HeroCarouselGradientClient"
 
@@ -15,7 +16,8 @@ export const HeroCarousel = ({
   slides,
   carousel,
   headingLevel,
-}: HeroCarouselProps) => {
+  contentBlockIndex,
+}: HeroCarouselProps & ContentBlockIndexProps) => {
   // defensively prevent rendering with too few slides
   if (slides.length < HERO_CAROUSEL_SLIDE_LIMITS.minItems) {
     return null
@@ -54,6 +56,7 @@ export const HeroCarousel = ({
           assetsBaseUrl={site.assetsBaseUrl}
           slides={slideViews}
           imagePosition={carousel.imagePosition}
+          contentBlockIndex={contentBlockIndex}
         />
       )
     case HERO_CAROUSEL_LAYOUT.gradient:
@@ -64,6 +67,7 @@ export const HeroCarousel = ({
           assetsBaseUrl={site.assetsBaseUrl}
           slides={slideViews}
           contentAlignment={carousel.contentAlignment}
+          contentBlockIndex={contentBlockIndex}
         />
       )
     default: {

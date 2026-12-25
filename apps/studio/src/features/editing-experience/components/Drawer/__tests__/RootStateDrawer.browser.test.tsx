@@ -1,9 +1,11 @@
 import type * as DesignSystemReact from "@opengovsg/design-system-react"
 import type { IsomerSchema } from "@opengovsg/isomer-components"
 import { ThemeProvider } from "@opengovsg/design-system-react"
-import { render, screen, fireEvent } from "@testing-library/react"
+import { act, render, screen, fireEvent } from "@testing-library/react"
+import { createStore, Provider } from "jotai"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { EditorDrawerProvider } from "~/contexts/EditorDrawerContext"
+import { hoveredBlockIndexAtom } from "~/features/editing-experience/atoms"
 import { theme } from "~/theme"
 import { ResourceType } from "~prisma/generated/generatedEnums"
 
@@ -161,5 +163,70 @@ describe("RootStateDrawer", () => {
         status: "error",
       }),
     )
+  })
+
+  const HOMEPAGE: IsomerSchema = {
+    page: { title: "Home" },
+    layout: "homepage",
+    content: [
+      {
+        type: "hero",
+        variant: "gradient",
+        title: "Welcome",
+        subtitle: "Subtitle",
+        buttonLabel: "Start",
+        buttonUrl: "/",
+        backgroundUrl: "/hero.png",
+      },
+    ],
+    version: "0.1.0",
+  }
+
+  const renderHomepage = (store: ReturnType<typeof createStore>) =>
+    render(
+      <Provider store={store}>
+        <ThemeProvider theme={theme}>
+          <EditorDrawerProvider
+            initialPageState={HOMEPAGE}
+            type={ResourceType.RootPage}
+            permalink="/"
+            siteId={1}
+            pageId={1}
+            updatedAt={new Date()}
+            title="Home"
+          >
+            <RootStateDrawer />
+          </EditorDrawerProvider>
+        </ThemeProvider>
+      </Provider>,
+    )
+
+  it("highlights the fixed hero row when the preview hovers that block", () => {
+    // Arrange
+    const store = createStore()
+    renderHomepage(store)
+    const heroRow = screen.getByRole("button", { name: /Hero banner/i })
+    const idleBackground = getComputedStyle(heroRow).backgroundColor
+
+    // Act
+    act(() => {
+      store.set(hoveredBlockIndexAtom, 0)
+    })
+
+    // Assert
+    expect(getComputedStyle(heroRow).backgroundColor).not.toBe(idleBackground)
+  })
+
+  it("points the preview highlight at the hero when its sidebar row is hovered", () => {
+    // Arrange
+    const store = createStore()
+    renderHomepage(store)
+    const heroRow = screen.getByRole("button", { name: /Hero banner/i })
+
+    // Act
+    fireEvent.mouseEnter(heroRow)
+
+    // Assert
+    expect(store.get(hoveredBlockIndexAtom)).toBe(0)
   })
 })

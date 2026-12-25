@@ -7,6 +7,7 @@ import { type DrawerState } from "~/types/editorDrawer"
 
 import {
   type EditorDrawerProviderProps,
+  type PreviewBlockCommit,
   editorDrawerContext,
 } from "./editorDrawerContextDefinition"
 
@@ -50,6 +51,17 @@ export function EditorDrawerProvider({
     [],
   )
 
+  const commitPreviewBlock = useCallback(
+    ({ pageState, index, drawerState: nextDrawer }: PreviewBlockCommit) => {
+      flushSync(() => {
+        setCurrActiveIdx(index)
+        setDrawerState(nextDrawer)
+        _setPreviewPageState(pageState)
+      })
+    },
+    [],
+  )
+
   return (
     <editorDrawerContext.Provider
       value={{
@@ -61,6 +73,7 @@ export function EditorDrawerProvider({
         setSavedPageState,
         previewPageState,
         setPreviewPageState,
+        commitPreviewBlock,
         modifiedAssets,
         setModifiedAssets,
         addedBlockIndex,
