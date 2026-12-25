@@ -2,6 +2,7 @@ import type { JsonFormsRendererRegistryEntry } from "@jsonforms/core"
 import { JsonForms } from "@jsonforms/react"
 import { ThemeProvider } from "@opengovsg/design-system-react"
 import { Type } from "@sinclair/typebox"
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { userEvent } from "vitest/browser"
@@ -39,6 +40,10 @@ vi.mock("~/hooks/useQueryParse", () => ({
 
 vi.mock("~/hooks/useUploadLinkTarget", () => ({
   useUploadLinkTarget: () => route.uploadTarget,
+}))
+
+vi.mock("~/hooks/useAiAltTextGenerationEnabled", () => ({
+  useAiAltTextGenerationEnabled: () => false,
 }))
 
 // Stand-in for the presign + PUT round trip; the control only sees the path
@@ -84,6 +89,11 @@ vi.mock(
 // No tRPC provider here; stub the queries the collection thumbnail lookup declares
 vi.mock("~/utils/trpc", () => ({
   trpc: {
+    useUtils: () => ({
+      client: {
+        ai: { generateAltText: { mutate: vi.fn() } },
+      },
+    }),
     resource: { getParentOf: { useQuery: () => ({ data: undefined }) } },
     folder: { getIndexpage: { useQuery: () => ({ data: undefined }) } },
     page: { readPageAndBlob: { useQuery: () => ({ data: undefined }) } },
@@ -104,16 +114,21 @@ const schema = Type.Object({
 
 const renderImageControl = (data: { image?: string } = {}) => {
   const onChange = vi.fn<(data: { image?: string }) => void>()
+  const queryClient = new QueryClient({
+    defaultOptions: { mutations: { retry: false } },
+  })
   const { container } = render(
-    <ThemeProvider theme={theme}>
-      <JsonForms
-        schema={schema}
-        data={data}
-        renderers={renderers}
-        ajv={ajv}
-        onChange={({ data }) => onChange(data as { image?: string })}
-      />
-    </ThemeProvider>,
+    <QueryClientProvider client={queryClient}>
+      <ThemeProvider theme={theme}>
+        <JsonForms
+          schema={schema}
+          data={data}
+          renderers={renderers}
+          ajv={ajv}
+          onChange={({ data }) => onChange(data as { image?: string })}
+        />
+      </ThemeProvider>
+    </QueryClientProvider>,
   )
   const uploadImage = async () => {
     const input =
