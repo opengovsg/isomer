@@ -90,7 +90,7 @@ catalog:
   "@octokit/rest": ^22.0.1
   "@inquirer/prompts": ^9.0.0
   "@opengovsg/design-system-react": ^1.35.1
-  "@opengovsg/validators": ^1.4.1
+  "@opengovsg/validators": ^1.4.2
   "@paralleldrive/cuid2": ^3.3.0
   "@sinclair/typebox": ^0.33.24
   "@tanstack/react-table": ^9.3.1
