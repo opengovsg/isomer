@@ -161,7 +161,7 @@ catalog:
   posthog-js: ^1.455.4
   posthog-node: ^6.2.2
   rate-limiter-flexible: ^11.8.0
-  react-error-boundary: ^6.1.6
+  react-error-boundary: ^6.1.7
   react-frame-component: ^5.3.2
   react-hook-form: ^7.93.0
   react-markdown: ^10.1.0
