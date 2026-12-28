@@ -3,6 +3,7 @@ import {
   CheckboxGroup,
   FormControl,
   Input,
+  Link,
   Modal,
   ModalBody,
   ModalCloseButton,
@@ -10,6 +11,7 @@ import {
   ModalFooter,
   ModalHeader,
   ModalOverlay,
+  Text,
   VStack,
 } from "@chakra-ui/react"
 import {
@@ -22,9 +24,15 @@ import {
 import { useAtomValue, useSetAtom } from "jotai"
 import { useCallback, useEffect, useMemo } from "react"
 import { Controller } from "react-hook-form"
+import { ISOMER_SUPPORT_EMAIL, ISOMER_SUPPORT_LINK } from "~/constants/misc"
 import { BRIEF_TOAST_SETTINGS } from "~/constants/toast"
+import { useMe } from "~/features/me/api"
 import { useZodForm } from "~/lib/form"
-import { JobFunction, updateUserDetailsInputSchema } from "~/schemas/user"
+import {
+  JobFunction,
+  MAX_DESIGNATION_LENGTH,
+  updateUserDetailsInputSchema,
+} from "~/schemas/user"
 import { trpc } from "~/utils/trpc"
 
 import { updateProfileModalOpenAtom } from "../../atoms"
@@ -32,12 +40,15 @@ import { isKnownJobFunction, JOB_FUNCTION_OPTION_LABELS } from "../../constants"
 import { useProfileDetailsStatus } from "../../useProfileDetailsStatus"
 
 interface ProfileStatus {
+  // Onboarded users already have a name and phone, so they are not new
+  isOnboarded: boolean
   requiresContactDetails: boolean
   isMissingDetails: boolean
   isConfirmationDue: boolean
 }
 
 const getBlockingTitle = ({
+  isOnboarded,
   requiresContactDetails,
   isConfirmationDue,
 }: Omit<ProfileStatus, "isMissingDetails">) => {
@@ -45,14 +56,32 @@ const getBlockingTitle = ({
     return "Are your details still correct?"
   }
 
-  if (requiresContactDetails) {
-    return "Welcome to Isomer Studio! Tell us more about yourself."
+  if (!requiresContactDetails) {
+    return "Welcome to Studio! Tell us about yourself."
   }
 
-  return "Welcome to Studio! Tell us about yourself."
+  return isOnboarded
+    ? "We need a few more details"
+    : "Welcome to Isomer Studio! Tell us more about yourself."
+}
+
+const getBlockingDescription = ({
+  requiresContactDetails,
+  isConfirmationDue,
+}: Pick<ProfileStatus, "requiresContactDetails" | "isConfirmationDue">) => {
+  if (isConfirmationDue) {
+    return "It’s been a year since you last confirmed these. If nothing has changed, select Confirm details."
+  }
+
+  if (requiresContactDetails) {
+    return "We use these details to reach the right people quickly in an emergency."
+  }
+
+  return undefined
 }
 
 const getSubmitLabel = ({
+  isOnboarded,
   requiresContactDetails,
   isMissingDetails,
   isConfirmationDue,
@@ -62,7 +91,7 @@ const getSubmitLabel = ({
   }
 
   if (isMissingDetails && requiresContactDetails) {
-    return "Start editing"
+    return isOnboarded ? "Save details" : "Start editing"
   }
 
   return "Save changes"
@@ -75,9 +104,19 @@ export const EditProfileModal = () => {
   const isOpen = useAtomValue(updateProfileModalOpenAtom)
   const setIsOpen = useSetAtom(updateProfileModalOpenAtom)
 
-  const { me, requiresContactDetails, isMissingDetails, isConfirmationDue } =
-    useProfileDetailsStatus()
+  const { logout } = useMe()
+  const {
+    me,
+    isOnboarded,
+    requiresContactDetails,
+    isMissingDetails,
+    isConfirmationDue,
+  } = useProfileDetailsStatus()
   const isBlocking = isMissingDetails || isConfirmationDue
+  const blockingDescription = getBlockingDescription({
+    requiresContactDetails,
+    isConfirmationDue,
+  })
 
   useEffect(() => {
     if (isBlocking) {
@@ -91,20 +130,28 @@ export const EditProfileModal = () => {
         void utils.me.get.invalidate()
         // The collaborators table shows phone numbers to core Isomer admins
         void utils.user.list.invalidate()
-        toast({
-          status: "success",
-          title: "Profile updated",
-          description: "Your profile has been updated successfully",
-        })
+        toast(
+          isConfirmationDue
+            ? {
+                status: "success",
+                title: "Details confirmed",
+                description: "Thanks for keeping your details up to date.",
+              }
+            : {
+                status: "success",
+                title: "Profile updated",
+                description: "Your profile has been updated successfully",
+              },
+        )
         handleClose()
       },
+      // Keep what the user typed so they can try again
       onError: (error) => {
         toast({
           status: "error",
           title: "Failed to update profile",
           description: error.message,
         })
-        reset()
       },
     })
 
@@ -129,7 +176,7 @@ export const EditProfileModal = () => {
     control,
     reset,
     handleSubmit,
-    formState: { isDirty, errors },
+    formState: { isDirty, isValid, errors },
   } = useZodForm({
     schema: updateUserDetailsInputSchema,
     defaultValues,
@@ -164,7 +211,11 @@ export const EditProfileModal = () => {
         <ModalContent>
           {isBlocking ? (
             <ModalHeader mr="3.5rem">
-              {getBlockingTitle({ requiresContactDetails, isConfirmationDue })}
+              {getBlockingTitle({
+                isOnboarded,
+                requiresContactDetails,
+                isConfirmationDue,
+              })}
             </ModalHeader>
           ) : (
             <>
@@ -174,6 +225,11 @@ export const EditProfileModal = () => {
           )}
           <ModalBody>
             <VStack gap="1rem" width="100%">
+              {isBlocking && blockingDescription && (
+                <Text textStyle="body-2" alignSelf="start">
+                  {blockingDescription}
+                </Text>
+              )}
               <FormControl isRequired isInvalid={!!errors.name}>
                 <FormLabel description="Used to address you on support channels">
                   Your full name
@@ -223,7 +279,10 @@ export const EditProfileModal = () => {
                     isRequired
                     isInvalid={!!errors.jobFunctions}
                   >
-                    <FormLabel as="legend" description="Select all that apply">
+                    <FormLabel
+                      as="legend"
+                      description="We alert you based on this. Select all that apply."
+                    >
                       Your job function
                     </FormLabel>
                     <Controller
@@ -259,7 +318,7 @@ export const EditProfileModal = () => {
                     </FormLabel>
                     <Input
                       noOfLines={1}
-                      maxLength={256} // arbitrary limit
+                      maxLength={MAX_DESIGNATION_LENGTH}
                       {...register("designation")}
                     />
                     {errors.designation && (
@@ -270,20 +329,35 @@ export const EditProfileModal = () => {
                   </FormControl>
                 </>
               )}
+              {/* The modal cannot be closed, so leave a way out */}
+              {isBlocking && (
+                <Text textStyle="caption-2" alignSelf="start">
+                  Can’t complete this? Contact{" "}
+                  <Link href={ISOMER_SUPPORT_LINK}>{ISOMER_SUPPORT_EMAIL}</Link>
+                  .
+                </Text>
+              )}
             </VStack>
           </ModalBody>
-          <ModalFooter>
+          <ModalFooter gap="1rem">
+            {isBlocking && (
+              <Button
+                variant="clear"
+                colorScheme="neutral"
+                onClick={() => logout()}
+              >
+                Sign out
+              </Button>
+            )}
             <Button
               variant="solid"
               onClick={onSubmit}
               // Confirming unchanged details is the point of the yearly prompt
-              isDisabled={
-                (!isDirty && !isConfirmationDue) ||
-                Object.keys(errors).length > 0
-              }
+              isDisabled={(!isDirty && !isConfirmationDue) || !isValid}
               isLoading={isPending}
             >
               {getSubmitLabel({
+                isOnboarded,
                 requiresContactDetails,
                 isMissingDetails,
                 isConfirmationDue,

@@ -159,6 +159,35 @@ export const Loading: Story = {
   },
 }
 
+// A failed save keeps what the user typed, so they can try again
+export const SaveFailed: Story = {
+  decorators: [ResetUpdateProfileModalDecorator],
+  parameters: {
+    msw: {
+      handlers: {
+        ...COMMON_HANDLERS,
+        updateDetails: userHandlers.updateDetails.error(),
+      },
+    },
+  },
+  play: async (context) => {
+    await Default.play?.(context)
+
+    const rootScreen = within(context.canvasElement.ownerDocument.body)
+    const nameInput = await rootScreen.findByRole("textbox", {
+      name: /Your full name/,
+    })
+    await userEvent.clear(nameInput)
+    await userEvent.type(nameInput, "Renamed User")
+    await userEvent.click(
+      rootScreen.getByRole("button", { name: "Save changes" }),
+    )
+
+    await rootScreen.findByText("Failed to update profile")
+    await expect(nameInput).toHaveValue("Renamed User")
+  },
+}
+
 export const Success: Story = {
   decorators: [ResetUpdateProfileModalDecorator],
   parameters: {
@@ -197,15 +226,51 @@ export const MissingContactDetails: Story = {
   },
   play: async ({ canvasElement }) => {
     const screen = within(canvasElement.ownerDocument.body)
-    const modalHeader = await screen.findByText(
-      "Welcome to Isomer Studio! Tell us more about yourself.",
+    // This user already has a name and phone, so they are not new
+    const modalHeader = await screen.findByText("We need a few more details")
+    // The modal fades in
+    await waitFor(() =>
+      expect(
+        screen.getByText(
+          "We use these details to reach the right people quickly in an emergency.",
+        ),
+      ).toBeVisible(),
     )
 
     await userEvent.keyboard("{Escape}")
     await waitFor(() => expect(modalHeader).toBeVisible())
+    await expect(screen.getByRole("button", { name: "Sign out" })).toBeVisible()
+    await expect(
+      screen.getByRole("link", { name: "support@isomer.gov.sg" }),
+    ).toBeVisible()
     await expect(
       screen.getByRole("checkbox", { name: "IT officer" }),
     ).not.toBeChecked()
+
+    // Designation is still empty, so the form is incomplete
+    await userEvent.click(screen.getByRole("checkbox", { name: "IT officer" }))
+    await expect(
+      screen.getByRole("button", { name: "Save details" }),
+    ).toBeDisabled()
+  },
+}
+
+// New users get the first-login wording
+export const NewUserMissingContactDetails: Story = {
+  parameters: {
+    growthbook: [createSiteContactsEnabledGbParameters(true)],
+    msw: {
+      handlers: {
+        ...SITE_CONTACTS_HANDLERS,
+        me: meHandlers.notOnboarded(),
+      },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement.ownerDocument.body)
+    await screen.findByText(
+      "Welcome to Isomer Studio! Tell us more about yourself.",
+    )
     await expect(
       screen.getByRole("button", { name: "Start editing" }),
     ).toBeVisible()
@@ -237,6 +302,14 @@ export const ContactDetailsConfirmationDue: Story = {
     const modalHeader = await screen.findByText(
       "Are your details still correct?",
     )
+    // The modal fades in
+    await waitFor(() =>
+      expect(
+        screen.getByText(
+          "It’s been a year since you last confirmed these. If nothing has changed, select Confirm details.",
+        ),
+      ).toBeVisible(),
+    )
     await expect(
       screen.getByRole("checkbox", { name: "Corp comms officer" }),
     ).toBeChecked()
@@ -254,6 +327,7 @@ export const ContactDetailsConfirmationDue: Story = {
       ),
     )
     await waitFor(() => expect(modalHeader).not.toBeInTheDocument())
+    await screen.findByText("Details confirmed")
   },
 }
 
@@ -273,11 +347,9 @@ export const IsomerAdminCheckFailed: Story = {
     await screen.findByRole("button", { name: MOCK_TEST_USER_NAME })
 
     await expect(
-      screen.findByText(
-        "Welcome to Isomer Studio! Tell us more about yourself.",
-        undefined,
-        { timeout: 1000 },
-      ),
+      screen.findByText("We need a few more details", undefined, {
+        timeout: 1000,
+      }),
     ).rejects.toThrow()
   },
 }

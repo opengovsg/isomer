@@ -248,6 +248,11 @@ export const userHandlers = {
         })
       })
     },
+    error: () => {
+      return trpcMsw.user.updateDetails.mutation(() => {
+        throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" })
+      })
+    },
   },
   create: {
     success: ({ email }: { email: string }) => {

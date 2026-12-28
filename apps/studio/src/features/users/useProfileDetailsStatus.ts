@@ -31,5 +31,11 @@ export const useProfileDetailsStatus = () => {
     !isMissingDetails &&
     isDetailsConfirmationDue(me.detailsConfirmedAt)
 
-  return { me, requiresContactDetails, isMissingDetails, isConfirmationDue }
+  return {
+    me,
+    isOnboarded,
+    requiresContactDetails,
+    isMissingDetails,
+    isConfirmationDue,
+  }
 }
