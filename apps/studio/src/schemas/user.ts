@@ -15,6 +15,8 @@ export const JobFunction = {
 } as const satisfies { [K in User["jobFunctions"][number]]: K }
 export type JobFunction = (typeof JobFunction)[keyof typeof JobFunction]
 
+export const MAX_DESIGNATION_LENGTH = 256
+
 const _emailValidator = createEmailSchema()
 const emailSchema = z
   .string()
@@ -141,7 +143,15 @@ export const updateUserDetailsInputSchema = z.object({
     .array(z.enum(JobFunction))
     .min(1, "Select at least one job function")
     .optional(),
-  designation: z.string().trim().min(1, "Enter your designation").optional(),
+  designation: z
+    .string()
+    .trim()
+    .min(1, "Enter your designation")
+    .max(
+      MAX_DESIGNATION_LENGTH,
+      `Designation must be ${MAX_DESIGNATION_LENGTH} characters or fewer`,
+    )
+    .optional(),
 })
 
 export const updateUserDetailsOutputSchema = z.object({

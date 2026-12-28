@@ -31,6 +31,7 @@ import {
 } from "vitest"
 import { SINGPASS_DISABLED_ERROR_MESSAGE } from "~/constants/customErrorMessage"
 import * as growthbookLib from "~/lib/growthbook"
+import { MAX_DESIGNATION_LENGTH } from "~/schemas/user"
 import { db, jsonb, RoleType } from "~/server/modules/database"
 import { createCallerFactory } from "~/server/trpc"
 import { IsomerAdminRole } from "~prisma/generated/generatedEnums"
@@ -2525,6 +2526,19 @@ describe("user.router", () => {
         await expect(
           caller.updateDetails({ name, phone, designation: "  " }),
         ).rejects.toThrow("Enter your designation")
+      })
+
+      it("should throw if designation is too long", async () => {
+        // Act & Assert
+        await expect(
+          caller.updateDetails({
+            name,
+            phone,
+            designation: "a".repeat(MAX_DESIGNATION_LENGTH + 1),
+          }),
+        ).rejects.toThrow(
+          `Designation must be ${MAX_DESIGNATION_LENGTH} characters or fewer`,
+        )
       })
     })
   })
