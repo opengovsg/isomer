@@ -42,7 +42,7 @@ export default defineConfig({
 })
 ```
 
-Oxlint does not inherit `ignorePatterns` through `extends`, so each config spreads `baseIgnorePatterns` (`dist`, `**/*.config.*`, and `!next.config.mjs`) and then adds its own. Add package-specific `overrides` as needed. **`base.ts`** already sets `options.typeAware`, env, and the shared JS/TS/test rule blocks.
+Oxlint does not inherit `ignorePatterns` through `extends`, so each config spreads `baseIgnorePatterns` (`dist`) and then adds its own. Add package-specific `overrides` as needed. **`base.ts`** already sets `options.typeAware`, env, and the shared JS/TS/test rule blocks. Config files stay linted, matching the JSON preset, whose `**/*.config.*` ignore was not applied through `extends`.
 
 ### Other repositories
 

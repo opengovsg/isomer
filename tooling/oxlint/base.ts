@@ -1,7 +1,8 @@
 import { defineConfig } from "oxlint"
 
 // Oxlint does not inherit `ignorePatterns` through `extends`. Each root config spreads this.
-export const baseIgnorePatterns = ["dist", "**/*.config.*", "!next.config.mjs"]
+// `**/*.config.*` is omitted: extending the JSON preset never applied it, so config files stayed linted.
+export const baseIgnorePatterns = ["dist"]
 
 export default defineConfig({
   plugins: [],
