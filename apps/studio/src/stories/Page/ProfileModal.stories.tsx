@@ -334,6 +334,35 @@ export const ContactDetailsConfirmationDue: Story = {
   },
 }
 
+// The Isomer admin check adds the contact fields when it returns, which must
+// not wipe what a new user has already typed
+export const TypedBeforeIsomerAdminCheck: Story = {
+  parameters: {
+    growthbook: [createSiteContactsEnabledGbParameters(true)],
+    msw: {
+      handlers: {
+        ...SITE_CONTACTS_HANDLERS,
+        me: meHandlers.notOnboarded(),
+        isIsomerAdmin: userHandlers.isIsomerAdmin.delayed(1500),
+      },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement.ownerDocument.body)
+    const nameInput = await screen.findByRole("textbox", {
+      name: /Your full name/,
+    })
+    await userEvent.type(nameInput, "New User")
+
+    await screen.findByText(
+      "Welcome to Isomer Studio! Tell us more about yourself.",
+      undefined,
+      { timeout: 3000 },
+    )
+    await expect(nameInput).toHaveValue("New User")
+  },
+}
+
 // A failed Isomer admin check must not force the form on exempt admins
 export const IsomerAdminCheckFailed: Story = {
   parameters: {

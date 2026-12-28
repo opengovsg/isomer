@@ -1,4 +1,5 @@
 import { TRPCError } from "@trpc/server"
+import { delay } from "msw"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 import { trpcMsw } from "../mockTrpc"
@@ -359,6 +360,12 @@ export const userHandlers = {
     error: () => {
       return trpcMsw.user.isIsomerAdmin.query(() => {
         throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" })
+      })
+    },
+    delayed: (wait: number) => {
+      return trpcMsw.user.isIsomerAdmin.query(async () => {
+        await delay(wait)
+        return false
       })
     },
   },

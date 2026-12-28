@@ -184,9 +184,10 @@ export const EditProfileModal = () => {
     reValidateMode: "onChange",
   })
 
-  // Reset form when user data changes
+  // Reset form when user data changes, keeping anything the user has typed:
+  // the contact fields appear only after the Isomer admin check returns
   useEffect(() => {
-    reset(defaultValues)
+    reset(defaultValues, { keepDirtyValues: true })
   }, [defaultValues, reset])
 
   const handleClose = useCallback(() => {
