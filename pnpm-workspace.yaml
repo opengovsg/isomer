@@ -181,8 +181,8 @@ catalogs:
     "@argos-ci/cli": ^7.3.0
     "@argos-ci/storybook": ^7.1.3
   atlaskitPragmaticDnd:
-    "@atlaskit/pragmatic-drag-and-drop": ^4.0.1
-    "@atlaskit/pragmatic-drag-and-drop-hitbox": ^3.0.0
+    "@atlaskit/pragmatic-drag-and-drop": ^4.0.2
+    "@atlaskit/pragmatic-drag-and-drop-hitbox": ^3.0.1
   "aws-sdk":
     "@aws-sdk/client-acm": ^3.1192.0
     "@aws-sdk/client-cloudfront": ^3.1192.0
