@@ -231,6 +231,8 @@ export const updateUserSitewidePermission = async ({
       .where("resourceId", "is", null) // because we are updating site-wide permissions
       .where("deletedAt", "is", null) // ensure deleted persmission deletedAt is not overwritten
       .selectAll()
+      // Locked so a concurrent main POC change is carried over, not lost
+      .forUpdate()
       .executeTakeFirst()
 
     if (!sitePermissionToRemove) {
