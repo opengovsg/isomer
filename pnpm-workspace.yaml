@@ -286,7 +286,7 @@ catalogs:
   trpc:
     "@trpc/client": ^11.36.17
     "@trpc/next": ^11.36.17
-    "@trpc/react-query": ^11.28.5
+    "@trpc/react-query": ^11.37.2
     "@trpc/server": ^11.36.17
   vitest:
     "@vitejs/plugin-react": ^6.3.1
