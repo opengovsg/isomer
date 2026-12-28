@@ -239,7 +239,7 @@ export const AdminWithSiteContacts: Story = {
         name: "Mark Publisher User as a main point of contact",
       }),
     ).toBeNull()
-    await expect(screen.getByText("Vendor / Temp")).toBeVisible()
+    await expect(screen.getByText("Vendor / temp")).toBeVisible()
     await expect(screen.getByRole("tab", { name: /Site users/ })).toBeVisible()
 
     await userEvent.click(

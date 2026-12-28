@@ -11,7 +11,7 @@ const JOB_FUNCTION_TAG_LABELS: Record<JobFunction, string> = {
   ItOfficer: "IT officer",
   CorpCommsOfficer: "Corp comms officer",
   ContentOwnerOrEditor: "Content owner / editor",
-  VendorOrTemp: "Vendor / Temp",
+  VendorOrTemp: "Vendor / temp",
 }
 
 export const isKnownJobFunction = (value: string): value is JobFunction =>
