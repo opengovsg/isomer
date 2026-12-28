@@ -186,8 +186,8 @@ catalogs:
       version: 2.2.2
   default:
     '@datadog/browser-rum':
-      specifier: ^7.19.0
-      version: 7.19.0
+      specifier: ^7.22.0
+      version: 7.22.0
     '@datadog/datadog-ci':
       specifier: 5.29.0
       version: 5.29.0
@@ -813,7 +813,7 @@ importers:
         version: 2.2.2(react@18.3.1)
       '@datadog/browser-rum':
         specifier: 'catalog:'
-        version: 7.19.0
+        version: 7.22.0
       '@floating-ui/dom':
         specifier: 'catalog:'
         version: 1.8.0
@@ -3342,16 +3342,16 @@ packages:
     peerDependencies:
       postcss: ^8.4
 
-  '@datadog/browser-core@7.19.0':
-    resolution: {integrity: sha512-Ubxx8kg1eH892fE/skMUD9AAzlyjs6MsGOzewVdATbU44IXIJuIFufCsm+bY7a2+nB0zX85g8u26LW1T2YIvqQ==}
+  '@datadog/browser-core@7.22.0':
+    resolution: {integrity: sha512-j6uOoNyubyU4YQI7klC3TjIEJpsxK9oQmJR6EUzM5BoV/8zw+CCDCb5JwqiEyhYYGF4ZWRRQOV0tEpGqU2Sdyg==}
 
-  '@datadog/browser-rum-core@7.19.0':
-    resolution: {integrity: sha512-knyAaaiQpibS7rDDh1kTT7s2beP1xML5svHa9aGCNDWlP3Qsb+YYpFWKjSBdk4bKS53vf12/ZGN81I900htzpQ==}
+  '@datadog/browser-rum-core@7.22.0':
+    resolution: {integrity: sha512-afLxn7fOKuN7subcbHqJTwh9rpgOXxDMX5oOPckakfo/OjzqGcC74WKt77oQ++THGNj/Gh7IL4w0oS3pdkHEwA==}
 
-  '@datadog/browser-rum@7.19.0':
-    resolution: {integrity: sha512-bM7uezxt89EPbItIxwUNIf44vF0sJ3tInky3ftJkZlqNDbu9LLq4BVkxcn4bUoEmRBQWTDgRSnRvAZMPgobkIQ==}
+  '@datadog/browser-rum@7.22.0':
+    resolution: {integrity: sha512-BoW2aPLgGvZlA1Rr3teuxZ1dH8Vfh29/huPItl6+aLf730VGpk3/+ihBAsLjE86GOXP46XlQ8b+UQCSHnuwOmQ==}
     peerDependencies:
-      '@datadog/browser-logs': 7.19.0
+      '@datadog/browser-logs': 7.22.0
     peerDependenciesMeta:
       '@datadog/browser-logs':
         optional: true
@@ -3361,8 +3361,8 @@ packages:
     engines: {node: '>=20'}
     hasBin: true
 
-  '@datadog/js-core@0.0.23':
-    resolution: {integrity: sha512-AaDluda54W3mCsRGkjUEO2LjQQP3iwQKi5Lei1WDmGGV7kSb46GnAi6kEUN5PsgOZcQfdDIXEi3Qv27eMJoEDw==}
+  '@datadog/js-core@0.0.26':
+    resolution: {integrity: sha512-4tJ7v5oMF+LE122sP5xjikG0DS9HTHElwvPnqnVfdJR+jYvLbCy4BAa5wrbxZ/OuOSU3lT8q5qrFbkpWTnKj4w==}
 
   '@datadog/libdatadog-extras@0.21.0':
     resolution: {integrity: sha512-VgAlNdNtilutWsEoDy6cAtn1iRLVQuj84lppjGlrwfvMwoCJ40B4pIttrZr0R7n01a6H83zv2SNt7SiH3smJRg==}
@@ -14108,24 +14108,24 @@ snapshots:
     dependencies:
       postcss: 8.5.35
 
-  '@datadog/browser-core@7.19.0':
+  '@datadog/browser-core@7.22.0':
     dependencies:
-      '@datadog/js-core': 0.0.23
+      '@datadog/js-core': 0.0.26
 
-  '@datadog/browser-rum-core@7.19.0':
+  '@datadog/browser-rum-core@7.22.0':
     dependencies:
-      '@datadog/browser-core': 7.19.0
-      '@datadog/js-core': 0.0.23
+      '@datadog/browser-core': 7.22.0
+      '@datadog/js-core': 0.0.26
 
-  '@datadog/browser-rum@7.19.0':
+  '@datadog/browser-rum@7.22.0':
     dependencies:
-      '@datadog/browser-core': 7.19.0
-      '@datadog/browser-rum-core': 7.19.0
-      '@datadog/js-core': 0.0.23
+      '@datadog/browser-core': 7.22.0
+      '@datadog/browser-rum-core': 7.22.0
+      '@datadog/js-core': 0.0.26
 
   '@datadog/datadog-ci@5.29.0': {}
 
-  '@datadog/js-core@0.0.23': {}
+  '@datadog/js-core@0.0.26': {}
 
   '@datadog/libdatadog-extras@0.21.0':
     optional: true
@@ -17720,7 +17720,7 @@ snapshots:
       pathe: 2.0.3
       sirv: 3.0.2
       tinyrainbow: 3.2.0
-      vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jsdom@30.0.1(@noble/hashes@2.2.0))(msw@2.15.0(@types/node@26.6.12)(typescript@6.0.3))(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.1)(jiti@2.7.0)(sass@1.103.1)(terser@5.51.4)(tsx@4.23.15)(yaml@2.8.3))
+      vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jsdom@31.3.0(@noble/hashes@2.2.0))(msw@2.15.0(@types/node@26.6.12)(typescript@6.0.3))(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.1)(jiti@1.21.7)(sass@1.103.1)(terser@5.51.4)(tsx@4.23.13)(yaml@2.8.3))
 
   '@vitest/utils@5.1.2':
     dependencies:
