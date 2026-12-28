@@ -13,6 +13,7 @@ export const DEFAULT_UPDATE_USER_MODAL_STATE = {
   userId: "",
   email: "",
   role: RoleType.Editor,
+  isMainPoc: false,
 }
 
 export const updateUserModalAtom = atom<UpdateUserModalState>(
@@ -37,6 +38,7 @@ export const updateProfileModalOpenAtom = atom<boolean>(
 export const DEFAULT_REMOVE_USER_MODAL_STATE = {
   siteId: 0,
   userId: "",
+  isMainPoc: false,
 }
 
 export const removeUserModalAtom = atom<RemoveUserModalState>(

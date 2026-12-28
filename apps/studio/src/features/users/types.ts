@@ -5,6 +5,7 @@ export interface UpdateUserModalState {
   userId: string
   email: string
   role: (typeof RoleType)[keyof typeof RoleType]
+  isMainPoc: boolean
 }
 
 export interface AddUserModalState {
@@ -14,6 +15,7 @@ export interface AddUserModalState {
 export interface RemoveUserModalState {
   siteId: number
   userId: string
+  isMainPoc: boolean
 }
 
 export type ExportAccessLogsModalState = UnopenedModalState | OpenedModalState

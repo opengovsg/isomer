@@ -251,6 +251,9 @@ export const AdminWithSiteContacts: Story = {
     await waitFor(() =>
       expect(mainPocInput).toEqual({ siteId: 1, userId: "2", isMainPoc: true }),
     )
+    await within(canvasElement.ownerDocument.body).findByText(
+      "IT Admin User is now a main POC",
+    )
   },
 }
 

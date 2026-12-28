@@ -30,7 +30,10 @@ import { canResendInviteToUser } from "../../utils"
 interface UserTableMenuProps
   extends
     Pick<UserTableProps, "siteId">,
-    Pick<UserTableData, "createdAt" | "lastLoginAt" | "email" | "role"> {
+    Pick<
+      UserTableData,
+      "createdAt" | "lastLoginAt" | "email" | "role" | "isMainPoc"
+    > {
   userId: UserTableData["id"]
   userName: UserTableData["name"]
 }
@@ -41,6 +44,7 @@ export const UserTableMenu = ({
   userName,
   email,
   role,
+  isMainPoc,
   createdAt,
   lastLoginAt,
 }: UserTableMenuProps) => {
@@ -86,7 +90,13 @@ export const UserTableMenu = ({
             <>
               <MenuItem
                 onClick={() =>
-                  setUpdateUserModalState({ siteId, userId, email, role })
+                  setUpdateUserModalState({
+                    siteId,
+                    userId,
+                    email,
+                    role,
+                    isMainPoc,
+                  })
                 }
                 icon={<BiPencil fontSize="1rem" />}
                 aria-label={`Edit user ${userName}`}
@@ -114,7 +124,9 @@ export const UserTableMenu = ({
                 </MenuItem>
               )}
               <MenuItem
-                onClick={() => setRemoveUserModalState({ siteId, userId })}
+                onClick={() =>
+                  setRemoveUserModalState({ siteId, userId, isMainPoc })
+                }
                 colorScheme="critical"
                 icon={<BiTrash fontSize="1rem" />}
                 aria-label={`Remove user access for ${userName}`}

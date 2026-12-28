@@ -53,7 +53,13 @@ const getColumns = ({
               <TableHeader>
                 <HStack gap="0.25rem">
                   <Text as="span">Main POC</Text>
-                  <TouchableTooltip label={MAIN_POC_DESCRIPTION}>
+                  <TouchableTooltip
+                    label={MAIN_POC_DESCRIPTION}
+                    // Below or centred, it covers the first row or side nav
+                    placement="top-start"
+                    // The default inline wrapper sits the icon above the text
+                    wrapperStyles={{ display: "flex", alignItems: "center" }}
+                  >
                     <Icon
                       as={BiInfoCircle}
                       aria-label={MAIN_POC_DESCRIPTION}
@@ -110,27 +116,38 @@ const getColumns = ({
           columnsHelper.display({
             id: "user_job_functions",
             header: () => <TableHeader>Job function</TableHeader>,
-            cell: ({ row }) => (
-              <Wrap spacing="0.25rem">
-                {row.original.jobFunctions.map((jobFunction) => (
-                  <Badge
-                    key={jobFunction}
-                    variant="subtle"
-                    colorScheme="neutral"
-                    size="xs"
-                  >
-                    {getJobFunctionTagLabel(jobFunction)}
-                  </Badge>
-                ))}
-              </Wrap>
-            ),
+            cell: ({ row }) =>
+              row.original.jobFunctions.length === 0 ? (
+                <Text textStyle="caption-2">-</Text>
+              ) : (
+                <Wrap spacing="0.25rem">
+                  {row.original.jobFunctions.map((jobFunction) => (
+                    <Badge
+                      key={jobFunction}
+                      variant="subtle"
+                      colorScheme="neutral"
+                      size="xs"
+                    >
+                      {getJobFunctionTagLabel(jobFunction)}
+                    </Badge>
+                  ))}
+                </Wrap>
+              ),
             size: 80,
           }),
           columnsHelper.display({
             id: "user_designation",
             header: () => <TableHeader>Designation</TableHeader>,
             cell: ({ row }) => (
-              <Text textStyle="caption-2">{row.original.designation}</Text>
+              <Text
+                textStyle="caption-2"
+                // Long designations would otherwise stretch the row or table
+                noOfLines={2}
+                overflowWrap="anywhere"
+                title={row.original.designation ?? undefined}
+              >
+                {row.original.designation || "-"}
+              </Text>
             ),
             size: 80,
           }),
@@ -171,6 +188,8 @@ const getColumns = ({
           userName={row.original.name}
           email={row.original.email}
           role={row.original.role}
+          // The warnings about main POCs belong to the flagged feature
+          isMainPoc={shouldShowContactColumns && row.original.isMainPoc}
           createdAt={row.original.createdAt}
           lastLoginAt={row.original.lastLoginAt}
         />

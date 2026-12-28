@@ -1,8 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite"
 import { expect, userEvent, within } from "storybook/test"
+import { meHandlers } from "tests/msw/handlers/me"
 import { userHandlers } from "tests/msw/handlers/user"
 import UsersPage from "~/pages/sites/[siteId]/users"
-import { createSingpassEnabledGbParameters } from "~/stories/utils/growthbook"
+import {
+  createSingpassEnabledGbParameters,
+  createSiteContactsEnabledGbParameters,
+} from "~/stories/utils/growthbook"
 
 import { ResetEditUserModalDecorator } from "../decorators"
 import { ADMIN_HANDLERS } from "../handlers"
@@ -128,5 +132,43 @@ export const AdminWarningBannerForNonGovUser: Story = {
       "You are adding a new admin to the website. An admin can make any change to the site content, settings, and users.",
     )
     await expect(adminWarningText).toBeVisible()
+  },
+}
+
+// Only Admins can be main POCs, so moving one off Admin clears their star
+export const MainPocRoleChange: Story = {
+  parameters: {
+    growthbook: [
+      createSingpassEnabledGbParameters(true),
+      createSiteContactsEnabledGbParameters(true),
+    ],
+    msw: {
+      // Overrides come first; MSW uses the first matching handler
+      handlers: [
+        meHandlers.withContactDetails(),
+        userHandlers.list.withContactDetails(),
+        ...ADMIN_HANDLERS,
+      ],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const rootScreen = within(canvasElement.ownerDocument.body)
+    const screen = within(canvasElement)
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Options for Admin User" }),
+    )
+    await userEvent.click(await rootScreen.findByText("Edit user"), {
+      pointerEventsCheck: 0,
+    })
+    await userEvent.click(
+      await rootScreen.findByRole("button", { name: "Editor role" }),
+    )
+
+    await expect(
+      await rootScreen.findByText(
+        "This user is a main POC. Only Admins can be main POCs, so this change will remove them as one.",
+      ),
+    ).toBeVisible()
   },
 }

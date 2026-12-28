@@ -21,5 +21,4 @@ export const isKnownJobFunction = (value: string): value is JobFunction =>
 export const getJobFunctionTagLabel = (value: string) =>
   isKnownJobFunction(value) ? JOB_FUNCTION_TAG_LABELS[value] : value
 
-export const MAIN_POC_DESCRIPTION =
-  "Main contacts we’ll contact in an emergency"
+export const MAIN_POC_DESCRIPTION = "Admins we contact first in an emergency"
