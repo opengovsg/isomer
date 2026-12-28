@@ -10,6 +10,7 @@ import {
   VStack,
 } from "@chakra-ui/react"
 import { Button } from "@opengovsg/design-system-react"
+import { addDays } from "date-fns"
 import { useRouter } from "next/router"
 import { useState } from "react"
 import { useIsSingpassEnabled } from "~/hooks/useIsSingpassEnabled"
@@ -52,16 +53,20 @@ export const MainPocNudgeModal = ({ siteId }: MainPocNudgeModalProps) => {
     { enabled: shouldCheck },
   )
 
-  // "Later" lasts for the browser session, so the nudge returns next time
-  const dismissedKey = `main-poc-nudge-dismissed-${siteId}`
-  const [isDismissed, setIsDismissed] = useState(
-    () =>
-      typeof window !== "undefined" &&
-      window.sessionStorage.getItem(dismissedKey) !== null,
-  )
+  // Dismissing lasts a day, whatever happens to the tab or login
+  const dismissedAtKey = `main-poc-nudge-dismissed-at-${siteId}`
+  const [isDismissed, setIsDismissed] = useState(() => {
+    if (typeof window === "undefined") {
+      return false
+    }
+
+    // A missing or unreadable value becomes 0 or NaN, which is never recent
+    const dismissedAt = Number(window.localStorage.getItem(dismissedAtKey))
+    return Date.now() < addDays(dismissedAt, 1).getTime()
+  })
 
   const dismiss = () => {
-    window.sessionStorage.setItem(dismissedKey, "true")
+    window.localStorage.setItem(dismissedAtKey, String(Date.now()))
     setIsDismissed(true)
   }
 
@@ -89,8 +94,8 @@ export const MainPocNudgeModal = ({ siteId }: MainPocNudgeModalProps) => {
                 point of contact (POC).
               </Text>
               <Text>
-                We contact the main POC first about urgent matters, such as
-                incidents, security issues and important changes to your site.
+                We contact the main POC first in an emergency, such as a
+                security issue, and about important changes to your site.
                 Without one, we may not reach the right person in time.
               </Text>
               <Text>
@@ -98,14 +103,15 @@ export const MainPocNudgeModal = ({ siteId }: MainPocNudgeModalProps) => {
                 <Text as="span" fontWeight="bold">
                   star
                 </Text>{" "}
-                beside an Admin’s name to make them the main POC.
+                beside an Admin’s name to make them the main POC. We recommend
+                at least two, in case one is away.
               </Text>
             </VStack>
           </ModalBody>
           <ModalFooter>
             <HStack gap="1rem">
               <Button variant="clear" colorScheme="neutral" onClick={dismiss}>
-                Later
+                Remind me tomorrow
               </Button>
               <Button
                 onClick={() => void router.push(`/sites/${siteId}/users`)}

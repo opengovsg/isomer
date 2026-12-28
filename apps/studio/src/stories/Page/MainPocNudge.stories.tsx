@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite"
+import { subDays, subHours } from "date-fns"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 import { meHandlers } from "tests/msw/handlers/me"
 import { pageHandlers } from "tests/msw/handlers/page"
@@ -9,6 +10,7 @@ import SitePage from "~/pages/sites/[siteId]"
 import { createSiteContactsEnabledGbParameters } from "~/stories/utils/growthbook"
 
 const NUDGE_TITLE = "Choose a main point of contact for this site"
+const DISMISSED_AT_KEY = "main-poc-nudge-dismissed-at-1"
 
 const meta: Meta<typeof SitePage> = {
   title: "Pages/Site Management/Main POC Nudge",
@@ -34,9 +36,9 @@ const meta: Meta<typeof SitePage> = {
       },
     },
   },
-  // "Later" persists for the browser session, which outlives a single story
+  // The dismissal persists in the browser, which outlives a single story
   beforeEach: () => {
-    window.sessionStorage.removeItem("main-poc-nudge-dismissed-1")
+    window.localStorage.removeItem(DISMISSED_AT_KEY)
   },
 }
 
@@ -51,13 +53,46 @@ export const Default: Story = {
   },
 }
 
-export const Later: Story = {
+export const RemindMeTomorrow: Story = {
   play: async ({ canvasElement }) => {
     const screen = within(canvasElement.ownerDocument.body)
     await screen.findByText(NUDGE_TITLE)
 
-    await userEvent.click(screen.getByRole("button", { name: "Later" }))
+    await userEvent.click(
+      screen.getByRole("button", { name: "Remind me tomorrow" }),
+    )
 
     await waitFor(() => expect(screen.queryByText(NUDGE_TITLE)).toBeNull())
+    await expect(window.localStorage.getItem(DISMISSED_AT_KEY)).not.toBeNull()
+  },
+}
+
+// Dismissed earlier today, so a fresh visit stays quiet
+export const DismissedToday: Story = {
+  beforeEach: () => {
+    window.localStorage.setItem(
+      DISMISSED_AT_KEY,
+      String(subHours(new Date(), 1).getTime()),
+    )
+  },
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement.ownerDocument.body)
+    await expect(
+      screen.findByText(NUDGE_TITLE, undefined, { timeout: 1000 }),
+    ).rejects.toThrow()
+  },
+}
+
+// A day after dismissing, the nudge returns
+export const DismissedYesterday: Story = {
+  beforeEach: () => {
+    window.localStorage.setItem(
+      DISMISSED_AT_KEY,
+      String(subDays(new Date(), 1).getTime()),
+    )
+  },
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement.ownerDocument.body)
+    await screen.findByText(NUDGE_TITLE)
   },
 }
