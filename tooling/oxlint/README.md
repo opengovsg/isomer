@@ -34,15 +34,15 @@ TypeScript configs extend imported config objects, not file paths. Oxlint merges
 ```ts
 import { defineConfig } from "oxlint"
 
-import baseConfig from "@isomer/oxlint-config/base"
+import baseConfig, { baseIgnorePatterns } from "@isomer/oxlint-config/base"
 
 export default defineConfig({
   extends: [baseConfig],
-  ignorePatterns: [".next/**"],
+  ignorePatterns: [...baseIgnorePatterns, ".next/**"],
 })
 ```
 
-Add package-specific `ignorePatterns` and `overrides` only—**`base.ts`** already sets `options.typeAware`, env, default ignores (`dist`, `**/*.config.*`), and the shared JS/TS/test rule blocks.
+Oxlint does not inherit `ignorePatterns` through `extends`, so each config spreads `baseIgnorePatterns` (`dist`, `**/*.config.*`, and `!next.config.mjs`) and then adds its own. Add package-specific `overrides` as needed. **`base.ts`** already sets `options.typeAware`, env, and the shared JS/TS/test rule blocks.
 
 ### Other repositories
 
@@ -74,7 +74,7 @@ Custom rules use `@oxlint/plugins` (`defineRule`, `eslintCompatPlugin`) and `EST
 
 Any TypeScript file may export at most one custom React hook (identifiers matching `use[A-Z0-9]…`, the same shape as Rules of Hooks, so `useFoo` and `use2FA` count and `userId` does not), except barrel files that only re-export hooks via `export { … } from "…"`. Type-only exports are ignored, and `export { useFoo as default }` counts `useFoo`.
 
-Enabled repo-wide via `base.json`.
+Enabled repo-wide via `base.ts`.
 
 ### `isomer/use-disclosure-renamed`
 
@@ -82,7 +82,7 @@ When destructuring the return value of Chakra / design-system `useDisclosure()` 
 
 The rule matches callees whose local import was `useDisclosure` and any `*.useDisclosure()` member call; other functions named `useDisclosure` without such an import are still matched by the default callee name `useDisclosure`.
 
-Enabled only in `apps/studio/.oxlintrc.json` (Studio is the sole consumer of `useDisclosure` today).
+Enabled only in `apps/studio/oxlint.config.ts` (Studio is the sole consumer of `useDisclosure` today).
 
 ```bash
 pnpm --filter @isomer/oxlint-config test
