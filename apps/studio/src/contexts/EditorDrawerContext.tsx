@@ -34,6 +34,9 @@ export function EditorDrawerProvider({
   // Holding state for images/files that have been modified in the page
   const [modifiedAssets, setModifiedAssets] = useState<ModifiedAsset[]>([])
   const [addedBlockIndex, setAddedBlockIndex] = useState<number | null>(null)
+  const [addedBlockBaseline, setAddedBlockBaseline] = useState<
+    IsomerSchema["content"] | null
+  >(null)
 
   const setPreviewPageState = useCallback(
     (previewPageState: SetStateAction<IsomerSchema>) => {
@@ -65,6 +68,8 @@ export function EditorDrawerProvider({
         setModifiedAssets,
         addedBlockIndex,
         setAddedBlockIndex,
+        addedBlockBaseline,
+        setAddedBlockBaseline,
         type,
         permalink,
         siteId,

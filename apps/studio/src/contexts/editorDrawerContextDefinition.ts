@@ -31,6 +31,13 @@ export interface DrawerContextType extends Pick<
   setModifiedAssets: Dispatch<SetStateAction<ModifiedAsset[]>>
   addedBlockIndex: number | null
   setAddedBlockIndex: Dispatch<SetStateAction<number | null>>
+  // Page content from before the in-progress add. Discard puts this back so a
+  // restored Child pages block keeps its original position, hidden state, and
+  // ordering instead of being deleted.
+  addedBlockBaseline: IsomerSchema["content"] | null
+  setAddedBlockBaseline: Dispatch<
+    SetStateAction<IsomerSchema["content"] | null>
+  >
 }
 
 export const editorDrawerContext = createContext<DrawerContextType | null>(null)

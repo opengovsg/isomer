@@ -8,6 +8,8 @@ interface RawJsonEditorModeDrawerState {
 
 interface AddNewBlockState {
   state: "addBlock"
+  insertAt?: number
+  insertCaption?: string
 }
 
 interface NativeEditorState {

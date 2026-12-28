@@ -115,7 +115,7 @@ export const EditChildBlockState: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const button = await canvas.findByRole("button", {
-      name: /Child pages/i,
+      name: /^Child pages/i,
     })
     await userEvent.click(button)
   },
@@ -160,7 +160,7 @@ export const EditInfocardsLinkState: Story = {
 
     // Click on the infocards block
     const infocardsBlock = await canvas.findByRole("button", {
-      name: /Info cards block/i,
+      name: /^Info cards block/i,
     })
     await userEvent.click(infocardsBlock)
 
@@ -201,7 +201,7 @@ export const EditInfocardsLinkState: Story = {
 export const AddBlockWithChildrenPagesDisabled: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    const button = await canvas.findByRole("button", { name: /add block/i })
+    const button = await canvas.findByRole("button", { name: /^add block$/i })
     await userEvent.click(button)
   },
 }
@@ -217,7 +217,7 @@ export const AddBlockWithChildrenPagesEnabled: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    const button = await canvas.findByRole("button", { name: /add block/i })
+    const button = await canvas.findByRole("button", { name: /^add block$/i })
     await userEvent.click(button)
   },
 }
