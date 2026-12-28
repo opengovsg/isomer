@@ -271,9 +271,12 @@ export const NewUserMissingContactDetails: Story = {
     await screen.findByText(
       "Welcome to Isomer Studio! Tell us more about yourself.",
     )
-    await expect(
-      screen.getByRole("button", { name: "Start editing" }),
-    ).toBeVisible()
+    // The modal fades in
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Start editing" }),
+      ).toBeVisible(),
+    )
   },
 }
 

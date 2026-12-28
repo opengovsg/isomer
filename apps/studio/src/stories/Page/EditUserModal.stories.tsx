@@ -136,7 +136,7 @@ export const AdminWarningBannerForNonGovUser: Story = {
 }
 
 // Only Admins can be main POCs, so moving one off Admin clears their star
-export const MainPocRoleChange: Story = {
+export const MainPocRoleChangeWarning: Story = {
   parameters: {
     growthbook: [
       createSingpassEnabledGbParameters(true),
