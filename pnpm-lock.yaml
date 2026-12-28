@@ -115,11 +115,11 @@ catalogs:
       version: 7.2.1
   atlaskitPragmaticDnd:
     '@atlaskit/pragmatic-drag-and-drop':
-      specifier: ^4.0.1
-      version: 4.0.1
+      specifier: ^4.0.2
+      version: 4.0.2
     '@atlaskit/pragmatic-drag-and-drop-hitbox':
-      specifier: ^3.0.0
-      version: 3.0.0
+      specifier: ^3.0.1
+      version: 3.0.1
   aws-sdk:
     '@aws-sdk/client-acm':
       specifier: ^3.1192.0
@@ -771,10 +771,10 @@ importers:
     dependencies:
       '@atlaskit/pragmatic-drag-and-drop':
         specifier: catalog:atlaskitPragmaticDnd
-        version: 4.0.1
+        version: 4.0.2
       '@atlaskit/pragmatic-drag-and-drop-hitbox':
         specifier: catalog:atlaskitPragmaticDnd
-        version: 3.0.0
+        version: 3.0.1
       '@aws-sdk/client-cloudfront':
         specifier: catalog:aws-sdk
         version: 3.1196.0
@@ -2078,11 +2078,11 @@ packages:
     resolution: {integrity: sha512-93Z1N+BQNXysodoicpOIyNh2drHfz/CTf9nnT0FEx72GJcIiwgydD7tGAr78j41LsYn3hlRn+LdGPuBLn1Bl8Q==}
     engines: {node: ^22.13.0 || >=24.0.0}
 
-  '@atlaskit/pragmatic-drag-and-drop-hitbox@3.0.0':
-    resolution: {integrity: sha512-AGLp1ewjm07eRN2NL62awllSM19FrWVZMQYfZA/jugQlpaeoTr5ah2DE7zfiEt7yrg34htoKQVM+y6SGIQYs2A==}
+  '@atlaskit/pragmatic-drag-and-drop-hitbox@3.0.1':
+    resolution: {integrity: sha512-PgIwk3q90KCR/vzPpBsOV3JQcvZ6nrnD/uzqC74UBuh9e6Ck+FNYxUC0vWIgZp2JunAq1mqchAQ2mZwWTGazzQ==}
 
-  '@atlaskit/pragmatic-drag-and-drop@4.0.1':
-    resolution: {integrity: sha512-vDy5GW9XvwE8ponhrGFMgDb1DmsiHlbspmpE9B38uIIrhZ8YKVy6IvwKYgdDNnm8Sh4pMwdTIvBZT0lu0MC3JQ==}
+  '@atlaskit/pragmatic-drag-and-drop@4.0.2':
+    resolution: {integrity: sha512-ssmWpA0s+75v2VeWj0AYrybI+imf6SG0TJYjnV/t852/svtUobUqY+EF7pkTQmbqdnyMqeOvJI/HDDtK2RIOTQ==}
 
   '@aws-sdk/checksums@3.1003.0':
     resolution: {integrity: sha512-W8qHobioYECJiH7Z6VvkFhkvpFKvN0Uup4MMYvSdWypZvHyd2bmeRwjpI/UWPHOUbYgU6RzoW39pr5YTkloj5Q==}
@@ -12512,12 +12512,12 @@ snapshots:
       lru-cache: 11.6.0
     optional: true
 
-  '@atlaskit/pragmatic-drag-and-drop-hitbox@3.0.0':
+  '@atlaskit/pragmatic-drag-and-drop-hitbox@3.0.1':
     dependencies:
-      '@atlaskit/pragmatic-drag-and-drop': 4.0.1
+      '@atlaskit/pragmatic-drag-and-drop': 4.0.2
       '@babel/runtime': 7.29.7
 
-  '@atlaskit/pragmatic-drag-and-drop@4.0.1':
+  '@atlaskit/pragmatic-drag-and-drop@4.0.2':
     dependencies:
       '@babel/runtime': 7.29.7
       bind-event-listener: 3.0.0
