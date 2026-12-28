@@ -10,7 +10,7 @@ import { useSiteThemeCssVars } from "~/hooks/useSiteThemeCssVars"
 import type { ViewportOptions } from "./IframeToolbar"
 import { IframeToolbar } from "./IframeToolbar"
 import { PreviewIframe } from "./PreviewIframe"
-import { useViewport } from "./ViewportProvider"
+import { useViewport } from "./useViewport"
 
 const PortalIfFullscreen = ({
   viewport,

@@ -1,4 +1,5 @@
 export {
+  CONTENT_BLOCK_INDEX_ATTR,
   renderComponent,
   type RenderComponentProps,
   renderLayout,

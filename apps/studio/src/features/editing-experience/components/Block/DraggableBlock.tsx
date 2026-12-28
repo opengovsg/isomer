@@ -1,12 +1,12 @@
 import type { IsomerSchema } from "@opengovsg/isomer-components"
 import { VStack } from "@chakra-ui/react"
 import { Draggable } from "@hello-pangea/dnd"
-import {
-  getComponentSchema,
-  renderComponentPreviewText,
-} from "@opengovsg/isomer-components"
-import { useMemo } from "react"
-import { PROSE_COMPONENT_NAME } from "~/constants/formBuilder"
+import { renderComponentPreviewText } from "@opengovsg/isomer-components"
+import { useAtom } from "jotai"
+import { useEffect } from "react"
+import { BLOCK_TO_META } from "~/components/PageEditor/constants"
+import { hoveredBlockIndexAtom } from "~/features/editing-experience/atoms"
+import { useShowPreviewBlockHighlight } from "~/features/editing-experience/hooks/useShowPreviewBlockHighlight"
 
 import type { BaseBlockProps } from "./BaseBlock"
 import { TYPE_TO_ICON } from "../../constants"
@@ -30,15 +30,20 @@ export const DraggableBlock = ({
   invalidProps,
   isHidden,
 }: DraggableBlockProps): JSX.Element => {
+  const [hoveredBlockIndex, setHoveredBlockIndex] = useAtom(
+    hoveredBlockIndexAtom,
+  )
+  const showPreviewBlockHighlight = useShowPreviewBlockHighlight()
+
+  useEffect(() => {
+    return () => {
+      setHoveredBlockIndex((prev) => (prev === index ? null : prev))
+    }
+  }, [index, setHoveredBlockIndex])
+
   const icon = TYPE_TO_ICON[block.type]
 
-  const blockComponentName = useMemo(() => {
-    // NOTE: Because we use `Type.Ref` for prose,
-    // this gets a `$Ref` only and not the concrete values
-    return block.type === "prose"
-      ? PROSE_COMPONENT_NAME
-      : (getComponentSchema({ component: block.type }).title ?? "Unknown")
-  }, [block.type])
+  const blockComponentName = BLOCK_TO_META[block.type].label
 
   const previewText: string = renderComponentPreviewText({
     component: block,
@@ -63,7 +68,20 @@ export const DraggableBlock = ({
           >
             <BaseBlock
               isHidden={isHidden}
+              isHighlighted={
+                showPreviewBlockHighlight && hoveredBlockIndex === index
+              }
               onClick={onClick}
+              onMouseEnter={
+                showPreviewBlockHighlight
+                  ? () => setHoveredBlockIndex(index)
+                  : undefined
+              }
+              onMouseLeave={
+                showPreviewBlockHighlight
+                  ? () => setHoveredBlockIndex(null)
+                  : undefined
+              }
               dragHandle={
                 <BaseBlockDragHandle
                   isDragging={isDragging}

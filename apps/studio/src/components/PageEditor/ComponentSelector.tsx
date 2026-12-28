@@ -144,9 +144,7 @@ function ComponentSelector() {
         (block) => block.type === "childrenpages",
       )
       setDrawerState({ state: "complexEditor" })
-      setSavedPageState(nextPageState)
       setCurrActiveIdx(childrenpagesIdx)
-      setAddedBlockIndex(childrenpagesIdx)
       setPreviewPageState(nextPageState)
       return
     }

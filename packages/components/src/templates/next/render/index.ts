@@ -1,3 +1,4 @@
+export { CONTENT_BLOCK_INDEX_ATTR } from "./contentBlockIndex"
 export { renderComponent } from "./renderComponent"
 export type { RenderComponentProps } from "./renderComponent"
 export { renderLayout } from "./renderLayout"
