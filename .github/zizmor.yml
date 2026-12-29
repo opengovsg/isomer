@@ -1,0 +1,7 @@
+rules:
+  # Hardened workflow_run handlers (see arbitre ignore=dangerous-triggers in each file).
+  dangerous-triggers:
+    ignore:
+      - post-bundle-size-comment.yml:33
+      - post-pr-comment.yml:20
+      - update-pr-description.yml:25

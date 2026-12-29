@@ -154,7 +154,7 @@ export const WithRealComponentPreview: Story = {
         "This copy, gradient, and crop all come from the real component.",
       buttonLabel: "Explore",
       buttonUrl: "/",
-    } as IsomerComponent,
+    },
   },
 }
 

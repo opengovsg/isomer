@@ -1,6 +1,7 @@
 name: CI
 
-on:
+# GHA is free for public repos; no concurrency grouping.
+on: # arbitre ignore=concurrency-limits
   push:
     branches:
       - main
@@ -12,9 +13,14 @@ on:
 env:
   LOG_LEVEL: silent
 
+permissions:
+  contents: read
+
 jobs:
   optimize_ci:
     runs-on: ubuntu-latest # or whichever runner you use for your CI
+    permissions: {} # only talks to Graphite's API via graphite_token; no GITHUB_TOKEN use
+    timeout-minutes: 30
     outputs:
       skip: ${{ steps.check_skip.outputs.skip }}
     steps:
@@ -26,11 +32,17 @@ jobs:
   # Detect which areas changed so dependent jobs can opt out when irrelevant.
   changes:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read # dorny/paths-filter lists PR files via the REST API
+    timeout-minutes: 30
     outputs:
       template_or_components: ${{ steps.filter.outputs.template_or_components }}
       studio: ${{ steps.filter.outputs.studio }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d
         id: filter
         with:
@@ -58,21 +70,31 @@ jobs:
               - '.github/actions/**'
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
 
       - name: Build
         run: pnpm run build
   lint:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
 
       - parallel:
           - name: Lint
@@ -85,22 +107,76 @@ jobs:
 
   format:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
 
       - name: Format
         run: pnpm run format
 
-  typecheck:
+  # Lint workflows with arbitre (https://github.com/jdx/arbitre)
+  # and audit them for security issues with zizmor (https://docs.zizmor.sh)
+  workflow-lint:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Run both even if one fails; the group's implicit wait fails the job afterwards
+      - parallel:
+          - uses: jdx/arbitre@e96132ce6c8d7f0053b56b652f86d8b5ae3e8ef5 # v3.1.0
+          - uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+            with:
+              # Report as PR annotations instead of SARIF upload, so the job needs no security-events: write
+              advanced-security: false
+              annotations: true
+
+  supply-chain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
+
+      - name: Verify registry signatures
+        run: pnpm audit signatures
+
+      - name: Generate SBOM
+        run: pnpm sbom --sbom-format cyclonedx --prod > sbom.cdx.json
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: sbom
+          path: sbom.cdx.json
+          retention-days: 90
+
+  typecheck:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup
+        uses: $/.github/actions/setup
 
       - name: Typecheck
         run: pnpm run typecheck
@@ -109,7 +185,10 @@ jobs:
     name: Test Studio (${{ matrix.shard }}/${{ matrix.total_shards }})
     needs: optimize_ci
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     if: needs.optimize_ci.outputs.skip == 'false'
+    permissions:
+      contents: read
     strategy:
       fail-fast: false # so that we can run all shards and one shard can fail without failing the entire job
       matrix:
@@ -117,8 +196,10 @@ jobs:
         total_shards: [2]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Setup
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
         with:
           job-index: ${{ matrix.shard }}
       - parallel:
@@ -147,11 +228,16 @@ jobs:
     name: Test Components
     needs: optimize_ci
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     if: needs.optimize_ci.outputs.skip == 'false'
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Setup
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
       - parallel:
           - name: Install Playwright (Chromium)
             # Required by the vitest "browser" project (Vitest Browser Mode).
@@ -174,11 +260,16 @@ jobs:
     name: Test Template (Bundle Pruning)
     needs: [optimize_ci, changes]
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     if: needs.optimize_ci.outputs.skip == 'false' && needs.changes.outputs.template_or_components == 'true'
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Setup
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
       - name: Configure Datadog Test Visibility
         uses: datadog/test-visibility-github-action@a54a0fcaa68eb12e11e47b5d379f3e9bd785e4a2 # v3.5.0
         with:
@@ -196,11 +287,16 @@ jobs:
     name: Test Oxlint plugin
     needs: optimize_ci
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     if: needs.optimize_ci.outputs.skip == 'false'
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Setup
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
       - name: Test Oxlint plugin
         run: pnpm --filter @isomer/oxlint-config test
 
@@ -208,11 +304,16 @@ jobs:
     name: Test Shared
     needs: optimize_ci
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     if: needs.optimize_ci.outputs.skip == 'false'
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Setup
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
       - name: Configure Datadog Test Visibility
         uses: datadog/test-visibility-github-action@a54a0fcaa68eb12e11e47b5d379f3e9bd785e4a2 # v3.5.0
         with:
@@ -229,11 +330,16 @@ jobs:
     name: Test Tooling
     needs: optimize_ci
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     if: needs.optimize_ci.outputs.skip == 'false'
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Setup
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
       - name: Test Tooling
         run: pnpm exec turbo test-ci:unit --filter='./tooling/*' --env-mode=loose
 
@@ -241,11 +347,16 @@ jobs:
     name: Test pgboss
     needs: optimize_ci
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     if: needs.optimize_ci.outputs.skip == 'false'
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Setup
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
       - parallel:
           - name: Start test containers
             run: pnpm exec turbo run setup:test --filter=@isomer/pgboss
@@ -265,11 +376,16 @@ jobs:
     name: Publishing script tests
     needs: optimize_ci
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     if: needs.optimize_ci.outputs.skip == 'false'
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Setup
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
       - name: Configure Datadog Test Visibility
         uses: datadog/test-visibility-github-action@a54a0fcaa68eb12e11e47b5d379f3e9bd785e4a2 # v3.5.0
         with:
@@ -294,6 +410,7 @@ jobs:
     name: E2E tests (${{ matrix.feature }})
     needs: [optimize_ci, changes]
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     if: needs.optimize_ci.outputs.skip == 'false' && needs.changes.outputs.studio == 'true'
     permissions:
       contents: read
@@ -322,8 +439,10 @@ jobs:
             paths: tests/e2e/smoke.test.ts tests/e2e/singpass.test.ts tests/e2e/login-flow.test.ts
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Setup
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
       - name: Load .env file
         uses: opengovsg/dotenv@eff1dce037c4c0143cc4180a810511024c2560c0 # v2
         with:
@@ -393,10 +512,13 @@ jobs:
       # workflows run in separate contexts and can't share environment variables.
       - name: Save E2E comment metadata
         if: ${{ !cancelled() && github.event_name == 'pull_request' && steps.upload-test-results.outputs.artifact-url != '' }}
+        env:
+          ARTIFACT_URL: ${{ steps.upload-test-results.outputs.artifact-url }}
+          FEATURE: ${{ matrix.feature }}
         run: |
+          set -euo pipefail
           mkdir -p /tmp/e2e-metadata
-          echo "${{ github.event.pull_request.number }}" > /tmp/e2e-metadata/pr-number.txt
-          echo "${{ steps.upload-test-results.outputs.artifact-url }}" > "/tmp/e2e-metadata/artifact-url-${{ matrix.feature }}.txt"
+          printf '%s' "$ARTIFACT_URL" > "/tmp/e2e-metadata/artifact-url-${FEATURE}.txt"
 
       # Named per feature: with several jobs running in parallel, uploading a
       # single shared "e2e-comment-metadata" name from every matrix job would collide.
@@ -413,9 +535,14 @@ jobs:
     name: Docker build
     needs: [optimize_ci, changes]
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 60
     if: needs.optimize_ci.outputs.skip == 'false' && needs.changes.outputs.studio == 'true'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Build Studio image
         # Same Dockerfile as aws_deploy.yml, without a registry push.
         # Public build-args are placeholders; `next build` skips env validation.
@@ -437,6 +564,8 @@ jobs:
     needs:
       - optimize_ci
       - changes
+      - workflow-lint
+      - supply-chain
       - build
       - format
       - lint
@@ -452,6 +581,7 @@ jobs:
       - e2e-tests
       - docker-build
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Decide whether the needed jobs succeeded or failed
         uses: re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35 # v1.3.0

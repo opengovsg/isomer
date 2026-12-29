@@ -22,9 +22,44 @@ registries:
 
 minimumReleaseAge: 1440
 
+minimumReleaseAgeIgnoreMissingTime: false
+
 minimumReleaseAgeExclude:
   # If there is a CVE, exclude it here so we can update it immediately without waiting for the minimum release age to pass.
   - "@opengovsg/*"
+
+trustPolicy: no-downgrade
+
+# 1 year: packages published before provenance was common don't retroactively need trust evidence.
+trustPolicyIgnoreAfter: 525600
+
+trustPolicyExclude:
+  # We deliberately pin algoliasearch to v4 (see catalog comment below re: egazette).
+  # The entire 4.x line has always published without provenance/trusted-publisher (verified
+  # against 4.26.0 and earlier) from long-standing listed maintainer accounts (eric-zaharia,
+  # fluf) — the "downgrade" is only relative to 5.x's newer OIDC-based publishing, not a change
+  # within 4.x itself. Not a compromise signal.
+  - "algoliasearch@4.27.0"
+  - "@algolia/client-analytics@4.27.0"
+  - "@algolia/client-common@4.27.0"
+  - "@algolia/client-personalization@4.27.0"
+  - "@algolia/client-search@4.27.0"
+  - "@algolia/logger-console@4.27.0"
+  - "@algolia/recommend@4.27.0"
+  - "@algolia/requester-browser-xhr@4.27.0"
+  - "@algolia/requester-node-http@4.27.0"
+  # Verified on npm: prisma@7.10.1 is missing provenance like 7.10.0; sibling
+  # @prisma/client and @prisma/engines attestations for 7.10.1 are present and
+  # match 7.9.0's SLSA predicate. Published by prismabot (bot-npm@prisma.io) like
+  # prior releases — looks like a one-off CLI publish gap, not a compromise signal.
+  - "prisma@7.10.1"
+  # @argos-ci/cli → @vercel/detect-agent: 1.2.x publishes without npm provenance
+  # (Vercel release automation); downgrade is vs older 0.x–1.1.x posture, not takeover.
+  - "@vercel/detect-agent@1.2.8"
+  # Transitive via @tanstack/query-devtools → @kobalte/core (not a direct app dependency).
+  # 1.9.20 is the resolution on main; pnpm flags it vs 1.9.21's publish-trust signal.
+  # Same maintainer (ryansolid), routine 1.9.x patch — not a compromise signal.
+  - "solid-js@1.9.20"
 
 publicHoistPattern:
   - "*eslint-plugin*"
