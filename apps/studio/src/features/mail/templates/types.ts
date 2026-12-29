@@ -16,6 +16,13 @@ export interface InvitationEmailTemplateData extends BaseEmailTemplateData {
 
 export type LoginAlertEmailTemplateData = BaseEmailTemplateData
 
+export interface MainPocNominationEmailTemplateData extends BaseEmailTemplateData {
+  // Empty for someone who has never saved their profile
+  nominatorName: string
+  nominatorEmail: string
+  siteName: string
+}
+
 export interface PublishAlertContentPublisherEmailTemplateData extends BaseEmailTemplateData {
   siteName: string
   resource: Resource

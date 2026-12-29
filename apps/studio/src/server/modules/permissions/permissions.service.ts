@@ -346,7 +346,7 @@ export const updateUserMainPoc = async ({
       siteId,
     })
 
-    return after
+    return { before, after }
   })
 }
 

@@ -1,6 +1,8 @@
+import type { MockInstance } from "vitest"
 import { TRPCError } from "@trpc/server"
 import { omit } from "lodash-es"
 import { resetTables } from "tests/integration/helpers/db"
+import { mockGrowthBook } from "tests/integration/helpers/growthbook/mockInstance"
 import {
   applyAuthedSession,
   applySession,
@@ -30,7 +32,12 @@ import {
   vi,
 } from "vitest"
 import { SINGPASS_DISABLED_ERROR_MESSAGE } from "~/constants/customErrorMessage"
+import * as mailService from "~/features/mail/service"
 import * as growthbookLib from "~/lib/growthbook"
+import {
+  applyGrowthBookOverride,
+  mockFeatureFlags,
+} from "~/lib/growthbookOffline"
 import {
   JobFunction,
   MAX_DESIGNATION_LENGTH,
@@ -2821,6 +2828,140 @@ describe("user.router", () => {
 
       // Assert
       expect(result).toEqual({ userId: user.id, isMainPoc: true })
+    })
+  })
+
+  describe("setMainPoc nomination email", () => {
+    let sendEmail: MockInstance<typeof mailService.sendMainPocNominationEmail>
+
+    const setupNominee = async ({ isMainPoc = false } = {}) => {
+      const user = await setupUser({ email: TEST_EMAIL })
+      const permission = await setupEditorPermissions({
+        userId: user.id,
+        siteId,
+      })
+      await db
+        .updateTable("ResourcePermission")
+        .where("id", "=", permission.id)
+        .set({ isMainPoc })
+        .execute()
+      return user
+    }
+
+    beforeEach(async () => {
+      sendEmail = vi
+        .spyOn(mailService, "sendMainPocNominationEmail")
+        .mockResolvedValue()
+      applyGrowthBookOverride(
+        mockGrowthBook,
+        growthbookLib.IS_SITE_CONTACTS_ENABLED_FEATURE_KEY,
+        true,
+      )
+      await setupAdminPermissions({ userId: session.userId, siteId })
+    })
+
+    afterEach(() => {
+      vi.restoreAllMocks()
+      mockGrowthBook.setForcedFeatures(mockFeatureFlags)
+    })
+
+    it("should email the user when another Admin stars them", async () => {
+      // Arrange
+      const user = await setupNominee()
+      const nominator = await db
+        .selectFrom("User")
+        .where("id", "=", session.userId!)
+        .select(["name", "email"])
+        .executeTakeFirstOrThrow()
+      const site = await db
+        .selectFrom("Site")
+        .where("id", "=", siteId)
+        .select("name")
+        .executeTakeFirstOrThrow()
+
+      // Act
+      await caller.setMainPoc({ siteId, userId: user.id, isMainPoc: true })
+
+      // Assert
+      expect(sendEmail).toHaveBeenCalledExactlyOnceWith({
+        recipientEmail: TEST_EMAIL,
+        nominatorName: nominator.name,
+        nominatorEmail: nominator.email,
+        siteName: site.name,
+      })
+    })
+
+    it("should not email an Admin who stars themselves", async () => {
+      // Act
+      await caller.setMainPoc({
+        siteId,
+        userId: session.userId!,
+        isMainPoc: true,
+      })
+
+      // Assert
+      expect(sendEmail).not.toHaveBeenCalled()
+    })
+
+    it("should not email the user when their star is removed", async () => {
+      // Arrange
+      const user = await setupNominee({ isMainPoc: true })
+
+      // Act
+      await caller.setMainPoc({ siteId, userId: user.id, isMainPoc: false })
+
+      // Assert
+      expect(sendEmail).not.toHaveBeenCalled()
+    })
+
+    it("should not email the user again when they are already starred", async () => {
+      // Arrange
+      const user = await setupNominee({ isMainPoc: true })
+
+      // Act
+      await caller.setMainPoc({ siteId, userId: user.id, isMainPoc: true })
+
+      // Assert
+      expect(sendEmail).not.toHaveBeenCalled()
+    })
+
+    it("should not email the user when site contacts are disabled", async () => {
+      // Arrange
+      applyGrowthBookOverride(
+        mockGrowthBook,
+        growthbookLib.IS_SITE_CONTACTS_ENABLED_FEATURE_KEY,
+        false,
+      )
+      const user = await setupNominee()
+
+      // Act
+      await caller.setMainPoc({ siteId, userId: user.id, isMainPoc: true })
+
+      // Assert
+      expect(sendEmail).not.toHaveBeenCalled()
+    })
+
+    it("should still star the user when the email fails", async () => {
+      // Arrange
+      sendEmail.mockRejectedValue(new Error("Postman is down"))
+      const user = await setupNominee()
+
+      // Act
+      const result = await caller.setMainPoc({
+        siteId,
+        userId: user.id,
+        isMainPoc: true,
+      })
+
+      // Assert
+      expect(result).toEqual({ userId: user.id, isMainPoc: true })
+      const permission = await db
+        .selectFrom("ResourcePermission")
+        .where("userId", "=", user.id)
+        .where("deletedAt", "is", null)
+        .select("isMainPoc")
+        .executeTakeFirstOrThrow()
+      expect(permission.isMainPoc).toBe(true)
     })
   })
 

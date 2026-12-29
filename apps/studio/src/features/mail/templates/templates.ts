@@ -24,6 +24,7 @@ import type {
   GazetteDeletionEmailTemplateData,
   InvitationEmailTemplateData,
   LoginAlertEmailTemplateData,
+  MainPocNominationEmailTemplateData,
   OtpEmailTemplateData,
   PublishAlertContentPublisherEmailTemplateData,
   PublishAlertSiteAdminEmailTemplateData,
@@ -125,6 +126,26 @@ const loginAlertTemplate = (
 <p>We wanted to let you know that your account was accessed successfully.</p>
 <p>If this was you, no action is needed.</p>
 <p><strong>Note:</strong> You're receiving this notification because your account was logged into during a Singpass authentication outage. If you are not the one who logged in, please contact <a href="${ISOMER_SUPPORT_LINK}">${ISOMER_SUPPORT_EMAIL}</a> immediately.</p>
+<p>Best,</p>
+<p>Isomer team</p>`,
+  }
+}
+
+const mainPocNominationTemplate = (
+  data: MainPocNominationEmailTemplateData,
+): EmailTemplate => {
+  const { recipientEmail, nominatorName, nominatorEmail, siteName } = data
+  const nominator = nominatorName
+    ? `${nominatorName} (${nominatorEmail})`
+    : nominatorEmail
+
+  return {
+    subject: `[Isomer Studio] You're now a main point of contact for ${unescapeHtml(siteName)}`,
+    body: `<p>Hi ${recipientEmail},</p>
+<p>${nominator} has made you a main point of contact (POC) for ${siteName} on Isomer Studio.</p>
+<p>We contact the main POC first in an emergency, such as a security issue, and about important changes to your site.</p>
+<p>Please keep your phone number, job function and designation up to date. Log in to Isomer Studio and open Edit profile from your avatar menu: ${constructStudioRedirect()}</p>
+<p>If you shouldn't be the main POC, ask an Admin of ${siteName} to remove you.</p>
 <p>Best,</p>
 <p>Isomer team</p>`,
   }
@@ -511,6 +532,8 @@ const _templates = {
     invitationTemplate satisfies EmailTemplateFunction<InvitationEmailTemplateData>,
   loginAlert:
     loginAlertTemplate satisfies EmailTemplateFunction<LoginAlertEmailTemplateData>,
+  mainPocNomination:
+    mainPocNominationTemplate satisfies EmailTemplateFunction<MainPocNominationEmailTemplateData>,
   publishAlertContentPublisher:
     publishAlertContentPublisherTemplate satisfies EmailTemplateFunction<PublishAlertContentPublisherEmailTemplateData>,
   cancelSchedulePage:

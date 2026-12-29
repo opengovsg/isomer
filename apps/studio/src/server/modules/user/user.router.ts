@@ -1,9 +1,15 @@
 import { TRPCError } from "@trpc/server"
 import { pick } from "lodash-es"
 import { SINGPASS_DISABLED_ERROR_MESSAGE } from "~/constants/customErrorMessage"
-import { sendInvitation } from "~/features/mail/service"
+import {
+  sendInvitation,
+  sendMainPocNominationEmail,
+} from "~/features/mail/service"
 import { canResendInviteToUser } from "~/features/users/utils"
-import { getIsSingpassEnabled } from "~/lib/growthbook"
+import {
+  getIsSingpassEnabled,
+  IS_SITE_CONTACTS_ENABLED_FEATURE_KEY,
+} from "~/lib/growthbook"
 import {
   countUsersInputSchema,
   countUsersOutputSchema,
@@ -360,6 +366,7 @@ export const userRouter = router({
     }),
 
   setMainPoc: protectedProcedure
+    .meta({ rateLimitOptions: { max: 10, windowMs: 60 * 1000 } })
     .input(setMainPocInputSchema)
     .output(setMainPocOutputSchema)
     .mutation(async ({ ctx, input: { siteId, userId, isMainPoc } }) => {
@@ -379,7 +386,7 @@ export const userRouter = router({
       // Same eligibility as hasMainPoc, so every star counts towards it
       const user = await getUsersQuery({ siteId, adminType: "agency" })
         .where("ActiveUser.id", "=", userId)
-        .select("ActiveUser.id")
+        .select("ActiveUser.email")
         .executeTakeFirst()
 
       if (!user) {
@@ -389,14 +396,45 @@ export const userRouter = router({
         })
       }
 
-      const updatedPermission = await updateUserMainPoc({
+      const { before, after } = await updateUserMainPoc({
         byUserId: ctx.user.id,
         userId,
         siteId,
         isMainPoc,
       })
 
-      return pick(updatedPermission, ["userId", "isMainPoc"])
+      const result = pick(after, ["userId", "isMainPoc"])
+
+      // Only a star added by someone else is news to the user
+      const isNomination =
+        !before.isMainPoc && after.isMainPoc && userId !== ctx.user.id
+      if (!isNomination) {
+        return result
+      }
+
+      // The request-scoped instance has no attributes until we set them
+      await ctx.gb.setAttributes({ email: ctx.user.email })
+      if (!ctx.gb.isOn(IS_SITE_CONTACTS_ENABLED_FEATURE_KEY)) {
+        return result
+      }
+
+      try {
+        const { name: siteName } = await getSiteNameAndCodeBuildId(siteId)
+        await sendMainPocNominationEmail({
+          recipientEmail: user.email,
+          nominatorName: ctx.user.name,
+          nominatorEmail: ctx.user.email,
+          siteName,
+        })
+      } catch (error) {
+        // The star is already saved, so a failed email must not fail the request
+        ctx.logger.error(
+          { siteId, userId, error },
+          "Failed to send main POC nomination email",
+        )
+      }
+
+      return result
     }),
 
   hasMainPoc: protectedProcedure
