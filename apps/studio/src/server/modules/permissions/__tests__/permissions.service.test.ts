@@ -1907,23 +1907,23 @@ describe("updateUserMainPoc", () => {
     await resetTables("AuditLog", "ResourcePermission", "User", "Site")
   })
 
-  it("should not mark a permission that stopped being Admin", async () => {
-    // Arrange: a concurrent role change replaced the Admin permission
+  it("should mark the active permission, not one a role change removed", async () => {
+    // Arrange: a role change replaced the Admin permission with an Editor one
     const byUser = await setupUser({ email: "admin@example.com" })
     const user = await setupUser({ email: "test@example.com" })
     const { site } = await setupSite()
-    await setupAdminPermissions({
+    const removedPermission = await setupAdminPermissions({
       userId: user.id,
       siteId: site.id,
       isDeleted: true,
     })
-    await setupEditorPermissions({
+    const activePermission = await setupEditorPermissions({
       userId: user.id,
       siteId: site.id,
     })
 
     // Act
-    const result = updateUserMainPoc({
+    await updateUserMainPoc({
       byUserId: byUser.id,
       userId: user.id,
       siteId: site.id,
@@ -1931,19 +1931,17 @@ describe("updateUserMainPoc", () => {
     })
 
     // Assert
-    await expect(result).rejects.toThrow(
-      new TRPCError({
-        code: "NOT_FOUND",
-        message: "Admin permission not found",
-      }),
-    )
     const permissions = await db
       .selectFrom("ResourcePermission")
       .where("userId", "=", user.id)
       .select(["id", "isMainPoc"])
       .execute()
-    expect(permissions).toHaveLength(2)
-    expect(permissions.every(({ isMainPoc }) => !isMainPoc)).toBe(true)
+    expect(permissions).toEqual(
+      expect.arrayContaining([
+        { id: removedPermission.id, isMainPoc: false },
+        { id: activePermission.id, isMainPoc: true },
+      ]),
+    )
   })
 })
 

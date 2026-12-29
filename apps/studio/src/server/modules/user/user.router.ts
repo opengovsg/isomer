@@ -373,20 +373,13 @@ export const userRouter = router({
       // Same eligibility as hasMainPoc, so every star counts towards it
       const user = await getUsersQuery({ siteId, adminType: "agency" })
         .where("ActiveUser.id", "=", userId)
-        .select("ActiveResourcePermission.role")
+        .select("ActiveUser.id")
         .executeTakeFirst()
 
       if (!user) {
         throw new TRPCError({
           code: "NOT_FOUND",
           message: "User not found",
-        })
-      }
-
-      if (user.role !== RoleType.Admin) {
-        throw new TRPCError({
-          code: "BAD_REQUEST",
-          message: "Only Admins can be a main point of contact",
         })
       }
 
