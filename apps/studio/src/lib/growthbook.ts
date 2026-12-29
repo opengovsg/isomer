@@ -24,6 +24,9 @@ export const IS_CENTRAL_NOTIFICATION_BANNER_ENABLED_FEATURE_KEY =
 // registers anything uploaded while it is off.
 export const IS_ASSET_REGISTRY_ENABLED_FEATURE_KEY = "is-asset-registry-enabled"
 
+// Kill switch for /api/mcp. OFF by default.
+export const IS_MCP_ENABLED_FEATURE_KEY = "is-mcp-enabled"
+
 export const IS_SINGPASS_ENABLED_FEATURE_KEY_FALLBACK_VALUE = true
 
 interface GetIsSingpassEnabledProps {
