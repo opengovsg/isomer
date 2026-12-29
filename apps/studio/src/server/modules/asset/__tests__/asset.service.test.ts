@@ -85,6 +85,14 @@ describe("asset.service", () => {
       expect(result).toMatch(/^123\/[0-9a-f-]{36}\/test-file\.jpg$/)
     })
 
+    it("should replace characters a URL would read as a fragment or query", () => {
+      // Act
+      const result = getFileKey({ siteId: 123, fileName: "report#2?final.pdf" })
+
+      // Assert
+      expect(result).toMatch(/^123\/[0-9a-f-]{36}\/report-2-final\.pdf$/)
+    })
+
     it("should handle attempts at path traversal", () => {
       // Arrange
       const siteId = 123
