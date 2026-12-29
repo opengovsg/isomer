@@ -35,6 +35,7 @@ import {
   ProseSchema,
   StepsSchema,
   TableSchema,
+  TimelineSchema,
   UnorderedListSchema,
   VideoSchema,
 } from "~/interfaces"
@@ -55,6 +56,7 @@ export const IsomerComplexComponentsMap = {
   contentpic: ContentpicSchema,
   keystatistics: KeyStatisticsSchema,
   steps: StepsSchema,
+  timeline: TimelineSchema,
   map: MapSchema,
   audio: AudioSchema,
   video: VideoSchema,

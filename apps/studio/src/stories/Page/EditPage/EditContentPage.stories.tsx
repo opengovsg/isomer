@@ -1,3 +1,4 @@
+import type { IsomerComponent } from "@opengovsg/isomer-components"
 import type { Meta, StoryObj } from "@storybook/nextjs-vite"
 import type { Editor } from "@tiptap/react"
 import { expect, userEvent, waitFor, within } from "storybook/test"
@@ -127,6 +128,91 @@ export const SaveToast: Story = {
       name: /Save changes/i,
     })
     await userEvent.click(saveButton)
+  },
+}
+
+const TIMELINE_BLOCK: IsomerComponent = {
+  type: "timeline",
+  title: "This is a timeline block",
+  subtitle: "The first decade.",
+  entries: [
+    {
+      date: "1981",
+      imageSrc: "https://placehold.co/900x600",
+      imageAlt: "Passengers in the departure hall on opening day",
+      imageCaption: "Image source: National Archives",
+      title: "The first terminal opens",
+      description: "Passengers use it from July.",
+    },
+    {
+      date: "1984",
+      title: "The authority becomes a statutory board",
+    },
+    {
+      date: "1990",
+      title: "A second terminal",
+      description: "The second terminal opens.",
+    },
+  ],
+}
+
+const TIMELINE_HANDLERS = [
+  pageHandlers.readPageAndBlob.content([TIMELINE_BLOCK]),
+  ...COMMON_HANDLERS,
+]
+
+export const EditTimeline: Story = {
+  parameters: { msw: { handlers: TIMELINE_HANDLERS } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const button = await canvas.findByRole("button", {
+      name: /This is a timeline block/i,
+    })
+    await userEvent.click(button)
+    await canvas.findByText(/You can add up to 30 entries/i)
+  },
+}
+
+export const EditTimelineEntry: Story = {
+  parameters: { msw: { handlers: TIMELINE_HANDLERS } },
+  play: async (context) => {
+    await EditTimeline.play?.(context)
+    const canvas = within(context.canvasElement)
+    const entryButton = await canvas.findByRole("button", { name: /1981/i })
+    await userEvent.click(entryButton)
+    await canvas.findByRole("textbox", { name: /date/i })
+  },
+}
+
+// An entry with an image and no alternate text can't be saved.
+export const EditTimelineEntryMissingAltText: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        pageHandlers.readPageAndBlob.content([
+          {
+            type: "timeline",
+            entries: [
+              {
+                date: "1986",
+                imageSrc: "https://placehold.co/900x600",
+                title: "Work starts on a second runway",
+              },
+            ],
+          },
+        ]),
+        ...COMMON_HANDLERS,
+      ],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    // With no title, the block is listed as "Timeline".
+    const button = await canvas.findByRole("button", { name: /^Timeline/i })
+    await userEvent.click(button)
+    const entryButton = await canvas.findByRole("button", { name: /1986/i })
+    await userEvent.click(entryButton)
+    await canvas.findByText(/Alternate text cannot be empty/i)
   },
 }
 

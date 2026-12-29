@@ -3,7 +3,11 @@ import type { Simplify } from "type-fest"
 import type { IsomerSiteProps } from "~/types"
 import { Type } from "@sinclair/typebox"
 import { IMAGE_ACCEPTED_MIME_TYPE_MAPPING } from "~/constants/image"
-import { LINK_HREF_PATTERN, NON_EMPTY_STRING_REGEX } from "~/utils/validation"
+import {
+  LINK_HREF_PATTERN,
+  NON_EMPTY_STRING_ERROR_MESSAGE,
+  NON_EMPTY_STRING_REGEX,
+} from "~/utils/validation"
 
 import {
   HERO_ACTION_LAYOUT_FORMAT,
@@ -34,9 +38,7 @@ function heroContentFields(descriptions: { title: string; subtitle: string }) {
       description: descriptions.title,
       maxLength: 100,
       pattern: NON_EMPTY_STRING_REGEX,
-      errorMessage: {
-        pattern: "cannot be empty or contain only spaces",
-      },
+      errorMessage: NON_EMPTY_STRING_ERROR_MESSAGE,
     }),
     subtitle: Type.Optional(
       IsomerString({
@@ -126,16 +128,12 @@ const HeroGradientQuickLinksItemSchema = Type.Object({
   title: IsomerString({
     title: "Title",
     pattern: NON_EMPTY_STRING_REGEX,
-    errorMessage: {
-      pattern: "cannot be empty or contain only spaces",
-    },
+    errorMessage: NON_EMPTY_STRING_ERROR_MESSAGE,
   }),
   description: IsomerString({
     title: "Description",
     pattern: NON_EMPTY_STRING_REGEX,
-    errorMessage: {
-      pattern: "cannot be empty or contain only spaces",
-    },
+    errorMessage: NON_EMPTY_STRING_ERROR_MESSAGE,
   }),
   buttonUrl: Type.String({
     title: "Call-to-action destination",
@@ -190,9 +188,7 @@ const HeroGradientQuickLinksLayoutSchema = Type.Object(
         IsomerString({
           title: "Title",
           pattern: NON_EMPTY_STRING_REGEX,
-          errorMessage: {
-            pattern: "cannot be empty or contain only spaces",
-          },
+          errorMessage: NON_EMPTY_STRING_ERROR_MESSAGE,
         }),
       ),
       showIcon: Type.Boolean({

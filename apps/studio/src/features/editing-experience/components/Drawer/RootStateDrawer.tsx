@@ -199,6 +199,14 @@ export default function RootStateDrawer() {
     siteId,
   })
   const disableBlocks = isPreviewingIndexPage || !!scheduledAt
+  // Paired with "block_added" in ComponentSelector, so we can tell whether
+  // editors who open the block picker go on to choose a block.
+  const openBlockPicker = () => {
+    captureSiteEvent("block_picker_opened", siteId, {
+      layout: savedPageState.layout,
+    })
+    setDrawerState({ state: "addBlock" })
+  }
   const utils = trpc.useUtils()
   const { isAdmin: isUserIsomerAdmin } = useIsUserIsomerAdmin({
     roles: [IsomerAdminRole.Core, IsomerAdminRole.Migrator],
@@ -528,7 +536,7 @@ export default function RootStateDrawer() {
                           flexShrink={0}
                           leftIcon={<BiPlusCircle fontSize="1.25rem" />}
                           variant="clear"
-                          onClick={() => setDrawerState({ state: "addBlock" })}
+                          onClick={openBlockPicker}
                         >
                           Add block
                         </Button>
@@ -576,9 +584,7 @@ export default function RootStateDrawer() {
                                     <Button
                                       variant="outline"
                                       w="100%"
-                                      onClick={() =>
-                                        setDrawerState({ state: "addBlock" })
-                                      }
+                                      onClick={openBlockPicker}
                                       leftIcon={
                                         <Icon as={BiPlus} fontSize="1.25rem" />
                                       }
