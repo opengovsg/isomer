@@ -1,4 +1,4 @@
-import type { JobFunction } from "~/schemas/user"
+import type { JobFunction, UserOrderByOption } from "~/schemas/user"
 
 export const JOB_FUNCTION_OPTION_LABELS: Record<JobFunction, string> = {
   ItOfficer: "IT officer",
@@ -22,3 +22,8 @@ export const getJobFunctionTagLabel = (value: string) =>
   isKnownJobFunction(value) ? JOB_FUNCTION_TAG_LABELS[value] : value
 
 export const MAIN_POC_DESCRIPTION = "People we contact first in an emergency"
+
+export const USER_TABLE_SORT_OPTIONS: Record<UserOrderByOption, string> = {
+  email: "Email",
+  role: "Role",
+}

@@ -1,8 +1,18 @@
 import { TRPCError } from "@trpc/server"
+import { sortBy } from "lodash-es"
 import { delay } from "msw"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 import { trpcMsw } from "../mockTrpc"
+
+// Mirrors the server: RoleType is declared Admin, Editor, Publisher
+const sortUsers = <User extends { role: RoleType }>(
+  orderBy: string | undefined,
+  users: User[],
+) =>
+  orderBy === "role"
+    ? sortBy(users, ({ role }) => Object.values(RoleType).indexOf(role))
+    : users
 
 export const userHandlers = {
   count: {
@@ -17,8 +27,8 @@ export const userHandlers = {
   },
   list: {
     users: () => {
-      return trpcMsw.user.list.query(() => {
-        return [
+      return trpcMsw.user.list.query(({ input }) => {
+        return sortUsers(input.orderBy, [
           {
             id: "1",
             name: "Government Editor",
@@ -96,7 +106,7 @@ export const userHandlers = {
             createdAt: new Date(),
             lastLoginAt: null,
           },
-        ]
+        ])
       })
     },
     // Phone is only returned to core Isomer admins

@@ -1,18 +1,17 @@
-import type { ResourceOrderByOption } from "~/schemas/resource"
 import { HStack, Text } from "@chakra-ui/react"
 import { Menu } from "@opengovsg/design-system-react"
 
-import { RESOURCE_TABLE_SORT_OPTIONS } from "./constants"
-
-interface ResourceSortMenuProps {
-  value: ResourceOrderByOption
-  onChange: (option: ResourceOrderByOption) => void
+interface SortMenuProps<Option extends string> {
+  options: Record<Option, string>
+  value: Option
+  onChange: (option: Option) => void
 }
 
-export const ResourceSortMenu = ({
+export const SortMenu = <Option extends string>({
+  options,
   value,
   onChange,
-}: ResourceSortMenuProps): JSX.Element => (
+}: SortMenuProps<Option>): JSX.Element => (
   <HStack>
     <Text textStyle="caption-1" color="base.content.default">
       Sort by:
@@ -29,15 +28,12 @@ export const ResourceSortMenu = ({
             fontSize="0.75rem"
             isOpen={isOpen}
           >
-            {RESOURCE_TABLE_SORT_OPTIONS[value]}
+            {options[value]}
           </Menu.Button>
           <Menu.List pt="0.75rem" pb="0.5rem">
-            {Object.entries(RESOURCE_TABLE_SORT_OPTIONS).map(
+            {(Object.entries(options) as [Option, string][]).map(
               ([option, label]) => (
-                <Menu.Item
-                  key={option}
-                  onClick={() => onChange(option as ResourceOrderByOption)}
-                >
+                <Menu.Item key={option} onClick={() => onChange(option)}>
                   {label}
                 </Menu.Item>
               ),

@@ -1404,6 +1404,32 @@ describe("user.router", () => {
         "charlie@example.gov.sg",
       ])
     })
+
+    it("should sort by role, Admins first, then by email", async () => {
+      // Arrange
+      await setupEditorPermissions({ userId: session.userId, siteId })
+      const publisher = await setupUser({ email: "alice@example.gov.sg" })
+      const laterAdmin = await setupUser({ email: "zack@example.gov.sg" })
+      const earlierAdmin = await setupUser({ email: "mike@example.gov.sg" })
+      await setupPublisherPermissions({ userId: publisher.id, siteId })
+      await setupAdminPermissions({ userId: laterAdmin.id, siteId })
+      await setupAdminPermissions({ userId: earlierAdmin.id, siteId })
+
+      // Act
+      const result = await caller.list({ siteId, orderBy: "role" })
+
+      // Assert
+      expect(result.map(({ role }) => role)).toEqual([
+        RoleType.Admin,
+        RoleType.Admin,
+        RoleType.Editor,
+        RoleType.Publisher,
+      ])
+      expect(result.map(({ email }) => email).slice(0, 2)).toEqual([
+        "mike@example.gov.sg",
+        "zack@example.gov.sg",
+      ])
+    })
   })
 
   describe("count", () => {

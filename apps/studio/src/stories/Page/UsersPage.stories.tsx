@@ -55,6 +55,35 @@ export const Admin: Story = {
   },
 }
 
+// Sorting by role lists Admins first, then Editors, then Publishers.
+export const AdminSortByRole: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        ...ADMIN_HANDLERS,
+        resourceHandlers.getRolesFor.admin(),
+        userHandlers.list.users(),
+      ],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement)
+    await screen.findByText("Government Editor")
+
+    await userEvent.click(screen.getByRole("button", { name: "Email" }))
+    await userEvent.click(
+      await within(canvasElement.ownerDocument.body).findByRole("menuitem", {
+        name: "Role",
+      }),
+    )
+
+    await waitFor(() =>
+      expect(screen.getAllByRole("row")[1]).toHaveTextContent("Admin User"),
+    )
+    await expect(screen.getByRole("button", { name: "Role" })).toBeVisible()
+  },
+}
+
 export const Publisher: Story = {
   parameters: {
     msw: {

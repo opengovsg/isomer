@@ -1,5 +1,5 @@
 import type { StockFeatures } from "@tanstack/react-table"
-import type { AdminType } from "~/schemas/user"
+import type { AdminType, UserOrderByOption } from "~/schemas/user"
 import { Badge, HStack, Icon, Text, VStack, Wrap } from "@chakra-ui/react"
 import { useFeatureValue } from "@growthbook/growthbook-react"
 import { TouchableTooltip } from "@opengovsg/design-system-react"
@@ -9,10 +9,11 @@ import {
   stockFeatures,
   useTable,
 } from "@tanstack/react-table"
-import { useContext, useMemo } from "react"
+import { useContext, useMemo, useState } from "react"
 import { BiInfoCircle } from "react-icons/bi"
 import { TableHeader } from "~/components/Datatable"
 import { Datatable } from "~/components/Datatable/Datatable"
+import { SortMenu } from "~/components/SortMenu"
 import { UserManagementContext } from "~/features/users"
 import { useIsUserIsomerAdmin } from "~/hooks/useIsUserIsomerAdmin"
 import { useTablePagination } from "~/hooks/useTablePagination"
@@ -21,7 +22,11 @@ import { trpc } from "~/utils/trpc"
 import { IsomerAdminRole } from "~prisma/generated/generatedEnums"
 
 import type { UserTableData } from "./types"
-import { getJobFunctionTagLabel, MAIN_POC_DESCRIPTION } from "../../constants"
+import {
+  getJobFunctionTagLabel,
+  MAIN_POC_DESCRIPTION,
+  USER_TABLE_SORT_OPTIONS,
+} from "../../constants"
 import { LastLoginCell } from "./LastLoginCell"
 import { MainPocCell } from "./MainPocCell"
 import { UserTableEmptyState } from "./UserTableEmptyState"
@@ -206,6 +211,7 @@ export const UserTable = ({ siteId, adminType }: UserTableProps) => {
     IS_SITE_CONTACTS_ENABLED_FEATURE_KEY,
     false,
   )
+  const [orderBy, setOrderBy] = useState<UserOrderByOption>("email")
 
   const columns = useMemo(
     () =>
@@ -240,6 +246,7 @@ export const UserTable = ({ siteId, adminType }: UserTableProps) => {
     {
       siteId,
       adminType,
+      orderBy,
       limit,
       offset: skip,
     },
@@ -263,22 +270,37 @@ export const UserTable = ({ siteId, adminType }: UserTableProps) => {
   })
 
   return (
-    <Datatable
-      pagination
-      isFetching={isFetching || isCountLoading}
-      instance={tableInstance}
-      sx={{
-        tableLayout: "auto",
-        overflowX: "auto",
-      }}
-      totalRowCount={totalRowCount}
-      emptyPlaceholder={
-        <UserTableEmptyState
-          siteId={siteId}
-          promptAddUser={adminType === "agency"}
-          colSpan={columns.length}
-        />
-      }
-    />
+    <>
+      {/* Isomer admins all have the Admin role, so there is nothing to sort */}
+      {adminType === "agency" && (
+        <HStack justifyContent="flex-end" px="0.75rem" mb="0.5rem">
+          <SortMenu
+            options={USER_TABLE_SORT_OPTIONS}
+            value={orderBy}
+            onChange={(option) => {
+              setOrderBy(option)
+              onPaginationChange((old) => ({ ...old, pageIndex: 0 }))
+            }}
+          />
+        </HStack>
+      )}
+      <Datatable
+        pagination
+        isFetching={isFetching || isCountLoading}
+        instance={tableInstance}
+        sx={{
+          tableLayout: "auto",
+          overflowX: "auto",
+        }}
+        totalRowCount={totalRowCount}
+        emptyPlaceholder={
+          <UserTableEmptyState
+            siteId={siteId}
+            promptAddUser={adminType === "agency"}
+            colSpan={columns.length}
+          />
+        }
+      />
+    </>
   )
 }
