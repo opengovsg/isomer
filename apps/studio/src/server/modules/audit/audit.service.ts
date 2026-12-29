@@ -224,12 +224,13 @@ export type AssetEventLogProps = {
     by: AuditActor
     ip?: string
     siteId: Site["id"]
+    metadata?: Record<string, unknown>
   }
 }[keyof AssetEventDeltaMap]
 
 export const logAssetEvent: AuditLogger<AssetEventLogProps> = async (
   tx,
-  { eventType, delta, by, ip, siteId },
+  { eventType, delta, by, ip, siteId, metadata = {} },
 ) => {
   await tx
     .insertInto("AuditLog")
@@ -239,7 +240,7 @@ export const logAssetEvent: AuditLogger<AssetEventLogProps> = async (
       delta,
       userId: by.id,
       ipAddress: ip,
-      metadata: {},
+      metadata,
     })
     .execute()
 }
