@@ -92,6 +92,8 @@ else
   else
     echo "Branch cache miss; cloning from GitHub (branch=$ISOMER_BUILD_REPO_BRANCH)"
     DEPLOY_KEY_FILE=$(mktemp)
+    # `set -e` skips the rm below if the clone fails.
+    trap 'rm -f "$DEPLOY_KEY_FILE"' EXIT
     if aws ssm get-parameter --name "$ISOMER_DEPLOY_KEY_PARAM" --with-decryption \
       --query Parameter.Value --output text >"$DEPLOY_KEY_FILE"; then
       KNOWN_HOSTS_FILE=$(mktemp)
