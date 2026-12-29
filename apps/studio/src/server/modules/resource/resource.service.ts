@@ -89,6 +89,23 @@ export const defaultResourceSelect = [
   "Resource.scheduledAction",
 ] satisfies SelectExpression<DB, "Resource">[]
 
+// Content saves only touch the draft Blob, and a folder's content lives on its
+// IndexPage, so Resource.updatedAt alone misses most edits. Reordering a
+// folder's children saves its IndexPage, so it counts too. GREATEST skips NULLs.
+export const lastEditedAt = sql<Date>`GREATEST(
+  "Resource"."updatedAt",
+  (SELECT "updatedAt" FROM "Blob" WHERE "Blob"."id" = "Resource"."draftBlobId"),
+  (
+    SELECT GREATEST("indexPage"."updatedAt", "indexBlob"."updatedAt")
+    FROM "Resource" AS "indexPage"
+    LEFT JOIN "Blob" AS "indexBlob" ON "indexBlob"."id" = "indexPage"."draftBlobId"
+    WHERE "indexPage"."siteId" = "Resource"."siteId"
+      AND "indexPage"."parentId" = "Resource"."id"
+      AND "indexPage"."type" = ${ResourceType.IndexPage}
+      AND "Resource"."type" IN (${ResourceType.Folder}, ${ResourceType.Collection})
+  )
+)`
+
 // Shared by any query listing rows from the `Resource` table (e.g. folder/root
 // listings, collection item listings) so they sort identically and paginate
 // deterministically. `id` is used as the final tie-breaker
@@ -112,10 +129,49 @@ export const applyResourceOrderBy = <O>(
         .orderBy("Resource.id", "asc")
     case "updated-desc":
     default:
-      return query
-        .orderBy("Resource.updatedAt", "desc")
-        .orderBy("Resource.id", "asc")
+      return query.orderBy(lastEditedAt, "desc").orderBy("Resource.id", "asc")
   }
+}
+
+export const paginateChildren = async <O>(
+  query: SelectQueryBuilder<DB, "Resource", O>,
+  { offset, limit }: { offset: number; limit: number },
+) => {
+  const rows = await query
+    .select((eb) => [
+      "Resource.title",
+      "Resource.permalink",
+      "Resource.type",
+      "Resource.id",
+      "Resource.parentId",
+      eb.fn.countAll<string>().over().as("totalCount"),
+    ])
+    .offset(offset)
+    .limit(limit)
+    .execute()
+  const totalCount = await countChildren(query, rows[0]?.totalCount)
+
+  return {
+    items: rows.map(({ totalCount: _totalCount, ...item }) => item),
+    nextOffset: offset + limit < totalCount ? offset + limit : null,
+    totalCount,
+  }
+}
+
+// The window count rides on returned rows, so an out-of-range page needs its own count
+const countChildren = async <O>(
+  query: SelectQueryBuilder<DB, "Resource", O>,
+  windowCount: string | undefined,
+) => {
+  if (windowCount !== undefined) {
+    return Number(windowCount)
+  }
+
+  const result = await query
+    .clearOrderBy()
+    .select((eb) => eb.fn.countAll<string>().as("totalCount"))
+    .executeTakeFirst()
+  return Number(result?.totalCount ?? 0)
 }
 
 // Correlated subquery for the "last published on" tooltip. Deliberately not
@@ -2675,12 +2731,8 @@ const getResourcesWithLastUpdatedAt = ({ siteId }: { siteId: number }) => {
       "Resource.title",
       "Resource.type",
       "Resource.parentId",
-      // To handle cases where either the resource or the blob is updated
-      sql<Date | null>`GREATEST("Resource"."updatedAt", "Blob"."updatedAt")`.as(
-        "lastUpdatedAt",
-      ),
+      lastEditedAt.as("lastUpdatedAt"),
     ])
-    .leftJoin("Blob", "Resource.draftBlobId", "Blob.id")
     .where("Resource.siteId", "=", siteId)
 }
 

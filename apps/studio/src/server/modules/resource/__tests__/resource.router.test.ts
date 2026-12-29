@@ -493,6 +493,30 @@ describe("resource.router", async () => {
       )
     })
 
+    it("should sort folders and collections together when orderBy is title-asc", async () => {
+      // Arrange
+      const { site } = await setupSite()
+      await setupEditorPermissions({ siteId: site.id, userId: session.userId })
+      await setupFolder({ siteId: site.id, title: "Charlie", permalink: "c" })
+      await setupCollection({ siteId: site.id, title: "alpha", permalink: "a" })
+      await setupFolder({ siteId: site.id, title: "Bravo", permalink: "b" })
+
+      // Act
+      const result = await caller.getFolderChildrenOf({
+        siteId: String(site.id),
+        resourceId: null,
+        orderBy: "title-asc",
+      })
+
+      // Assert
+      expect(result.items.map(({ title }) => title)).toEqual([
+        "alpha",
+        "Bravo",
+        "Charlie",
+      ])
+      expect(result.totalCount).toBe(3)
+    })
+
     it.skip("should throw 403 if user does not have read access to resource", async () => {})
   })
 
@@ -1060,6 +1084,245 @@ describe("resource.router", async () => {
             "You do not have sufficient permissions to perform this action",
         }),
       )
+    })
+
+    it("should list the most recently edited first when orderBy is updated-desc, counting content edits", async () => {
+      // Arrange
+      const { site } = await setupSite()
+      await setupEditorPermissions({ siteId: site.id, userId: session.userId })
+      const { page: first, blob: firstBlob } = await setupPageResource({
+        siteId: site.id,
+        resourceType: "Page",
+        permalink: "first",
+      })
+      const { page: second } = await setupPageResource({
+        siteId: site.id,
+        resourceType: "Page",
+        permalink: "second",
+      })
+      // Content saves only touch the Blob, never the Resource row
+      await db
+        .updateTable("Blob")
+        .set({ content: firstBlob.content })
+        .where("id", "=", firstBlob.id)
+        .execute()
+
+      // Act
+      const result = await caller.getChildrenOf({
+        siteId: String(site.id),
+        resourceId: null,
+        orderBy: "updated-desc",
+      })
+
+      // Assert
+      expect(result.items.map(({ id }) => id)).toEqual([first.id, second.id])
+    })
+
+    it("should rank a folder by its index page edits, including child reordering, but not its child pages' edits", async () => {
+      // Arrange
+      const { site } = await setupSite()
+      await setupEditorPermissions({ siteId: site.id, userId: session.userId })
+      const { folder: folderWithIndex } = await setupFolder({
+        siteId: site.id,
+        permalink: "with-index",
+      })
+      const { blob: indexBlob } = await setupPageResource({
+        siteId: site.id,
+        resourceType: "IndexPage",
+        parentId: folderWithIndex.id,
+      })
+      const { folder: folderWithChild } = await setupFolder({
+        siteId: site.id,
+        permalink: "with-child",
+      })
+      const { blob: childBlob } = await setupPageResource({
+        siteId: site.id,
+        resourceType: "Page",
+        parentId: folderWithChild.id,
+      })
+      const { page } = await setupPageResource({
+        siteId: site.id,
+        resourceType: "Page",
+        permalink: "page",
+      })
+      // Reordering a folder's children saves childrenPagesOrdering to its index page
+      await db
+        .updateTable("Blob")
+        .set({
+          content: {
+            ...indexBlob.content,
+            content: [
+              {
+                type: "childrenpages",
+                childrenPagesOrdering: [],
+                variant: "boxes",
+                showSummary: false,
+                showThumbnail: false,
+              },
+            ],
+          },
+        })
+        .where("id", "=", indexBlob.id)
+        .execute()
+      await db
+        .updateTable("Blob")
+        .set({ content: childBlob.content })
+        .where("id", "=", childBlob.id)
+        .execute()
+
+      // Act
+      const result = await caller.getChildrenOf({
+        siteId: String(site.id),
+        resourceId: null,
+        orderBy: "updated-desc",
+      })
+
+      // Assert
+      expect(result.items.map(({ id }) => id)).toEqual([
+        folderWithIndex.id,
+        page.id,
+        folderWithChild.id,
+      ])
+    })
+
+    it("should sort across types without grouping them when orderBy is title-asc", async () => {
+      // Arrange
+      const { site } = await setupSite()
+      await setupEditorPermissions({ siteId: site.id, userId: session.userId })
+      await setupCollection({ siteId: site.id, title: "Charlie" })
+      await setupPageResource({
+        siteId: site.id,
+        resourceType: "Page",
+        title: "alpha",
+        permalink: "alpha",
+      })
+      await setupFolder({ siteId: site.id, title: "Bravo" })
+
+      // Act
+      const result = await caller.getChildrenOf({
+        siteId: String(site.id),
+        resourceId: null,
+        orderBy: "title-asc",
+      })
+
+      // Assert
+      expect(result.items.map(({ title }) => title)).toEqual([
+        "alpha",
+        "Bravo",
+        "Charlie",
+      ])
+    })
+
+    it("should sort by permalink when orderBy is permalink-asc", async () => {
+      // Arrange
+      const { site } = await setupSite()
+      await setupEditorPermissions({ siteId: site.id, userId: session.userId })
+      await setupPageResource({
+        siteId: site.id,
+        resourceType: "Page",
+        title: "A page",
+        permalink: "zulu",
+      })
+      await setupFolder({
+        siteId: site.id,
+        title: "Z folder",
+        permalink: "alpha",
+      })
+
+      // Act
+      const result = await caller.getChildrenOf({
+        siteId: String(site.id),
+        resourceId: null,
+        orderBy: "permalink-asc",
+      })
+
+      // Assert
+      expect(result.items.map(({ permalink }) => permalink)).toEqual([
+        "alpha",
+        "zulu",
+      ])
+    })
+
+    it("should list by type, then title, when orderBy is omitted", async () => {
+      // Arrange: the directory sidebar omits orderBy and relies on this order
+      const { site } = await setupSite()
+      await setupEditorPermissions({ siteId: site.id, userId: session.userId })
+      // Created last so neither Recently edited nor Alphabetical puts Zulu first
+      await setupPageResource({
+        siteId: site.id,
+        resourceType: "Page",
+        title: "Zulu",
+        permalink: "zulu",
+      })
+      await setupFolder({ siteId: site.id, title: "Alpha", permalink: "alpha" })
+
+      // Act
+      const result = await caller.getChildrenOf({
+        siteId: String(site.id),
+        resourceId: null,
+        includeSearchPage: false,
+      })
+
+      // Assert
+      expect(result.items.map(({ title }) => title)).toEqual(["Zulu", "Alpha"])
+    })
+
+    it("should return the total count of children on every page", async () => {
+      // Arrange
+      const { site } = await setupSite()
+      await setupEditorPermissions({ siteId: site.id, userId: session.userId })
+      for (const permalink of ["a", "b", "c"]) {
+        await setupPageResource({
+          siteId: site.id,
+          resourceType: "Page",
+          permalink,
+        })
+      }
+
+      // Act
+      const firstPage = await caller.getChildrenOf({
+        siteId: String(site.id),
+        resourceId: null,
+        limit: 2,
+      })
+      const lastPage = await caller.getChildrenOf({
+        siteId: String(site.id),
+        resourceId: null,
+        limit: 2,
+        cursor: 2,
+      })
+
+      // Assert
+      expect(firstPage).toMatchObject({ nextOffset: 2, totalCount: 3 })
+      expect(lastPage).toMatchObject({ nextOffset: null, totalCount: 3 })
+      expect(lastPage.items).toHaveLength(1)
+    })
+
+    it("should return the true total count when cursor is past the end", async () => {
+      // Arrange
+      const { site } = await setupSite()
+      await setupEditorPermissions({ siteId: site.id, userId: session.userId })
+      for (const permalink of ["a", "b"]) {
+        await setupPageResource({
+          siteId: site.id,
+          resourceType: "Page",
+          permalink,
+        })
+      }
+
+      // Act
+      const result = await caller.getChildrenOf({
+        siteId: String(site.id),
+        resourceId: null,
+        cursor: 100,
+      })
+
+      // Assert
+      expect(result).toMatchObject({
+        items: [],
+        nextOffset: null,
+        totalCount: 2,
+      })
     })
 
     it.skip("should throw 403 if user does not have read access to resource", async () => {})

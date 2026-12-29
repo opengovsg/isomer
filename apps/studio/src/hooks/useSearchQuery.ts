@@ -25,6 +25,8 @@ export const useSearchQuery = ({
     },
     {
       getNextPageParam: (lastPage) => lastPage.nextOffset,
+      // Ties rank by last edit, so a save must show on the next search
+      staleTime: 0,
     },
   )
 

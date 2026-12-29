@@ -1,6 +1,9 @@
-import type { ResourceItemContent } from "~/schemas/resource"
+import type {
+  ResourceItemContent,
+  ResourceOrderByOption,
+} from "~/schemas/resource"
 import { chunk } from "lodash-es"
-import { useRef } from "react"
+import { useEffect, useRef } from "react"
 import { MAX_BATCH_RESOURCE_IDS } from "~/schemas/resource"
 import { trpc } from "~/utils/trpc"
 
@@ -12,6 +15,7 @@ interface UseResourceQueryProps {
   parentDest: ResourceItemContent | undefined
   isResourceHighlighted: boolean
   showOnlyContainers: boolean
+  orderBy: ResourceOrderByOption
   resourceIds?: ResourceItemContent["id"][]
 }
 
@@ -21,26 +25,35 @@ export const useResourceQuery = ({
   parentDest,
   isResourceHighlighted,
   showOnlyContainers,
+  orderBy,
   resourceIds,
 }: UseResourceQueryProps) => {
   const queryFn = showOnlyContainers
     ? trpc.resource.getFolderChildrenOf.useInfiniteQuery
     : trpc.resource.getChildrenOf.useInfiniteQuery
   const {
-    data: { pages } = { pages: [{ items: [], nextOffset: null }] },
+    data: { pages } = {
+      pages: [{ items: [], nextOffset: null, totalCount: 0 }],
+    },
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
     isLoading: isLoadingChildren,
+    isError: isChildrenError,
+    isFetching: isFetchingChildren,
+    refetch: refetchChildren,
   } = queryFn(
     {
       resourceId:
         (isResourceHighlighted ? parentDest?.id : moveDest?.id) ?? null,
       siteId: String(siteId),
       limit: MAX_BATCH_RESOURCE_IDS,
+      orderBy,
     },
     {
       getNextPageParam: (lastPage) => lastPage.nextOffset,
+      // Ranked by last edit, so a save elsewhere must show on the next open
+      staleTime: 0,
     },
   )
 
@@ -52,9 +65,18 @@ export const useResourceQuery = ({
   // rather than being re-queried on every render within the same mount.
   const ancestryCacheRef = useRef<Map<string, ResourceItemContent[]>>(new Map())
 
-  const allBrowseIds = pages
-    .flatMap(({ items }) => items)
-    .map((item) => item.id)
+  const loadedIds = pages.flatMap(({ items }) => items).map((item) => item.id)
+  const allBrowseIds = [...new Set(loadedIds)]
+
+  // A save between Load-more requests can move an unseen item above the loaded
+  // pages, pushing a loaded row onto the next page and hiding the saved item.
+  // Refetching every loaded page from offset 0 brings it back.
+  const hasShiftedPages = allBrowseIds.length !== loadedIds.length
+  useEffect(() => {
+    if (hasShiftedPages && !isFetchingChildren) {
+      void refetchChildren()
+    }
+  }, [hasShiftedPages, isFetchingChildren, refetchChildren])
 
   const idsToFetch = useResourceIdsFromSearch
     ? (resourceIds ?? [])
@@ -82,36 +104,47 @@ export const useResourceQuery = ({
   // the picker can offer a retry instead of displaying partial results.
   const hasAncestryError = ancestryQueries.some((query) => query.isError)
 
-  // Merge completed query results into the cache so subsequent renders (and
-  // subsequent Load-more clicks) don't re-query the same ids. The mutation is
-  // idempotent (same id → same stack), so repeating it is safe.
-  if (!isFetchingAncestry && !hasAncestryError && !useResourceIdsFromSearch) {
+  // Search ranking must survive the unordered ancestry rows, so search gets a
+  // fresh map read in resourceIds order. Browse merges into the cache so later
+  // Load-more clicks don't re-query the same ids (same id → same stack).
+  const stacksById = useResourceIdsFromSearch
+    ? new Map<string, ResourceItemContent[]>()
+    : ancestryCacheRef.current
+  if (!isFetchingAncestry && !hasAncestryError) {
     for (const query of ancestryQueries) {
       for (const stack of query.data ?? []) {
         // Stacks are ordered root → ... → self, so the resource the stack
         // was requested for is the last element, not the first.
         const self = lastResourceItemInAncestryStack(stack)
-        if (self) ancestryCacheRef.current.set(self.id, stack)
+        if (self) stacksById.set(self.id, stack)
       }
     }
   }
 
+  // Search doesn't use the children list, so its failure only blocks browsing
+  const hasListError = !useResourceIdsFromSearch && isChildrenError
+  const hasError = hasListError || hasAncestryError
+
   const resourceItemsWithAncestryStack =
-    isLoadingChildren || isFetchingAncestry || hasAncestryError
+    isLoadingChildren || isFetchingAncestry || hasError
       ? undefined
-      : useResourceIdsFromSearch
-        ? ancestryQueries.flatMap((query) => query.data ?? [])
-        : allBrowseIds
-            .map((id) => ancestryCacheRef.current.get(id))
-            .filter(
-              (stack): stack is ResourceItemContent[] => stack !== undefined,
-            )
+      : (useResourceIdsFromSearch ? (resourceIds ?? []) : allBrowseIds)
+          .map((id) => stacksById.get(id))
+          .filter(
+            (stack): stack is ResourceItemContent[] => stack !== undefined,
+          )
 
   return {
     resourceItemsWithAncestryStack,
-    hasAncestryError,
-    isRetryingAncestry: ancestryQueries.some((query) => query.isFetching),
-    retryAncestry: () => {
+    totalCount:
+      isLoadingChildren || hasListError ? undefined : pages[0]?.totalCount,
+    hasError,
+    isRetrying:
+      isFetchingChildren || ancestryQueries.some((query) => query.isFetching),
+    retry: () => {
+      if (hasListError) {
+        void refetchChildren()
+      }
       for (const query of ancestryQueries) {
         if (query.isError) void query.refetch()
       }
