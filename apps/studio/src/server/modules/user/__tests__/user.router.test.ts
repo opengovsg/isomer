@@ -31,7 +31,12 @@ import {
 } from "vitest"
 import { SINGPASS_DISABLED_ERROR_MESSAGE } from "~/constants/customErrorMessage"
 import * as growthbookLib from "~/lib/growthbook"
-import { MAX_DESIGNATION_LENGTH } from "~/schemas/user"
+import {
+  JobFunction,
+  MAX_DESIGNATION_LENGTH,
+  MAX_JOB_FUNCTIONS,
+  MAX_USER_ID_LENGTH,
+} from "~/schemas/user"
 import { db, jsonb, RoleType } from "~/server/modules/database"
 import { createCallerFactory } from "~/server/trpc"
 import { IsomerAdminRole } from "~prisma/generated/generatedEnums"
@@ -2547,6 +2552,19 @@ describe("user.router", () => {
         ).rejects.toThrow(TRPCError)
       })
 
+      it("should throw if more job functions are sent than there are options", async () => {
+        // Act & Assert
+        await expect(
+          caller.updateDetails({
+            name,
+            phone,
+            jobFunctions: Array<JobFunction>(MAX_JOB_FUNCTIONS + 1).fill(
+              JobFunction.ItOfficer,
+            ),
+          }),
+        ).rejects.toThrow(`Select up to ${MAX_JOB_FUNCTIONS} job functions`)
+      })
+
       it("should throw if designation is blank", async () => {
         // Act & Assert
         await expect(
@@ -2621,6 +2639,17 @@ describe("user.router", () => {
         expect(auditLogs).toHaveLength(0)
       },
     )
+
+    it("should throw if the user ID is too long", async () => {
+      // Act & Assert
+      await expect(
+        caller.setMainPoc({
+          siteId,
+          userId: "a".repeat(MAX_USER_ID_LENGTH + 1),
+          isMainPoc: true,
+        }),
+      ).rejects.toThrow("Choose a valid user")
+    })
 
     it("should throw 403 if user is not admin of the site", async () => {
       // Arrange
