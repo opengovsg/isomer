@@ -55,6 +55,52 @@ export const Admin: Story = {
   },
 }
 
+// Sorting by role lists Admins first, then Editors, then Publishers, each by
+// email.
+export const AdminSortByRole: Story = {
+  parameters: {
+    msw: {
+      // The override must come before the `ADMIN_HANDLERS` spread: MSW uses
+      // the first matching handler
+      handlers: [userHandlers.list.sortable(), ...ADMIN_HANDLERS],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement)
+    const expectRowOrder = (emails: string[]) =>
+      waitFor(() =>
+        expect(
+          screen
+            .getAllByRole("row")
+            .slice(1)
+            .map((row) => within(row).getByText(/@example\.com$/).textContent),
+        ).toEqual(emails),
+      )
+
+    await expectRowOrder([
+      "alice@example.com",
+      "bob@example.com",
+      "carol@example.com",
+      "dana@example.com",
+    ])
+
+    await userEvent.click(screen.getByRole("button", { name: "Email" }))
+    await userEvent.click(
+      await within(canvasElement.ownerDocument.body).findByRole("menuitem", {
+        name: "Role",
+      }),
+    )
+
+    await expectRowOrder([
+      "carol@example.com",
+      "dana@example.com",
+      "bob@example.com",
+      "alice@example.com",
+    ])
+    await expect(screen.getByRole("button", { name: "Role" })).toBeVisible()
+  },
+}
+
 export const Publisher: Story = {
   parameters: {
     msw: {
