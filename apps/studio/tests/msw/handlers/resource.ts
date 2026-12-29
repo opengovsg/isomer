@@ -91,6 +91,9 @@ export const resourceHandlers = {
       })
     },
   },
+  getPositionInParent: {
+    default: () => trpcMsw.resource.getPositionInParent.query(() => 1),
+  },
   getParentOf: {
     folder: () => {
       return trpcMsw.resource.getParentOf.query(() => {
@@ -346,6 +349,7 @@ export const resourceHandlers = {
               permalink,
               type: "Page",
               parentId: null,
+              parentType: null,
               lastUpdatedAt: new Date(`2024-01-0${3 - i}`),
               fullPermalink: permalink,
             }
@@ -367,6 +371,7 @@ export const resourceHandlers = {
                 "covid-testing-collection-link-both-terms-should-be-highlighted",
               type: "CollectionLink",
               parentId: null,
+              parentType: null,
               lastUpdatedAt: new Date("2024-01-01"),
               fullPermalink:
                 "covid-testing-collection-link-both-terms-should-be-highlighted",
@@ -379,6 +384,7 @@ export const resourceHandlers = {
                 "super-duper-unnecessary-long-title-why-is-this-even-so-long-but-the-matching-word-covid-is-near-the-end",
               type: "Page",
               parentId: null,
+              parentType: null,
               lastUpdatedAt: new Date("2024-01-01"),
               fullPermalink:
                 "super-duper-unnecessary-long-title-why-is-this-even-so-long-but-the-matching-word-covid-is-near-the-end",
@@ -389,6 +395,7 @@ export const resourceHandlers = {
               permalink: "covid-folder-that-should-not-display-lastupdatedat",
               type: "Folder",
               parentId: null,
+              parentType: null,
               lastUpdatedAt: new Date("2024-01-01"),
               fullPermalink:
                 "covid-folder-that-should-not-display-lastupdatedat",
@@ -400,6 +407,7 @@ export const resourceHandlers = {
                 "covid-collection-that-should-not-display-lastupdatedat",
               type: "Collection",
               parentId: null,
+              parentType: null,
               lastUpdatedAt: new Date("2024-01-01"),
               fullPermalink:
                 "covid-collection-that-should-not-display-lastupdatedat",
@@ -428,6 +436,7 @@ export const resourceHandlers = {
             permalink: "recently-viewed-page",
             type: "Page",
             parentId: null,
+            parentType: null,
             lastUpdatedAt: new Date("2024-01-01"),
             fullPermalink: "recently-viewed-page",
           },
@@ -437,6 +446,7 @@ export const resourceHandlers = {
             permalink: "another-recently-viewed-page",
             type: "Page",
             parentId: null,
+            parentType: null,
             lastUpdatedAt: new Date("2024-01-01"),
             fullPermalink: "another-recently-viewed-page",
           },
@@ -446,6 +456,7 @@ export const resourceHandlers = {
             permalink: "third-recently-viewed-page",
             type: "Page",
             parentId: null,
+            parentType: null,
             lastUpdatedAt: new Date("2024-01-01"),
             fullPermalink: "third-recently-viewed-page",
           },

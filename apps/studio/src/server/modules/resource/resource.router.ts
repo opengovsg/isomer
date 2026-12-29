@@ -21,6 +21,7 @@ import {
   getNestedFolderChildrenOutputSchema,
   getNestedFolderChildrenSchema,
   getParentSchema,
+  getPositionInParentSchema,
   getRolesForSchema,
   listResourceSchema,
   moveSchema,
@@ -60,6 +61,7 @@ import {
   getChildLiveStatusMap,
   getMoveLockInfo,
   getResourceFullPermalink,
+  getResourcePositionInParent,
   getSearchRecentlyEdited,
   getSearchResults,
   getSearchWithResourceIds,
@@ -67,6 +69,7 @@ import {
   hasPublishedDescendant,
   publishResource,
   selectLastPublishedAt,
+  selectListableChildren,
   splitContainerIdsByStatus,
 } from "./resource.service"
 
@@ -631,22 +634,10 @@ export const resourceRouter = router({
       }
 
       // TODO(perf): If too slow, consider caching this count, but 4-5 million rows should be fine
-      let query = db
-        .selectFrom("Resource")
-        .where("Resource.siteId", "=", siteId)
-        .where("Resource.type", "!=", ResourceType.RootPage)
-        .where("Resource.type", "!=", ResourceType.FolderMeta)
-        .where("Resource.type", "!=", ResourceType.CollectionMeta)
-        .where("Resource.type", "!=", ResourceType.IndexPage)
-        .select((eb) => [eb.fn.countAll().as("totalCount")])
-
-      if (resourceId) {
-        query = query.where("Resource.parentId", "=", String(resourceId))
-      } else {
-        query = query
-          .where("Resource.parentId", "is", null)
-          .where("Resource.permalink", "!=", SEARCH_PAGE_PERMALINK)
-      }
+      let query = selectListableChildren({
+        siteId,
+        parentId: resourceId ? String(resourceId) : null,
+      }).select((eb) => [eb.fn.countAll().as("totalCount")])
 
       if (statusFilter.length > 0) {
         // Every tag needs the container-id sets — a Folder/Collection's own
@@ -693,23 +684,13 @@ export const resourceRouter = router({
           siteId: Number(siteId),
         })
 
-        let query = db
-          .selectFrom("Resource")
-          .where("Resource.siteId", "=", siteId)
-          .where("Resource.type", "!=", ResourceType.RootPage)
-          .where("Resource.type", "!=", ResourceType.IndexPage)
-          .where("Resource.type", "!=", ResourceType.FolderMeta)
-          .where("Resource.type", "!=", ResourceType.CollectionMeta)
-
-        if (resourceId) {
-          query = query.where("Resource.parentId", "=", String(resourceId))
-        } else {
-          query = query
-            .where("Resource.parentId", "is", null)
-            .where("Resource.permalink", "!=", SEARCH_PAGE_PERMALINK)
-        }
-
-        query = applyResourceOrderBy(query, orderBy)
+        let query = applyResourceOrderBy(
+          selectListableChildren({
+            siteId,
+            parentId: resourceId ? String(resourceId) : null,
+          }),
+          orderBy,
+        )
 
         // A Folder/Collection's live content is its child IndexPage's, not its
         // own publishedVersionId, so its status needs the recursive descendant
@@ -1028,6 +1009,23 @@ export const resourceRouter = router({
       return await getBatchAncestryWithSelfQuery({
         siteId: Number(siteId),
         resourceIds,
+      })
+    }),
+
+  getPositionInParent: protectedProcedure
+    .input(getPositionInParentSchema)
+    .query(async ({ ctx, input: { siteId, parentId, resourceId } }) => {
+      await bulkValidateUserPermissionsForResources({
+        action: "read",
+        resourceIds: [parentId ? String(parentId) : null],
+        userId: ctx.user.id,
+        siteId,
+      })
+
+      return getResourcePositionInParent({
+        siteId,
+        parentId: parentId ? String(parentId) : null,
+        resourceId,
       })
     }),
 

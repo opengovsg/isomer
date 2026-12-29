@@ -19,7 +19,10 @@ import { TRPCError } from "@trpc/server"
 import chunk from "lodash-es/chunk"
 import get from "lodash-es/get"
 import { UNPUBLISHABLE_RESOURCE_TYPES_WITH_CONTAINERS } from "~/constants/resources"
-import { INDEX_PAGE_PERMALINK } from "~/constants/sitemap"
+import {
+  INDEX_PAGE_PERMALINK,
+  SEARCH_PAGE_PERMALINK,
+} from "~/constants/sitemap"
 import {
   normalizeRedirectPath,
   normalizeRedirectSource,
@@ -116,6 +119,66 @@ export const applyResourceOrderBy = <O>(
         .orderBy("Resource.updatedAt", "desc")
         .orderBy("Resource.id", "asc")
   }
+}
+
+// The rows a folder/collection table lists for `parentId` (null = site root).
+export const selectListableChildren = ({
+  siteId,
+  parentId,
+}: {
+  siteId: number
+  parentId: string | null
+}) => {
+  const query = db
+    .selectFrom("Resource")
+    .where("Resource.siteId", "=", siteId)
+    .where("Resource.type", "!=", ResourceType.RootPage)
+    .where("Resource.type", "!=", ResourceType.IndexPage)
+    .where("Resource.type", "!=", ResourceType.FolderMeta)
+    .where("Resource.type", "!=", ResourceType.CollectionMeta)
+
+  if (parentId) {
+    return query.where("Resource.parentId", "=", parentId)
+  }
+
+  return query
+    .where("Resource.parentId", "is", null)
+    .where("Resource.permalink", "!=", SEARCH_PAGE_PERMALINK)
+}
+
+// Zero-based row index of `resourceId` in its parent's table under the
+// default "updated-desc" sort, or null when it isn't a listable child.
+export const getResourcePositionInParent = async ({
+  siteId,
+  parentId,
+  resourceId,
+}: {
+  siteId: number
+  parentId: string | null
+  resourceId: string
+}): Promise<number | null> => {
+  const result = await db
+    .selectFrom(
+      selectListableChildren({ siteId, parentId })
+        .select((eb) => [
+          "Resource.id",
+          // Must match applyResourceOrderBy's "updated-desc" ordering
+          eb.fn
+            .agg<string>("row_number")
+            .over((ob) =>
+              ob
+                .orderBy("Resource.updatedAt", "desc")
+                .orderBy("Resource.id", "asc"),
+            )
+            .as("rowNumber"),
+        ])
+        .as("children"),
+    )
+    .select("children.rowNumber")
+    .where("children.id", "=", resourceId)
+    .executeTakeFirst()
+
+  return result ? Number(result.rowNumber) - 1 : null
 }
 
 // Correlated subquery for the "last published on" tooltip. Deliberately not
@@ -2670,17 +2733,19 @@ export const getWithFullPermalink = async ({
 const getResourcesWithLastUpdatedAt = ({ siteId }: { siteId: number }) => {
   return db
     .selectFrom("Resource")
+    .leftJoin("Blob", "Resource.draftBlobId", "Blob.id")
+    .leftJoin("Resource as parent", "Resource.parentId", "parent.id")
     .select([
       "Resource.id",
       "Resource.title",
       "Resource.type",
       "Resource.parentId",
+      "parent.type as parentType",
       // To handle cases where either the resource or the blob is updated
       sql<Date | null>`GREATEST("Resource"."updatedAt", "Blob"."updatedAt")`.as(
         "lastUpdatedAt",
       ),
     ])
-    .leftJoin("Blob", "Resource.draftBlobId", "Blob.id")
     .where("Resource.siteId", "=", siteId)
 }
 
@@ -2820,6 +2885,7 @@ export const getSearchWithResourceIds = async ({
 }): Promise<SearchResultResource[]> => {
   const resources = await db
     .selectFrom("Resource")
+    .leftJoin("Resource as parent", "Resource.parentId", "parent.id")
     .where("Resource.siteId", "=", Number(siteId))
     .where("Resource.id", "in", resourceIds)
     .select([
@@ -2827,6 +2893,7 @@ export const getSearchWithResourceIds = async ({
       "Resource.type",
       "Resource.title",
       "Resource.parentId",
+      "parent.type as parentType",
     ])
     .execute()
 

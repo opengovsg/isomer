@@ -19,6 +19,7 @@ import { useTablePagination } from "~/hooks/useTablePagination"
 import { trpc } from "~/utils/trpc"
 
 import type { ResourceTableData } from "./types"
+import { useHighlightedRow } from "../../hooks/useHighlightedRow"
 import { RESOURCE_TABLE_STATUS_FILTER_OPTIONS } from "./constants"
 import { ResourceFilterMenu } from "./ResourceFilterMenu"
 import { ResourceSortMenu } from "./ResourceSortMenu"
@@ -81,7 +82,39 @@ interface ResourceTableProps {
 export const ResourceTable = ({
   siteId,
   resourceId,
-}: ResourceTableProps): JSX.Element => {
+}: ResourceTableProps): JSX.Element | null => {
+  const { highlightedId, isLocating, pageIndex } = useHighlightedRow({
+    siteId,
+    parentId: resourceId,
+    pageSize: 25,
+  })
+
+  // Mount the table on the highlighted row's page, not page 1
+  if (isLocating) {
+    return null
+  }
+
+  return (
+    <ResourceTableContent
+      siteId={siteId}
+      resourceId={resourceId}
+      highlightedId={highlightedId}
+      initialPageIndex={pageIndex}
+    />
+  )
+}
+
+interface ResourceTableContentProps extends ResourceTableProps {
+  highlightedId: string | null
+  initialPageIndex: number
+}
+
+const ResourceTableContent = ({
+  siteId,
+  resourceId,
+  highlightedId,
+  initialPageIndex,
+}: ResourceTableContentProps): JSX.Element => {
   const [sortOption, setSortOption] =
     useState<ResourceOrderByOption>("updated-desc")
   const [statusFilter, setStatusFilter] = useState<
@@ -99,7 +132,7 @@ export const ResourceTable = ({
   // call is discarded (it'd be stuck at 0) and recomputed below once the
   // query's own `totalCount` is available.
   const { limit, onPaginationChange, skip, pagination } = useTablePagination({
-    pageIndex: 0,
+    pageIndex: initialPageIndex,
     pageSize: 25,
     totalCount: 0,
   })
@@ -183,6 +216,7 @@ export const ResourceTable = ({
         }
         isFetching={isFetching}
         instance={tableInstance}
+        isRowHighlighted={(row) => row.original.id === highlightedId}
         sx={{
           tableLayout: "auto",
           overflowX: "auto",

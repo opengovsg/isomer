@@ -141,6 +141,7 @@ export const LoadingState = () => {
             items={Array.from({ length: 5 }).map((_, index) => ({
               id: `loading-${index}`,
               parentId: null,
+              parentType: null,
               lastUpdatedAt: null,
               title: `Loading... ${index + 1}`,
               fullPermalink: "",

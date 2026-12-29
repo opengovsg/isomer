@@ -19,6 +19,7 @@ import {
   useMultiStyleConfig,
 } from "@chakra-ui/react"
 import { flexRender } from "@tanstack/react-table"
+import { useEffect, useRef } from "react"
 
 import { DatatablePagination } from "./DatatablePagination"
 
@@ -36,6 +37,8 @@ interface DatatableProps<D extends RowData> extends TableProps {
   onRowClick?: (row: Row<StockFeatures, D>) => void
   /** Render each row as a LinkBox for a descendant LinkOverlay. */
   isRowLink?: boolean
+  /** The first matching row is highlighted and scrolled into view. */
+  isRowHighlighted?: (row: Row<StockFeatures, D>) => boolean
 }
 
 export const Datatable = <T extends RowData>({
@@ -47,10 +50,20 @@ export const Datatable = <T extends RowData>({
   overflow = "auto",
   onRowClick,
   isRowLink,
+  isRowHighlighted,
   ...tableProps
 }: DatatableProps<T>): JSX.Element => {
   const { rows } = instance.getRowModel()
   const styles = useMultiStyleConfig("Table", tableProps)
+
+  const highlightedRowId = isRowHighlighted
+    ? rows.find(isRowHighlighted)?.id
+    : undefined
+  const highlightedRowRef = useRef<HTMLTableRowElement>(null)
+
+  useEffect(() => {
+    highlightedRowRef.current?.scrollIntoView({ block: "center" })
+  }, [highlightedRowId])
 
   return (
     <Flex
@@ -121,17 +134,27 @@ export const Datatable = <T extends RowData>({
             {rows.length === 0 && emptyPlaceholder}
             {rows.map((row) => {
               const RowComponent = isRowLink ? LinkBox : Tr
+              const isHighlighted = row.id === highlightedRowId
 
               return (
                 <RowComponent
                   as={isRowLink ? "tr" : undefined}
                   key={row.id}
+                  ref={isHighlighted ? highlightedRowRef : undefined}
+                  data-highlighted={isHighlighted || undefined}
+                  bgColor={
+                    isHighlighted ? "interaction.muted.main.active" : undefined
+                  }
                   borderBottomWidth="1px"
                   // LinkBox rows don't pick up the Table theme's `tr` styles,
                   // so restate the ones we rely on here.
                   _last={{ borderBottomWidth: 0 }}
                   textStyle="body-2"
-                  _hover={{ bgColor: "interaction.muted.main.hover" }}
+                  _hover={{
+                    bgColor: isHighlighted
+                      ? "interaction.muted.main.active"
+                      : "interaction.muted.main.hover",
+                  }}
                   cursor={onRowClick || isRowLink ? "pointer" : undefined}
                   onClick={() => onRowClick?.(row)}
                 >
