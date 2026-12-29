@@ -5,14 +5,18 @@ import { RoleType } from "~prisma/generated/generatedEnums"
 
 import { trpcMsw } from "../mockTrpc"
 
-// Mirrors the server: RoleType is declared Admin, Editor, Publisher
-const sortUsers = <User extends { role: RoleType }>(
+// Mirrors the server: by email, or by role (declared Admin, Editor,
+// Publisher) with email breaking ties
+const sortUsers = <User extends { role: RoleType; email: string }>(
   orderBy: string | undefined,
   users: User[],
 ) =>
   orderBy === "role"
-    ? sortBy(users, ({ role }) => Object.values(RoleType).indexOf(role))
-    : users
+    ? sortBy(users, [
+        ({ role }) => Object.values(RoleType).indexOf(role),
+        "email",
+      ])
+    : sortBy(users, "email")
 
 export const userHandlers = {
   count: {
@@ -27,8 +31,8 @@ export const userHandlers = {
   },
   list: {
     users: () => {
-      return trpcMsw.user.list.query(({ input }) => {
-        return sortUsers(input.orderBy, [
+      return trpcMsw.user.list.query(() => {
+        return [
           {
             id: "1",
             name: "Government Editor",
@@ -105,6 +109,58 @@ export const userHandlers = {
             isMainPoc: false,
             createdAt: new Date(),
             lastLoginAt: null,
+          },
+        ]
+      })
+    },
+    // Out of order, and the role order differs from the email order, so a
+    // story can tell the two sorts apart
+    sortable: () => {
+      return trpcMsw.user.list.query(({ input }) => {
+        return sortUsers(input.orderBy, [
+          {
+            id: "1",
+            name: "Dana",
+            email: "dana@example.com",
+            role: RoleType.Admin,
+            jobFunctions: [],
+            designation: null,
+            isMainPoc: false,
+            createdAt: new Date(),
+            lastLoginAt: new Date(),
+          },
+          {
+            id: "2",
+            name: "Alice",
+            email: "alice@example.com",
+            role: RoleType.Publisher,
+            jobFunctions: [],
+            designation: null,
+            isMainPoc: false,
+            createdAt: new Date(),
+            lastLoginAt: new Date(),
+          },
+          {
+            id: "3",
+            name: "Carol",
+            email: "carol@example.com",
+            role: RoleType.Admin,
+            jobFunctions: [],
+            designation: null,
+            isMainPoc: false,
+            createdAt: new Date(),
+            lastLoginAt: new Date(),
+          },
+          {
+            id: "4",
+            name: "Bob",
+            email: "bob@example.com",
+            role: RoleType.Editor,
+            jobFunctions: [],
+            designation: null,
+            isMainPoc: false,
+            createdAt: new Date(),
+            lastLoginAt: new Date(),
           },
         ])
       })
