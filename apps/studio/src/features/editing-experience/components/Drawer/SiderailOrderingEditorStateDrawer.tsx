@@ -2,23 +2,21 @@ import type { DropResult } from "@hello-pangea/dnd"
 import type { IsomerComponent } from "@opengovsg/isomer-components"
 import { Box, Flex, Icon, Skeleton, Text, VStack } from "@chakra-ui/react"
 import { DragDropContext, Draggable, Droppable } from "@hello-pangea/dnd"
-import { Button, useToast } from "@opengovsg/design-system-react"
+import { Button } from "@opengovsg/design-system-react"
 import { isEqual } from "lodash-es"
 import { useCallback, useMemo } from "react"
 import { BiInfoCircle } from "react-icons/bi"
 import { UsageTooltip } from "~/components/PageEditor/UsageTooltip"
 import Suspense from "~/components/Suspense"
-import { BRIEF_TOAST_SETTINGS } from "~/constants/toast"
 import { useEditorDrawerContext } from "~/contexts/useEditorDrawerContext"
+import { useSavePageBlob } from "~/features/editing-experience/hooks/useSavePageBlob"
 import { useQueryParse } from "~/hooks/useQueryParse"
-import { captureSiteEvent } from "~/lib/posthogCapture"
 import { getIcon } from "~/utils/resources"
 import { trpc } from "~/utils/trpc"
 import { ResourceType } from "~prisma/generated/generatedEnums"
 
 import { pageSchema } from "../../schema"
 import { BaseBlock, BaseBlockDragHandle } from "../Block/BaseBlock"
-import { CHANGES_SAVED_PLEASE_PUBLISH_MESSAGE } from "../constants"
 import { mergeResourcesWithOrdering } from "../form-builder/renderers/controls/utils/mergeResourcesWithOrdering"
 import { DrawerHeader } from "./DrawerHeader"
 
@@ -176,35 +174,11 @@ export default function SiderailOrderingEditorStateDrawer(): JSX.Element {
   const {
     setDrawerState,
     savedPageState,
-    setSavedPageState,
     previewPageState,
     setPreviewPageState,
   } = useEditorDrawerContext()
 
-  const { pageId, siteId } = useQueryParse(pageSchema)
-  const toast = useToast()
-  const utils = trpc.useUtils()
-
-  const { mutate, isPending } = trpc.page.updatePageBlob.useMutation({
-    onSuccess: async () => {
-      captureSiteEvent("page_changes_saved", siteId)
-      await utils.page.readPageAndBlob.invalidate({ pageId, siteId })
-      await utils.page.readPage.invalidate({ pageId, siteId })
-      toast({
-        status: "success",
-        title: CHANGES_SAVED_PLEASE_PUBLISH_MESSAGE,
-        ...BRIEF_TOAST_SETTINGS,
-      })
-    },
-    onError: (error) => {
-      toast({
-        status: "error",
-        title: "Failed to save changes",
-        description: error.message,
-        ...BRIEF_TOAST_SETTINGS,
-      })
-    },
-  })
+  const { savePageBlob, isSaving: isPending } = useSavePageBlob()
 
   const childrenPagesBlockIndex = useMemo(
     () =>
@@ -246,27 +220,8 @@ export default function SiderailOrderingEditorStateDrawer(): JSX.Element {
   )
 
   const handleSaveChanges = useCallback(() => {
-    mutate(
-      {
-        pageId,
-        siteId,
-        content: JSON.stringify(previewPageState),
-      },
-      {
-        onSuccess: () => {
-          setSavedPageState(previewPageState)
-          setDrawerState({ state: "root" })
-        },
-      },
-    )
-  }, [
-    mutate,
-    pageId,
-    previewPageState,
-    setDrawerState,
-    setSavedPageState,
-    siteId,
-  ])
+    void savePageBlob(previewPageState)
+  }, [previewPageState, savePageBlob])
 
   const handleBack = useCallback(() => {
     setPreviewPageState(savedPageState)

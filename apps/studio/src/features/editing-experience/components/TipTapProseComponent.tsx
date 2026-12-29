@@ -1,20 +1,16 @@
 import type { ProseProps } from "@opengovsg/isomer-components"
 import type { JSONContent } from "@tiptap/react"
 import { Box, HStack, useDisclosure, VStack } from "@chakra-ui/react"
-import { Button, IconButton, useToast } from "@opengovsg/design-system-react"
+import { Button, IconButton } from "@opengovsg/design-system-react"
 import { isEqual } from "lodash-es"
-import { useState } from "react"
+import { useCallback, useState } from "react"
 import { BiTrash } from "react-icons/bi"
 import { PROSE_COMPONENT_NAME } from "~/constants/formBuilder"
-import { BRIEF_TOAST_SETTINGS } from "~/constants/toast"
 import { useEditorDrawerContext } from "~/contexts/useEditorDrawerContext"
-import { useQueryParse } from "~/hooks/useQueryParse"
-import { trpc } from "~/utils/trpc"
+import { useSavePageBlob } from "~/features/editing-experience/hooks/useSavePageBlob"
 
 import { useTextEditor } from "../hooks/useTextEditor/useTextEditor"
-import { pageSchema } from "../schema"
 import { isValidProse } from "../utils/isValidProse"
-import { CHANGES_SAVED_PLEASE_PUBLISH_MESSAGE } from "./constants"
 import { DeleteBlockModal } from "./DeleteBlockModal"
 import { DiscardChangesModal } from "./DiscardChangesModal"
 import { DrawerHeader } from "./Drawer/DrawerHeader"
@@ -50,19 +46,7 @@ function TipTapProseComponent({ content }: TipTapComponentProps) {
     isValidProse(content),
   )
 
-  const toast = useToast()
-  const { pageId, siteId } = useQueryParse(pageSchema)
-  const { mutate, isPending } = trpc.page.updatePageBlob.useMutation({
-    onSuccess: async () => {
-      await utils.page.readPageAndBlob.invalidate({ pageId, siteId })
-      await utils.page.readPage.invalidate({ pageId, siteId })
-      toast({
-        status: "success",
-        title: CHANGES_SAVED_PLEASE_PUBLISH_MESSAGE,
-        ...BRIEF_TOAST_SETTINGS,
-      })
-    },
-  })
+  const { savePageBlob, isSaving } = useSavePageBlob()
 
   const updatePageState = (editorContent: JSONContent | undefined) => {
     const updatedBlocks = Array.from(previewPageState.content)
@@ -80,27 +64,25 @@ function TipTapProseComponent({ content }: TipTapComponentProps) {
     handleChange: updatePageState,
   })
 
-  const handleDeleteBlock = () => {
+  const handleDeleteBlock = useCallback(async () => {
     const updatedBlocks = Array.from(savedPageState.content)
     updatedBlocks.splice(currActiveIdx, 1)
     const newPageState = {
       ...previewPageState,
       content: updatedBlocks,
     }
-    // NOTE: We need to reset the drawer state before mutating the page state,
-    // as the mutation will cause the active index to point to an incorrect
-    // block, which causes the editor to crash
-    setDrawerState({ state: "root" })
-    setSavedPageState(newPageState)
-    setPreviewPageState(newPageState)
-    onDeleteBlockModalClose()
-    setAddedBlockIndex(null)
-    mutate({
-      pageId,
-      siteId,
-      content: JSON.stringify(newPageState),
-    })
-  }
+    if (await savePageBlob(newPageState)) {
+      setAddedBlockIndex(null)
+      onDeleteBlockModalClose()
+    }
+  }, [
+    currActiveIdx,
+    onDeleteBlockModalClose,
+    previewPageState,
+    savePageBlob,
+    savedPageState.content,
+    setAddedBlockIndex,
+  ])
 
   const handleDiscardChanges = () => {
     if (addedBlockIndex !== null) {
@@ -120,9 +102,14 @@ function TipTapProseComponent({ content }: TipTapComponentProps) {
     setDrawerState({ state: "root" })
   }
 
-  const utils = trpc.useUtils()
+  const handleSaveChanges = useCallback(() => {
+    void savePageBlob(previewPageState).then((didSave) => {
+      if (didSave) {
+        setAddedBlockIndex(null)
+      }
+    })
+  }, [previewPageState, savePageBlob, setAddedBlockIndex])
 
-  // TODO: Add a loading state or use suspense
   return (
     <>
       <DeleteBlockModal
@@ -130,6 +117,7 @@ function TipTapProseComponent({ content }: TipTapComponentProps) {
         isOpen={isDeleteBlockModalOpen}
         onClose={onDeleteBlockModalClose}
         onDelete={handleDeleteBlock}
+        isDeleting={isSaving}
       />
 
       <DiscardChangesModal
@@ -140,7 +128,7 @@ function TipTapProseComponent({ content }: TipTapComponentProps) {
 
       <VStack bg="white" h="100%" gap="0">
         <DrawerHeader
-          isDisabled={isPending}
+          isDisabled={isSaving}
           onBackClick={() => {
             if (!isEqual(previewPageState, savedPageState)) {
               onDiscardChangesModalOpen()
@@ -171,23 +159,8 @@ function TipTapProseComponent({ content }: TipTapComponentProps) {
             <Box w="100%">
               <Button
                 w="100%"
-                onClick={() => {
-                  setSavedPageState(previewPageState)
-                  mutate(
-                    {
-                      pageId,
-                      siteId,
-                      content: JSON.stringify(previewPageState),
-                    },
-                    {
-                      onSuccess: () => {
-                        setAddedBlockIndex(null)
-                        setDrawerState({ state: "root" })
-                      },
-                    },
-                  )
-                }}
-                isLoading={isPending}
+                onClick={handleSaveChanges}
+                isLoading={isSaving}
                 isDisabled={!isContentValid}
               >
                 Save changes

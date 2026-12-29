@@ -1,24 +1,17 @@
 import type { IsomerComponent } from "@opengovsg/isomer-components"
-import type { ModifiedAsset } from "~/types/assets"
 import { Box, Flex, useDisclosure } from "@chakra-ui/react"
-import { Button, useToast } from "@opengovsg/design-system-react"
+import { Button } from "@opengovsg/design-system-react"
 import { getComponentSchema } from "@opengovsg/isomer-components"
-import { cloneDeep, isEmpty, isEqual } from "lodash-es"
+import { isEmpty, isEqual } from "lodash-es"
 import { useCallback } from "react"
-import { BRIEF_TOAST_SETTINGS } from "~/constants/toast"
 import { useEditorDrawerContext } from "~/contexts/useEditorDrawerContext"
-import { useQueryParse } from "~/hooks/useQueryParse"
-import { useUploadAssetMutation } from "~/hooks/useUploadAssetMutation"
-import { captureSiteEvent } from "~/lib/posthogCapture"
+import { useSavePageBlob } from "~/features/editing-experience/hooks/useSavePageBlob"
+import { useUploadBlockAssets } from "~/features/editing-experience/hooks/useUploadBlockAssets"
 import { ajv } from "~/utils/ajv"
-import { trpc } from "~/utils/trpc"
 
-import { pageSchema } from "../../schema"
-import { CHANGES_SAVED_PLEASE_PUBLISH_MESSAGE } from "../constants"
 import { DiscardChangesModal } from "../DiscardChangesModal"
 import { ErrorProvider, useBuilderErrors } from "../form-builder/ErrorProvider"
 import FormBuilder from "../form-builder/FormBuilder"
-import { uploadModifiedAssets } from "../utils"
 import { DrawerHeader } from "./DrawerHeader"
 
 // NOTE: Must be module-scoped so the schema identity is stable across renders.
@@ -39,111 +32,23 @@ export default function HeroEditorDrawer(): JSX.Element {
   const {
     setDrawerState,
     savedPageState,
-    setSavedPageState,
     previewPageState,
     currActiveIdx,
     setPreviewPageState,
-    modifiedAssets,
     setModifiedAssets,
   } = useEditorDrawerContext()
-  const toast = useToast()
 
-  const { pageId, siteId } = useQueryParse(pageSchema)
-  const utils = trpc.useUtils()
-  const { mutate, isPending: isSavingPage } =
-    trpc.page.updatePageBlob.useMutation({
-      onSuccess: async () => {
-        captureSiteEvent("page_changes_saved", siteId)
-        await utils.page.readPageAndBlob.invalidate({ pageId, siteId })
-        await utils.page.readPage.invalidate({ pageId, siteId })
-        toast({
-          status: "success",
-          title: CHANGES_SAVED_PLEASE_PUBLISH_MESSAGE,
-          ...BRIEF_TOAST_SETTINGS,
-        })
-      },
-    })
-  const { mutateAsync: uploadAsset, isPending: isUploadingAsset } =
-    useUploadAssetMutation({
-      siteId,
-      target: { resourceId: String(pageId) },
-    })
-
-  const isLoading = isSavingPage || isUploadingAsset
+  const { savePageBlob, isSaving: isSavingPage } = useSavePageBlob()
+  const { uploadBlockAssets, isUploading } = useUploadBlockAssets()
+  const isSaving = isSavingPage || isUploading
 
   const handleSaveChanges = useCallback(async () => {
-    let newPageState = previewPageState
-
-    if (modifiedAssets.length > 0) {
-      const updatedBlocks = Array.from(previewPageState.content)
-      const newBlock = cloneDeep(updatedBlocks[currActiveIdx])
-
-      if (!newBlock) {
-        return
-      }
-
-      const isUploadingSuccessful = await uploadModifiedAssets({
-        block: newBlock,
-        modifiedAssets,
-        uploadAsset,
-        onSuccess: (block: IsomerComponent) => {
-          updatedBlocks[currActiveIdx] = block
-          newPageState = {
-            ...previewPageState,
-            content: updatedBlocks,
-          }
-        },
-        onError: (failedUploads: ModifiedAsset[]) => {
-          const failedUploadsCount = failedUploads.length
-          const totalUploadsCount = modifiedAssets.length
-
-          toast({
-            title: "Error uploading files/images",
-            description: `An error occurred while uploading ${failedUploadsCount}/${totalUploadsCount} files/images. Please try again later.`,
-            status: "error",
-            ...BRIEF_TOAST_SETTINGS,
-          })
-
-          // NOTE: Do not save page if there are errors uploading assets
-          setModifiedAssets(failedUploads)
-          setPreviewPageState(newPageState)
-        },
-      })
-
-      if (!isUploadingSuccessful) {
-        return
-      }
+    const nextPageState = await uploadBlockAssets()
+    if (!nextPageState) return
+    if (await savePageBlob(nextPageState)) {
+      setModifiedAssets([])
     }
-
-    mutate(
-      {
-        pageId,
-        siteId,
-        content: JSON.stringify(newPageState),
-      },
-      {
-        onSuccess: () => {
-          setModifiedAssets([])
-          setPreviewPageState(newPageState)
-          setSavedPageState(newPageState)
-          setDrawerState({ state: "root" })
-        },
-      },
-    )
-  }, [
-    currActiveIdx,
-    modifiedAssets,
-    mutate,
-    pageId,
-    previewPageState,
-    setDrawerState,
-    setModifiedAssets,
-    setPreviewPageState,
-    setSavedPageState,
-    siteId,
-    toast,
-    uploadAsset,
-  ])
+  }, [savePageBlob, setModifiedAssets, uploadBlockAssets])
 
   const handleDiscardChanges = useCallback(() => {
     setPreviewPageState(savedPageState)
@@ -177,7 +82,7 @@ export default function HeroEditorDrawer(): JSX.Element {
 
       <Flex flexDir="column" position="relative" h="100%" w="100%">
         <DrawerHeader
-          isDisabled={isLoading}
+          isDisabled={isSaving}
           onBackClick={() => {
             if (!isEqual(previewPageState, savedPageState)) {
               onDiscardChangesModalOpen()
@@ -205,7 +110,7 @@ export default function HeroEditorDrawer(): JSX.Element {
             py="1.5rem"
             px="2rem"
           >
-            <SaveButton onClick={handleSaveChanges} isLoading={isLoading} />
+            <SaveButton onClick={handleSaveChanges} isLoading={isSaving} />
           </Box>
         </ErrorProvider>
       </Flex>
@@ -217,7 +122,7 @@ const SaveButton = ({
   onClick,
   isLoading,
 }: {
-  onClick: () => void
+  onClick: () => void | Promise<void>
   isLoading: boolean
 }) => {
   const { errors } = useBuilderErrors()
@@ -227,7 +132,7 @@ const SaveButton = ({
       w="100%"
       isLoading={isLoading}
       isDisabled={!isEmpty(errors)}
-      onClick={onClick}
+      onClick={() => void onClick()}
     >
       Save changes
     </Button>

@@ -1,18 +1,12 @@
 import type { IsomerSchema } from "@opengovsg/isomer-components"
-import { useToast } from "@opengovsg/design-system-react"
 import { schema } from "@opengovsg/isomer-components"
 import { isEqual } from "lodash-es"
 import { useCallback, useMemo, useState } from "react"
-import { BRIEF_TOAST_SETTINGS } from "~/constants/toast"
 import { useEditorDrawerContext } from "~/contexts/useEditorDrawerContext"
-import { useQueryParse } from "~/hooks/useQueryParse"
-import { captureSiteEvent } from "~/lib/posthogCapture"
+import { useSavePageBlob } from "~/features/editing-experience/hooks/useSavePageBlob"
 import { ajv } from "~/utils/ajv"
 import { safeJsonParse } from "~/utils/safeJsonParse"
-import { trpc } from "~/utils/trpc"
 
-import { pageSchema } from "../../schema"
-import { CHANGES_SAVED_PLEASE_PUBLISH_MESSAGE } from "../constants"
 import { RawJsonEditor } from "../RawJsonEditor"
 
 const validateFn = ajv.compile<IsomerSchema>(schema)
@@ -21,50 +15,18 @@ export default function RawJsonEditorModeStateDrawer(): JSX.Element {
   const {
     setDrawerState,
     savedPageState,
-    setSavedPageState,
-    previewPageState,
     setPreviewPageState,
+    previewPageState,
   } = useEditorDrawerContext()
-  const { pageId, siteId } = useQueryParse(pageSchema)
-  const toast = useToast()
   const [pendingChanges, setPendingChanges] = useState(
     JSON.stringify(savedPageState, null, 2),
   )
 
-  const utils = trpc.useUtils()
-  const { mutate, isPending } = trpc.page.updatePageBlob.useMutation({
-    onSuccess: async () => {
-      captureSiteEvent("page_changes_saved", siteId)
-      await utils.page.readPageAndBlob.invalidate({ pageId, siteId })
-      await utils.page.readPage.invalidate({ pageId, siteId })
-      toast({
-        status: "success",
-        title: CHANGES_SAVED_PLEASE_PUBLISH_MESSAGE,
-        ...BRIEF_TOAST_SETTINGS,
-      })
-    },
-  })
+  const { savePageBlob, isSaving } = useSavePageBlob()
 
   const handleSaveChanges = useCallback(() => {
-    setSavedPageState(previewPageState)
-    mutate(
-      {
-        pageId,
-        siteId,
-        content: JSON.stringify(previewPageState),
-      },
-      {
-        onSuccess: () => setDrawerState({ state: "root" }),
-      },
-    )
-  }, [
-    mutate,
-    pageId,
-    previewPageState,
-    setDrawerState,
-    setSavedPageState,
-    siteId,
-  ])
+    void savePageBlob(previewPageState)
+  }, [previewPageState, savePageBlob])
 
   const handleChange = (data: string) => {
     setPendingChanges(data)
@@ -87,7 +49,7 @@ export default function RawJsonEditorModeStateDrawer(): JSX.Element {
   return (
     <RawJsonEditor
       pendingChanges={pendingChanges}
-      isLoading={isPending}
+      isLoading={isSaving}
       isModified={!isEqual(previewPageState, savedPageState)}
       isPendingChangesValid={isPendingChangesValid}
       handleChange={handleChange}
