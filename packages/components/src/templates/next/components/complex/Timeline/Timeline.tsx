@@ -58,7 +58,7 @@ export const Timeline = ({
                   index > 0 &&
                   entries[index - 1]?.date?.trim() === entry.date?.trim()
                 }
-                headingLevel={headingLevel + 1}
+                headingLevel={title ? headingLevel + 1 : headingLevel}
                 site={site}
                 shouldLazyLoad={
                   index === firstImageIndex ? shouldLazyLoad : true

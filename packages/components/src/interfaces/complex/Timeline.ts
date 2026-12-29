@@ -37,15 +37,7 @@ const TimelineEntrySchema = Type.Object(
       }),
     ),
     ...generateAdjustableImageFields("imageSrc", { optional: true }),
-    imageAlt: Type.Optional(
-      IsomerString({
-        title: AltTextSchema.title,
-        description:
-          "Add a descriptive text so that visually impaired users can understand your image",
-        pattern: AltTextSchema.pattern,
-        errorMessage: AltTextSchema.errorMessage,
-      }),
-    ),
+    imageAlt: Type.Optional(AltTextSchema),
     imageFit: Type.Optional(TimelineImageFitSchema),
     imageCaption: Type.Optional(
       IsomerString({
