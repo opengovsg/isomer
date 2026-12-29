@@ -1,9 +1,8 @@
 import type { Extensions, JSONContent } from "@tiptap/react"
 import { useEditor } from "@tiptap/react"
-import TextDirection from "tiptap-text-direction"
 
 import { normalizeProseContentForEditor } from "../../utils/normalizeProseContentForEditor"
-import { BASE_EXTENSIONS, HEADING_TYPE, PARAGRAPH_TYPE } from "./constants"
+import { withBaseExtensions } from "./editorExtensions"
 import { type BaseEditorProps } from "./types"
 
 export const useBaseEditor = ({
@@ -16,13 +15,7 @@ export const useBaseEditor = ({
     immediatelyRender: false,
     shouldRerenderOnTransaction: true,
     enableContentCheck: true,
-    extensions: [
-      ...BASE_EXTENSIONS,
-      ...extensions,
-      TextDirection.configure({
-        types: [HEADING_TYPE, PARAGRAPH_TYPE],
-      }),
-    ],
+    extensions: withBaseExtensions(extensions),
     // oxlint-disable-next-line @typescript-eslint/no-unsafe-assignment
     content: normalizeProseContentForEditor(data),
     onContentError: (props) => {

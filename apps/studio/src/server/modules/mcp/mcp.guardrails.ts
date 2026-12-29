@@ -1,0 +1,403 @@
+import type {
+  ComponentsWithProse,
+  IsomerSchema,
+} from "@opengovsg/isomer-components"
+import type { JSONContent } from "@tiptap/react"
+import type { AnySchema, ValidateFunction } from "ajv"
+import {
+  ArticlePageSchema,
+  CollectionPageSchema,
+  ContentPageSchema,
+  DatabasePageSchema,
+  HomePageSchema,
+  IndexPageSchema,
+  isSupportedDateString,
+  schema,
+} from "@opengovsg/isomer-components"
+import { createNodeFromContent, getSchema } from "@tiptap/react"
+import Ajv from "ajv"
+import { isEqual } from "lodash-es"
+import { PLACEHOLDER_IMAGE_FILENAME } from "~/features/editing-experience/components/constants"
+import { isManagedSiteAsset } from "~/features/editing-experience/components/form-builder/renderers/controls/isManagedSiteAsset"
+import { HEADING_LEVELS } from "~/features/editing-experience/hooks/useTextEditor/constants"
+import {
+  EDITOR_EXTENSIONS_BY_FORMAT,
+  withBaseExtensions,
+} from "~/features/editing-experience/hooks/useTextEditor/editorExtensions"
+import { normalizeProseContentForEditor } from "~/features/editing-experience/utils/normalizeProseContentForEditor"
+
+// Rules Studio's editor enforces only through its form controls and text
+// editors, which agents bypass. Fields are found by the formats the shared
+// schema already tags them with, so the schema itself is unchanged.
+
+type JsonNode = Record<string, unknown>
+
+const isNode = (value: unknown): value is JsonNode =>
+  typeof value === "object" && value !== null && !Array.isArray(value)
+
+const isProseFormat = (format: string): format is ComponentsWithProse =>
+  format in EDITOR_EXTENSIONS_BY_FORMAT
+
+const CHECKED_FORMATS = new Set([
+  "hidden",
+  "image",
+  "link",
+  "date",
+  "uuid",
+  "uri",
+  "dgs-dataset-id",
+  ...Object.keys(EDITOR_EXTENSIONS_BY_FORMAT),
+])
+
+// Only picks which branch of a union some data is in. No defaults, so
+// checking never changes the agent's content; the pattern settings match
+// ~/utils/ajv.
+const branchPicker = new Ajv({
+  strict: false,
+  logger: false,
+  discriminator: true,
+  unicodeRegExp: false,
+})
+// Shared definitions sit under `components`, which Ajv does not search for
+// `$id`s, so each is registered for `$ref`s to resolve. All are added before
+// any is compiled, since they refer to each other.
+const definitions = new Map<string, AnySchema>()
+const findDefinitions = (node: unknown) => {
+  if (Array.isArray(node)) {
+    node.forEach(findDefinitions)
+    return
+  }
+  if (!isNode(node)) {
+    return
+  }
+  if (typeof node.$id === "string" && !definitions.has(node.$id)) {
+    definitions.set(node.$id, node)
+  }
+  Object.values(node).forEach(findDefinitions)
+}
+findDefinitions(schema)
+for (const [id, definition] of definitions) {
+  // Adding a definition also registers the ones nested inside it.
+  if (!branchPicker.schemas[id] && !branchPicker.refs[id]) {
+    branchPicker.addSchema(definition)
+  }
+}
+
+const compiledBranches = new WeakMap<object, ValidateFunction>()
+const isInBranch = (branch: unknown, data: unknown) => {
+  if (!isNode(branch)) {
+    return false
+  }
+  let validate = compiledBranches.get(branch)
+  if (!validate) {
+    validate =
+      typeof branch.$id === "string"
+        ? branchPicker.getSchema(branch.$id)
+        : branchPicker.compile(branch as AnySchema)
+    if (!validate) {
+      return false
+    }
+    compiledBranches.set(branch, validate)
+  }
+  return validate(data)
+}
+
+interface CheckedField {
+  format: string
+  // JSON pointer, so an agent can find the field
+  path: string
+  value: unknown
+  schemaDefault: unknown
+  parent: unknown
+}
+
+// Walks the data alongside the schema, taking only the union branch the data
+// is in, and collects every field with a checked format.
+const collectCheckedFields = (
+  node: unknown,
+  data: unknown,
+  path: string,
+  parent: unknown,
+  fields: CheckedField[],
+  isUnionBranch = false,
+) => {
+  if (!isNode(node) || data === undefined) {
+    return
+  }
+  if (typeof node.$ref === "string") {
+    collectCheckedFields(
+      branchPicker.getSchema(node.$ref)?.schema,
+      data,
+      path,
+      parent,
+      fields,
+      isUnionBranch,
+    )
+    return
+  }
+  if (
+    node.format === "hidden" &&
+    !isUnionBranch &&
+    isNode(node.properties) &&
+    isNode(data)
+  ) {
+    // A hidden union branch hides that choice (such as a beta hero style), so
+    // the whole value counts. A hidden object anywhere else hides only the
+    // fields it declares, not the object it may be intersected with.
+    for (const [key, property] of Object.entries(node.properties)) {
+      if (data[key] !== undefined) {
+        fields.push({
+          format: "hidden",
+          path: `${path}/${key}`,
+          value: data[key],
+          schemaDefault: isNode(property) ? property.default : undefined,
+          parent: data,
+        })
+      }
+    }
+  } else if (
+    typeof node.format === "string" &&
+    CHECKED_FORMATS.has(node.format)
+  ) {
+    fields.push({
+      format: node.format,
+      path,
+      value: data,
+      schemaDefault: node.default,
+      parent,
+    })
+  }
+  for (const union of [node.anyOf, node.oneOf]) {
+    if (Array.isArray(union)) {
+      const branch: unknown = (union as unknown[]).find((candidate) =>
+        isInBranch(candidate, data),
+      )
+      collectCheckedFields(branch, data, path, parent, fields, true)
+    }
+  }
+  if (Array.isArray(node.allOf)) {
+    for (const part of node.allOf) {
+      collectCheckedFields(part, data, path, parent, fields)
+    }
+  }
+  if (isNode(node.properties) && isNode(data)) {
+    for (const [key, value] of Object.entries(data)) {
+      collectCheckedFields(
+        node.properties[key],
+        value,
+        `${path}/${key}`,
+        data,
+        fields,
+      )
+    }
+  }
+  if (Array.isArray(data) && node.items !== undefined) {
+    data.forEach((item, index) =>
+      collectCheckedFields(node.items, item, `${path}/${index}`, data, fields),
+    )
+  }
+}
+
+// The page schema merges every layout, so `page` there is a union that a
+// permissive layout's branch can claim. Each page is walked with its own
+// layout's schema instead.
+const PAGE_SCHEMAS_BY_LAYOUT = new Map<unknown, JsonNode>(
+  [
+    ArticlePageSchema,
+    CollectionPageSchema,
+    ContentPageSchema,
+    DatabasePageSchema,
+    HomePageSchema,
+    IndexPageSchema,
+  ].map((pageSchema) => [pageSchema.properties.layout.const, pageSchema]),
+)
+
+const getCheckedFields = (page: IsomerSchema) => {
+  const fields: CheckedField[] = []
+  const layoutSchema = PAGE_SCHEMAS_BY_LAYOUT.get(page.layout)
+  const layoutKeys = new Set(Object.keys(layoutSchema?.properties ?? {}))
+  collectCheckedFields(layoutSchema, page, "", undefined, fields)
+  // Fields all layouts share, such as meta.
+  for (const [key, value] of Object.entries(page)) {
+    if (!layoutKeys.has(key)) {
+      collectCheckedFields(
+        (schema.properties as JsonNode)[key],
+        value,
+        `/${key}`,
+        page,
+        fields,
+      )
+    }
+  }
+  return fields
+}
+
+const isSiteResourceLink = (href: string, siteId: number) =>
+  /^\[resource:(\d+):\d+\]$/.exec(href)?.[1] === String(siteId)
+
+// What the link editor can produce: a page on this site, an uploaded file, or
+// an https or mailto address.
+const isAllowedLink = (href: string, siteId: number) =>
+  href === "" ||
+  isSiteResourceLink(href, siteId) ||
+  isManagedSiteAsset(href, siteId) ||
+  href.startsWith("https://") ||
+  href.startsWith("mailto:")
+
+const linkProblem = (href: string, siteId: number) =>
+  `link "${href}" must be a page on this site ("[resource:${siteId}:<pageId>]"), an uploaded file path, or an https: or mailto: address`
+
+// Uploads give "/<siteId>/<uuid>/<file>"; the editor inserts the placeholder
+// until one is chosen.
+const isAllowedImage = (src: string, siteId: number) =>
+  src === "" ||
+  src === `/${PLACEHOLDER_IMAGE_FILENAME}` ||
+  isManagedSiteAsset(src, siteId)
+
+const editorSchemas = new Map(
+  Object.entries(EDITOR_EXTENSIONS_BY_FORMAT).map(([format, extensions]) => [
+    format,
+    getSchema(withBaseExtensions(extensions)),
+  ]),
+)
+
+const findNodes = (node: unknown, matches: (node: JsonNode) => boolean) => {
+  const found: JsonNode[] = []
+  const visit = (current: unknown) => {
+    if (Array.isArray(current)) {
+      current.forEach(visit)
+      return
+    }
+    if (!isNode(current)) {
+      return
+    }
+    if (matches(current)) {
+      found.push(current)
+    }
+    Object.values(current).forEach(visit)
+  }
+  visit(node)
+  return found
+}
+
+// The editor resets content it cannot load (useBaseEditor's content check),
+// so an officer opening the block would lose it.
+const findProseProblem = (
+  format: ComponentsWithProse,
+  value: unknown,
+  siteId: number,
+) => {
+  const editorSchema = editorSchemas.get(format)
+  try {
+    if (editorSchema) {
+      createNodeFromContent(
+        normalizeProseContentForEditor(value) as JSONContent,
+        editorSchema,
+        { errorOnInvalidContent: true },
+      )
+    }
+  } catch {
+    return `uses formatting Studio's ${format} editor cannot open; use only what get_component_schema describes for this block`
+  }
+
+  // The content check does not look at attribute values.
+  const level = findNodes(value, (node) => node.type === "heading")
+    .map((heading) => (heading.attrs as JsonNode | undefined)?.level)
+    .find((headingLevel) => !HEADING_LEVELS.includes(headingLevel as never))
+  if (level !== undefined) {
+    return `heading level ${JSON.stringify(level)} is not offered by Studio's editor; use levels ${HEADING_LEVELS.join(" to ")}`
+  }
+
+  const href = findNodes(value, (node) => node.type === "link")
+    .map((mark) => (mark.attrs as JsonNode | undefined)?.href)
+    .find((link) => typeof link === "string" && !isAllowedLink(link, siteId))
+  if (typeof href === "string") {
+    return linkProblem(href, siteId)
+  }
+
+  return undefined
+}
+
+const findFieldProblem = (
+  { format, value, schemaDefault, parent, path }: CheckedField,
+  siteId: number,
+) => {
+  switch (format) {
+    case "hidden":
+      // The editor sets this when an officer removes the block
+      // (ComplexEditorStateDrawer), so agents hide it the same way.
+      if (
+        isNode(parent) &&
+        parent.type === "childrenpages" &&
+        path.endsWith("/isHidden")
+      ) {
+        return undefined
+      }
+      return isEqual(value, schemaDefault)
+        ? undefined
+        : "Studio's editor does not let officers set this; leave it out or keep its saved value"
+    case "image":
+      return typeof value !== "string" || isAllowedImage(value, siteId)
+        ? undefined
+        : `image "${value}" must be a path from create_asset_upload ("/${siteId}/<uuid>/<file>")`
+    case "link":
+      return typeof value !== "string" || isAllowedLink(value, siteId)
+        ? undefined
+        : linkProblem(value, siteId)
+    case "date":
+      return typeof value !== "string" || isSupportedDateString(value)
+        ? undefined
+        : `"${value}" is not a date Studio can read; use dd/MM/yyyy`
+    case "uuid":
+      return typeof value === "string" &&
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+          value,
+        )
+        ? undefined
+        : "must be a UUID"
+    case "uri":
+      return typeof value === "string" && URL.canParse(value)
+        ? undefined
+        : "must be a full URL"
+    case "dgs-dataset-id":
+      return "change a database page's dataset in Studio, which checks the dataset exists and fits"
+    default:
+      return isProseFormat(format)
+        ? findProseProblem(format, value, siteId)
+        : undefined
+  }
+}
+
+const keyOf = ({ format, value }: CheckedField) =>
+  `${format}:${JSON.stringify(value)}`
+
+/**
+ * The first field in `page` that breaks a rule the editor enforces. Values
+ * already in the saved draft pass, as the editor keeps what is there.
+ */
+export const findContentGuardrailViolation = (
+  page: IsomerSchema,
+  saved: IsomerSchema | undefined,
+  siteId: number,
+): string | undefined => {
+  const savedValues = new Set(saved ? getCheckedFields(saved).map(keyOf) : [])
+  for (const field of getCheckedFields(page)) {
+    if (savedValues.has(keyOf(field))) {
+      continue
+    }
+    const problem = findFieldProblem(field, siteId)
+    if (problem !== undefined) {
+      return `${field.path || "/"}: ${problem}`
+    }
+  }
+  return undefined
+}
+
+const getTagCategories = (page: IsomerSchema | undefined) =>
+  (page?.page as { tagCategories?: unknown } | undefined)?.tagCategories
+
+// Collection filters are admin-only in the editor (canManageCollectionFilters).
+export const haveCollectionFiltersChanged = (
+  page: IsomerSchema,
+  saved: IsomerSchema | undefined,
+) => !isEqual(getTagCategories(page), getTagCategories(saved))

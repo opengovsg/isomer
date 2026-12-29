@@ -50,6 +50,10 @@ import {
   getComponentSchemas,
   listComponents,
 } from "./mcp.components"
+import {
+  findContentGuardrailViolation,
+  haveCollectionFiltersChanged,
+} from "./mcp.guardrails"
 import { mcpLogger } from "./mcp.http"
 
 // Read by agents on connect; most know nothing about Isomer.
@@ -62,7 +66,7 @@ To write a page:
 2. list_components to see the blocks a page can use, then get_component_schema for the ones you need. Copy each example's shape. New pages use the content layout; to edit a page, use the layout get_page returns, which cannot change.
 3. create_page with title, permalink and content. To change an existing page, get_page, edit the content, then update_page with the revision.
 
-Page content is JSON: { layout, page, content: [blocks], version }. Text goes in a "prose" block of headings (levels 2 to 5), paragraphs, lists and tables. Link to another page with href "[resource:<siteId>:<pageId>]".
+Page content is JSON: { layout, page, content: [blocks], version }. Text goes in a "prose" block of headings (levels 2 to 5), paragraphs, lists and tables. Link to another page with href "[resource:<siteId>:<pageId>]"; other links must be uploaded files, https: or mailto: addresses. Use only the formatting and fields get_component_schema describes: saves that Studio's editor could not have made are refused.
 
 To add an image or file, the page must exist: create_page first if it is new. Call create_asset_upload with the file's exact size in bytes, run its curlCommand with the local file, then put the returned path in the content exactly as given, with no domain: as the image's src (or imageUrl, imageSrc) in place of any placeholder, or as a link's href for a download. Without a shell you cannot upload: reuse paths already on the site, or leave images out.
 
@@ -153,9 +157,16 @@ function assertValidPageContent(
   }
 }
 
-// The editor's block rules, which the shared schema does not express.
-const assertBlockRules = (page: IsomerSchema, saved?: IsomerSchema) => {
-  const violation = findBlockRuleViolation(page, saved)
+// The editor's block and field rules, which the shared schema does not
+// express.
+const assertEditorRules = (
+  page: IsomerSchema,
+  saved: IsomerSchema | undefined,
+  siteId: number,
+) => {
+  const violation =
+    findBlockRuleViolation(page, saved) ??
+    findContentGuardrailViolation(page, saved, siteId)
   if (violation !== undefined) {
     throw new TRPCError({ code: "BAD_REQUEST", message: violation })
   }
@@ -532,7 +543,7 @@ export const createStudioMcpServer = (principal: McpPrincipal) => {
               message: `New pages must use the ${CREATE_PAGE_LAYOUT} layout`,
             })
           }
-          assertBlockRules(content)
+          assertEditorRules(content, undefined, siteId)
         }
 
         await bulkValidateUserPermissionsForResources({
@@ -632,7 +643,22 @@ export const createStudioMcpServer = (principal: McpPrincipal) => {
             message: `A page's layout cannot change: keep "${current.layout}"`,
           })
         }
-        assertBlockRules(content, current)
+        assertEditorRules(content, current, siteId)
+        // Filters are admin-only in the editor (canManageCollectionFilters:
+        // create at the site root).
+        if (haveCollectionFiltersChanged(content, current)) {
+          await bulkValidateUserPermissionsForResources({
+            siteId,
+            action: "create",
+            userId: actor.id,
+            resourceIds: [null],
+          }).catch(() => {
+            throw new TRPCError({
+              code: "FORBIDDEN",
+              message: "Only site admins can change collection filters",
+            })
+          })
+        }
 
         const saved = await updatePageDraft({
           actor,

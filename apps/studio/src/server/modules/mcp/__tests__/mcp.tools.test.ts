@@ -3,6 +3,7 @@ import { Client } from "@modelcontextprotocol/client"
 import { InMemoryTransport } from "@modelcontextprotocol/server"
 import { resetTables } from "tests/integration/helpers/db"
 import {
+  setupAdminPermissions,
   setupCollection,
   setupEditorPermissions,
   setupFolder,
@@ -17,6 +18,7 @@ import { ResourceState } from "~prisma/generated/generatedEnums"
 
 import type { User } from "../../database"
 import type { McpPrincipal } from "../mcp.auth"
+import { createCollectionIndexJson } from "../../collection/collection.service"
 import { db, jsonb } from "../../database"
 import { getPageRevision } from "../../page/page.service"
 import { createFolderIndexPage } from "../../page/page.service"
@@ -559,6 +561,41 @@ describe("mcp.tools", () => {
       expect(result.text).toMatch(/Not available on content pages: hero/)
     })
 
+    it("refuses rich text Studio's editor cannot open", async () => {
+      // Arrange
+      const { site } = await setupSite()
+      const { folder } = await setupFolder({ siteId: site.id })
+      await setupEditorPermissions({ userId: user.id, siteId: site.id })
+
+      // Act
+      const result = await callTool(principalFor(), "create_page", {
+        siteId: site.id,
+        folderId: Number(folder.id),
+        title: "How to apply",
+        permalink: "how-to-apply",
+        content: {
+          ...CONTENT_PAGE_EXAMPLE,
+          content: [
+            {
+              type: "prose",
+              content: [
+                {
+                  type: "paragraph",
+                  content: [
+                    { type: "text", text: "pip", marks: [{ type: "code" }] },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      })
+
+      // Assert
+      expect(result.isError).toBe(true)
+      expect(result.text).toMatch(/\/content\/0: uses formatting/)
+    })
+
     it("refuses a layout other than content", async () => {
       // Arrange
       const { site } = await setupSite()
@@ -593,6 +630,7 @@ describe("mcp.tools", () => {
       // Only site admins can create at the root.
       expect(instructions).toMatch(/folderId/)
       expect(instructions).toMatch(/layout get_page returns/)
+      expect(instructions).toMatch(/https: or mailto:/)
     })
 
     it("lists the homepage's blocks, which update_page can save", async () => {
@@ -761,6 +799,105 @@ describe("mcp.tools", () => {
         revision,
         content,
       })
+
+    describe("with the editor's field rules", () => {
+      it("refuses an image Studio did not upload", async () => {
+        // Arrange
+        const setup = await setupPageWithContent("Page", CONTENT_PAGE_EXAMPLE)
+
+        // Act
+        const result = await save(setup, {
+          ...setup.content,
+          content: [
+            ...setup.content.content,
+            {
+              ...(getComponentExample("image") as Record<string, unknown>),
+              src: "https://example.com/poster.png",
+            },
+          ],
+        })
+
+        // Assert
+        expect(result.isError).toBe(true)
+        expect(result.text).toMatch(/create_asset_upload/)
+      })
+
+      const setupCollectionIndex = async () => {
+        const { site, collection } = await setupCollection()
+        const blob = await db
+          .insertInto("Blob")
+          .values({ content: jsonb(createCollectionIndexJson("News")) })
+          .returning("id")
+          .executeTakeFirstOrThrow()
+        const { page } = await setupPageResource({
+          resourceType: "IndexPage",
+          siteId: site.id,
+          parentId: collection.id,
+          blobId: blob.id,
+        })
+        return { site, page }
+      }
+
+      const addFilter = async (setup: {
+        site: { id: number }
+        page: { id: string }
+      }) => {
+        const read = await callTool(principalFor(), "get_page", {
+          siteId: setup.site.id,
+          pageId: Number(setup.page.id),
+        })
+        const { revision, content } = read.json() as {
+          revision: string
+          content: { page: Record<string, unknown> }
+        }
+        return save(
+          { ...setup, revision },
+          {
+            ...content,
+            page: {
+              ...content.page,
+              tagCategories: [
+                {
+                  id: "0b6c4c3e-5f0a-4c55-9d43-6c1f0f2f1a11",
+                  label: "Topic",
+                  options: [
+                    {
+                      id: "5f7c1a52-7d6c-4a7b-9e0b-2f3a4b5c6d7e",
+                      label: "Grants",
+                    },
+                  ],
+                },
+              ],
+            },
+          },
+        )
+      }
+
+      it("refuses an Editor changing collection filters, as the editor does", async () => {
+        // Arrange
+        const setup = await setupCollectionIndex()
+        await setupEditorPermissions({ userId: user.id, siteId: setup.site.id })
+
+        // Act
+        const result = await addFilter(setup)
+
+        // Assert
+        expect(result.isError).toBe(true)
+        expect(result.text).toMatch(/site admins/)
+      })
+
+      it("lets an Admin change collection filters", async () => {
+        // Arrange
+        const setup = await setupCollectionIndex()
+        await setupAdminPermissions({ userId: user.id, siteId: setup.site.id })
+
+        // Act
+        const result = await addFilter(setup)
+
+        // Assert
+        expect(result.isError).toBe(false)
+      })
+    })
 
     describe("with the editor's block rules", () => {
       const hero = PAGE_BLOB.content[0]
