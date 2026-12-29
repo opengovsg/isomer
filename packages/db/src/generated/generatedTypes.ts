@@ -202,16 +202,11 @@ export interface User {
   phone: string
   singpassUuid: string | null
   /**
-   * !['ItOfficer' | 'CorpCommsOfficer' | 'ContentOwnerOrEditor' | 'VendorOrTemp']
-   * @kyselyType(('ItOfficer' | 'CorpCommsOfficer' | 'ContentOwnerOrEditor' | 'VendorOrTemp'))
+   * !['ItOfficer' | 'CorpCommsOfficer' | 'ContentOwnerOrEditor' | 'Vendor']
+   * @kyselyType(('ItOfficer' | 'CorpCommsOfficer' | 'ContentOwnerOrEditor' | 'Vendor'))
    */
   jobFunctions: Generated<
-    (
-      | "ItOfficer"
-      | "CorpCommsOfficer"
-      | "ContentOwnerOrEditor"
-      | "VendorOrTemp"
-    )[]
+    ("ItOfficer" | "CorpCommsOfficer" | "ContentOwnerOrEditor" | "Vendor")[]
   >
   designation: string | null
   detailsConfirmedAt: Timestamp | null

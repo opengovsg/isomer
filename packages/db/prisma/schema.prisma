@@ -144,8 +144,8 @@ model User {
   // Allowed values are enforced in the app, not by a CHECK constraint, so that
   // expanding the list needs no migration.
   // prisma-json-types-generator only reads the annotation on the first line
-  /// !['ItOfficer' | 'CorpCommsOfficer' | 'ContentOwnerOrEditor' | 'VendorOrTemp']
-  /// @kyselyType(('ItOfficer' | 'CorpCommsOfficer' | 'ContentOwnerOrEditor' | 'VendorOrTemp'))
+  /// !['ItOfficer' | 'CorpCommsOfficer' | 'ContentOwnerOrEditor' | 'Vendor']
+  /// @kyselyType(('ItOfficer' | 'CorpCommsOfficer' | 'ContentOwnerOrEditor' | 'Vendor'))
   jobFunctions       String[]  @default([])
   designation        String?
   detailsConfirmedAt DateTime?
