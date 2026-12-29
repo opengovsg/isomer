@@ -209,7 +209,7 @@ export const EditProfileModal = () => {
       closeOnOverlayClick={!isBlocking}
     >
       <ModalOverlay>
-        <ModalContent>
+        <ModalContent as="form" onSubmit={onSubmit}>
           {isBlocking ? (
             <ModalHeader mr="3.5rem">
               {getBlockingTitle({
@@ -351,8 +351,8 @@ export const EditProfileModal = () => {
               </Button>
             )}
             <Button
+              type="submit"
               variant="solid"
-              onClick={onSubmit}
               // Confirming unchanged details is the point of the yearly prompt
               isDisabled={(!isDirty && !isConfirmationDue) || !isValid}
               isLoading={isPending}

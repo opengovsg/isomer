@@ -255,6 +255,51 @@ export const MissingContactDetails: Story = {
   },
 }
 
+let enteredDetails: unknown
+
+// Pressing Enter in a field saves a complete form, like the button does
+export const SubmitOnEnter: Story = {
+  parameters: {
+    growthbook: [createSiteContactsEnabledGbParameters(true)],
+    msw: {
+      handlers: {
+        ...SITE_CONTACTS_HANDLERS,
+        updateDetails: userHandlers.updateDetails.success((input) => {
+          enteredDetails = input
+        }),
+      },
+    },
+  },
+  beforeEach: () => {
+    enteredDetails = undefined
+  },
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement.ownerDocument.body)
+    await screen.findByText("We need a few more details")
+    // The modal fades in
+    await waitFor(() =>
+      expect(
+        screen.getByRole("checkbox", { name: "IT officer" }),
+      ).toBeVisible(),
+    )
+
+    await userEvent.click(screen.getByRole("checkbox", { name: "IT officer" }))
+    await userEvent.type(
+      screen.getByRole("textbox", { name: /Your designation/ }),
+      "Senior Engineer{Enter}",
+    )
+
+    await waitFor(() =>
+      expect(enteredDetails).toEqual(
+        expect.objectContaining({
+          jobFunctions: ["ItOfficer"],
+          designation: "Senior Engineer",
+        }),
+      ),
+    )
+  },
+}
+
 // New users get the first-login wording
 export const NewUserMissingContactDetails: Story = {
   parameters: {
