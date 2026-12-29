@@ -21,6 +21,8 @@ import { trpc } from "~/utils/trpc"
 import { useEditPageCarouselPreview } from "./EditPageCarouselPreviewProvider"
 
 export type PreviewProps = IsomerSchema & {
+  // Not stored in the blob: publishing sets it from the resource title.
+  page: { title?: string }
   permalink: string
   lastModified?: string
   siteId: number

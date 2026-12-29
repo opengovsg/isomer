@@ -97,7 +97,13 @@ export const EditCollectionLinkPreview = ({
       <ViewportContainer siteId={siteId}>
         <PreviewWithCustomSitemap
           content={[]}
-          page={{ title: parentTitle, tagCategories, showThumbnail, showDate }}
+          page={{
+            title: parentTitle,
+            subtitle: "",
+            tagCategories,
+            showThumbnail,
+            showDate,
+          }}
           layout={"collection"}
           siteId={siteId}
           siteMap={siteMap}

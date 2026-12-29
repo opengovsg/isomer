@@ -368,7 +368,8 @@ export default function RootStateDrawer() {
   // saved page skip it; AJV still mutates `validateFn.errors`, so read those
   // inside this memo.
   const invalidBlockIndexes = useMemo(() => {
-    validateFn(savedPageState)
+    // A copy: AJV fills in schema defaults, which would mutate editor state.
+    validateFn(structuredClone(savedPageState))
     // instancePath for a content block is "/content/0", "/content/1", ...
     const contentIndexRegex = /^\/content\/(\d+)/
     return new Set(

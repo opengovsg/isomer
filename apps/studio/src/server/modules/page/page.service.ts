@@ -35,7 +35,12 @@ export const createDefaultPage = ({
     case "content": {
       const contentDefaultPage = {
         layout: ISOMER_USABLE_PAGE_LAYOUTS.Content,
-        page: { contentPageHeader: { summary: "This is the page summary" } },
+        page: {
+          contentPageHeader: {
+            summary: "This is the page summary",
+            showThumbnail: false,
+          },
+        },
         content: [],
         version: "0.1.0",
       } satisfies UnwrapTagged<PrismaJson.BlobJsonContent>
@@ -61,7 +66,10 @@ export const createDefaultPage = ({
       const databaseDefaultPage = {
         layout: ISOMER_USABLE_PAGE_LAYOUTS.Database,
         page: {
-          contentPageHeader: { summary: "This is the page summary" },
+          contentPageHeader: {
+            summary: "This is the page summary",
+            showThumbnail: false,
+          },
           database: {
             dataSource: {
               type: "dgs", // we only support DGS creation on studio for now
@@ -95,10 +103,13 @@ export const createFolderIndexPage = (title: string) => {
     page: {
       title,
       lastModified: new Date().toISOString(),
-      contentPageHeader: { summary: `Pages in ${title}` },
+      contentPageHeader: { summary: `Pages in ${title}`, showThumbnail: false },
     },
     content: [DEFAULT_CHILDREN_PAGES_BLOCK],
-  } satisfies UnwrapTagged<PrismaJson.BlobJsonContent>
+  } satisfies UnwrapTagged<PrismaJson.BlobJsonContent> & {
+    // Outside the schema, which ignores extra fields; publishing overwrites both.
+    page: { title: string; lastModified: string }
+  }
 }
 
 interface SchedulePublishParams {

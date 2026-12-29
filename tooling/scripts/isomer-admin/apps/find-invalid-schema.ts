@@ -1,4 +1,5 @@
-import Ajv from "ajv";
+import Ajv2019 from "ajv/dist/2019";
+import draft7MetaSchema from "ajv/dist/refs/json-schema-draft-07.json";
 import fs from "fs";
 import path from "path";
 import { select, input } from "@inquirer/prompts";
@@ -7,7 +8,13 @@ import { withDbClient } from "../utils/db";
 
 const SCHEMA_URL = "https://schema.isomer.gov.sg";
 
-const ajv = new Ajv({ strict: false, logger: false });
+const ajv = new Ajv2019({
+  strict: false,
+  logger: false,
+  discriminator: true,
+});
+// The published schema may still be the older draft-07 one.
+ajv.addMetaSchema(draft7MetaSchema);
 
 let cachedValidate: ReturnType<typeof ajv.compile> | null = null;
 

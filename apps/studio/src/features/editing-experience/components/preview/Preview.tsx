@@ -1,3 +1,4 @@
+import type { DistributedOmit } from "type-fest"
 import { Skeleton } from "@chakra-ui/react"
 import { withSuspense } from "~/hocs/withSuspense"
 import { trpc } from "~/utils/trpc"
@@ -9,7 +10,7 @@ function SuspendablePreview({
   siteId,
   resourceId,
   ...rest
-}: Omit<PreviewProps, "siteMap"> & { resourceId: number }) {
+}: DistributedOmit<PreviewProps, "siteMap"> & { resourceId: number }) {
   const [siteMap] = trpc.site.getLocalisedSitemap.useSuspenseQuery({
     siteId,
     resourceId,

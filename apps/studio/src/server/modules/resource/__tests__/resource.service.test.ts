@@ -936,9 +936,11 @@ describe("resource.service", () => {
         .set({
           content: {
             ...blob.content,
+            layout: "content",
             page: {
               contentPageHeader: {
                 summary: "Hello im the index page",
+                showThumbnail: false,
               },
             },
           },
@@ -979,9 +981,11 @@ describe("resource.service", () => {
         .set({
           content: {
             ...blob.content,
+            layout: "content",
             page: {
               contentPageHeader: {
                 summary: "Hello im the index page",
+                showThumbnail: false,
               },
             },
           },
@@ -1023,9 +1027,11 @@ describe("resource.service", () => {
         .set({
           content: {
             ...blob.content,
+            layout: "content",
             page: {
               contentPageHeader: {
                 summary: "Hello im the index page",
+                showThumbnail: false,
               },
             },
           },
@@ -1066,9 +1072,11 @@ describe("resource.service", () => {
         .set({
           content: {
             ...blob.content,
+            layout: "content",
             page: {
               contentPageHeader: {
                 summary: "Hello im the index page",
+                showThumbnail: false,
               },
             },
           },
@@ -1123,7 +1131,9 @@ describe("resource.service", () => {
         .set({
           content: {
             ...pageBlob.content,
+            layout: "content",
             page: {
+              contentPageHeader: { summary: "", showThumbnail: false },
               image: {
                 src: "https://pageblob.com",
                 alt: "im a page blob image alt text",
@@ -1155,9 +1165,11 @@ describe("resource.service", () => {
         .set({
           content: {
             ...folderAIndexPageBlob.content,
+            layout: "content",
             page: {
               contentPageHeader: {
                 summary: "Hello im the index page",
+                showThumbnail: false,
               },
               image: {
                 src: "https://indexpageblob.com",
@@ -1260,9 +1272,11 @@ describe("resource.service", () => {
         .set({
           content: {
             ...collection2IndexPageBlob.content,
+            layout: "content",
             page: {
               contentPageHeader: {
                 summary: "Hello im the index page",
+                showThumbnail: false,
               },
             },
           },

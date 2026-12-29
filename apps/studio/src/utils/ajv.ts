@@ -1,7 +1,8 @@
-import Ajv from "ajv"
 import addErrors from "ajv-errors"
+import Ajv2019 from "ajv/dist/2019"
 
-export const ajv = new Ajv({
+// Draft 2019-09, the page schema's draft: earlier drafts ignore `maxContains`.
+export const ajv = new Ajv2019({
   useDefaults: true,
   allErrors: true,
   strict: false,
