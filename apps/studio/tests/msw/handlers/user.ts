@@ -188,7 +188,7 @@ export const userHandlers = {
             name: "Vendor User",
             email: "vendor@example.com",
             role: RoleType.Editor,
-            jobFunctions: ["VendorOrTemp", "ItOfficer"],
+            jobFunctions: ["Vendor", "ItOfficer"],
             designation: "Developer",
             isMainPoc: false,
             createdAt: new Date(),

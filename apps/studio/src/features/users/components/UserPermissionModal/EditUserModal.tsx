@@ -29,7 +29,7 @@ import {
   updateUserModalAtom,
 } from "../../atoms"
 import { SingpassConditionalTooltip } from "../SingpassConditionalTooltip"
-import { AddAdminWarning, MainPocWarning } from "./Banners"
+import { AddAdminWarning } from "./Banners"
 import { ISOMER_GUIDE_URL, ROLE_CONFIGS } from "./constants"
 import { RoleBox } from "./RoleBox"
 
@@ -37,8 +37,7 @@ export const EditUserModal = () => {
   const toast = useToast(BRIEF_TOAST_SETTINGS)
   const utils = trpc.useUtils()
 
-  const { siteId, userId, email, role, isMainPoc } =
-    useAtomValue(updateUserModalAtom)
+  const { siteId, userId, email, role } = useAtomValue(updateUserModalAtom)
   const setUpdateUserModalState = useSetAtom(updateUserModalAtom)
 
   const { isSingpassEnabled } = useIsSingpassEnabled()
@@ -136,12 +135,6 @@ export const EditUserModal = () => {
                 </HStack>
               </FormControl>
               {selectedRole === RoleType.Admin && <AddAdminWarning />}
-              {isMainPoc && selectedRole !== RoleType.Admin && (
-                <MainPocWarning>
-                  This user is a main POC. Only Admins can be main POCs, so this
-                  change will remove them as one.
-                </MainPocWarning>
-              )}
             </VStack>
           </VStack>
         </ModalBody>

@@ -203,7 +203,7 @@ export const EditorWithAuditLogExport: Story = {
 let mainPocInput: unknown
 
 // With is-site-contacts-enabled on, admins see job functions, designations and
-// main POC stars they can toggle on Admin rows.
+// main POC stars they can toggle on every row.
 export const AdminWithSiteContacts: Story = {
   parameters: {
     growthbook: [createSiteContactsEnabledGbParameters(true)],
@@ -235,11 +235,11 @@ export const AdminWithSiteContacts: Story = {
       }),
     ).toHaveAttribute("aria-pressed", "false")
     await expect(
-      screen.queryByRole("button", {
+      screen.getByRole("button", {
         name: "Mark Publisher User as a main point of contact",
       }),
-    ).toBeNull()
-    await expect(screen.getByText("Vendor / temp")).toBeVisible()
+    ).toHaveAttribute("aria-pressed", "false")
+    await expect(screen.getByText("Vendor")).toBeVisible()
     await expect(screen.getByRole("tab", { name: /Site users/ })).toBeVisible()
 
     await userEvent.click(

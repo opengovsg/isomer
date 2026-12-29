@@ -18,7 +18,7 @@ import { useIsUserIsomerAdmin } from "~/hooks/useIsUserIsomerAdmin"
 import { useTablePagination } from "~/hooks/useTablePagination"
 import { IS_SITE_CONTACTS_ENABLED_FEATURE_KEY } from "~/lib/growthbook"
 import { trpc } from "~/utils/trpc"
-import { IsomerAdminRole, RoleType } from "~prisma/generated/generatedEnums"
+import { IsomerAdminRole } from "~prisma/generated/generatedEnums"
 
 import type { UserTableData } from "./types"
 import { getJobFunctionTagLabel, MAIN_POC_DESCRIPTION } from "../../constants"
@@ -75,10 +75,7 @@ const getColumns = ({
                 userId={row.original.id}
                 userLabel={row.original.name || row.original.email}
                 isMainPoc={row.original.isMainPoc}
-                // Only Admins can be main POCs
-                canEdit={
-                  shouldShowActions && row.original.role === RoleType.Admin
-                }
+                canEdit={shouldShowActions}
               />
             ),
             size: 24,

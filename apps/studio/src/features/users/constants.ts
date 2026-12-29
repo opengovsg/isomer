@@ -4,14 +4,14 @@ export const JOB_FUNCTION_OPTION_LABELS: Record<JobFunction, string> = {
   ItOfficer: "IT officer",
   CorpCommsOfficer: "Corp comms officer",
   ContentOwnerOrEditor: "Content owner or editor",
-  VendorOrTemp: "Vendor or temporary staff",
+  Vendor: "Vendor",
 }
 
 const JOB_FUNCTION_TAG_LABELS: Record<JobFunction, string> = {
   ItOfficer: "IT officer",
   CorpCommsOfficer: "Corp comms officer",
   ContentOwnerOrEditor: "Content owner / editor",
-  VendorOrTemp: "Vendor / temp",
+  Vendor: "Vendor",
 }
 
 export const isKnownJobFunction = (value: string): value is JobFunction =>
@@ -21,4 +21,4 @@ export const isKnownJobFunction = (value: string): value is JobFunction =>
 export const getJobFunctionTagLabel = (value: string) =>
   isKnownJobFunction(value) ? JOB_FUNCTION_TAG_LABELS[value] : value
 
-export const MAIN_POC_DESCRIPTION = "Admins we contact first in an emergency"
+export const MAIN_POC_DESCRIPTION = "People we contact first in an emergency"

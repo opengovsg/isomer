@@ -95,7 +95,6 @@ export const UserTableMenu = ({
                     userId,
                     email,
                     role,
-                    isMainPoc,
                   })
                 }
                 icon={<BiPencil fontSize="1rem" />}

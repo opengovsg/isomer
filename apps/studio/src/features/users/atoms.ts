@@ -13,7 +13,6 @@ export const DEFAULT_UPDATE_USER_MODAL_STATE = {
   userId: "",
   email: "",
   role: RoleType.Editor,
-  isMainPoc: false,
 }
 
 export const updateUserModalAtom = atom<UpdateUserModalState>(
