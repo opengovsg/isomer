@@ -11,7 +11,7 @@ export const JobFunction = {
   ItOfficer: "ItOfficer",
   CorpCommsOfficer: "CorpCommsOfficer",
   ContentOwnerOrEditor: "ContentOwnerOrEditor",
-  VendorOrTemp: "VendorOrTemp",
+  Vendor: "Vendor",
 } as const satisfies { [K in User["jobFunctions"][number]]: K }
 export type JobFunction = (typeof JobFunction)[keyof typeof JobFunction]
 
