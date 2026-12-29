@@ -15,8 +15,6 @@ export const JSON_FORMS_RANKING = {
   TextAreaControl: 1,
   ColourPickerControl: 2,
   TextControl: 1,
-  // NOTE: has to be higher than `TextControl` and `TextAreaControl`
-  ShowWhenSetControl: 2,
   ImageRadioControl: 4,
   HeroBlockImageControl: 4,
   // NOTE: needs to have higher priority than anyof, since the icon field is a
@@ -65,6 +63,7 @@ export const JSON_FORMS_RANKING = {
   // NOTE: needs to have higher priority than VerticalLayoutRenderer
   AntiScamDisclaimerBannerLayoutRenderer: 2,
   InfoCardsLayoutRenderer: 2,
+  TimelineEntryLayoutRenderer: 2,
   UnionRootControl: 1,
   Catchall: -99999999999,
 }

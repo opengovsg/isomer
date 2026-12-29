@@ -10,8 +10,6 @@ const createTimelineStyles = tv({
     outerContainer: "mt-14 bg-white first:mt-0",
     contentContainer: `${ComponentContent}`,
     innerContainer: "flex flex-col gap-8",
-    // gap-3 keeps the summary with its title. Steps and InfoCols use gap-6
-    // here.
     header: "flex w-full max-w-[47.5rem] flex-col items-start gap-3 text-left",
     headerTitle: "prose-display-sm break-words text-base-content-strong",
     headerSubtitle: "prose-body-base break-words text-base-content",
@@ -31,6 +29,9 @@ export const Timeline = ({
   shouldLazyLoad,
 }: TimelineProps) => {
   const TitleTag = getHeadingTag(headingLevel)
+  const firstImageIndex = entries.findIndex(
+    ({ imageSrc, imageAlt }) => !!imageSrc && !!imageAlt,
+  )
 
   return (
     <section id={id} className={styles.outerContainer()}>
@@ -53,17 +54,15 @@ export const Timeline = ({
               <TimelineEntry
                 key={index}
                 {...entry}
-                // Entries that repeat the date above show the date once.
                 isSameDateAsPrevious={
                   index > 0 &&
                   entries[index - 1]?.date?.trim() === entry.date?.trim()
                 }
-                // Always one level below the block title's, even with no
-                // title. A timeline with no title usually sits under a
-                // heading in a text block, and its entries belong under that.
                 headingLevel={headingLevel + 1}
                 site={site}
-                shouldLazyLoad={shouldLazyLoad}
+                shouldLazyLoad={
+                  index === firstImageIndex ? shouldLazyLoad : true
+                }
               />
             ))}
           </ol>

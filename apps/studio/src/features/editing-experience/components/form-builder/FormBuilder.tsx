@@ -99,9 +99,7 @@ import {
   jsonFormsTaggedControlTester,
   JsonFormsTextAreaControl,
   jsonFormsTextAreaControlTester,
-  JsonFormsShowWhenSetControl,
   JsonFormsTextControl,
-  jsonFormsShowWhenSetControlTester,
   jsonFormsTextControlTester,
   JsonFormsUnionRootControl,
   jsonFormsUnionRootControlTester,
@@ -111,6 +109,8 @@ import {
   jsonFormsAntiScamDisclaimerBannerLayoutTester,
   jsonFormsInfoCardsLayoutRenderer,
   jsonFormsInfoCardsLayoutTester,
+  jsonFormsTimelineEntryLayoutRenderer,
+  jsonFormsTimelineEntryLayoutTester,
   jsonFormsVerticalLayoutRenderer,
   jsonFormsVerticalLayoutTester,
   JsonFormsWidgetIntegrationControl,
@@ -204,10 +204,6 @@ export const renderers: JsonFormsRendererRegistryEntry[] = [
     renderer: JsonFormsTextAreaControl,
   },
   { tester: jsonFormsTextControlTester, renderer: JsonFormsTextControl },
-  {
-    tester: jsonFormsShowWhenSetControlTester,
-    renderer: JsonFormsShowWhenSetControl,
-  },
   { tester: jsonFormsRefControlTester, renderer: JsonFormsRefControl },
   { tester: jsonFormsAllOfControlTester, renderer: JsonFormsAllOfControl },
   { tester: jsonFormsAnyOfControlTester, renderer: JsonFormsAnyOfControl },
@@ -223,6 +219,10 @@ export const renderers: JsonFormsRendererRegistryEntry[] = [
   {
     tester: jsonFormsInfoCardsLayoutTester,
     renderer: jsonFormsInfoCardsLayoutRenderer,
+  },
+  {
+    tester: jsonFormsTimelineEntryLayoutTester,
+    renderer: jsonFormsTimelineEntryLayoutRenderer,
   },
   {
     tester: jsonFormsVerticalLayoutTester,

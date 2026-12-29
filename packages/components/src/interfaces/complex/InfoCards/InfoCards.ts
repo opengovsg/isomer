@@ -2,7 +2,11 @@ import type { Static } from "@sinclair/typebox"
 import type { IsomerPageLayoutType, IsomerSiteProps } from "~/types"
 import { Type } from "@sinclair/typebox"
 import { InfoCardsImageFitSchema } from "~/schemas/internal"
-import { LINK_HREF_PATTERN, NON_EMPTY_STRING_REGEX } from "~/utils/validation"
+import {
+  LINK_HREF_PATTERN,
+  NON_EMPTY_STRING_ERROR_MESSAGE,
+  NON_EMPTY_STRING_REGEX,
+} from "~/utils/validation"
 
 import { ARRAY_RADIO_FORMAT, INFOCARDS_LAYOUT_FORMAT } from "../../format"
 import { IsomerString } from "../../primitives/IsomerString"
@@ -65,9 +69,7 @@ const InfoCardsBaseSchema = Type.Object({
   title: IsomerString({
     title: "Title",
     pattern: NON_EMPTY_STRING_REGEX,
-    errorMessage: {
-      pattern: "cannot be empty or contain only spaces",
-    },
+    errorMessage: NON_EMPTY_STRING_ERROR_MESSAGE,
   }),
   subtitle: Type.Optional(
     IsomerString({

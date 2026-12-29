@@ -1,61 +1,49 @@
 import type {
   JsonFormsRendererRegistryEntry,
   JsonSchema,
+  JsonSchema7,
 } from "@jsonforms/core"
 import { JsonForms } from "@jsonforms/react"
 import { ThemeProvider } from "@opengovsg/design-system-react"
+import {
+  getComponentSchema,
+  TIMELINE_ENTRY_LAYOUT_FORMAT,
+} from "@opengovsg/isomer-components"
 import { render, screen, waitFor } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 import { theme } from "~/theme"
 import { ajv } from "~/utils/ajv"
 
-import jsonFormsVerticalLayoutRenderer, {
-  jsonFormsVerticalLayoutTester,
-} from "../../layouts/JsonFormsVerticalLayout"
-import JsonFormsShowWhenSetControl, {
-  jsonFormsShowWhenSetControlTester,
-} from "../JsonFormsShowWhenSetControl"
 import JsonFormsTextAreaControl, {
   jsonFormsTextAreaControlTester,
-} from "../JsonFormsTextAreaControl"
+} from "../../controls/JsonFormsTextAreaControl"
 import JsonFormsTextControl, {
   jsonFormsTextControlTester,
-} from "../JsonFormsTextControl"
+} from "../../controls/JsonFormsTextControl"
+import JsonFormsTimelineEntryLayout, {
+  jsonFormsTimelineEntryLayoutTester,
+} from "../JsonFormsTimelineEntryLayout"
 
 const renderers: JsonFormsRendererRegistryEntry[] = [
   {
-    tester: jsonFormsShowWhenSetControlTester,
-    renderer: JsonFormsShowWhenSetControl,
+    tester: jsonFormsTimelineEntryLayoutTester,
+    renderer: JsonFormsTimelineEntryLayout,
   },
   {
     tester: jsonFormsTextAreaControlTester,
     renderer: JsonFormsTextAreaControl,
   },
   { tester: jsonFormsTextControlTester, renderer: JsonFormsTextControl },
-  {
-    tester: jsonFormsVerticalLayoutTester,
-    renderer: jsonFormsVerticalLayoutRenderer,
-  },
 ]
 
-// The shape of a Timeline entry: alt text and caption depend on the image,
-// and alt text is required once there is one.
 const schema = {
   type: "object",
+  format: TIMELINE_ENTRY_LAYOUT_FORMAT,
   properties: {
     date: { type: "string", title: "Date" },
     imageSrc: { type: "string", title: "Image" },
-    imageAlt: {
-      type: "string",
-      title: "Alternate text",
-      showWhenSet: "imageSrc",
-    },
-    imageCaption: {
-      type: "string",
-      title: "Caption",
-      format: "textarea",
-      showWhenSet: "imageSrc",
-    },
+    imageAlt: { type: "string", title: "Alternate text" },
+    imageCaption: { type: "string", title: "Caption", format: "textarea" },
   },
   required: ["date"],
   if: {
@@ -83,8 +71,8 @@ const Form = ({
   </ThemeProvider>
 )
 
-describe("JsonFormsShowWhenSetControl", () => {
-  it("hides the dependent fields when the sibling has no value", async () => {
+describe("JsonFormsTimelineEntryLayout", () => {
+  it("hides alt text and caption when the entry has no image", async () => {
     // Arrange / Act
     render(<Form data={{ date: "1984" }} />)
 
@@ -94,16 +82,7 @@ describe("JsonFormsShowWhenSetControl", () => {
     expect(screen.queryByLabelText(/Caption/)).not.toBeInTheDocument()
   })
 
-  it("shows the dependent fields when the sibling has a value", async () => {
-    // Arrange / Act
-    render(<Form data={{ date: "1984", imageSrc: "/a.png" }} />)
-
-    // Assert
-    expect(await screen.findByLabelText(/Alternate text/)).toBeInTheDocument()
-    expect(screen.getByLabelText(/Caption/)).toBeInTheDocument()
-  })
-
-  it("marks a field as required while the if/then rule applies", async () => {
+  it("shows alt text as required and caption as optional when the entry has an image", async () => {
     // Arrange / Act
     render(<Form data={{ date: "1984", imageSrc: "/a.png" }} />)
 
@@ -112,7 +91,7 @@ describe("JsonFormsShowWhenSetControl", () => {
     expect(screen.getByLabelText(/Caption/)).not.toBeRequired()
   })
 
-  it("hides and clears the dependent fields when the sibling is removed", async () => {
+  it("hides and clears alt text and caption when the image is removed", async () => {
     // Arrange
     const onChange = vi.fn()
     const { rerender } = render(
@@ -148,5 +127,24 @@ describe("JsonFormsShowWhenSetControl", () => {
     await waitFor(() =>
       expect(onChange).toHaveBeenLastCalledWith({ date: "1984" }),
     )
+  })
+
+  it("matches the entry schema of the Timeline block", () => {
+    // Arrange
+    const verticalLayout = { type: "VerticalLayout", elements: [] }
+    const timelineSchema = getComponentSchema({
+      component: "timeline",
+    }) as unknown as JsonSchema7
+    const entrySchema = timelineSchema.properties?.entries?.items as JsonSchema7
+
+    // Act
+    const rank = jsonFormsTimelineEntryLayoutTester(
+      verticalLayout,
+      entrySchema,
+      { rootSchema: timelineSchema, config: {} },
+    )
+
+    // Assert
+    expect(rank).not.toBe(-1)
   })
 })

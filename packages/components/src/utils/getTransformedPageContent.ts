@@ -45,12 +45,16 @@ export const getTransformedPageContent = (
       block.type === "infocols" ||
       block.type === "infopic" ||
       block.type === "keystatistics" ||
-      block.type === "steps" ||
-      block.type === "timeline"
+      block.type === "steps"
     ) {
       return {
         ...block,
         id: getDigestFromText(`${JSON.stringify(block)}_${index}`),
+      }
+    } else if (block.type === "timeline") {
+      return {
+        ...block,
+        id: block.id ?? getDigestFromText(`${JSON.stringify(block)}_${index}`),
       }
     } else {
       return block

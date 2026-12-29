@@ -41,10 +41,6 @@ export {
   jsonFormsTextControlTester,
 } from "./JsonFormsTextControl"
 export {
-  default as JsonFormsShowWhenSetControl,
-  jsonFormsShowWhenSetControlTester,
-} from "./JsonFormsShowWhenSetControl"
-export {
   default as JsonFormsImageControl,
   jsonFormsImageControlTester,
 } from "./JsonFormsImageControl"
