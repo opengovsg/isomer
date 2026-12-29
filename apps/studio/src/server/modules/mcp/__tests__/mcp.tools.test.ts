@@ -1,3 +1,4 @@
+import type { IsomerSchema } from "@opengovsg/isomer-components"
 import { Client } from "@modelcontextprotocol/client"
 import { InMemoryTransport } from "@modelcontextprotocol/server"
 import { resetTables } from "tests/integration/helpers/db"
@@ -15,8 +16,10 @@ import type { User } from "../../database"
 import type { McpPrincipal } from "../mcp.auth"
 import { db, jsonb } from "../../database"
 import { getPageRevision } from "../../page/page.service"
+import { createFolderIndexPage } from "../../page/page.service"
 import { getBlobOfResource } from "../../resource/resource.service"
 import { PAGE_BLOB, SEARCH_PAGE_BLOB } from "../../site/constants"
+import { getComponentExample } from "../mcp.components"
 import { CONTENT_PAGE_EXAMPLE, createStudioMcpServer } from "../mcp.tools"
 
 const connect = async (principal: McpPrincipal) => {
@@ -435,6 +438,29 @@ describe("mcp.tools", () => {
       expect(pages).toEqual([])
     })
 
+    it("refuses a block the content layout does not offer", async () => {
+      // Arrange
+      const { site } = await setupSite()
+      const { folder } = await setupFolder({ siteId: site.id })
+      await setupEditorPermissions({ userId: user.id, siteId: site.id })
+
+      // Act
+      const result = await callTool(principalFor(), "create_page", {
+        siteId: site.id,
+        folderId: Number(folder.id),
+        title: "How to apply",
+        permalink: "how-to-apply",
+        content: {
+          ...CONTENT_PAGE_EXAMPLE,
+          content: [PAGE_BLOB.content[0], ...CONTENT_PAGE_EXAMPLE.content],
+        },
+      })
+
+      // Assert
+      expect(result.isError).toBe(true)
+      expect(result.text).toMatch(/Not available on content pages: hero/)
+    })
+
     it("refuses a layout other than content", async () => {
       // Arrange
       const { site } = await setupSite()
@@ -453,6 +479,56 @@ describe("mcp.tools", () => {
       // Assert
       expect(result.isError).toBe(true)
       expect(result.text).toMatch(/content layout/)
+    })
+  })
+
+  describe("page building guidance", () => {
+    it("tells agents how Isomer pages work when they connect", async () => {
+      // Act
+      const client = await connect(principalFor())
+
+      // Assert
+      const instructions = client.getInstructions()
+      expect(instructions).toMatch(/list_components/)
+      // Studio's editor offers heading levels 2 to 5 only.
+      expect(instructions).toMatch(/levels 2 to 5/)
+      // Only site admins can create at the root.
+      expect(instructions).toMatch(/folderId/)
+      expect(instructions).toMatch(/layout get_page returns/)
+    })
+
+    it("lists the homepage's blocks, which update_page can save", async () => {
+      // Act
+      const result = await callTool(principalFor(), "list_components", {
+        layout: "homepage",
+      })
+
+      // Assert
+      expect(result.isError).toBe(false)
+      const { components } = result.json() as { components: { type: string }[] }
+      expect(components.map(({ type }) => type)).toContain("collectionblock")
+    })
+
+    it("offers no blocks for a collection page, whose layout shows none", async () => {
+      // Act
+      const result = await callTool(principalFor(), "list_components", {
+        layout: "collection",
+      })
+
+      // Assert
+      expect(result.json()).toMatchObject({ components: [] })
+    })
+
+    it("refuses a block the layout does not allow, naming the allowed ones", async () => {
+      // Act
+      const result = await callTool(principalFor(), "get_component_schema", {
+        types: ["prose", "hero"],
+      })
+
+      // Assert
+      expect(result.isError).toBe(true)
+      expect(result.text).toMatch(/Not available on content pages: hero/)
+      expect(result.text).toMatch(/callout/)
     })
   })
 
@@ -547,10 +623,158 @@ describe("mcp.tools", () => {
       return { page, site, revision, content }
     }
 
+    // A draft as the JSON editor or an older Studio may have left it.
+    const setupPageWithContent = async (
+      resourceType: "Page" | "IndexPage",
+      pageContent: IsomerSchema,
+    ) => {
+      const blob = await db
+        .insertInto("Blob")
+        .values({ content: jsonb(pageContent) })
+        .returning("id")
+        .executeTakeFirstOrThrow()
+      const { page, site } = await setupPageResource({
+        resourceType,
+        blobId: blob.id,
+      })
+      await setupEditorPermissions({ userId: user.id, siteId: site.id })
+      const read = await callTool(principalFor(), "get_page", {
+        siteId: site.id,
+        pageId: Number(page.id),
+      })
+      const { revision, content } = read.json() as {
+        revision: string
+        content: { content: { type: string; isHidden?: boolean }[] }
+      }
+      return { page, site, revision, content }
+    }
+
+    const save = (
+      {
+        page,
+        site,
+        revision,
+      }: { page: { id: string }; site: { id: number }; revision: string },
+      content: unknown,
+    ) =>
+      callTool(principalFor(), "update_page", {
+        siteId: site.id,
+        pageId: Number(page.id),
+        revision,
+        content,
+      })
+
+    describe("with the editor's block rules", () => {
+      const hero = PAGE_BLOB.content[0]
+      const indexPage = createFolderIndexPage("Grants")
+
+      it("keeps a block the layout no longer offers, as the editor does", async () => {
+        // Arrange
+        const setup = await setupPageWithContent("Page", {
+          ...CONTENT_PAGE_EXAMPLE,
+          content: [hero, ...CONTENT_PAGE_EXAMPLE.content],
+        } as IsomerSchema)
+
+        // Act
+        const result = await save(setup, setup.content)
+
+        // Assert
+        expect(result.isError).toBe(false)
+      })
+
+      it("refuses adding another block the layout does not offer", async () => {
+        // Arrange
+        const setup = await setupPageWithContent("Page", {
+          ...CONTENT_PAGE_EXAMPLE,
+          content: [hero, ...CONTENT_PAGE_EXAMPLE.content],
+        } as IsomerSchema)
+
+        // Act
+        const result = await save(setup, {
+          ...setup.content,
+          content: [...setup.content.content, hero],
+        })
+
+        // Assert
+        expect(result.isError).toBe(true)
+        expect(result.text).toMatch(/Not available on content pages: hero/)
+      })
+
+      it("refuses a second child pages block", async () => {
+        // Arrange
+        const setup = await setupPageWithContent("IndexPage", indexPage)
+
+        // Act
+        const result = await save(setup, {
+          ...setup.content,
+          content: [
+            ...setup.content.content,
+            getComponentExample("childrenpages"),
+          ],
+        })
+
+        // Assert
+        expect(result.isError).toBe(true)
+        expect(result.text).toMatch(/only one childrenpages block/)
+      })
+
+      it("refuses removing the child pages block, which is hidden instead", async () => {
+        // Arrange
+        const setup = await setupPageWithContent("IndexPage", indexPage)
+
+        // Act
+        const result = await save(setup, {
+          ...setup.content,
+          content: setup.content.content.filter(
+            ({ type }) => type !== "childrenpages",
+          ),
+        })
+
+        // Assert
+        expect(result.isError).toBe(true)
+        expect(result.text).toMatch(/isHidden/)
+      })
+
+      it("saves the child pages block hidden", async () => {
+        // Arrange
+        const setup = await setupPageWithContent("IndexPage", indexPage)
+
+        // Act
+        const result = await save(setup, {
+          ...setup.content,
+          content: setup.content.content.map((block) =>
+            block.type === "childrenpages"
+              ? { ...block, isHidden: true }
+              : block,
+          ),
+        })
+
+        // Assert
+        expect(result.isError).toBe(false)
+      })
+
+      it("refuses moving the homepage hero from the top", async () => {
+        // Arrange
+        const setup = await setupPageWithContent("Page", PAGE_BLOB)
+
+        // Act
+        const [first, ...rest] = setup.content.content
+        const result = await save(setup, {
+          ...setup.content,
+          content: [...rest, first],
+        })
+
+        // Assert
+        expect(result.isError).toBe(true)
+        expect(result.text).toMatch(/hero/)
+      })
+    })
+
     it("saves a homepage draft in the homepage layout", async () => {
       // Arrange
       const { page, site, revision, content } = await setupHomepage()
-      const edited = { ...content, content: content.content.slice(1) }
+      const [hero, , ...rest] = content.content
+      const edited = { ...content, content: [hero, ...rest] }
 
       // Act
       const result = await callTool(principalFor(), "update_page", {

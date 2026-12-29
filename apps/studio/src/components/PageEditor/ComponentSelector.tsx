@@ -5,6 +5,7 @@ import { Button, TouchableTooltip } from "@opengovsg/design-system-react"
 import { useMemo } from "react"
 import { useEditorDrawerContext } from "~/contexts/useEditorDrawerContext"
 import { TYPE_TO_ICON } from "~/features/editing-experience/constants"
+import { getChildrenPagesBlocks } from "~/features/editing-experience/utils/getChildrenPagesBlocks"
 import { captureSiteEvent } from "~/lib/posthogCapture"
 import { type DrawerState } from "~/types/editorDrawer"
 import { ResourceType } from "~prisma/generated/generatedEnums"
@@ -135,8 +136,8 @@ function ComponentSelector() {
 
     if (
       sectionType === "childrenpages" &&
-      savedPageState.content.some(
-        (block) => block.type === "childrenpages" && block.isHidden,
+      getChildrenPagesBlocks(savedPageState.content).some(
+        (block) => block.isHidden,
       )
     ) {
       const nextPageState = {
@@ -259,9 +260,8 @@ function ComponentSelector() {
                 const blockMeta = BLOCK_TO_META[type]
                 const isDisabled =
                   type === "childrenpages" &&
-                  savedPageState.content.some(
-                    (block) =>
-                      block.type === "childrenpages" && !block.isHidden,
+                  getChildrenPagesBlocks(savedPageState.content).some(
+                    (block) => !block.isHidden,
                   )
 
                 return (
