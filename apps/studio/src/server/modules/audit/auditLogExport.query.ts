@@ -196,7 +196,6 @@ type DisplayableAuditLogEvent = Exclude<
   | "UserCreate"
   | "UserUpdate"
   | "UserDelete"
-  | "PermissionUpdate"
   | "SchedulePublish"
   | "CancelSchedulePublish"
   | "ScheduleUnpublish"
@@ -221,6 +220,8 @@ const AUDIT_LOGS_EVENTS_QUERIES: Record<
   RedirectDelete: sql<string>`CONCAT('Redirect from "', al.delta -> 'before' ->> 'source', '" to "', al.delta -> 'before' ->> 'destination', '" deleted')`,
   PermissionCreate: sql<string>`CONCAT('Permission (', al.delta -> 'after' ->> 'role', ') granted to ', pu.email)`,
   PermissionDelete: sql<string>`CONCAT('Permission (', al.delta -> 'before' ->> 'role', ') revoked from ', pu.email)`,
+  // Only main POC changes emit PermissionUpdate; role changes are a delete and a create
+  PermissionUpdate: sql<string>`CONCAT(CASE WHEN (al.delta -> 'after' ->> 'isMainPoc')::boolean THEN 'Marked ' ELSE 'Unmarked ' END, pu.email, ' as a main point of contact')`,
   Login: sql<string>`CONCAT('Login attempt by ', SPLIT_PART(al.delta -> 'before' ->> 'identifier', '|', 1), ' from IP address ', SPLIT_PART(al.delta -> 'before' ->> 'identifier', '|', 2))`,
   Logout: sql<string>`CONCAT('Logout attempt by ', al.delta -> 'before' ->> 'email', ' from IP address ', al."ipAddress")`,
   // The delta stores the REQUESTED report type, so the description reflects
@@ -308,6 +309,7 @@ export const activityReportQuery = ({
         )
         .on("al.eventType", "in", [
           AuditLogEvent.PermissionCreate,
+          AuditLogEvent.PermissionUpdate,
           AuditLogEvent.PermissionDelete,
         ]),
     )
@@ -359,6 +361,8 @@ export const activityReportQuery = ({
         .then(AUDIT_LOGS_EVENTS_QUERIES[AuditLogEvent.PermissionCreate])
         .when("al.eventType", "=", AuditLogEvent.PermissionDelete)
         .then(AUDIT_LOGS_EVENTS_QUERIES[AuditLogEvent.PermissionDelete])
+        .when("al.eventType", "=", AuditLogEvent.PermissionUpdate)
+        .then(AUDIT_LOGS_EVENTS_QUERIES[AuditLogEvent.PermissionUpdate])
         .when("al.eventType", "=", AuditLogEvent.Login)
         .then(AUDIT_LOGS_EVENTS_QUERIES[AuditLogEvent.Login])
         .when("al.eventType", "=", AuditLogEvent.Logout)
