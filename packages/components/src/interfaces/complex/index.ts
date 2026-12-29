@@ -46,8 +46,17 @@ export {
   type ImageProps,
   type ImageAdjustment,
 } from "./Image"
-export { InfoCardsSchema, type InfoCardsProps } from "./InfoCards/InfoCards"
-export { CARDS_WITHOUT_IMAGES, CARDS_WITH_IMAGES } from "./InfoCards/constants"
+export {
+  InfoCardsDefaultSchema,
+  InfoCardsHomepageSchema,
+  INFOCARDS_CAROUSEL_MAX_CARDS,
+  type InfoCardsProps,
+} from "./InfoCards/InfoCards"
+export {
+  CARDS_WITHOUT_IMAGES,
+  CARDS_WITH_IMAGES,
+  INFOCARDS_DISPLAY,
+} from "./InfoCards/constants"
 export { InfoColsSchema, type InfoColsProps } from "./InfoCols"
 export {
   InfobarDefaultSchema,
@@ -57,6 +66,12 @@ export {
 export { InfopicSchema, type InfopicProps } from "./Infopic/Infopic"
 export { KeyStatisticsSchema, type KeyStatisticsProps } from "./KeyStatistics"
 export { StepsSchema, type StepsProps } from "./Steps"
+export {
+  TimelineSchema,
+  TIMELINE_MAX_ENTRIES,
+  type TimelineProps,
+  type TimelineEntryProps,
+} from "./Timeline"
 export { MapSchema, type MapProps } from "./Map"
 export { AudioSchema, type AudioProps } from "./Audio"
 export { VideoSchema, type VideoProps } from "./Video"

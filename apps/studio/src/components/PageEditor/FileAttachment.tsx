@@ -1,4 +1,5 @@
 import type { AttachmentProps } from "@opengovsg/design-system-react"
+import type { UploadLinkTarget } from "~/hooks/useUploadAssetMutation"
 import { Box, FormControl, Skeleton, Text } from "@chakra-ui/react"
 import { Attachment, Infobox, useToast } from "@opengovsg/design-system-react"
 import { uniq } from "lodash-es"
@@ -18,7 +19,7 @@ const RiskyFileUploadModal = dynamic(() =>
 interface FileAttachmentProps {
   setHref: (href?: string) => void
   siteId: number
-  resourceId?: string
+  target: UploadLinkTarget
   maxSizeInBytes: number
   acceptedFileTypes: Record<string, string>
   isLoading?: boolean
@@ -37,7 +38,7 @@ export const FileAttachment = forwardRef<HTMLDivElement, FileAttachmentProps>(
     {
       setHref,
       siteId,
-      resourceId,
+      target,
       maxSizeInBytes,
       acceptedFileTypes,
       isLoading = false,
@@ -54,7 +55,7 @@ export const FileAttachment = forwardRef<HTMLDivElement, FileAttachmentProps>(
     // TODO: Add a mutation for deletion next time of s3 resources
     const { mutate: uploadFile } = useUploadAssetMutation({
       siteId,
-      resourceId,
+      target,
     })
     const toast = useToast()
 

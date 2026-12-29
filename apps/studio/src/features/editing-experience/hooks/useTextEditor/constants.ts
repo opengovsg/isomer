@@ -1,5 +1,5 @@
 import type { Level } from "@tiptap/extension-heading"
-import type { Extensions } from "@tiptap/react"
+import type { Attributes, Extensions } from "@tiptap/react"
 import type { Editor } from "@tiptap/react"
 import {
   getTableCellBackgroundColorCss,
@@ -29,6 +29,7 @@ import { TableRow } from "@tiptap/extension-table-row"
 import { Text } from "@tiptap/extension-text"
 import { Underline } from "@tiptap/extension-underline"
 import { Plugin, PluginKey } from "@tiptap/pm/state"
+import { selectedRect } from "@tiptap/pm/tables"
 import { ReactNodeViewRenderer, textblockTypeInputRule } from "@tiptap/react"
 import { TableNodeView } from "~/features/editing-experience/components/TableCaption/TableNodeView"
 import { DEFAULT_TABLE_CAPTION } from "~/features/editing-experience/components/TableCaption/utils"
@@ -39,7 +40,10 @@ import {
   type WidthCommand,
 } from "~/features/editing-experience/utils/columnWidths"
 
-import { canMergeCells } from "../../components/TableBubbleMenu/TableBubbleMenu.utils"
+import {
+  canMergeCells,
+  removeRowsEmptiedByMerge,
+} from "../../components/TableBubbleMenu/TableBubbleMenu.utils"
 import {
   focusTableBubbleMenuTrigger,
   runTableBubbleMenuFocusTrigger,
@@ -63,6 +67,17 @@ const HEADING_LEVELS: Level[] = [2, 3, 4, 5]
 
 export const BASE_EXTENSIONS: Extensions = [
   Link.extend({
+    // Pasted links (e.g. from the preview) carry target="_blank", rel and
+    // classes; fall back to the defaults so they match links made in Studio.
+    addAttributes() {
+      const parent: Attributes = this.parent?.() ?? {}
+      return {
+        ...parent,
+        target: { ...parent.target, parseHTML: () => null },
+        rel: { ...parent.rel, parseHTML: () => null },
+        class: { ...parent.class, parseHTML: () => null },
+      }
+    },
     addProseMirrorPlugins() {
       return [
         // NOTE: This plugin is used to transform links inside the HTML content
@@ -146,7 +161,12 @@ export const IsomerTable = Table.extend({
       ...parent,
       mergeCells: () => (props) => {
         if (!canMergeCells(props.state)) return false
-        return parentMergeCells?.()(props) ?? false
+        const rect = selectedRect(props.state)
+        const merged = parentMergeCells?.()(props) ?? false
+        if (merged && props.dispatch) {
+          removeRowsEmptiedByMerge(props.tr, rect.tableStart - 1, rect)
+        }
+        return merged
       },
       focusTableBubbleMenuTrigger:
         () =>

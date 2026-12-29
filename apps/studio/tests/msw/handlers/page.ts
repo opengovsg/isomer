@@ -1,3 +1,4 @@
+import type { IsomerComponent } from "@opengovsg/isomer-components"
 import type { DelayMode } from "msw"
 import type { getPageById } from "~/server/modules/resource/resource.service"
 import type { RouterOutput } from "~/utils/trpc"
@@ -301,6 +302,12 @@ export const pageHandlers = {
       })
     },
   },
+  updateMeta: {
+    default: (onSave?: (meta: string) => void | Promise<void>) =>
+      trpcMsw.page.updateMeta.mutation(async ({ input }) => {
+        await onSave?.(input.meta)
+      }),
+  },
   updatePageBlob: {
     default: () => {
       return trpcMsw.page.updatePageBlob.mutation(() => {
@@ -500,7 +507,9 @@ export const pageHandlers = {
         }
       })
     },
-    content: () => {
+    // extraBlocks are added after the default blocks, so a story can show a
+    // block the default page does not have.
+    content: (extraBlocks: IsomerComponent[] = []) => {
       // @ts-expect-error incomplete types
       return trpcMsw.page.readPageAndBlob.query(() => {
         return {
@@ -700,6 +709,7 @@ export const pageHandlers = {
                 title: "Rick Astley - Never Gonna Give You Up",
                 url: "https://www.youtube.com/embed/dQw4w9WgXcQ?si=ggGGn4uvFWAIelWD",
               },
+              ...extraBlocks,
             ],
             version: "0.1.0",
           },

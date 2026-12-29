@@ -65,7 +65,11 @@ const SearchButton = (props: ButtonProps) => {
 }
 
 export const Searchbar = ({ siteId }: { siteId: string }) => {
-  const { isOpen, onOpen, onClose } = useDisclosure()
+  const {
+    isOpen: isSearchModalOpen,
+    onOpen: onSearchModalOpen,
+    onClose: onSearchModalClose,
+  } = useDisclosure()
 
   useEffect(() => {
     // Trigger the search modal when the user presses
@@ -76,7 +80,7 @@ export const Searchbar = ({ siteId }: { siteId: string }) => {
         (!isMac && event.key === "k" && event.ctrlKey)
       ) {
         event.preventDefault()
-        onOpen()
+        onSearchModalOpen()
       }
     }
 
@@ -84,17 +88,17 @@ export const Searchbar = ({ siteId }: { siteId: string }) => {
     return () => {
       window.removeEventListener("keydown", handleKeyDown)
     }
-  }, [onOpen])
+  }, [onSearchModalOpen])
 
   return (
     <>
       <SearchModal
-        key={String(isOpen)}
-        isOpen={isOpen}
-        onClose={onClose}
+        key={String(isSearchModalOpen)}
+        isOpen={isSearchModalOpen}
+        onClose={onSearchModalClose}
         siteId={siteId}
       />
-      <SearchButton onClick={onOpen} />
+      <SearchButton onClick={onSearchModalOpen} />
     </>
   )
 }

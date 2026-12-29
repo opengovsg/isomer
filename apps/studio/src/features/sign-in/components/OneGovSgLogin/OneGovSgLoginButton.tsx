@@ -39,7 +39,7 @@ export const OneGovSgLoginButton = (): JSX.Element | null => {
           color="base.content.medium"
           textAlign="center"
         >
-          Select this option to log in using Singpass or WOG AD.
+          Select this option to log in using Singpass, WOG AD or Edupass.
         </Text>
       </Stack>
     </Stack>

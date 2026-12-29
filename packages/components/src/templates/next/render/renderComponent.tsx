@@ -29,6 +29,7 @@ import { KeyStatistics } from "../components/complex/KeyStatistics"
 import { LogoCloud } from "../components/complex/LogoCloud"
 import { Map } from "../components/complex/Map"
 import { Steps } from "../components/complex/Steps"
+import { Timeline } from "../components/complex/Timeline"
 import { Video } from "../components/complex/Video"
 import { Prose } from "../components/native/Prose"
 
@@ -84,6 +85,8 @@ export const renderComponent = ({
       return <KeyStatistics key={elementKey} {...component} {...rest} />
     case "steps":
       return <Steps key={elementKey} {...component} {...rest} />
+    case "timeline":
+      return <Timeline key={elementKey} {...component} {...rest} />
     case "map":
       return <Map key={elementKey} {...component} {...rest} />
     case "childrenpages":

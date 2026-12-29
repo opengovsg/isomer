@@ -1,6 +1,5 @@
 import { input } from "@inquirer/prompts"
 import axios from "axios"
-import { addSearchJson, readSiteConfig, updateSiteConfig } from "github"
 import { getSiteTheme, updateSiteConfigWithSearch } from "site"
 
 import { env } from "./env"
@@ -65,45 +64,6 @@ type CreateSearchSgClientParams = Omit<
   GenerateRequestDataParams,
   "primary" | "siteDomain"
 >
-
-export const createSearchSgClientForGithub = async ({
-  domain,
-  name,
-  repo,
-}: CreateSearchSgClientParams & { repo: string }) => {
-  const { content: siteConfig, sha } = await readSiteConfig(repo)
-  if (siteConfig.site?.search === "searchSG") {
-    const existingClientId = siteConfig.site?.search?.clientId
-    console.log(
-      `Discovered an existing searchSG clientId: ${existingClientId} for site ${name}`,
-    )
-    return existingClientId
-  }
-
-  // TODO: add validation via zod
-  const primary = (siteConfig as any).colors?.brand?.canvas?.inverse
-
-  const { displayedName, dataDomain } = await askForDomainAndName({
-    domain,
-    name,
-  })
-
-  const siteClientId = await createSearchSgClient({
-    dataDomain,
-    displayedName,
-    domain,
-    primary,
-  })
-
-  siteConfig.site.url = `https://${domain}`
-  siteConfig.site.search = {
-    type: "searchSG",
-    clientId: siteClientId,
-  }
-
-  await updateSiteConfig(repo, siteConfig, sha)
-  await addSearchJson(repo)
-}
 
 interface SearchSgBootstrapResponse {
   data: { sites: { siteClientId: string }[] }
