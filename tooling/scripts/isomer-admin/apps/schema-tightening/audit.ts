@@ -1,5 +1,6 @@
 import fs from "fs"
 
+import { withDbClient } from "../../utils/db"
 import {
   applyFixes,
   compileBaselineValidator,
@@ -82,6 +83,34 @@ const main = async () => {
       `${csvLine([row.siteId, row.resourceId, row.resourceType, row.kind, row.blobId, row.content.layout, alreadyInvalid, status, detail, studioUrl(row)])}\n`,
     )
   })
+
+  // The notification banner sits in site settings, not a page. Its editor
+  // holds paragraphs only, and the schema now says so.
+  if (!fromFile) {
+    await withDbClient(async (client) => {
+      const { rows } = await client.query<{
+        siteId: number
+        content: { type?: string; content?: { type?: string }[] } | null
+      }>(
+        `SELECT id AS "siteId", config->'notification'->'content' AS content
+         FROM "Site" WHERE config->'notification'->'content' IS NOT NULL`,
+      )
+      for (const { siteId, content } of rows) {
+        const others = (
+          content?.type === "prose" ? (content.content ?? []) : []
+        )
+          .map((node) => node.type ?? "?")
+          .filter((type) => type !== "paragraph")
+        if (others.length === 0) {
+          continue
+        }
+        count("notification banners")
+        out.write(
+          `${csvLine([siteId, "", "Site", "notification", "", "", "", "manual", `banner holds ${[...new Set(others)].join("|")}`, `https://studio.isomer.gov.sg/sites/${siteId}/settings/notification`])}\n`,
+        )
+      }
+    })
+  }
 
   out.end()
   console.table(counts)

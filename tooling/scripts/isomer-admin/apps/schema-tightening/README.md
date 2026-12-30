@@ -28,6 +28,9 @@ Run against staging first, then production.
    - Writes `schema-audit.csv`, one row per rejected blob.
    - `status` is `auto` when `fix.ts` fixes the blob, and `manual` when a
      person must edit the page in Studio.
+   - With a database, it also lists sites whose notification banner holds
+     anything but paragraphs, such as a divider. The banner's editor cannot
+     show those, and saving the site's settings will fail until they go.
    - `alreadyInvalid` says whether the published schema rejects the blob
      too. To compare against main instead, pass
      `--baseline-schema main-schema.json`.
