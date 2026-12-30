@@ -1178,6 +1178,26 @@ export const HeroCarouselGradient: Story = {
   }),
 }
 
+// Every slide is short so the content width comes from the layout, not the copy.
+// The text must line up with the left edge of the blocks below.
+export const HeroCarouselGradientShortText: Story = {
+  parameters: { argos: argosWithoutMobileSmall },
+  args: generateArgs({
+    heroProps: {
+      ...heroCarouselHomepageProps,
+      slides: heroCarouselHomepageProps.slides.map(({ backgroundUrl }) => ({
+        backgroundUrl,
+        title: "Short",
+        subtitle: "Is still full width",
+      })),
+      carousel: {
+        layout: HERO_CAROUSEL_LAYOUT.gradient,
+        contentAlignment: HERO_CAROUSEL_CONTENT_ALIGNMENT.left,
+      },
+    },
+  }),
+}
+
 export const HeroCarouselGradientCenter: Story = {
   parameters: { argos: argosWithoutMobileSmall },
   args: generateArgs({
