@@ -1,3 +1,4 @@
+import { IMAGE_ACCEPTED_MIME_TYPE_MAPPING } from "~/constants/image"
 import { COLLECTION_SORT_ORDER } from "~/types/constants"
 
 const ALLOWED_URL_REGEXES = {
@@ -28,10 +29,26 @@ export const DEFAULT_IMAGE_PATHS = [
   "/favicon-isomer.ico",
 ] as const
 
+// Either case, as uploads keep their file's name: "jpg" -> "[Jj][Pp][Gg]".
+const anyCase = (text: string) =>
+  text.replace(/[a-z]/g, (letter) => `[${letter.toUpperCase()}${letter}]`)
+
+// Uploads' image types, and .ico for favicons migrated from older sites.
+const IMAGE_EXTENSIONS = [
+  ...Object.keys(IMAGE_ACCEPTED_MIME_TYPE_MAPPING),
+  ".ico",
+]
+  .map((extension) => anyCase(extension.slice(1)))
+  .join("|")
+
+// One image file in its upload folder, as Studio's upload service names it:
+// "/<siteId>/<uuid>/<file>.<image extension>".
+const UPLOADED_IMAGE = `${ALLOWED_URL_REGEXES.files}[^/]+\\.(${IMAGE_EXTENSIONS})$`
+
 // An image is a Studio upload, a default image, or cleared ("").
 export const IMAGE_SRC_PATTERN = [
   "^$",
-  ALLOWED_URL_REGEXES.files,
+  UPLOADED_IMAGE,
   ...DEFAULT_IMAGE_PATHS.map((path) => `^${path.replaceAll(".", "\\.")}$`),
 ].join("|")
 
