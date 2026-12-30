@@ -1,7 +1,7 @@
 import fs from "fs"
 
 import {
-  applyP1Fixes,
+  applyFixes,
   compileBaselineValidator,
   compileValidators,
   csvLine,
@@ -25,7 +25,8 @@ const main = async () => {
   const outPath = getArg("out") ?? "schema-audit.csv"
 
   const { schema, allowedBlocks } = await loadLocalSchema()
-  const { validate, fillDefaults } = compileValidators(schema)
+  const validators = compileValidators(schema)
+  const { validate } = validators
   const validateBaseline = await compileBaselineValidator(
     getArg("baseline-schema"),
   )
@@ -50,7 +51,7 @@ const main = async () => {
     const alreadyInvalid = validateBaseline
       ? !validateBaseline(row.content)
       : "unknown"
-    const fixed = applyP1Fixes(row.content, fillDefaults)
+    const fixed = applyFixes(row.content, validators)
     const manualIssues = findManualIssues(
       { ...row, content: fixed.content },
       allowedBlocks,

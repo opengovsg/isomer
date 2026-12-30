@@ -4,7 +4,7 @@ import readline from "readline"
 import type { Page } from "./shared"
 import { withDbClient } from "../../utils/db"
 import {
-  applyP1Fixes,
+  applyFixes,
   compileValidators,
   forEachBlobRow,
   getArg,
@@ -12,15 +12,17 @@ import {
   studioUrl,
 } from "./shared"
 
-// Usage: pnpm exec tsx isomer-admin/apps/schema-tightening/fix-p1.ts
+// Usage: pnpm exec tsx isomer-admin/apps/schema-tightening/fix.ts
 //          [--from-file blobs.jsonl]       writes a plan, changes nothing
-//        pnpm exec tsx isomer-admin/apps/schema-tightening/fix-p1.ts
-//          --apply fix-p1-plan-<time>.jsonl
-// Plans #4106's lossless fixes for every draft and published blob: an explicit
-// `sortOrder` for collections still on the legacy sort fields, an empty
-// article `category`, and the schema's defaults. The plan keeps each blob's
-// original content, so it is also the backup. Rerunning is safe: a fixed blob
-// needs no further change.
+//        pnpm exec tsx isomer-admin/apps/schema-tightening/fix.ts
+//          --apply fix-plan-<time>.jsonl
+// Plans the stack's lossless fixes for every draft and published blob:
+// - #4106: an explicit `sortOrder` for collections still on the legacy sort
+//   fields, an empty article `category`, and the schema's defaults;
+// - P2: heading levels above 5 become 5, headings lose formatting other than
+//   links, code marks go, and `http:` or `//` links become `https:`.
+// The plan keeps each blob's original content, so it is also the backup.
+// Rerunning is safe: a fixed blob needs no further change.
 
 const BATCH_SIZE = 200
 
@@ -35,14 +37,14 @@ interface PlannedChange {
 
 const plan = async (fromFile: string | undefined) => {
   const { schema } = await loadLocalSchema()
-  const { validate, fillDefaults } = compileValidators(schema)
+  const validators = compileValidators(schema)
 
-  const planPath = `fix-p1-plan-${new Date().toISOString().replaceAll(":", "-")}.jsonl`
+  const planPath = `fix-plan-${new Date().toISOString().replaceAll(":", "-")}.jsonl`
   const out = fs.createWriteStream(planPath)
   const counts: Record<string, number> = {}
 
   await forEachBlobRow(fromFile, (row) => {
-    const result = applyP1Fixes(row.content, fillDefaults)
+    const result = applyFixes(row.content, validators)
     if (result.skipReason) {
       console.log(`Skipped ${studioUrl(row)}: ${result.skipReason}`)
       return
@@ -55,7 +57,7 @@ const plan = async (fromFile: string | undefined) => {
       blobId: row.blobId,
       url: studioUrl(row),
       fixes: result.fixes,
-      validAfter: validate(result.content),
+      validAfter: validators.validate(result.content),
       before: row.content,
       after: result.content,
     }

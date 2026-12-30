@@ -1,3 +1,4 @@
+import type { ValidateFunction } from "ajv"
 import Ajv2019 from "ajv/dist/2019"
 import draft7MetaSchema from "ajv/dist/refs/json-schema-draft-07.json"
 import fs from "fs"
@@ -8,13 +9,12 @@ import { isDeepStrictEqual } from "util"
 import { withDbClient } from "../../utils/db"
 
 // Throwaway tooling for the schema tightening stack (#4106 and its follow-ups).
-// It validates against the schema built from this branch, so run
-// `pnpm --filter @opengovsg/isomer-components build` first.
+// It validates against a components build: this checkout's by default, or
+// COMPONENTS_DIST's to gate an earlier PR of the stack (see README.md).
 
-const COMPONENTS_DIST = path.join(
-  __dirname,
-  "../../../../../packages/components/dist/esm",
-)
+const COMPONENTS_DIST =
+  process.env.COMPONENTS_DIST ??
+  path.join(__dirname, "../../../../../packages/components/dist/esm")
 const PUBLISHED_SCHEMA_URL = "https://schema.isomer.gov.sg"
 const PAGE_SIZE = 500
 
@@ -167,7 +167,14 @@ const getLegacySortOrder = (page: Record<string, unknown>) => {
   return `${sortBy}-${direction}`
 }
 
-export type FixKind = "sortOrder" | "category" | "defaults"
+export type FixKind =
+  | "sortOrder"
+  | "category"
+  | "defaults"
+  | "headingLevel"
+  | "headingMarks"
+  | "codeMark"
+  | "linkScheme"
 
 export interface FixResult {
   content: Page
@@ -176,10 +183,96 @@ export interface FixResult {
   skipReason?: string
 }
 
-/** The lossless fixes for #4106. Never mutates `content`. */
-export const applyP1Fixes = (
+interface Validators {
+  validate: ValidateFunction
+  fillDefaults: (data: unknown) => unknown
+}
+
+// Rich text nodes, and anything else in a blob: only `type`, `attrs`, `marks`
+// and `content` are read.
+interface Node {
+  type?: string
+  attrs?: Record<string, unknown>
+  marks?: { type?: string }[]
+  content?: unknown
+}
+
+const forEachNode = (value: unknown, visit: (node: Node) => void) => {
+  if (Array.isArray(value)) {
+    value.forEach((item) => forEachNode(item, visit))
+    return
+  }
+  if (!value || typeof value !== "object") {
+    return
+  }
+  visit(value as Node)
+  Object.values(value).forEach((child) => forEachNode(child, visit))
+}
+
+const MAX_HEADING_LEVEL = 5
+const LINK_PATTERN_MARKER = "https:"
+const INSECURE_OR_PROTOCOL_RELATIVE = /^(?:http:)?\/\//
+
+// Rich text Studio's editors could not have made, fixed without losing text.
+const applyP2Fixes = (next: Page, validate: ValidateFunction) => {
+  const fixes = new Set<FixKind>()
+
+  forEachNode(next, (node) => {
+    if (node.type === "heading" && node.attrs) {
+      if (Number(node.attrs.level) > MAX_HEADING_LEVEL) {
+        node.attrs.level = MAX_HEADING_LEVEL
+        fixes.add("headingLevel")
+      }
+      // A link in a heading is left for a person: dropping it loses its URL.
+      forEachNode(node.content, (text) => {
+        if (text.marks && !text.marks.some((mark) => mark.type === "link")) {
+          delete text.marks
+          fixes.add("headingMarks")
+        }
+      })
+    }
+
+    if (node.marks?.some((mark) => mark.type === "code")) {
+      node.marks = node.marks.filter((mark) => mark.type !== "code")
+      if (node.marks.length === 0) {
+        delete node.marks
+      }
+      fixes.add("codeMark")
+    }
+  })
+
+  // Any link field the schema refuses for `http:` or `//`: both point at the
+  // same page over https.
+  validate(next)
+  for (const error of validate.errors ?? []) {
+    if (
+      error.keyword !== "pattern" ||
+      !String(error.params.pattern).includes(LINK_PATTERN_MARKER)
+    ) {
+      continue
+    }
+    const keys = error.instancePath.split("/").slice(1)
+    const parent = keys
+      .slice(0, -1)
+      .reduce<unknown>(
+        (value, key) => (value as Record<string, unknown>)[key],
+        next,
+      ) as Record<string, unknown>
+    const key = keys[keys.length - 1]!
+    const value = parent[key]
+    if (typeof value === "string" && INSECURE_OR_PROTOCOL_RELATIVE.test(value)) {
+      parent[key] = value.replace(INSECURE_OR_PROTOCOL_RELATIVE, "https://")
+      fixes.add("linkScheme")
+    }
+  }
+
+  return fixes
+}
+
+/** The lossless fixes for the whole stack. Never mutates `content`. */
+export const applyFixes = (
   content: Page,
-  fillDefaults: (data: unknown) => unknown,
+  { validate, fillDefaults }: Validators,
 ): FixResult => {
   const next = structuredClone(content)
   const fixes: FixKind[] = []
@@ -209,7 +302,16 @@ export const applyP1Fixes = (
     fixes.push("defaults")
   }
 
+  fixes.push(...applyP2Fixes(next, validate))
+
   return { content: fixes.length > 0 ? next : content, fixes }
+}
+
+// Rich text nodes each block's editor cannot hold.
+const NODES_NOT_IN_EDITOR: Record<string, string[]> = {
+  callout: ["heading", "table"],
+  accordion: ["heading"],
+  contentpic: ["table"],
 }
 
 /** Rules a person has to settle: the fix would change what the page shows. */
@@ -245,7 +347,34 @@ export const findManualIssues = (
     issues.push(`root page with ${layout} layout`)
   }
 
-  return issues
+  for (const block of blocks) {
+    const missing = NODES_NOT_IN_EDITOR[block.type ?? ""] ?? []
+    forEachNode(block, (node) => {
+      if (missing.includes(node.type ?? "")) {
+        issues.push(`${node.type} in ${block.type}`)
+      }
+    })
+  }
+  forEachNode(blocks, (node) => {
+    if (node.type === "listItem") {
+      const children = (node.content as Node[] | undefined) ?? []
+      const isParagraphThenLists =
+        children[0]?.type === "paragraph" &&
+        children.slice(1).every((child) => child.type?.endsWith("List"))
+      if (!isParagraphThenLists) {
+        issues.push("list item not a paragraph then lists")
+      }
+    }
+    if (node.type === "heading") {
+      forEachNode(node.content, (text) => {
+        if (text.marks?.some((mark) => mark.type === "link")) {
+          issues.push("link in heading")
+        }
+      })
+    }
+  })
+
+  return [...new Set(issues)]
 }
 
 export const studioUrl = (row: Pick<BlobRow, "siteId" | "resourceId">) =>
