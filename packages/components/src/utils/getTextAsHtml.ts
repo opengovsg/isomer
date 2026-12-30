@@ -35,7 +35,6 @@ type MarkTypes = Marks["type"]
 
 const MARK_DOM_MAPPING: Record<MarkTypes, string> = {
   bold: "b",
-  code: "code",
   italic: "i",
   link: "a",
   strike: "s",

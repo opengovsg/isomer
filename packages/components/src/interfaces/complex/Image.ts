@@ -34,7 +34,7 @@ const NormalizedUnit = Type.Number({ minimum: 0, maximum: 1 })
 // Engineering RFC 09. Absent means unedited. The bake applies crop to the
 // pixels, and crop stays here only so the editor can re-bake from the
 // original. Renderers emit focal as object-position. Only the adjustment
-// modal writes this, hence format: "hidden".
+// modal writes this, hence format: "hidden", readOnly: true.
 //
 // Making a component's image adjustable takes three steps. Each one has
 // shipped broken on its own before.
@@ -68,6 +68,7 @@ export const imageAdjustmentSchema = Type.Object(
   {
     title: "Image adjustment",
     format: "hidden",
+    readOnly: true,
   },
 )
 

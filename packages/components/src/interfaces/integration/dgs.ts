@@ -29,6 +29,7 @@ export const DgsDataSourceFieldsSchema = Type.Object({
         // unlikely to be used for Studio users,
         // so hiding it to reduce complexity of the UI for them
         format: "hidden",
+        readOnly: true,
       },
     ),
   ),
@@ -37,6 +38,7 @@ export const DgsDataSourceFieldsSchema = Type.Object({
       // unlikely to be used for Studio users,
       // so hiding it to reduce complexity of the UI for them
       format: "hidden",
+      readOnly: true,
     }),
   ),
 })

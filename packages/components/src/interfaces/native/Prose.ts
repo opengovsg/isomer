@@ -1,4 +1,4 @@
-import type { Static } from "@sinclair/typebox"
+import type { Static, TSchema } from "@sinclair/typebox"
 import type { IsomerSiteProps } from "~/types"
 import { Type } from "@sinclair/typebox"
 
@@ -13,20 +13,48 @@ const PROSE_CONTENT_VALUE_SCHEMA = Type.Array(
   Type.Union([DividerSchema, ParagraphSchema]),
 )
 
-const PROSE_CONTENT_SCHEMA = Type.Array(
-  Type.Union([
-    Type.Ref(DividerSchema),
-    Type.Ref(HeadingSchema),
-    Type.Ref(OrderedListSchema),
-    Type.Ref(ParagraphSchema),
-    Type.Ref(TableSchema),
-    Type.Ref(UnorderedListSchema),
-  ]),
-  {
+const getProseContentSchema = <T extends TSchema[]>(nodes: [...T]) =>
+  Type.Array(Type.Union(nodes), {
     title: "Content",
     minItems: 1,
-  },
-)
+  })
+
+const divider = Type.Ref(DividerSchema)
+const heading = Type.Ref(HeadingSchema)
+const orderedList = Type.Ref(OrderedListSchema)
+const paragraph = Type.Ref(ParagraphSchema)
+const table = Type.Ref(TableSchema)
+const unorderedList = Type.Ref(UnorderedListSchema)
+
+// The nodes each of Studio's rich text editors offers.
+const PROSE_CONTENT_SCHEMA = getProseContentSchema([
+  divider,
+  heading,
+  orderedList,
+  paragraph,
+  table,
+  unorderedList,
+])
+const NO_HEADING_CONTENT_SCHEMA = getProseContentSchema([
+  divider,
+  orderedList,
+  paragraph,
+  table,
+  unorderedList,
+])
+const NO_HEADING_OR_TABLE_CONTENT_SCHEMA = getProseContentSchema([
+  divider,
+  orderedList,
+  paragraph,
+  unorderedList,
+])
+const NO_TABLE_CONTENT_SCHEMA = getProseContentSchema([
+  divider,
+  heading,
+  orderedList,
+  paragraph,
+  unorderedList,
+])
 
 const BASE_PROSE_META = {
   title: "Content",
@@ -43,17 +71,19 @@ const generateProseSchema = ({
   id,
   format = "prose",
   isRequired = false,
+  content = PROSE_CONTENT_SCHEMA,
 }: {
   id?: string
   format?: ComponentsWithProse
   isRequired?: boolean
+  content?: TSchema
 }) => {
+  // Typed as every node, so renderers see one content type.
+  const contentSchema = content as typeof PROSE_CONTENT_SCHEMA
   return Type.Object(
     {
       type: Type.Literal("prose"),
-      content: isRequired
-        ? PROSE_CONTENT_SCHEMA
-        : Type.Optional(PROSE_CONTENT_SCHEMA),
+      content: isRequired ? contentSchema : Type.Optional(contentSchema),
     },
     {
       ...(id && { $id: id }),
@@ -82,14 +112,17 @@ export const ProseSchema = generateProseSchema({
 export const AccordionProseSchema = generateProseSchema({
   format: "accordion",
   isRequired: true,
+  content: NO_HEADING_CONTENT_SCHEMA,
 })
 export const CalloutProseSchema = generateProseSchema({
   format: "callout",
   isRequired: true,
+  content: NO_HEADING_OR_TABLE_CONTENT_SCHEMA,
 })
 export const ContentpicProseSchema = generateProseSchema({
   format: "contentpic",
   isRequired: true,
+  content: NO_TABLE_CONTENT_SCHEMA,
 })
 
 export type ProseProps = Static<typeof ProseSchema> & {

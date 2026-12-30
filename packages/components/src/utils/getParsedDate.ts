@@ -11,6 +11,17 @@ const SUPPORTED_DATE_FORMATS = [
   TIMEZONE_DATE_FORMAT,
 ]
 
+// The shapes of SUPPORTED_DATE_FORMATS, or "" for a cleared date field.
+export const DATE_PATTERN = [
+  "^$",
+  "^\\d{2}\\/\\d{2}\\/\\d{4}$",
+  "^\\d{1,2} [A-Za-z]{3,9} \\d{4}$",
+  "^\\d{4}-\\d{2}-\\d{2}$",
+  "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$",
+].join("|")
+
+export const DATE_ERROR_MESSAGE = { pattern: "must be a date as DD/MM/YYYY" }
+
 export const getParsedDate = (dateString: string) => {
   const parsedDate = SUPPORTED_DATE_FORMATS.reduce<Date | undefined>(
     (acc, format) => {

@@ -15,7 +15,8 @@ const ALLOWED_URL_REGEXES = {
     "^\\/(\\d+)\\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\/",
   // These are the standard internal links that are used by sites on GitHub.
   // We can drop them once all sites have fully migrated to Studio.
-  legacy: "^\\/",
+  // `//host` is another site, not a path.
+  legacy: "^\\/(?!\\/)",
 } as const
 
 export const LINK_HREF_PATTERN =

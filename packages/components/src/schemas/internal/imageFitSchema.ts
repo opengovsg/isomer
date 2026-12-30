@@ -6,6 +6,7 @@ const generateImageFitSchema = (props: {
   title: string
   description?: string
   format?: string
+  readOnly?: boolean
 }) =>
   Type.Union(
     [
@@ -33,6 +34,7 @@ export const InfoCardsImageFitSchema = generateImageFitSchema({
   title: "Image display",
   description: `Select "Resize image to fit" only if the image has a white background.`,
   format: "hidden",
+  readOnly: true,
 })
 
 // Same pattern as InfoCardsImageFitSchema, for a Timeline entry image. The
@@ -42,6 +44,7 @@ export const TimelineImageFitSchema = generateImageFitSchema({
   title: "Image display",
   description: `Select "Resize image to fit" only if the image is tall or would lose something important when cropped.`,
   format: "hidden",
+  readOnly: true,
 })
 
 // Same pattern as InfoCardsImageFitSchema, for the collection item thumbnail
@@ -50,4 +53,5 @@ export const CollectionThumbnailImageFitSchema = generateImageFitSchema({
   title: "Image display",
   description: `Select "Resize image to fit" only if the image has a white background.`,
   format: "hidden",
+  readOnly: true,
 })

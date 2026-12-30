@@ -23,21 +23,24 @@ interface ListItem {
 export const listItemSchemaBuilder = <T extends TSchema, U extends TSchema>(
   orderedListSchema: T,
   unorderedListSchema: U,
-) =>
-  Type.Object(
+) => {
+  const listsSchema = Type.Union([
+    Type.Ref(orderedListSchema),
+    Type.Ref(unorderedListSchema),
+  ])
+  const contentSchema = Type.Union([Type.Ref(ParagraphSchema), listsSchema])
+
+  return Type.Object(
     {
       type: Type.Literal("listItem", { default: "listItem" }),
-      content: Type.Array(
-        Type.Union([
-          Type.Ref(ParagraphSchema),
-          Type.Ref(orderedListSchema),
-          Type.Ref(unorderedListSchema),
-        ]),
-        {
-          title: "List item contents",
-          minItems: 1,
-        },
-      ),
+      // A paragraph, then any nested lists, as in Studio's editor.
+      content: Type.Unsafe<Static<typeof contentSchema>[]>({
+        type: "array",
+        title: "List item contents",
+        minItems: 1,
+        items: [Type.Ref(ParagraphSchema)],
+        additionalItems: listsSchema,
+      }),
     },
     {
       $id: "components-native-listItem",
@@ -46,6 +49,7 @@ export const listItemSchemaBuilder = <T extends TSchema, U extends TSchema>(
         "A list item that can contain paragraphs or nested ordered lists and unordered lists",
     },
   )
+}
 
 // NOTE: The ListItem interface and the underlying ListItemSchema needs to be
 // in sync with each other. Unsafe is used here to bypass errors in TypeScript

@@ -1,6 +1,4 @@
-import CharacterCount from "@tiptap/extension-character-count"
-
-import { BANNER_MAX_CHARACTERS } from "../../components/constants"
+import { SIMPLE_PROSE_EDITOR_EXTENSIONS } from "./editorExtensions"
 import { type BaseEditorProps } from "./types"
 import { useBaseEditor } from "./useBaseEditor"
 
@@ -8,5 +6,5 @@ import { useBaseEditor } from "./useBaseEditor"
 export const useSimpleProseEditor = (props: BaseEditorProps) =>
   useBaseEditor({
     ...props,
-    extensions: [CharacterCount.configure({ limit: BANNER_MAX_CHARACTERS })],
+    extensions: SIMPLE_PROSE_EDITOR_EXTENSIONS,
   })

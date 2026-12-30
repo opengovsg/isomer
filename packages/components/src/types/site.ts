@@ -118,6 +118,7 @@ export const SiteEntitySettingsSchema = Type.Object(
     description:
       "Help search engines understand the organisation that owns this site.",
     format: "hidden",
+    readOnly: true,
   },
 )
 
@@ -202,10 +203,12 @@ export const SiteConfigSchema = Type.Intersect([
       title: "Base URL of the site",
       description: "The base URL of the site.",
       format: "hidden",
+      readOnly: true,
     }),
     theme: Type.Literal("isomer-next", {
       default: "isomer-next",
       format: "hidden",
+      readOnly: true,
     }),
     isGovernment: Type.Optional(
       Type.Boolean({
@@ -213,6 +216,7 @@ export const SiteConfigSchema = Type.Intersect([
         description:
           "Whether the site is a Government site, affects the display of the masthead and the copyright footer.",
         format: "hidden",
+        readOnly: true,
       }),
     ),
     enablePolyglot: Type.Optional(
@@ -220,6 +224,7 @@ export const SiteConfigSchema = Type.Intersect([
         title: "Enable Polyglot",
         description: "Whether to enable Polyglot on the site.",
         format: "hidden",
+        readOnly: true,
       }),
     ),
     usePolyglotStagingScript: Type.Optional(
@@ -228,6 +233,7 @@ export const SiteConfigSchema = Type.Intersect([
         description:
           "Whether to load Polyglot's staging widget instead of production.",
         format: "hidden",
+        readOnly: true,
       }),
     ),
   }),
