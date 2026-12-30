@@ -504,11 +504,13 @@ describe("mcp.tools", () => {
     it("refuses invalid content without creating a page", async () => {
       // Arrange
       const { site } = await setupSite()
+      const { folder } = await setupFolder({ siteId: site.id })
       await setupEditorPermissions({ userId: user.id, siteId: site.id })
 
       // Act
       const result = await callTool(principalFor(), "create_page", {
         siteId: site.id,
+        folderId: Number(folder.id),
         title: "How to apply",
         permalink: "how-to-apply",
         content: { layout: "content" },
@@ -1407,6 +1409,29 @@ describe("mcp.tools", () => {
         permalink: "grants-2026",
         parentId: collection.id,
       })
+    })
+
+    it("fills in Studio's hidden category, which officers cannot set", async () => {
+      // Arrange
+      const { category: _, ...page } = collectionPageBlobContent([GRANTS])
+        .page as Record<string, unknown>
+
+      // Act
+      const { site, result } = await createItem({
+        permalink: "grants-2026",
+        content: { ...collectionPageBlobContent([GRANTS]), page },
+      })
+
+      // Assert
+      expect(result.isError).toBe(false)
+      const read = await callTool(principalFor(), "get_page", {
+        siteId: site.id,
+        pageId: (result.json() as { pageId: number }).pageId,
+      })
+      expect(
+        (read.json() as { content: { page: { category: string } } }).content
+          .page.category,
+      ).toBe("Feature Articles")
     })
 
     it("creates Studio's starter article when content is left out", async () => {
