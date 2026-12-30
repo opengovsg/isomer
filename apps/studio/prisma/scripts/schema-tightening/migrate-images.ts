@@ -53,6 +53,17 @@ const RETRYABLE_STATUSES = [429, 503]
 const REPO_COMMITS_PER_PAGE = 100
 
 const isImageSrc = new RegExp(IMAGE_SRC_PATTERN)
+
+// Studio gave new sites and homepages these, which now sit at the root of
+// every site's asset CDN.
+const OLD_DEFAULT_IMAGES: Record<string, string> = {
+  "https://www.isomer.gov.sg/images/isomer-logo.svg": "/isomer-logo.svg",
+  "https://ohno.isomer.gov.sg/images/hero-banner.png": "/hero-banner.png",
+  "https://placehold.co/600x400": PLACEHOLDER,
+}
+
+const getDefaultReplacement = (src: string): string | undefined =>
+  OLD_DEFAULT_IMAGES[src]
 // The script's own secret, not one of Studio's: read it here and only here.
 // oxlint-disable-next-line node/no-process-env
 const GITHUB_TOKEN = process.env.GITHUB_TOKEN
@@ -64,7 +75,8 @@ const ACCEPTED_TYPES = new Map(
 )
 
 // error: a lookup went unanswered; apply leaves the image for another find.
-type Source = "direct" | "wayback" | "repo" | "none" | "error"
+// default: one of Studio's old default images, which has a built-in copy.
+type Source = "direct" | "wayback" | "repo" | "default" | "none" | "error"
 
 interface PlanLine {
   siteId: number
@@ -445,6 +457,12 @@ const find = async () => {
     ]
     for (const [src, usage] of images) {
       const line: PlanLine = { siteId: site.id, src, source: "none", ...usage }
+      if (getDefaultReplacement(src)) {
+        line.source = "default"
+        out.write(`${JSON.stringify(line)}\n`)
+        counts.default = (counts.default ?? 0) + 1
+        continue
+      }
       let found: Awaited<ReturnType<typeof findOriginal>>
       try {
         found = await findOriginal(src, domains, repoRow?.repo || undefined)
@@ -592,7 +610,10 @@ const apply = async () => {
     }
 
     let newSrc = PLACEHOLDER
-    if (line.file) {
+    const defaultImage = getDefaultReplacement(line.src)
+    if (line.source === "default" && defaultImage) {
+      newSrc = defaultImage
+    } else if (line.file) {
       const body = readReviewedFile(line)
       if (!body) {
         changedFiles.push(`${line.siteId} ${line.src} (${line.file})`)
@@ -730,4 +751,4 @@ if (process.argv[1]?.endsWith("migrate-images.ts")) {
   void main()
 }
 
-export { findOriginal, readReviewedFile }
+export { findOriginal, getDefaultReplacement, readReviewedFile }

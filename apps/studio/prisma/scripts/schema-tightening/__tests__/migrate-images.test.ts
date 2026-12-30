@@ -4,7 +4,11 @@ import os from "os"
 import path from "path"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import { findOriginal, readReviewedFile } from "../migrate-images"
+import {
+  findOriginal,
+  getDefaultReplacement,
+  readReviewedFile,
+} from "../migrate-images"
 
 // The script spaces archive requests 4 seconds apart.
 const ARCHIVE_TIMEOUT_MS = 30_000
@@ -125,6 +129,25 @@ describe("findOriginal", () => {
     },
     ARCHIVE_TIMEOUT_MS,
   )
+})
+
+describe("getDefaultReplacement", () => {
+  it("points Studio's old default images at the built-in ones", () => {
+    expect(
+      getDefaultReplacement("https://www.isomer.gov.sg/images/isomer-logo.svg"),
+    ).toBe("/isomer-logo.svg")
+    expect(
+      getDefaultReplacement(
+        "https://ohno.isomer.gov.sg/images/hero-banner.png",
+      ),
+    ).toBe("/hero-banner.png")
+    expect(getDefaultReplacement("https://placehold.co/600x400")).toBe(
+      "/placeholder_no_image.png",
+    )
+    expect(
+      getDefaultReplacement("https://www.agency.gov.sg/images/logo.svg"),
+    ).toBeUndefined()
+  })
 })
 
 describe("readReviewedFile", () => {

@@ -88,6 +88,10 @@ them:
    direct download for images hosted elsewhere, then the latest Wayback
    snapshot, then the repo's history:
    `GITHUB_TOKEN=$(gh auth token) pnpm exec tsx prisma/scripts/schema-tightening/migrate-images.ts find --site-repos site-repos.csv`
+   - Studio's old default images (the Isomer logo on `www.isomer.gov.sg`, the
+     hero banner on `ohno.isomer.gov.sg` and `placehold.co/600x400`) are
+     planned as `default`: `apply` points them at the built-in copies, with no
+     download or upload.
    - An image counts as missing (`none`) only if every source says so: a 404,
      no archived copy, or a dead host for a direct download. A rate limit or
      server error makes it `error` instead, and `apply` leaves its original
