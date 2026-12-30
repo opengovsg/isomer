@@ -63,7 +63,7 @@ import { selectTableCellContent } from "./selectTableCellContent"
 export const HEADING_TYPE = "heading"
 export const PARAGRAPH_TYPE = "paragraph"
 
-const HEADING_LEVELS: Level[] = [2, 3, 4, 5]
+export const HEADING_LEVELS: Level[] = [2, 3, 4, 5]
 
 export const BASE_EXTENSIONS: Extensions = [
   Link.extend({

@@ -11,6 +11,10 @@ const SUPPORTED_DATE_FORMATS = [
   TIMEZONE_DATE_FORMAT,
 ]
 
+// Whether getParsedDate can read the string, rather than falling back to today.
+export const isSupportedDateString = (dateString: string) =>
+  SUPPORTED_DATE_FORMATS.some((format) => isMatch(dateString, format))
+
 export const getParsedDate = (dateString: string) => {
   const parsedDate = SUPPORTED_DATE_FORMATS.reduce<Date | undefined>(
     (acc, format) => {
