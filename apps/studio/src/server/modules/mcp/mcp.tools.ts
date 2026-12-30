@@ -124,7 +124,12 @@ const UNEDITABLE_LAYOUTS: string[] = ["search"]
 // Shown to agents so a first create_page call has a valid shape to copy.
 export const CONTENT_PAGE_EXAMPLE = {
   layout: "content",
-  page: { contentPageHeader: { summary: "Who can apply and how to do it." } },
+  page: {
+    contentPageHeader: {
+      summary: "Who can apply and how to do it.",
+      showThumbnail: false,
+    },
+  },
   content: [
     {
       type: "prose",

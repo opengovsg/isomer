@@ -1,3 +1,4 @@
+export * from "./allowedBlocks"
 export * from "./components"
 export * from "./constants"
 export * from "./meta"

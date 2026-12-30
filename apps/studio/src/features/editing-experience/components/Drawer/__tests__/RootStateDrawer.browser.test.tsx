@@ -68,7 +68,7 @@ const SEARCH_PAGE: IsomerSchema = {
 }
 
 const CONTENT_PAGE: IsomerSchema = {
-  page: { title: "About us", description: "About us" },
+  page: { contentPageHeader: { summary: "", showThumbnail: false } },
   layout: "content",
   content: [],
   version: "0.1.0",

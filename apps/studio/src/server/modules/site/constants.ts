@@ -16,7 +16,7 @@ export const PAGE_BLOB: IsomerSchema = {
       buttonUrl: "/",
       secondaryButtonLabel: "Sub CTA",
       secondaryButtonUrl: "/",
-      backgroundUrl: "https://ohno.isomer.gov.sg/images/hero-banner.png",
+      backgroundUrl: "/hero-banner.png",
     },
     {
       type: "infobar",
@@ -27,7 +27,7 @@ export const PAGE_BLOB: IsomerSchema = {
       type: "infopic",
       title: "This is an infopic",
       description: "This is the description for the infopic component",
-      imageSrc: "https://placehold.co/600x400",
+      imageSrc: "/placeholder_no_image.png",
       imageAlt: "This is the alt text for the image",
     },
     {

@@ -15,6 +15,7 @@ export const InfopicSchema = Type.Object(
         title: "Anchor ID",
         description: "The ID to use for anchor links",
         format: "hidden",
+        readOnly: true,
       }),
     ),
     title: IsomerString({
@@ -55,6 +56,7 @@ export const InfopicSchema = Type.Object(
           title: "Infopic style",
           default: InfopicVariants.Block.value,
           format: "hidden",
+          readOnly: true,
         },
       ),
     ),

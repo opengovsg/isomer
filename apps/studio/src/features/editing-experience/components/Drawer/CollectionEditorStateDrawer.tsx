@@ -1,4 +1,4 @@
-import type { getLayoutPageSchema } from "@opengovsg/isomer-components"
+import type { CollectionPagePageSchema } from "@opengovsg/isomer-components"
 import type { Static } from "@sinclair/typebox"
 import { Box, Flex, Text, useDisclosure } from "@chakra-ui/react"
 import { Button, Infobox, useToast } from "@opengovsg/design-system-react"
@@ -94,10 +94,7 @@ export default function CollectionEditorStateDrawer(): JSX.Element {
     [schemaFields],
   )
   const validateFn = useMemo(
-    () =>
-      ajv.compile<Static<ReturnType<typeof getLayoutPageSchema>>>(
-        metadataSchema,
-      ),
+    () => ajv.compile<Static<typeof CollectionPagePageSchema>>(metadataSchema),
     [metadataSchema],
   )
 
@@ -125,12 +122,12 @@ export default function CollectionEditorStateDrawer(): JSX.Element {
   ])
 
   const handleChange = (data: unknown) => {
-    if (validateFn(data)) {
-      setPreviewPageState({
-        ...previewPageState,
-        page: data,
-      })
+    // This drawer only edits collection pages.
+    if (previewPageState.layout !== "collection" || !validateFn(data)) {
+      return
     }
+
+    setPreviewPageState({ ...previewPageState, page: data })
   }
 
   const handleDiscardChanges = () => {

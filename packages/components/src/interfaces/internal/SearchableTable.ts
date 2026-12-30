@@ -31,7 +31,8 @@ const NativeSearchableTableSchema = Type.Intersect(
   ],
   {
     title: "Native", // TODO: think of a better title that makes sense for user
-    format: "hidden", // currently we don't support this for Studio users
+    format: "hidden",
+    readOnly: true, // currently we don't support this for Studio users
   },
 )
 
@@ -54,7 +55,8 @@ const DGSSearchableTableSchema = Type.Intersect(
             ),
           }),
           {
-            format: "hidden", // don't want to expose this to Studio users yet
+            format: "hidden",
+            readOnly: true, // don't want to expose this to Studio users yet
           },
         ),
       ),

@@ -64,6 +64,7 @@ const InfoCardsBaseSchema = Type.Object({
       title: "Anchor ID",
       description: "The ID to use for anchor links",
       format: "hidden",
+      readOnly: true,
     }),
   ),
   title: IsomerString({
@@ -86,6 +87,7 @@ const InfoCardsBaseSchema = Type.Object({
       description:
         "Add a link under your block. Avoid generic text such as “Click here” or “Learn more”",
       format: "hidden",
+      readOnly: true,
     }),
   ),
   url: Type.Optional(
@@ -95,6 +97,7 @@ const InfoCardsBaseSchema = Type.Object({
       // should be link but needs to be hidden for now
       // shall not overcomlicate the schema for now since it's unavailable in Studio
       format: "hidden",
+      readOnly: true,
     }),
   ),
 })

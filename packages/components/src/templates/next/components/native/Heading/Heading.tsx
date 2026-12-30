@@ -55,21 +55,10 @@ export const Heading = ({
       </Tag>
     )
   }
-  if (level === 5) {
-    return (
-      <Tag
-        id={id}
-        className="prose-headline-lg-semibold text-base-content-strong [&:not(:first-child)]:mt-7 [&:not(:last-child)]:mb-6"
-        dir={dir ?? undefined}
-      >
-        {textContent}
-      </Tag>
-    )
-  }
   return (
     <Tag
       id={id}
-      className="prose-headline-base-semibold text-base-content-strong [&:not(:first-child)]:mt-6 [&:not(:last-child)]:mb-6"
+      className="prose-headline-lg-semibold text-base-content-strong [&:not(:first-child)]:mt-7 [&:not(:last-child)]:mb-6"
       dir={dir ?? undefined}
     >
       {textContent}

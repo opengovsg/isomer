@@ -18,6 +18,8 @@ export {
   TRIMMED_NON_EMPTY_STRING_REGEX,
   TRIMMED_STRING_OR_EMPTY_REGEX,
   NO_STYLIZED_UNICODE_REGEX,
+  DEFAULT_IMAGE_PATHS,
+  IMAGE_SRC_PATTERN,
   isSiteNotificationActive,
   createChildrenPagesComparator,
   formatBytes,

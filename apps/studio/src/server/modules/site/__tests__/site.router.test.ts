@@ -49,7 +49,7 @@ vi.mock("~/env.mjs", async () => {
 const createCaller = createCallerFactory(siteRouter)
 
 const MOCK_SITE_NAME = "isobad"
-const MOCK_LOGO_URL = "https://isobad.com/logo.png"
+const MOCK_LOGO_URL = "/1/0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b/logo.png"
 const MOCK_SEARCHSG_CLIENT_ID = "550e8400-e29b-41d4-a716-446655440000"
 // A UUID belonging to a different site's SearchSG project. It has to satisfy
 // `isValidSearchSGClientId` (RFC 4122, so version 4 and variant 8 here), because
@@ -2394,7 +2394,7 @@ describe("site.router", async () => {
       const newConfig = {
         theme: "isomer-next",
         siteName: "Updated by admin",
-        logoUrl: "https://example.com/logo.svg",
+        logoUrl: "/1/0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b/logo.svg",
         isGovernment: true,
         url: "https://www.example.gov.sg",
       }
@@ -2521,7 +2521,7 @@ describe("site.router", async () => {
         theme: "isomer-next",
         siteName: "foo",
         url: "https://www.isomer.gov.sg",
-        logoUrl: "https://www.isomer.gov.sg/images/isomer-logo.svg",
+        logoUrl: "/isomer-logo.svg",
         isGovernment: true,
       })
       expect(site.theme).toMatchObject({

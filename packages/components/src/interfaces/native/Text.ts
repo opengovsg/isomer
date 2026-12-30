@@ -1,5 +1,6 @@
 import type { Static } from "@sinclair/typebox"
 import { Type } from "@sinclair/typebox"
+import { LINK_HREF_PATTERN } from "~/utils/validation"
 
 import { IsomerString } from "../primitives/IsomerString"
 
@@ -9,15 +10,6 @@ const BoldMarkSchema = Type.Object(
   },
   {
     title: "Bold",
-  },
-)
-
-const CodeMarkSchema = Type.Object(
-  {
-    type: Type.Literal("code", { default: "code" }),
-  },
-  {
-    title: "Code",
   },
 )
 
@@ -44,7 +36,10 @@ const BaseLinkMarkSchema = Type.Object(
       // NOTE: The href given by tiptap here
       // https://github.com/ueberdosis/tiptap/blob/main/packages/extension-link/src/link.ts
       // defaults to `null` href
-      href: Type.Union([Type.String(), Type.Null()]),
+      href: Type.Union([
+        Type.String({ pattern: LINK_HREF_PATTERN }),
+        Type.Null(),
+      ]),
     }),
   },
   {
@@ -91,6 +86,20 @@ const UnderlineMarkSchema = Type.Object(
   },
 )
 
+const TextValueSchema = IsomerString()
+
+export const PlainTextSchema = Type.Object(
+  {
+    type: Type.Literal("text", { default: "text" }),
+    text: TextValueSchema,
+  },
+  {
+    title: "Text content",
+    // Studio's heading editor allows no marks.
+    additionalProperties: false,
+  },
+)
+
 export const TextSchema = Type.Object(
   {
     type: Type.Literal("text", { default: "text" }),
@@ -98,7 +107,6 @@ export const TextSchema = Type.Object(
       Type.Array(
         Type.Union([
           BoldMarkSchema,
-          CodeMarkSchema,
           ItalicMarkSchema,
           LinkMarkSchema,
           StrikeMarkSchema,
@@ -108,7 +116,7 @@ export const TextSchema = Type.Object(
         ]),
       ),
     ),
-    text: IsomerString(),
+    text: TextValueSchema,
   },
   {
     title: "Text content",
@@ -116,7 +124,6 @@ export const TextSchema = Type.Object(
 )
 
 type BoldMark = Static<typeof BoldMarkSchema>
-type CodeMark = Static<typeof CodeMarkSchema>
 type ItalicMark = Static<typeof ItalicMarkSchema>
 type LinkMark = Static<typeof LinkMarkSchema>
 type StrikeMark = Static<typeof StrikeMarkSchema>
@@ -126,7 +133,6 @@ type UnderlineMark = Static<typeof UnderlineMarkSchema>
 
 export type Marks =
   | BoldMark
-  | CodeMark
   | ItalicMark
   | LinkMark
   | StrikeMark

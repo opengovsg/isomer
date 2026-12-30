@@ -42,6 +42,7 @@ export const InfoColsSchema = Type.Object(
         title: "Anchor ID",
         description: "The ID to use for anchor links",
         format: "hidden",
+        readOnly: true,
       }),
     ),
     title: IsomerString({

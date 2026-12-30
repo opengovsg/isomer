@@ -3,7 +3,7 @@ import { Type } from "@sinclair/typebox"
 
 // Unlike askgov and vica, zendesk is a custom integration for a single site
 // and should NOT be exposed as an editable option in apps/studio.
-// format: "hidden" ensures the JSON Forms widget tester in studio does not pick this up.
+// format: "hidden", readOnly: true ensures the JSON Forms widget tester in studio does not pick this up.
 export const ZendeskSchema = Type.Object(
   {
     widgetKey: Type.String({
@@ -16,6 +16,7 @@ export const ZendeskSchema = Type.Object(
     title: "Zendesk Widget",
     description: "Schema for the Zendesk widget integration.",
     format: "hidden",
+    readOnly: true,
   },
 )
 

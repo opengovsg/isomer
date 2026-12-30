@@ -205,8 +205,17 @@ const collectCheckedFields = (
     }
   }
   if (Array.isArray(data) && node.items !== undefined) {
+    // A list of `items` covers the first entries (the homepage's hero);
+    // `additionalItems` covers the rest.
+    const { items, additionalItems } = node
     data.forEach((item, index) =>
-      collectCheckedFields(node.items, item, `${path}/${index}`, data, fields),
+      collectCheckedFields(
+        Array.isArray(items) ? (items[index] ?? additionalItems) : items,
+        item,
+        `${path}/${index}`,
+        data,
+        fields,
+      ),
     )
   }
 }
@@ -230,16 +239,14 @@ const getCheckedFields = (page: IsomerSchema) => {
   const layoutSchema = PAGE_SCHEMAS_BY_LAYOUT.get(page.layout)
   const layoutKeys = new Set(Object.keys(layoutSchema?.properties ?? {}))
   collectCheckedFields(layoutSchema, page, "", undefined, fields)
-  // Fields all layouts share, such as meta.
+  // Fields outside the layouts, such as version. The page schema intersects a
+  // shared part with the layouts, so it has no properties of its own.
+  const shared = (schema.allOf as JsonNode[] | undefined)?.[0]?.properties as
+    | JsonNode
+    | undefined
   for (const [key, value] of Object.entries(page)) {
     if (!layoutKeys.has(key)) {
-      collectCheckedFields(
-        (schema.properties as JsonNode)[key],
-        value,
-        `/${key}`,
-        page,
-        fields,
-      )
+      collectCheckedFields(shared?.[key], value, `/${key}`, page, fields)
     }
   }
   return fields

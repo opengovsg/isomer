@@ -65,10 +65,10 @@ export const Default: Story = {
         type: "text",
         marks: [
           {
-            type: "code",
+            type: "underline",
           },
         ],
-        text: "code",
+        text: "underlined text",
       },
       {
         type: "text",

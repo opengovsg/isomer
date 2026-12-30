@@ -15,7 +15,7 @@ import { getPageRevision, updatePageDraft } from "../page.service"
 
 const buildContent = (text: string): IsomerSchema => ({
   layout: "content",
-  page: { title: "Test page", permalink: "/test-page" },
+  page: { contentPageHeader: { summary: "", showThumbnail: false } },
   version: "0.1.0",
   content: [
     {

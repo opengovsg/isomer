@@ -226,7 +226,9 @@ export const userRouter = router({
   list: protectedProcedure
     .input(listUsersInputSchema)
     .output(listUsersOutputSchema)
-    .query(async ({ ctx, input: { siteId, adminType, offset, limit } }) => {
+    .query(async ({ ctx, input }) => {
+      const { siteId, adminType, orderBy, offset, limit } = input
+
       await validatePermissionsForManagingUsers({
         siteId,
         userId: ctx.user.id,
@@ -239,6 +241,10 @@ export const userRouter = router({
       ])
 
       return getUsersQuery({ siteId, adminType })
+        .$if(orderBy === "role", (qb) =>
+          // RoleType is declared Admin, Editor, Publisher, so Admins come first
+          qb.orderBy("ActiveResourcePermission.role", "asc"),
+        )
         .orderBy("ActiveUser.email", "asc")
         .select((eb) => [
           "ActiveUser.id",

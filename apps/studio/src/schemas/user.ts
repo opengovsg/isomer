@@ -77,9 +77,13 @@ export const getUserOutputSchema = z.object({
 const ADMIN_TYPE = z.enum(["agency", "isomer"] as const)
 export type AdminType = z.infer<typeof ADMIN_TYPE>
 
+export const userOrderByOptions = ["email", "role"] as const
+export type UserOrderByOption = (typeof userOrderByOptions)[number]
+
 export const listUsersInputSchema = z.object({
   siteId: z.number().min(1),
   adminType: ADMIN_TYPE.optional().default("agency"),
+  orderBy: z.enum(userOrderByOptions).optional().default("email"),
   ...offsetPaginationSchema.shape,
 })
 

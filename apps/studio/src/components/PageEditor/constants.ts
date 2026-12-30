@@ -532,72 +532,10 @@ export const BLOCK_TO_META: Record<
   },
 } as const
 
-type AllowedBlockSections = {
-  label: string
-  types: IsomerComponent["type"][]
-}[]
-
-export const ARTICLE_ALLOWED_BLOCKS: AllowedBlockSections = [
-  {
-    label: "Basic content blocks",
-    types: [
-      "prose",
-      "image",
-      "accordion",
-      "callout",
-      "blockquote",
-      "imagegallery",
-      "button",
-    ],
-  },
-  { label: "Embed external content", types: ["map", "video"] },
-]
-
-export const CONTENT_ALLOWED_BLOCKS: AllowedBlockSections = [
-  {
-    label: "Basic content blocks",
-    types: [
-      "prose",
-      "image",
-      "accordion",
-      "callout",
-      "blockquote",
-      "contentpic",
-      "infobar",
-      "imagegallery",
-      "button",
-    ],
-  },
-  {
-    label: "Add a new section",
-    types: ["infocards", "infocols", "keystatistics", "steps", "timeline"],
-  },
-  { label: "Embed external content", types: ["map", "video", "formsg"] },
-]
-
-export const INDEX_ALLOWED_BLOCKS: AllowedBlockSections = [
-  { label: "Auto-link pages", types: ["childrenpages"] },
-  ...CONTENT_ALLOWED_BLOCKS,
-]
-
-export const DATABASE_ALLOWED_BLOCKS: AllowedBlockSections =
-  CONTENT_ALLOWED_BLOCKS
-
-export const HOMEPAGE_ALLOWED_BLOCKS: AllowedBlockSections = [
-  {
-    label: "Add a new section",
-    // TODO(ISOM-1552): Add back iframe component when implemented
-    types: [
-      "infocards",
-      "keystatistics",
-      "infocols",
-      "steps",
-      "infopic",
-      "infobar",
-      "blockquote",
-      "collectionblock",
-      "logocloud",
-      "antiscambanner",
-    ],
-  },
-]
+export {
+  ARTICLE_ALLOWED_BLOCKS,
+  CONTENT_ALLOWED_BLOCKS,
+  DATABASE_ALLOWED_BLOCKS,
+  HOMEPAGE_ALLOWED_BLOCKS,
+  INDEX_ALLOWED_BLOCKS,
+} from "@opengovsg/isomer-components"

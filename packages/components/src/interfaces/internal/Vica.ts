@@ -7,13 +7,15 @@ import { Type } from "@sinclair/typebox"
 // so they won't appear as attributes in the rendered HTML.
 const BooleanStringOptions = Type.Union(
   [
-    Type.Literal("true", { format: "hidden" }),
-    Type.Literal("false", { format: "hidden" }),
+    Type.Literal("true", { format: "hidden", readOnly: true }),
+    Type.Literal("false", { format: "hidden", readOnly: true }),
   ],
-  { format: "hidden" },
+  { format: "hidden", readOnly: true },
 )
 
-const HiddenOptionalString = Type.Optional(Type.String({ format: "hidden" }))
+const HiddenOptionalString = Type.Optional(
+  Type.String({ format: "hidden", readOnly: true }),
+)
 
 // NOTE: not all props will be used even if we passed them in
 // as we will override some of them with Isomer's configuration e.g. font-family
@@ -53,11 +55,11 @@ export const VicaSchema = Type.Object(
     "app-recommendations-hover-color": HiddenOptionalString,
     // UI Behaviours
     "app-orchestrator-timeout": Type.Optional(
-      Type.Number({ format: "hidden" }),
+      Type.Number({ format: "hidden", readOnly: true }),
     ),
     "app-auto-launch": Type.Optional(BooleanStringOptions),
     "app-launched-animation-iteration": Type.Optional(
-      Type.Number({ format: "hidden" }),
+      Type.Number({ format: "hidden", readOnly: true }),
     ),
     "app-disable-csat": Type.Optional(BooleanStringOptions),
     // Chatbot Behaviours
@@ -72,7 +74,9 @@ export const VicaSchema = Type.Object(
     // agency's users testing their draft bot should still use the production script
     // with "app-environment-override"=draft
     // Reference: https://opengovproducts.slack.com/archives/C087MUEJAMA/p1761820927407499?thread_ts=1761800290.229459&cid=C087MUEJAMA
-    useDevStagingScript: Type.Optional(Type.Boolean({ format: "hidden" })),
+    useDevStagingScript: Type.Optional(
+      Type.Boolean({ format: "hidden", readOnly: true }),
+    ),
   },
   { format: "widget-integration/vica" },
 )

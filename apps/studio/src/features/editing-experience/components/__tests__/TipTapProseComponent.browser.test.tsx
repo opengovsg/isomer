@@ -51,7 +51,7 @@ const VALID_PROSE = {
 const PAGE_STATE: IsomerSchema = {
   version: "0.1.0",
   layout: "content",
-  page: { title: "About us", description: "About us" },
+  page: { contentPageHeader: { summary: "", showThumbnail: false } },
   content: [VALID_PROSE],
 }
 
