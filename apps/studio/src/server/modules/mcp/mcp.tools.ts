@@ -3,6 +3,7 @@ import type { IsomerSchema } from "@opengovsg/isomer-components"
 import { McpServer } from "@modelcontextprotocol/server"
 import { schema } from "@opengovsg/isomer-components"
 import { TRPCError } from "@trpc/server"
+import { randomUUID } from "crypto"
 import { z } from "zod"
 import { USER_LINKABLE_RESOURCE_TYPES } from "~/constants/resources"
 import {
@@ -26,7 +27,11 @@ import {
   registerAssetUpload,
   validateUserPermissionsForAsset,
 } from "../asset/asset.service"
-import { getCollectionTagsForResource } from "../collection/collection.service"
+import {
+  createCollectionLinkJson,
+  createCollectionPageJson,
+  getCollectionTagsForResource,
+} from "../collection/collection.service"
 import { db } from "../database"
 import {
   createPage,
@@ -52,7 +57,7 @@ import {
   listComponents,
 } from "./mcp.components"
 import {
-  findArticleTagViolation,
+  findCollectionItemTagViolation,
   findContentGuardrailViolation,
   haveCollectionFiltersChanged,
 } from "./mcp.guardrails"
@@ -70,7 +75,7 @@ To write a page:
 
 Page content is JSON: { layout, page, content: [blocks], version }. Text goes in a "prose" block of headings (levels 2 to 5), paragraphs, lists and tables. Link to another page with href "[resource:<siteId>:<pageId>]"; other links must be uploaded files, https: or mailto: addresses. Use only the formatting and fields get_component_schema describes: saves that Studio's editor could not have made are refused.
 
-A collection's articles can be edited but not created here. An article's page.tagged lists option ids, and page.dateTagged lists { id, date } entries for date filters, both from the collectionFilters get_page returns for it. Its collection's required filters must stay tagged.
+A collection holds articles and collection links, which point to another page or file. Create them with create_page and the collection as folderId. Their page.tagged lists option ids, and page.dateTagged lists { id, date } entries for date filters, both from the collectionFilters get_page returns for any of the collection's items. Once tagged, an item must keep its collection's required filters tagged.
 
 To add an image or file, the page must exist: create_page first if it is new. Call create_asset_upload with the file's exact size in bytes, run its curlCommand with the local file, then put the returned path in the content exactly as given, with no domain: as the image's src (or imageUrl, imageSrc) in place of any placeholder, or as a link's href for a download. Without a shell you cannot upload: reuse paths already on the site, or leave images out.
 
@@ -88,6 +93,7 @@ const UNTRUSTED_CONTENT_NOTE =
 const LISTED_RESOURCE_TYPES = [
   ...USER_LINKABLE_RESOURCE_TYPES,
   ResourceType.RootPage,
+  ResourceType.CollectionLink,
 ]
 
 const SEARCHED_RESOURCE_TYPES = [
@@ -103,19 +109,25 @@ const toPublicPath = (fullPermalink: string) =>
     .filter((segment) => segment !== "" && segment !== INDEX_PAGE_PERMALINK)
     .join("/")}`
 
-const READABLE_PAGE_TYPES: string[] = [
-  ResourceType.Page,
-  ResourceType.CollectionPage,
-  ResourceType.RootPage,
-  ResourceType.IndexPage,
-]
+// A collection's articles and links, by the layout each uses.
+const COLLECTION_ITEM_TYPES = {
+  article: ResourceType.CollectionPage,
+  link: ResourceType.CollectionLink,
+} as const
+// Studio creates each item from these (collection.router createCollectionPage).
+const COLLECTION_ITEM_STARTERS = {
+  article: () =>
+    createCollectionPageJson({ type: ResourceType.CollectionPage }),
+  link: () => createCollectionLinkJson({ type: ResourceType.CollectionLink }),
+} satisfies Record<keyof typeof COLLECTION_ITEM_TYPES, () => IsomerSchema>
+const isCollectionItem = (type: string) =>
+  Object.values<string>(COLLECTION_ITEM_TYPES).includes(type)
 
-// Collection links are left out: they have their own editor.
 const EDITABLE_PAGE_TYPES: string[] = [
   ResourceType.Page,
   ResourceType.RootPage,
   ResourceType.IndexPage,
-  ResourceType.CollectionPage,
+  ...Object.values(COLLECTION_ITEM_TYPES),
 ]
 
 const isValidPageContent = ajv.compile<IsomerSchema>(schema)
@@ -419,7 +431,7 @@ export const createStudioMcpServer = (principal: McpPrincipal) => {
         })
 
         const page = await getPageById(db, { resourceId: pageId, siteId })
-        if (!page || !READABLE_PAGE_TYPES.includes(page.type)) {
+        if (!page || !EDITABLE_PAGE_TYPES.includes(page.type)) {
           throw new TRPCError({ code: "NOT_FOUND", message: "Page not found" })
         }
 
@@ -432,9 +444,9 @@ export const createStudioMcpServer = (principal: McpPrincipal) => {
           hasUnpublishedChanges: page.draftBlobId !== null,
           scheduledAt: page.scheduledAt,
           scheduledAction: page.scheduledAction,
-          // An article's tags take ids from its collection's published
-          // filters, as the editor's do.
-          ...(page.type === ResourceType.CollectionPage && {
+          // A collection item's tags take ids from its collection's
+          // published filters, as the editor's do.
+          ...(isCollectionItem(page.type) && {
             collectionFilters: await getCollectionTagsForResource({
               siteId,
               resourceId: pageId,
@@ -535,33 +547,141 @@ export const createStudioMcpServer = (principal: McpPrincipal) => {
       }),
   )
 
+  const requirePermalink = (permalink: string | undefined) => {
+    if (permalink === undefined) {
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message: "Give the page a permalink",
+      })
+    }
+    return permalink
+  }
+
+  // A retried create fails on the permalink unique constraint, so it cannot
+  // make a duplicate page.
+  const createFolderPage = ({
+    siteId,
+    folderId,
+    title,
+    permalink,
+    content,
+  }: {
+    siteId: number
+    folderId?: number
+    title: string
+    permalink?: string
+    content?: IsomerSchema
+  }) => {
+    if (content && content.layout !== CREATE_PAGE_LAYOUT) {
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message: `New pages must use the ${CREATE_PAGE_LAYOUT} layout`,
+      })
+    }
+    if (content) {
+      assertEditorRules(content, undefined, siteId)
+    }
+    return createPage({
+      actor,
+      siteId,
+      folderId,
+      title,
+      permalink: requirePermalink(permalink),
+      layout: CREATE_PAGE_LAYOUT,
+      content,
+      auditMetadata,
+    })
+  }
+
+  const createCollectionItem = async ({
+    siteId,
+    collectionId,
+    title,
+    permalink,
+    content = COLLECTION_ITEM_STARTERS.article(),
+  }: {
+    siteId: number
+    collectionId: number
+    title: string
+    permalink?: string
+    content?: IsomerSchema
+  }) => {
+    if (!Object.hasOwn(COLLECTION_ITEM_TYPES, content.layout)) {
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message: "Collections hold pages with the article or link layout",
+      })
+    }
+    const layout = content.layout as keyof typeof COLLECTION_ITEM_TYPES
+    const type = COLLECTION_ITEM_TYPES[layout]
+
+    // Checked against the item Studio creates, which officers then edit: its
+    // hidden fields, such as category, are already set.
+    assertEditorRules(content, COLLECTION_ITEM_STARTERS[layout](), siteId)
+    // Studio's own: a link is built from its target, never served at its
+    // permalink (DetailsScreen).
+    if (type === ResourceType.CollectionLink && permalink !== undefined) {
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message:
+          "A collection link's permalink is generated; leave permalink out",
+      })
+    }
+
+    const problem = findCollectionItemTagViolation(
+      content,
+      undefined,
+      await getCollectionTagsForResource({
+        siteId,
+        collectionId,
+        isPublishedOnly: true,
+      }),
+    )
+    if (problem) {
+      throw new TRPCError({ code: "BAD_REQUEST", message: problem })
+    }
+
+    return createPage({
+      actor,
+      siteId,
+      folderId: collectionId,
+      title,
+      permalink:
+        type === ResourceType.CollectionLink
+          ? randomUUID()
+          : requirePermalink(permalink),
+      type,
+      content,
+      auditMetadata,
+    })
+  }
+
   server.registerTool(
     "create_page",
     {
-      description: `Create an unpublished content page in a folder, or at the site root when folderId is omitted. Pass content to write the page in the same call; otherwise it starts from the default template. Returns the revision update_page expects. Use list_components and get_component_schema for blocks beyond text. The title and permalink cannot be changed later through this connection. Minimal valid content: ${JSON.stringify(CONTENT_PAGE_EXAMPLE)}`,
-      inputSchema: createPageSchema
-        .pick({ title: true, permalink: true })
-        .extend({
-          siteId: siteIdSchema,
-          folderId: z.number().int().min(1).optional(),
-          content: z
-            .record(z.string(), z.unknown())
-            .optional()
-            .describe("Initial page content, in the shape get_page returns"),
-        }),
+      description: `Create an unpublished content page in a folder, or at the site root when folderId is omitted. In a collection, create an article (the article layout, also the default) or a collection link (the link layout, whose page.ref is the page or file it points to; leave permalink out, as one is generated). Start their content from Studio's: ${JSON.stringify(COLLECTION_ITEM_STARTERS.article())} or ${JSON.stringify(COLLECTION_ITEM_STARTERS.link())}. Pass content to write the page in the same call; otherwise it starts from the default template. Returns the revision update_page expects. Use list_components and get_component_schema for blocks beyond text. The title and permalink cannot be changed later through this connection. Minimal valid content: ${JSON.stringify(CONTENT_PAGE_EXAMPLE)}`,
+      inputSchema: createPageSchema.pick({ title: true }).extend({
+        permalink: createPageSchema.shape.permalink
+          .optional()
+          .describe("Required, except for a collection link"),
+        siteId: siteIdSchema,
+        folderId: z
+          .number()
+          .int()
+          .min(1)
+          .optional()
+          .describe("A folder or collection id from list_folder"),
+        content: z
+          .record(z.string(), z.unknown())
+          .optional()
+          .describe("Initial page content, in the shape get_page returns"),
+      }),
     },
     ({ siteId, folderId, title, permalink, content }) =>
       runTool("create_page", principal, siteId, async () => {
         // Validated before anything is created, so a bad draft leaves no page.
         if (content !== undefined) {
           assertValidPageContent(content)
-          if (content.layout !== CREATE_PAGE_LAYOUT) {
-            throw new TRPCError({
-              code: "BAD_REQUEST",
-              message: `New pages must use the ${CREATE_PAGE_LAYOUT} layout`,
-            })
-          }
-          assertEditorRules(content, undefined, siteId)
         }
 
         await bulkValidateUserPermissionsForResources({
@@ -571,35 +691,43 @@ export const createStudioMcpServer = (principal: McpPrincipal) => {
           resourceIds: [folderId ? String(folderId) : null],
         })
 
-        // Collections hold collection pages, which carry their own tag and
-        // date fields; create_page makes only ordinary pages.
-        if (folderId) {
-          const parent = await db
-            .selectFrom("Resource")
-            .where("id", "=", String(folderId))
-            .where("siteId", "=", siteId)
-            .select("type")
-            .executeTakeFirst()
-          if (parent?.type !== ResourceType.Folder) {
-            throw new TRPCError({
-              code: "BAD_REQUEST",
-              message: `${folderId} is not a folder on this site`,
-            })
-          }
+        const parentType = folderId
+          ? (
+              await db
+                .selectFrom("Resource")
+                .where("id", "=", String(folderId))
+                .where("siteId", "=", siteId)
+                .select("type")
+                .executeTakeFirst()
+            )?.type
+          : undefined
+        if (
+          folderId &&
+          parentType !== ResourceType.Folder &&
+          parentType !== ResourceType.Collection
+        ) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: `${folderId} is not a folder or collection on this site`,
+          })
         }
 
-        // A retried create fails on the permalink unique constraint, so it
-        // cannot make a duplicate page.
-        const resource = await createPage({
-          actor,
-          siteId,
-          folderId,
-          title,
-          permalink,
-          layout: CREATE_PAGE_LAYOUT,
-          content,
-          auditMetadata,
-        })
+        const resource =
+          folderId && parentType === ResourceType.Collection
+            ? await createCollectionItem({
+                siteId,
+                collectionId: folderId,
+                title,
+                permalink,
+                content,
+              })
+            : await createFolderPage({
+                siteId,
+                folderId,
+                title,
+                permalink,
+                content,
+              })
         return { pageId: Number(resource.id), revision: resource.revision }
       }),
   )
@@ -635,7 +763,7 @@ export const createStudioMcpServer = (principal: McpPrincipal) => {
           throw new TRPCError({
             code: "NOT_FOUND",
             message:
-              "Only ordinary, home, index and article pages can be edited through this connection",
+              "Only pages and collection items can be edited through this connection",
           })
         }
 
@@ -662,8 +790,8 @@ export const createStudioMcpServer = (principal: McpPrincipal) => {
           })
         }
         assertEditorRules(content, current, siteId)
-        if (page.type === ResourceType.CollectionPage) {
-          const problem = findArticleTagViolation(
+        if (isCollectionItem(page.type)) {
+          const problem = findCollectionItemTagViolation(
             content,
             current,
             await getCollectionTagsForResource({

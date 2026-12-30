@@ -16,6 +16,7 @@ import {
   isDateFilter,
   isSupportedDateString,
   isTextFilter,
+  LinkRefSchema,
   schema,
 } from "@opengovsg/isomer-components"
 import { createNodeFromContent, getSchema } from "@tiptap/react"
@@ -54,12 +55,15 @@ const isProseFormat = (format: string): format is ComponentsWithProse =>
 const COLLECTION_FORMAT = "collection-dropdown"
 // Card links, prefilled from the linked page.
 const PREFILL_LINK_FORMAT = "prefill-link"
+// A collection link's target; its editor offers no email links.
+const REF_FORMAT = "ref"
 
 const CHECKED_FORMATS = new Set([
   "hidden",
   "image",
   "link",
   PREFILL_LINK_FORMAT,
+  REF_FORMAT,
   COLLECTION_FORMAT,
   "date",
   "uuid",
@@ -237,6 +241,7 @@ const PAGE_SCHEMAS_BY_LAYOUT = new Map<unknown, JsonNode>(
     DatabasePageSchema,
     HomePageSchema,
     IndexPageSchema,
+    LinkRefSchema,
   ].map((pageSchema) => [pageSchema.properties.layout.const, pageSchema]),
 )
 
@@ -392,6 +397,11 @@ const findFieldProblem = (
       return typeof value !== "string" || isAllowedLink(value, siteId)
         ? undefined
         : linkProblem(value, siteId)
+    case REF_FORMAT:
+      return typeof value !== "string" ||
+        (isAllowedLink(value, siteId) && !value.startsWith("mailto:"))
+        ? undefined
+        : `link "${value}" must be a page on this site ("[resource:${siteId}:<pageId>]"), an uploaded file path, or an https: address`
     // A collection on another site never renders on this one.
     case COLLECTION_FORMAT:
       return typeof value === "string" && isSiteResourceLink(value, siteId)
@@ -463,22 +473,22 @@ export const haveCollectionFiltersChanged = (
 
 type ArticleTags = Pick<ArticlePagePageProps, "tagged" | "dateTagged">
 
-const getArticleTags = (page: IsomerSchema | undefined) =>
+const getItemTags = (page: IsomerSchema | undefined) =>
   (page?.page as ArticleTags | undefined) ?? {}
 
 /**
- * Tags an article's collection does not offer, or required filters left
+ * Tags a collection item's collection does not offer, or required filters left
  * untagged. Tags already saved pass, as in the editor; required filters are
  * checked only when the tags change, as the editor's metadata drawer does.
  */
-export const findArticleTagViolation = (
+export const findCollectionItemTagViolation = (
   page: IsomerSchema,
   saved: IsomerSchema | undefined,
   filters: CollectionTags,
 ): string | undefined => {
-  const { tagged = [], dateTagged = [] } = getArticleTags(page)
+  const { tagged = [], dateTagged = [] } = getItemTags(page)
   const { tagged: savedTagged = [], dateTagged: savedDateTagged = [] } =
-    getArticleTags(saved)
+    getItemTags(saved)
 
   const options = new Set(
     filters
@@ -489,7 +499,7 @@ export const findArticleTagViolation = (
     (id) => !options.has(id) && !savedTagged.includes(id),
   )
   if (unknownTag) {
-    return `/page/tagged: "${unknownTag}" is not an option of this article's collection filters; use an option id from get_page's collectionFilters`
+    return `/page/tagged: "${unknownTag}" is not an option of this item's collection filters; use an option id from get_page's collectionFilters`
   }
 
   const dateFilters = new Set(filters.filter(isDateFilter).map(({ id }) => id))
@@ -498,7 +508,7 @@ export const findArticleTagViolation = (
       !dateFilters.has(id) && !savedDateTagged.some((entry) => entry.id === id),
   )
   if (unknownDate) {
-    return `/page/dateTagged: "${unknownDate.id}" is not a date filter of this article's collection; use a date filter id from get_page's collectionFilters`
+    return `/page/dateTagged: "${unknownDate.id}" is not a date filter of this item's collection; use a date filter id from get_page's collectionFilters`
   }
 
   if (isEqual(tagged, savedTagged) && isEqual(dateTagged, savedDateTagged)) {

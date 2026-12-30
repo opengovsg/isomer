@@ -560,17 +560,29 @@ export const updatePageDraft = ({
     return { ...updatedBlob, revision: getPageRevision(updatedBlob.content) }
   })
 
-interface CreatePageParams {
+type CreatePageParams = {
   actor: AuditActor
   siteId: number
+  /** A folder, or a collection for its items. */
   folderId?: number
   title: string
   permalink: string
-  layout: (typeof NEW_PAGE_LAYOUT_VALUES)[number]
-  /** Validated initial content; the layout's default template when omitted. */
-  content?: UnwrapTagged<PrismaJson.BlobJsonContent>
   auditMetadata?: Record<string, unknown>
-}
+} & (
+  | {
+      type?: typeof ResourceType.Page
+      layout: (typeof NEW_PAGE_LAYOUT_VALUES)[number]
+      /** Validated initial content; the layout's default template when omitted. */
+      content?: UnwrapTagged<PrismaJson.BlobJsonContent>
+    }
+  | {
+      type:
+        | typeof ResourceType.CollectionPage
+        | typeof ResourceType.CollectionLink
+      /** Validated initial content. */
+      content: UnwrapTagged<PrismaJson.BlobJsonContent>
+    }
+)
 
 export const createPage = ({
   actor,
@@ -578,9 +590,8 @@ export const createPage = ({
   folderId,
   title,
   permalink,
-  layout,
-  content,
   auditMetadata,
+  ...page
 }: CreatePageParams) =>
   db
     .transaction()
@@ -591,8 +602,11 @@ export const createPage = ({
         permalink,
         siteId,
         parentId: folderId ? String(folderId) : null,
-        blobContent: content ?? createDefaultPage({ layout }),
-        type: ResourceType.Page,
+        blobContent:
+          "layout" in page
+            ? (page.content ?? createDefaultPage({ layout: page.layout }))
+            : page.content,
+        type: page.type ?? ResourceType.Page,
       })
 
       await logResourceEvent(tx, {
