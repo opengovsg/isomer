@@ -28,19 +28,30 @@ export const listItemSchemaBuilder = <T extends TSchema, U extends TSchema>(
     Type.Ref(orderedListSchema),
     Type.Ref(unorderedListSchema),
   ])
-  const contentSchema = Type.Union([Type.Ref(ParagraphSchema), listsSchema])
+  // Typed as any mix of the three, as before, so content written in code
+  // keeps compiling; the JSON takes a paragraph, then nested lists, as in
+  // Studio's editor.
+  const anyMix = Type.Array(
+    Type.Union([
+      Type.Ref(ParagraphSchema),
+      Type.Ref(orderedListSchema),
+      Type.Ref(unorderedListSchema),
+    ]),
+    {
+      title: "List item contents",
+      minItems: 1,
+    },
+  )
+  const contentSchema = {
+    ...anyMix,
+    items: [Type.Ref(ParagraphSchema)],
+    additionalItems: listsSchema,
+  } as unknown as typeof anyMix
 
   return Type.Object(
     {
       type: Type.Literal("listItem", { default: "listItem" }),
-      // A paragraph, then any nested lists, as in Studio's editor.
-      content: Type.Unsafe<Static<typeof contentSchema>[]>({
-        type: "array",
-        title: "List item contents",
-        minItems: 1,
-        items: [Type.Ref(ParagraphSchema)],
-        additionalItems: listsSchema,
-      }),
+      content: contentSchema,
     },
     {
       $id: "components-native-listItem",
