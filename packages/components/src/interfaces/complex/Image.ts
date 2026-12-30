@@ -2,6 +2,7 @@ import type { Static, TOptional } from "@sinclair/typebox"
 import type { IsomerSiteProps } from "~/types"
 import { Type } from "@sinclair/typebox"
 import { IMAGE_ACCEPTED_MIME_TYPE_MAPPING } from "~/constants/image"
+import { IMAGE_SRC_PATTERN } from "~/utils/validation"
 
 import { ARRAY_RADIO_FORMAT } from "../format"
 import { IsomerString } from "../primitives/IsomerString"
@@ -20,6 +21,8 @@ export const generateImageSrcSchema = ({
   return Type.String({
     title,
     format: "image",
+    pattern: IMAGE_SRC_PATTERN,
+    errorMessage: { pattern: "must be an image uploaded to Studio" },
     description,
     allowedMimeTypeMappings,
     maxSizeInBytes,

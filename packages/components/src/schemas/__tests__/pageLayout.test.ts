@@ -1,16 +1,6 @@
-import Ajv2019 from "ajv/dist/2019"
 import { describe, expect, it } from "vitest"
-import { schema } from "~/schemas"
 
-// Studio's options: a stricter or looser validator would test another schema.
-const validate = new Ajv2019({
-  useDefaults: true,
-  allErrors: true,
-  strict: false,
-  logger: false,
-  discriminator: true,
-  unicodeRegExp: false,
-}).compile(schema)
+import { validate } from "./studioValidator"
 
 const prose = {
   type: "prose",
@@ -20,7 +10,7 @@ const hero = {
   type: "hero",
   variant: "gradient",
   title: "Welcome",
-  backgroundUrl: "/hero.png",
+  backgroundUrl: "/hero-banner.png",
 }
 const infobar = { type: "infobar", title: "Read more" }
 const childrenPages = {

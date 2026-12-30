@@ -1,3 +1,4 @@
+import { IMAGE_ACCEPTED_MIME_TYPE_MAPPING } from "~/constants/image"
 import { COLLECTION_SORT_ORDER } from "~/types/constants"
 
 const ALLOWED_URL_REGEXES = {
@@ -18,6 +19,38 @@ const ALLOWED_URL_REGEXES = {
   // `//host` is another site, not a path.
   legacy: "^\\/(?!\\/)",
 } as const
+
+// Isomer's default images, at the root of every site's asset CDN and of the
+// template's public folder.
+export const DEFAULT_IMAGE_PATHS = [
+  "/placeholder_no_image.png",
+  "/isomer-logo.svg",
+  "/hero-banner.png",
+  "/favicon-isomer.ico",
+] as const
+
+// Either case, as uploads keep their file's name: "jpg" -> "[Jj][Pp][Gg]".
+const anyCase = (text: string) =>
+  text.replace(/[a-z]/g, (letter) => `[${letter.toUpperCase()}${letter}]`)
+
+// Uploads' image types, and .ico for favicons migrated from older sites.
+const IMAGE_EXTENSIONS = [
+  ...Object.keys(IMAGE_ACCEPTED_MIME_TYPE_MAPPING),
+  ".ico",
+]
+  .map((extension) => anyCase(extension.slice(1)))
+  .join("|")
+
+// One image file in its upload folder, as Studio's upload service names it:
+// "/<siteId>/<uuid>/<file>.<image extension>".
+const UPLOADED_IMAGE = `${ALLOWED_URL_REGEXES.files}[^/]+\\.(${IMAGE_EXTENSIONS})$`
+
+// An image is a Studio upload, a default image, or cleared ("").
+export const IMAGE_SRC_PATTERN = [
+  "^$",
+  UPLOADED_IMAGE,
+  ...DEFAULT_IMAGE_PATHS.map((path) => `^${path.replaceAll(".", "\\.")}$`),
+].join("|")
 
 export const LINK_HREF_PATTERN =
   `(${ALLOWED_URL_REGEXES.external})|(${ALLOWED_URL_REGEXES.phone})|(${ALLOWED_URL_REGEXES.sms})|(${ALLOWED_URL_REGEXES.mail})|(${ALLOWED_URL_REGEXES.internal})|(${ALLOWED_URL_REGEXES.files})|(${ALLOWED_URL_REGEXES.legacy})` as const
