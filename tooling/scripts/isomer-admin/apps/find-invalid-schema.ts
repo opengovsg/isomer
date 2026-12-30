@@ -8,10 +8,16 @@ import { withDbClient } from "../utils/db";
 
 const SCHEMA_URL = "https://schema.isomer.gov.sg";
 
+// Studio's options (apps/studio/src/utils/ajv.ts), so a page is reported only
+// if Studio would refuse it: defaults are filled first, and patterns keep
+// UTF-16 semantics, which NO_STYLIZED_UNICODE_REGEX needs.
 const ajv = new Ajv2019({
+  useDefaults: true,
+  allErrors: true,
   strict: false,
   logger: false,
   discriminator: true,
+  unicodeRegExp: false,
 });
 // The published schema may still be the older draft-07 one.
 ajv.addMetaSchema(draft7MetaSchema);

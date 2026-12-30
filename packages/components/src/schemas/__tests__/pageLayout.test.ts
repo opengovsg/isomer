@@ -78,8 +78,14 @@ describe("page layouts", () => {
 
   it("refuses blocks Studio does not offer on the layout", () => {
     expect(validate(contentPage([prose, infobar]))).toBe(true)
-    expect(validate(contentPage([childrenPages]))).toBe(false)
     expect(validate(contentPage([hero]))).toBe(false)
+  })
+
+  it("lets a folder's custom index page keep one child pages block", () => {
+    const hidden = { ...childrenPages, isHidden: true }
+
+    expect(validate(contentPage([prose, childrenPages]))).toBe(true)
+    expect(validate(contentPage([hidden, childrenPages]))).toBe(false)
   })
 
   it("accepts blocks only admins add, on any layout with content", () => {
@@ -98,6 +104,23 @@ describe("page layouts", () => {
     expect(validate(homepage([hero, infobar]))).toBe(true)
     expect(validate(homepage([infobar]))).toBe(true)
     expect(validate(homepage([infobar, hero]))).toBe(false)
+  })
+
+  it("keeps a legacy collection's sort when filling defaults", () => {
+    const collection = {
+      version: "0.1.0",
+      layout: "collection",
+      page: { subtitle: "News", defaultSortBy: "title" },
+      content: [],
+    }
+
+    expect(validate(collection)).toBe(true)
+    expect(collection.page).toEqual({
+      subtitle: "News",
+      defaultSortBy: "title",
+      variant: "collection",
+      showDate: true,
+    })
   })
 
   it("allows at most one child pages block", () => {

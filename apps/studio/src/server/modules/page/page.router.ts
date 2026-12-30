@@ -15,6 +15,7 @@ import {
   INDEX_PAGE_PERMALINK,
   SEARCH_PAGE_PERMALINK,
 } from "~/constants/sitemap"
+import { getIsHeroFirstBlock } from "~/features/editing-experience/utils/getIsHeroFirstBlock"
 import {
   sendCancelSchedulePageEmail,
   sendCancelScheduleUnpublishEmail,
@@ -342,6 +343,10 @@ export const pageRouter = router({
           throw new TRPCError({ code: "UNPROCESSABLE_CONTENT" })
         }
 
+        const isHeroFirst = getIsHeroFirstBlock(
+          fullPage.content.layout,
+          fullPage.content,
+        )
         const [movedBlock] = actualBlocks.splice(from, 1)
         if (!movedBlock) return blocks
         if (!fullPage.draftBlobId && !fullPage.publishedVersionId) {
@@ -353,6 +358,17 @@ export const pageRouter = router({
 
         // Insert at destination index
         actualBlocks.splice(to, 0, movedBlock)
+
+        // The schema only accepts a hero as the homepage's first block.
+        if (
+          isHeroFirst &&
+          !getIsHeroFirstBlock(fullPage.content.layout, fullPage.content)
+        ) {
+          throw new TRPCError({
+            code: "UNPROCESSABLE_CONTENT",
+            message: "Keep the hero as the homepage's first block",
+          })
+        }
 
         const oldBlob = await getBlobOfResource({
           db: tx,

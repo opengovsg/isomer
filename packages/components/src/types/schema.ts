@@ -73,6 +73,18 @@ const getPageContentSchema = (
     }),
   )
 
+const CHILDREN_PAGES_BLOCKS: AllowedBlockSection[] = [
+  { label: "Auto-link pages", types: ["childrenpages"] },
+]
+
+// Studio hides a child pages block instead of removing it, so a page keeps at
+// most one.
+const ONE_CHILDREN_PAGES_BLOCK: ArrayOptions = {
+  contains: Type.Object({ type: Type.Literal("childrenpages") }),
+  minContains: 0,
+  maxContains: 1,
+}
+
 // The hero can only lead the homepage, where Studio pins it.
 const HomePageContentSchema = Type.Unsafe<IsomerComponent[]>({
   type: "array",
@@ -134,7 +146,12 @@ export const ContentPageSchema = Type.Object(
     }),
     meta: Type.Optional(ContentPageMetaSchema),
     page: ContentPagePageSchema,
-    content: getPageContentSchema(CONTENT_ALLOWED_BLOCKS),
+    // Folders' index pages can keep this layout, and Studio offers them the
+    // child pages block.
+    content: getPageContentSchema(
+      [...CONTENT_ALLOWED_BLOCKS, ...CHILDREN_PAGES_BLOCKS],
+      ONE_CHILDREN_PAGES_BLOCK,
+    ),
   },
   {
     title: "Default",
@@ -181,13 +198,10 @@ export const IndexPageSchema = Type.Object(
     }),
     meta: Type.Optional(ContentPageMetaSchema),
     page: IndexPagePageSchema,
-    // Studio hides a child pages block instead of removing it, so a page
-    // keeps at most one.
-    content: getPageContentSchema(INDEX_ALLOWED_BLOCKS, {
-      contains: Type.Object({ type: Type.Literal("childrenpages") }),
-      minContains: 0,
-      maxContains: 1,
-    }),
+    content: getPageContentSchema(
+      INDEX_ALLOWED_BLOCKS,
+      ONE_CHILDREN_PAGES_BLOCK,
+    ),
   },
   {
     title: "Default",

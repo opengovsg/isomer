@@ -1,4 +1,7 @@
-import type { IsomerSchema } from "@opengovsg/isomer-components"
+import type {
+  IsomerComponent,
+  IsomerSchema,
+} from "@opengovsg/isomer-components"
 import type { z } from "zod"
 import type { reorderBlobSchema, updatePageBlobSchema } from "~/schemas/page"
 import { TRPCError } from "@trpc/server"
@@ -1310,6 +1313,52 @@ describe("page.router", async () => {
           },
         },
       })
+    })
+
+    it("should refuse to move a block above the homepage's hero", async () => {
+      // Arrange
+      const content: IsomerComponent[] = [
+        {
+          type: "hero",
+          variant: "gradient",
+          title: "Welcome",
+          backgroundUrl: "/hero-banner.png",
+        },
+        { type: "infobar", title: "Read more" },
+      ]
+      await db
+        .updateTable("Blob")
+        .set({
+          content: jsonb({
+            version: "0.1.0",
+            layout: "homepage",
+            page: {},
+            content,
+          }),
+        })
+        .where("id", "=", pageToReorder.blob.id)
+        .execute()
+      await setupAdminPermissions({
+        userId: session.userId ?? undefined,
+        siteId: pageToReorder.site.id,
+      })
+
+      // Act
+      const result = caller.reorderBlock({
+        siteId: pageToReorder.site.id,
+        pageId: Number(pageToReorder.page.id),
+        from: 1,
+        to: 0,
+        blocks: content,
+      })
+
+      // Assert
+      await expect(result).rejects.toThrow(
+        new TRPCError({
+          code: "UNPROCESSABLE_CONTENT",
+          message: "Keep the hero as the homepage's first block",
+        }),
+      )
     })
   })
 
