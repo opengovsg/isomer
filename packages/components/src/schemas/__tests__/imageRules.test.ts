@@ -1,16 +1,6 @@
-import Ajv2019 from "ajv/dist/2019"
 import { describe, expect, it } from "vitest"
-import { schema } from "~/schemas"
 
-// Studio's options: a stricter or looser validator would test another schema.
-const validate = new Ajv2019({
-  useDefaults: true,
-  allErrors: true,
-  strict: false,
-  logger: false,
-  discriminator: true,
-  unicodeRegExp: false,
-}).compile(schema)
+import { validate } from "./studioValidator"
 
 const pageWithImage = (src: string) => ({
   version: "0.1.0",
@@ -29,6 +19,19 @@ describe("image sources", () => {
       "",
     ]) {
       expect(validate(pageWithImage(src)), src).toBe(true)
+    }
+  })
+
+  it("takes an upload as one image file in its upload folder", () => {
+    const folder = "/12/0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b/"
+
+    expect(validate(pageWithImage(`${folder}Launch.JPG`))).toBe(true)
+    for (const src of [
+      folder,
+      `${folder}report.pdf`,
+      `${folder}extra/photo.jpg`,
+    ]) {
+      expect(validate(pageWithImage(src)), src).toBe(false)
     }
   })
 
