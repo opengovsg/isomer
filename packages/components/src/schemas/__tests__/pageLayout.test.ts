@@ -20,7 +20,7 @@ const hero = {
   type: "hero",
   variant: "gradient",
   title: "Welcome",
-  backgroundUrl: "/hero.png",
+  backgroundUrl: "/hero-banner.png",
 }
 const infobar = { type: "infobar", title: "Read more" }
 const childrenPages = {

@@ -19,6 +19,22 @@ const ALLOWED_URL_REGEXES = {
   legacy: "^\\/(?!\\/)",
 } as const
 
+// Isomer's default images, at the root of every site's asset CDN and of the
+// template's public folder.
+export const DEFAULT_IMAGE_PATHS = [
+  "/placeholder_no_image.png",
+  "/isomer-logo.svg",
+  "/hero-banner.png",
+  "/favicon-isomer.ico",
+] as const
+
+// An image is a Studio upload, a default image, or cleared ("").
+export const IMAGE_SRC_PATTERN = [
+  "^$",
+  ALLOWED_URL_REGEXES.files,
+  ...DEFAULT_IMAGE_PATHS.map((path) => `^${path.replaceAll(".", "\\.")}$`),
+].join("|")
+
 export const LINK_HREF_PATTERN =
   `(${ALLOWED_URL_REGEXES.external})|(${ALLOWED_URL_REGEXES.phone})|(${ALLOWED_URL_REGEXES.sms})|(${ALLOWED_URL_REGEXES.mail})|(${ALLOWED_URL_REGEXES.internal})|(${ALLOWED_URL_REGEXES.files})|(${ALLOWED_URL_REGEXES.legacy})` as const
 export const REF_HREF_PATTERN =
