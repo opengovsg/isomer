@@ -3,6 +3,7 @@ import { Client } from "@modelcontextprotocol/client"
 import { InMemoryTransport } from "@modelcontextprotocol/server"
 import { resetTables } from "tests/integration/helpers/db"
 import {
+  collectionPageBlobContent,
   setupAdminPermissions,
   setupCollection,
   setupCollectionPage,
@@ -463,26 +464,6 @@ describe("mcp.tools", () => {
         mcpSessionId: "session",
       })
       expect(pageId).toBeGreaterThan(0)
-    })
-  })
-
-  describe("create_page in a collection", () => {
-    it("refuses a collection as the folder", async () => {
-      // Arrange
-      const { site, collection } = await setupCollection()
-      await setupEditorPermissions({ userId: user.id, siteId: site.id })
-
-      // Act
-      const result = await callTool(principalFor(), "create_page", {
-        siteId: site.id,
-        folderId: Number(collection.id),
-        title: "How to apply",
-        permalink: "how-to-apply",
-      })
-
-      // Assert
-      expect(result.isError).toBe(true)
-      expect(result.text).toMatch(/not a folder/)
     })
   })
 
@@ -1178,31 +1159,6 @@ describe("mcp.tools", () => {
       expect(result.text).toMatch(/cannot be edited/)
     })
 
-    it("refuses collection links, which have their own editor", async () => {
-      // Arrange
-      const { site, collection } = await setupCollection()
-      await setupEditorPermissions({ userId: user.id, siteId: site.id })
-      const { page } = await setupPageResource({
-        resourceType: "CollectionLink",
-        siteId: site.id,
-        parentId: collection.id,
-      })
-
-      // Act
-      const result = await callTool(principalFor(), "update_page", {
-        siteId: site.id,
-        pageId: Number(page.id),
-        revision: "any",
-        content: {},
-      })
-
-      // Assert
-      expect(result.isError).toBe(true)
-      expect(result.text).toMatch(
-        /Only ordinary, home, index and article pages/,
-      )
-    })
-
     it("refuses to change the page's layout", async () => {
       // Arrange
       const { page, site, revision, content } = await setupEditablePage()
@@ -1243,7 +1199,7 @@ describe("mcp.tools", () => {
     })
   })
 
-  describe("articles", () => {
+  describe("collection items", () => {
     const TOPIC = "6f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d"
     const GRANTS = "7a2b3c4d-5e6f-4b7c-9d8e-0f1a2b3c4d5e"
     const LOANS = "8b3c4d5e-6f7a-4c8d-8e9f-1a2b3c4d5e6f"
@@ -1253,10 +1209,7 @@ describe("mcp.tools", () => {
 
     // A collection whose published filters are a required "Topic" (Grants or
     // Loans) and an optional "Event date".
-    const setupArticle = async (
-      tagged: string[],
-      dateTagged: { id: string; date: string }[] = [],
-    ) => {
+    const setupFilteredCollection = async () => {
       const { site, collection } = await setupCollection()
       await setupEditorPermissions({ userId: user.id, siteId: site.id })
       const index = createCollectionIndexJson("News")
@@ -1298,6 +1251,14 @@ describe("mcp.tools", () => {
         state: ResourceState.Published,
         userId: user.id,
       })
+      return { site, collection }
+    }
+
+    const setupArticle = async (
+      tagged: string[],
+      dateTagged: { id: string; date: string }[] = [],
+    ) => {
+      const { site, collection } = await setupFilteredCollection()
       const { page } = await setupCollectionPage({
         siteId: site.id,
         parentId: collection.id,
@@ -1385,6 +1346,220 @@ describe("mcp.tools", () => {
       // Assert
       expect(result.isError).toBe(true)
       expect(result.text).toMatch(/Topic/)
+    })
+
+    const createItem = async (
+      args:
+        | Record<string, unknown>
+        | ((siteId: number) => Promise<Record<string, unknown>>),
+    ) => {
+      const { site, collection } = await setupFilteredCollection()
+      const result = await callTool(principalFor(), "create_page", {
+        siteId: site.id,
+        folderId: Number(collection.id),
+        title: "Grants for 2026",
+        ...(typeof args === "function" ? await args(site.id) : args),
+      })
+      const created = result.isError
+        ? undefined
+        : await db
+            .selectFrom("Resource")
+            .where(
+              "id",
+              "=",
+              String((result.json() as { pageId: number }).pageId),
+            )
+            .select(["type", "permalink", "parentId"])
+            .executeTakeFirstOrThrow()
+      return { site, collection, result, created }
+    }
+
+    const linkContent = (ref: string) => ({
+      layout: "link" as const,
+      page: {
+        ref,
+        summary: "This year's grants",
+        category: "",
+        date: "01/03/2026",
+        tagged: [GRANTS],
+      },
+      content: [],
+      version: "0.1.0",
+    })
+
+    it("creates an article in a collection, with its tags", async () => {
+      // Act
+      const { collection, result, created } = await createItem({
+        permalink: "grants-2026",
+        content: {
+          ...collectionPageBlobContent([GRANTS]),
+          page: {
+            ...collectionPageBlobContent([GRANTS]).page,
+            dateTagged: [{ id: EVENT, date: "2026-03-01" }],
+          },
+        },
+      })
+
+      // Assert
+      expect(result.isError).toBe(false)
+      expect(created).toEqual({
+        type: "CollectionPage",
+        permalink: "grants-2026",
+        parentId: collection.id,
+      })
+    })
+
+    it("creates Studio's starter article when content is left out", async () => {
+      // Act
+      const { site, result, created } = await createItem({
+        permalink: "grants-2026",
+      })
+
+      // Assert
+      expect(created?.type).toBe("CollectionPage")
+      const read = await callTool(principalFor(), "get_page", {
+        siteId: site.id,
+        pageId: (result.json() as { pageId: number }).pageId,
+      })
+      expect(
+        (read.json() as { content: { layout: string } }).content.layout,
+      ).toBe("article")
+    })
+
+    it("refuses a new article with a tag its collection does not offer", async () => {
+      // Act
+      const { result } = await createItem({
+        permalink: "grants-2026",
+        content: collectionPageBlobContent([OTHER]),
+      })
+
+      // Assert
+      expect(result.isError).toBe(true)
+      expect(result.text).toMatch(/not an option/)
+    })
+
+    it("creates a collection link under a generated UUID permalink", async () => {
+      // Act
+      const { result, created } = await createItem(async (siteId) => {
+        const { page: target } = await setupPageResource({
+          resourceType: "Page",
+          siteId,
+        })
+        return { content: linkContent(`[resource:${siteId}:${target.id}]`) }
+      })
+
+      // Assert
+      expect(result.isError).toBe(false)
+      expect(created?.type).toBe("CollectionLink")
+      expect(created?.permalink).toMatch(
+        /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+      )
+    })
+
+    it("refuses a permalink for a collection link, which gets its own", async () => {
+      // Act
+      const { result } = await createItem({
+        permalink: "grants-2026",
+        content: linkContent("https://www.gov.sg"),
+      })
+
+      // Assert
+      expect(result.isError).toBe(true)
+      expect(result.text).toMatch(/generated/)
+    })
+
+    it("requires a permalink for an article", async () => {
+      // Act
+      const { result } = await createItem({
+        content: collectionPageBlobContent([GRANTS]),
+      })
+
+      // Assert
+      expect(result.isError).toBe(true)
+      expect(result.text).toMatch(/permalink/)
+    })
+
+    it("refuses a content page in a collection", async () => {
+      // Act
+      const { result } = await createItem({
+        permalink: "grants-2026",
+        content: CONTENT_PAGE_EXAMPLE,
+      })
+
+      // Assert
+      expect(result.isError).toBe(true)
+      expect(result.text).toMatch(/article or link layout/)
+    })
+
+    it("refuses an article outside a collection", async () => {
+      // Arrange
+      const { site, folder } = await setupFolder()
+      await setupEditorPermissions({ userId: user.id, siteId: site.id })
+
+      // Act
+      const result = await callTool(principalFor(), "create_page", {
+        siteId: site.id,
+        folderId: Number(folder.id),
+        title: "Grants for 2026",
+        permalink: "grants-2026",
+        content: collectionPageBlobContent([]),
+      })
+
+      // Assert
+      expect(result.isError).toBe(true)
+      expect(result.text).toMatch(/content layout/)
+    })
+
+    it("lists, reads and edits a collection link", async () => {
+      // Arrange
+      const { site, collection } = await setupFilteredCollection()
+      const { page: link } = await setupPageResource({
+        resourceType: "CollectionLink",
+        siteId: site.id,
+        parentId: collection.id,
+        blobId: (
+          await db
+            .insertInto("Blob")
+            .values({ content: jsonb(linkContent("https://www.gov.sg")) })
+            .returning("id")
+            .executeTakeFirstOrThrow()
+        ).id,
+      })
+
+      // Act
+      const listed = await callTool(principalFor(), "list_folder", {
+        siteId: site.id,
+        folderId: Number(collection.id),
+      })
+      const read = await callTool(principalFor(), "get_page", {
+        siteId: site.id,
+        pageId: Number(link.id),
+      })
+      const { revision, content, collectionFilters } = read.json() as {
+        revision: string
+        content: { page: Record<string, unknown> }
+        collectionFilters: unknown[]
+      }
+      const save = (ref: string) =>
+        callTool(principalFor(), "update_page", {
+          siteId: site.id,
+          pageId: Number(link.id),
+          revision,
+          content: { ...content, page: { ...content.page, ref } },
+        })
+      const toPage = await save(`[resource:${site.id}:${collection.id}]`)
+      const toEmail = await save("mailto:grants@example.gov.sg")
+
+      // Assert
+      expect(
+        (listed.json() as { items: { id: number }[] }).items.map(
+          ({ id }) => id,
+        ),
+      ).toContain(Number(link.id))
+      expect(collectionFilters).toHaveLength(2)
+      expect(toPage.isError).toBe(false)
+      expect(toEmail.isError).toBe(true)
+      expect(toEmail.text).toMatch(/link "mailto:grants@example.gov.sg"/)
     })
 
     it("keeps tags already saved, and allows body edits without them", async () => {
