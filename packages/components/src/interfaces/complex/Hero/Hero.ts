@@ -327,7 +327,8 @@ const HeroSearchbarSchema = Type.Composite(
   ],
   {
     title: HERO_STYLE.searchbar.title,
-    format: "hidden", // beta: we don't want to show this in the UI yet
+    format: "hidden",
+    readOnly: true, // beta: we don't want to show this in the UI yet
     groups: [GROUPINGS.TEXT],
   },
 )

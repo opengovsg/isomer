@@ -3,10 +3,10 @@ import type { IsomerSiteProps } from "~/types"
 import { Type } from "@sinclair/typebox"
 
 import { AttrsDirSchema } from "../internal/AttrsDir"
-import { TextSchema } from "./Text"
+import { PlainTextSchema } from "./Text"
 
 // excludes 1 as it should only be used for the page title i.e ContentPageHeader
-export const HeadingLevels = [2, 3, 4, 5, 6] as const
+export const HeadingLevels = [2, 3, 4, 5] as const
 
 export const HeadingSchema = Type.Object(
   {
@@ -29,7 +29,7 @@ export const HeadingSchema = Type.Object(
       ),
       dir: AttrsDirSchema,
     }),
-    content: Type.Optional(Type.Array(TextSchema)),
+    content: Type.Optional(Type.Array(PlainTextSchema)),
   },
   {
     $id: "components-native-heading",

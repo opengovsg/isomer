@@ -9,7 +9,11 @@ const SearchSGClientIdSchema = Type.String({
 })
 
 export const SearchSGSearchSchema = Type.Object({
-  type: Type.Literal("searchSG", { default: "searchSG", format: "hidden" }),
+  type: Type.Literal("searchSG", {
+    default: "searchSG",
+    format: "hidden",
+    readOnly: true,
+  }),
   clientId: SearchSGClientIdSchema,
 })
 

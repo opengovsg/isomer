@@ -33,6 +33,7 @@ export const ContentPageHeaderSchema = Type.Object(
     showThumbnail: Type.Boolean({
       title: "Show thumbnail",
       format: "hidden",
+      readOnly: true,
       default: false,
     }),
   },

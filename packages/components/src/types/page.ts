@@ -12,6 +12,12 @@ import {
 } from "~/interfaces"
 import { imageSchemaObject } from "~/schemas/internal"
 import {
+  DATE_ERROR_MESSAGE,
+  DATE_PATTERN,
+  ISO_DATE_ERROR_MESSAGE,
+  ISO_DATE_PATTERN,
+} from "~/utils/getParsedDate"
+import {
   COLLECTION_SORT_ORDER_PATTERN,
   REF_HREF_PATTERN,
   TRIMMED_NON_EMPTY_STRING_REGEX,
@@ -90,7 +96,10 @@ const TextFilterSchema = Type.Object(
     ...tagCategoryIsRequiredSchemaObject,
     // Optional on old rows. Must be "text" or absent so oneOf picks TextFilterSchema.
     type: Type.Optional(
-      Type.Literal(TAG_CATEGORY_TYPE.Text, { format: "hidden" }),
+      Type.Literal(TAG_CATEGORY_TYPE.Text, {
+        format: "hidden",
+        readOnly: true,
+      }),
     ),
     // Optional for backward compatibility. Missing/`undefined` must be read as
     // `DEFAULT_TAG_CATEGORY_DISPLAY` via `resolveTagCategoryDisplay`.
@@ -159,7 +168,10 @@ const DateFilterSchema = Type.Object(
     }),
     ...dateFilterIsRequiredSchemaObject,
     // Always "date" on new filters. Keeps oneOf exclusive with TextFilterSchema.
-    type: Type.Literal(TAG_CATEGORY_TYPE.Date, { format: "hidden" }),
+    type: Type.Literal(TAG_CATEGORY_TYPE.Date, {
+      format: "hidden",
+      readOnly: true,
+    }),
     statusLabels: Type.Object(
       Object.fromEntries(
         Object.values(DATE_FILTER_STATUS).map(({ id, defaultLabel }) => [
@@ -185,6 +197,7 @@ const DateFilterSchema = Type.Object(
         description:
           "Let visitors filter by status labels (e.g. Ongoing, Upcoming, Ended).",
         format: "hidden",
+        readOnly: true,
       }),
     ),
     showDateRangeFilter: Type.Optional(
@@ -192,6 +205,7 @@ const DateFilterSchema = Type.Object(
         title: "Show date range filter",
         description: "Let visitors filter by a custom date range.",
         format: "hidden",
+        readOnly: true,
       }),
     ),
   },
@@ -239,8 +253,18 @@ const TaggedSchema = Type.Optional(
 // id is the filter uuid. No endDate means a single-day event.
 const DateTaggedItemSchema = Type.Object({
   id: TagCategoryUuidSchema,
-  date: Type.String({ format: "date" }),
-  endDate: Type.Optional(Type.String({ format: "date" })),
+  date: Type.String({
+    format: "date",
+    pattern: ISO_DATE_PATTERN,
+    errorMessage: ISO_DATE_ERROR_MESSAGE,
+  }),
+  endDate: Type.Optional(
+    Type.String({
+      format: "date",
+      pattern: ISO_DATE_PATTERN,
+      errorMessage: ISO_DATE_ERROR_MESSAGE,
+    }),
+  ),
 })
 
 export type DateTaggedItem = Static<typeof DateTaggedItemSchema>
@@ -255,7 +279,8 @@ const DateTaggedSchema = Type.Optional(
 const categorySchemaObject = Type.Object({
   category: IsomerString({
     title: "Article category",
-    format: "hidden", // We will properly deprecate this key during the post-launch cleanup. Hiding it in Studio UI in the meantime.
+    format: "hidden",
+    readOnly: true, // We will properly deprecate this key during the post-launch cleanup. Hiding it in Studio UI in the meantime.
     description:
       "The category is used for filtering in the parent collection page",
   }),
@@ -266,6 +291,8 @@ const dateSchemaObject = Type.Object({
     Type.String({
       title: "Article date",
       format: "date",
+      pattern: DATE_PATTERN,
+      errorMessage: DATE_ERROR_MESSAGE,
     }),
   ),
 })
@@ -304,10 +331,12 @@ const TagSchema = Type.Object({
 })
 const TagsSchema = Type.Object(
   {
-    tags: Type.Optional(Type.Array(TagSchema, { format: "hidden" })),
+    tags: Type.Optional(
+      Type.Array(TagSchema, { format: "hidden", readOnly: true }),
+    ),
   },
   // NOTE: we need to hide this because it's not supposed to be visible to our end user
-  { format: "hidden" },
+  { format: "hidden", readOnly: true },
 )
 
 export const ArticlePagePageSchema = Type.Composite([
@@ -383,6 +412,7 @@ export const CollectionPagePageSchema = Type.Intersect([
           title: "Default sort by",
           description: "The default sort order of the collection",
           format: "hidden",
+          readOnly: true,
           type: "string",
           default: COLLECTION_PAGE_SORT_BY.date,
         },
@@ -403,6 +433,7 @@ export const CollectionPagePageSchema = Type.Intersect([
           title: "Default sort direction",
           description: "The default sort direction of the collection",
           format: "hidden",
+          readOnly: true,
           type: "string",
           // No default: the renderer's own depends on defaultSortBy (title
           // sorts ascending), which one fixed value would get wrong.

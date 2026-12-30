@@ -49,6 +49,7 @@ const NavbarItemSchema = Type.Object({
       {
         title: "Sub-items of the navbar item",
         format: "hidden",
+        readOnly: true,
       },
     ),
   ),

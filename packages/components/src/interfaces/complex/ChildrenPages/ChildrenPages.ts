@@ -48,7 +48,8 @@ export const ChildrenPagesSchema = Type.Object(
     isHidden: Type.Optional(
       Type.Boolean({
         default: false,
-        format: "hidden", // Hide from form editor UI
+        format: "hidden",
+        readOnly: true, // Hide from form editor UI
       }),
     ),
     // NOTE: We set this to `Optional` for now due to backcompat

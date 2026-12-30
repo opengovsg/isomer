@@ -19,6 +19,7 @@ export const AskgovSchema = Type.Object(
         title: "Topic Identifier",
         description: "The topic identifier for Askgov integration.",
         format: "hidden",
+        readOnly: true,
       }),
     ),
   },

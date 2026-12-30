@@ -7,6 +7,7 @@ export const EgazetteAlgoliaSearchSchema = Type.Object({
   type: Type.Literal("egazette-algolia", {
     default: "egazette-algolia",
     format: "hidden",
+    readOnly: true,
   }),
   appId: Type.String({
     title: "Algolia App ID",

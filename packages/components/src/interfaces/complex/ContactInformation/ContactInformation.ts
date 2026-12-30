@@ -41,6 +41,7 @@ const BaseContactInformationSchema = Type.Object({
           title: "Whitelisted Methods",
           description: "Only whitelisted methods will be displayed.",
           format: "hidden",
+          readOnly: true,
         },
       ),
     ),

@@ -6,9 +6,9 @@ export const SiteThemeSchema = Type.Object(
     colors: Type.Object({
       brand: Type.Object({
         canvas: Type.Object({
-          default: Type.String({ format: "hidden" }),
-          alt: Type.String({ format: "hidden" }),
-          backdrop: Type.String({ format: "hidden" }),
+          default: Type.String({ format: "hidden", readOnly: true }),
+          alt: Type.String({ format: "hidden", readOnly: true }),
+          backdrop: Type.String({ format: "hidden", readOnly: true }),
           inverse: Type.String({
             title: "Main brand colour",
             description:
@@ -17,9 +17,9 @@ export const SiteThemeSchema = Type.Object(
           }),
         }),
         interaction: Type.Object({
-          default: Type.String({ format: "hidden" }),
-          hover: Type.String({ format: "hidden" }),
-          pressed: Type.String({ format: "hidden" }),
+          default: Type.String({ format: "hidden", readOnly: true }),
+          hover: Type.String({ format: "hidden", readOnly: true }),
+          pressed: Type.String({ format: "hidden", readOnly: true }),
         }),
       }),
     }),
