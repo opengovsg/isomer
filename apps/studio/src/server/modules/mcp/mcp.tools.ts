@@ -652,11 +652,14 @@ export const createStudioMcpServer = (principal: McpPrincipal) => {
             action: "create",
             userId: actor.id,
             resourceIds: [null],
-          }).catch(() => {
-            throw new TRPCError({
-              code: "FORBIDDEN",
-              message: "Only site admins can change collection filters",
-            })
+          }).catch((error: unknown) => {
+            if (error instanceof TRPCError && error.code === "FORBIDDEN") {
+              throw new TRPCError({
+                code: "FORBIDDEN",
+                message: "Only site admins can change collection filters",
+              })
+            }
+            throw error
           })
         }
 

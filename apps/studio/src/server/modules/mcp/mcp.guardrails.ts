@@ -18,8 +18,15 @@ import { createNodeFromContent, getSchema } from "@tiptap/react"
 import Ajv from "ajv"
 import { isEqual } from "lodash-es"
 import { PLACEHOLDER_IMAGE_FILENAME } from "~/features/editing-experience/components/constants"
+import {
+  createDefaultDateFilter,
+  createDefaultTagCategory,
+} from "~/features/editing-experience/components/form-builder/renderers/controls/constants"
 import { isManagedSiteAsset } from "~/features/editing-experience/components/form-builder/renderers/controls/isManagedSiteAsset"
-import { HEADING_LEVELS } from "~/features/editing-experience/hooks/useTextEditor/constants"
+import {
+  HEADING_LEVELS,
+  TEXT_EDITOR_EXTRA_EXTENSIONS,
+} from "~/features/editing-experience/hooks/useTextEditor/constants"
 import {
   EDITOR_EXTENSIONS_BY_FORMAT,
   withBaseExtensions,
@@ -38,10 +45,16 @@ const isNode = (value: unknown): value is JsonNode =>
 const isProseFormat = (format: string): format is ComponentsWithProse =>
   format in EDITOR_EXTENSIONS_BY_FORMAT
 
+const COLLECTION_FORMAT = "collection-dropdown"
+// Card links, prefilled from the linked page.
+const PREFILL_LINK_FORMAT = "prefill-link"
+
 const CHECKED_FORMATS = new Set([
   "hidden",
   "image",
   "link",
+  PREFILL_LINK_FORMAT,
+  COLLECTION_FORMAT,
   "date",
   "uuid",
   "uri",
@@ -254,8 +267,13 @@ const isAllowedImage = (src: string, siteId: number) =>
   src === `/${PLACEHOLDER_IMAGE_FILENAME}` ||
   isManagedSiteAsset(src, siteId)
 
+// A prose block opens in the full text editor, which has tables
+// (TipTapProseComponent); the format map follows JsonFormsProseControl.
 const editorSchemas = new Map(
-  Object.entries(EDITOR_EXTENSIONS_BY_FORMAT).map(([format, extensions]) => [
+  Object.entries({
+    ...EDITOR_EXTENSIONS_BY_FORMAT,
+    prose: TEXT_EDITOR_EXTRA_EXTENSIONS,
+  }).map(([format, extensions]) => [
     format,
     getSchema(withBaseExtensions(extensions)),
   ]),
@@ -318,6 +336,21 @@ const findProseProblem = (
   return undefined
 }
 
+const TAG_CATEGORY_FIELD = /^\/page\/tagCategories\/\d+\/([^/]+)$/
+
+// Studio's editor sets these hidden fields when an admin adds a filter.
+const isNewFilterValue = (value: unknown, parent: unknown, path: string) => {
+  const key = TAG_CATEGORY_FIELD.exec(path)?.[1]
+  if (!key || !isNode(parent)) {
+    return false
+  }
+  const created: JsonNode =
+    parent.type === "date"
+      ? createDefaultDateFilter()
+      : createDefaultTagCategory()
+  return isEqual(value, created[key])
+}
+
 const findFieldProblem = (
   { format, value, schemaDefault, parent, path }: CheckedField,
   siteId: number,
@@ -333,7 +366,8 @@ const findFieldProblem = (
       ) {
         return undefined
       }
-      return isEqual(value, schemaDefault)
+      return isEqual(value, schemaDefault) ||
+        isNewFilterValue(value, parent, path)
         ? undefined
         : "Studio's editor does not let officers set this; leave it out or keep its saved value"
     case "image":
@@ -341,9 +375,15 @@ const findFieldProblem = (
         ? undefined
         : `image "${value}" must be a path from create_asset_upload ("/${siteId}/<uuid>/<file>")`
     case "link":
+    case PREFILL_LINK_FORMAT:
       return typeof value !== "string" || isAllowedLink(value, siteId)
         ? undefined
         : linkProblem(value, siteId)
+    // A collection on another site never renders on this one.
+    case COLLECTION_FORMAT:
+      return typeof value === "string" && isSiteResourceLink(value, siteId)
+        ? undefined
+        : `must be a collection on this site ("[resource:${siteId}:<collectionId>]")`
     case "date":
       return typeof value !== "string" || isSupportedDateString(value)
         ? undefined
@@ -373,16 +413,22 @@ const keyOf = ({ format, value }: CheckedField) =>
 
 /**
  * The first field in `page` that breaks a rule the editor enforces. Values
- * already in the saved draft pass, as the editor keeps what is there.
+ * already in the saved draft pass, as the editor keeps what is there: each
+ * saved use excuses one use, wherever it moves, but not extra copies.
  */
 export const findContentGuardrailViolation = (
   page: IsomerSchema,
   saved: IsomerSchema | undefined,
   siteId: number,
 ): string | undefined => {
-  const savedValues = new Set(saved ? getCheckedFields(saved).map(keyOf) : [])
+  const savedUses = new Map<string, number>()
+  for (const key of saved ? getCheckedFields(saved).map(keyOf) : []) {
+    savedUses.set(key, (savedUses.get(key) ?? 0) + 1)
+  }
   for (const field of getCheckedFields(page)) {
-    if (savedValues.has(keyOf(field))) {
+    const uses = savedUses.get(keyOf(field)) ?? 0
+    if (uses > 0) {
+      savedUses.set(keyOf(field), uses - 1)
       continue
     }
     const problem = findFieldProblem(field, siteId)

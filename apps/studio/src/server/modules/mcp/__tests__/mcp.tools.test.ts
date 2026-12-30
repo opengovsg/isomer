@@ -11,6 +11,11 @@ import {
   setupSite,
   setupUser,
 } from "tests/integration/helpers/seed"
+import { onTestFinished } from "vitest"
+import {
+  createDefaultDateFilter,
+  createDefaultTagCategory,
+} from "~/features/editing-experience/components/form-builder/renderers/controls/constants"
 import { IS_ASSET_REGISTRY_ENABLED_FEATURE_KEY } from "~/lib/growthbook"
 import { mockFeatureFlags } from "~/lib/growthbookOffline"
 import { generateSignedPutUrl } from "~/lib/s3"
@@ -22,6 +27,7 @@ import { createCollectionIndexJson } from "../../collection/collection.service"
 import { db, jsonb } from "../../database"
 import { getPageRevision } from "../../page/page.service"
 import { createFolderIndexPage } from "../../page/page.service"
+import * as permissionsService from "../../permissions/permissions.service"
 import { getBlobOfResource } from "../../resource/resource.service"
 import { PAGE_BLOB, SEARCH_PAGE_BLOB } from "../../site/constants"
 import { getComponentExample } from "../mcp.components"
@@ -838,10 +844,13 @@ describe("mcp.tools", () => {
         return { site, page }
       }
 
-      const addFilter = async (setup: {
-        site: { id: number }
-        page: { id: string }
-      }) => {
+      const addFilter = async (
+        setup: {
+          site: { id: number }
+          page: { id: string }
+        },
+        filter: unknown = createDefaultTagCategory(),
+      ) => {
         const read = await callTool(principalFor(), "get_page", {
           siteId: setup.site.id,
           pageId: Number(setup.page.id),
@@ -856,18 +865,7 @@ describe("mcp.tools", () => {
             ...content,
             page: {
               ...content.page,
-              tagCategories: [
-                {
-                  id: "0b6c4c3e-5f0a-4c55-9d43-6c1f0f2f1a11",
-                  label: "Topic",
-                  options: [
-                    {
-                      id: "5f7c1a52-7d6c-4a7b-9e0b-2f3a4b5c6d7e",
-                      label: "Grants",
-                    },
-                  ],
-                },
-              ],
+              tagCategories: [filter],
             },
           },
         )
@@ -886,16 +884,50 @@ describe("mcp.tools", () => {
         expect(result.text).toMatch(/site admins/)
       })
 
-      it("lets an Admin change collection filters", async () => {
+      it.each([
+        ["text", createDefaultTagCategory],
+        ["date", createDefaultDateFilter],
+      ])(
+        "lets an Admin add a %s filter, as the editor creates it",
+        async (_, create) => {
+          // Arrange
+          const setup = await setupCollectionIndex()
+          await setupAdminPermissions({
+            userId: user.id,
+            siteId: setup.site.id,
+          })
+
+          // Act
+          const result = await addFilter(setup, create())
+
+          // Assert
+          expect(result.isError).toBe(false)
+        },
+      )
+
+      it("does not report a failed permission lookup as a refusal", async () => {
         // Arrange
         const setup = await setupCollectionIndex()
         await setupAdminPermissions({ userId: user.id, siteId: setup.site.id })
+        const original =
+          permissionsService.bulkValidateUserPermissionsForResources
+        const spy = vi.spyOn(
+          permissionsService,
+          "bulkValidateUserPermissionsForResources",
+        )
+        onTestFinished(() => spy.mockRestore())
+        spy.mockImplementation((props) =>
+          props.action === "create"
+            ? Promise.reject(new Error("connection terminated"))
+            : original(props),
+        )
 
         // Act
         const result = await addFilter(setup)
 
         // Assert
-        expect(result.isError).toBe(false)
+        expect(result.isError).toBe(true)
+        expect(result.text).not.toMatch(/site admins/)
       })
     })
 

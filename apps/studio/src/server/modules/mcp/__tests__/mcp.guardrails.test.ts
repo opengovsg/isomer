@@ -1,5 +1,9 @@
 import type { IsomerSchema } from "@opengovsg/isomer-components"
 import { PLACEHOLDER_IMAGE_FILENAME } from "~/features/editing-experience/components/constants"
+import {
+  createDefaultDateFilter,
+  createDefaultTagCategory,
+} from "~/features/editing-experience/components/form-builder/renderers/controls/constants"
 
 import {
   createDefaultPage,
@@ -34,6 +38,12 @@ const paragraph = (text: Record<string, unknown>) => ({
 const check = (page: IsomerSchema, saved?: IsomerSchema) =>
   findContentGuardrailViolation(page, saved, SITE_ID)
 
+// An agent fills in its own site's id where the examples show site 1.
+const forTestSite = (block: unknown) =>
+  JSON.parse(
+    JSON.stringify(block).replaceAll("[resource:1:", `[resource:${SITE_ID}:`),
+  ) as unknown
+
 describe("mcp.guardrails", () => {
   // Agents copy these examples, so each must pass as new content.
   it.each(EDITABLE_LAYOUTS)("accepts every %s example block", (layout) => {
@@ -49,7 +59,7 @@ describe("mcp.guardrails", () => {
         check(
           {
             ...pageExample,
-            content: [getComponentExample(type)],
+            content: [forTestSite(getComponentExample(type))],
           } as IsomerSchema,
           pageExample,
         ),
@@ -99,6 +109,31 @@ describe("mcp.guardrails", () => {
       expect(problem).toMatch(/\/content\/0/)
     })
 
+    it("accepts a table in a prose block, whose editor has tables", () => {
+      // Arrange
+      const table = {
+        type: "table",
+        attrs: { caption: "Fees" },
+        content: [
+          {
+            type: "tableRow",
+            content: [
+              {
+                type: "tableHeader",
+                content: [paragraph({})],
+              },
+            ],
+          },
+        ],
+      }
+
+      // Act / Assert
+      expect(check(contentPage([prose([table])]))).toBeUndefined()
+      expect(
+        check(contentPage([prose([table, paragraph({ text: "Edited" })])])),
+      ).toBeUndefined()
+    })
+
     it("refuses a heading inside a callout, whose editor has none", () => {
       // Act
       const problem = check(
@@ -125,6 +160,19 @@ describe("mcp.guardrails", () => {
     const image = (src: string) => ({
       ...(getComponentExample("image") as Record<string, unknown>),
       src,
+    })
+
+    it("keeps a saved legacy image where it moves, but not as a copy", () => {
+      // Arrange
+      const legacy = image("https://example.com/poster.png")
+      const other = image(ASSET)
+      const saved = contentPage([legacy, other])
+
+      // Act / Assert
+      expect(check(contentPage([other, legacy]), saved)).toBeUndefined()
+      expect(check(contentPage([legacy, other, legacy]), saved)).toMatch(
+        /create_asset_upload/,
+      )
     })
 
     it.each([ASSET, `/${PLACEHOLDER_IMAGE_FILENAME}`])("accepts %s", (src) => {
@@ -161,6 +209,42 @@ describe("mcp.guardrails", () => {
     it.each(["[resource:8:12]", "//evil.example"])("refuses %s", (href) => {
       expect(check(contentPage([button(href)]))).toMatch(/link/)
       expect(check(contentPage([proseLink(href)]))).toMatch(/link/)
+    })
+
+    it("refuses a card linking to another site's page", () => {
+      // Arrange
+      const infocards = getComponentExample("infocards") as {
+        cards: Record<string, unknown>[]
+      }
+      const linked = (url: string) => ({
+        ...infocards,
+        cards: [{ ...infocards.cards[0], url }],
+      })
+
+      // Act / Assert
+      expect(
+        check(contentPage([linked(`[resource:${SITE_ID}:12]`)])),
+      ).toBeUndefined()
+      expect(check(contentPage([linked("[resource:8:12]")]))).toMatch(/link/)
+    })
+
+    it("refuses a collection block showing another site's collection", () => {
+      // Arrange
+      const homepage = listComponents("homepage").pageExample as IsomerSchema
+      const block = (collectionReferenceLink: string) => ({
+        ...(getComponentExample("collectionblock") as Record<string, unknown>),
+        collectionReferenceLink,
+      })
+      const withBlock = (link: string) =>
+        ({ ...homepage, content: [block(link)] }) as IsomerSchema
+
+      // Act / Assert
+      expect(
+        check(withBlock(`[resource:${SITE_ID}:2]`), homepage),
+      ).toBeUndefined()
+      expect(check(withBlock("[resource:8:2]"), homepage)).toMatch(
+        /collection on this site/,
+      )
     })
 
     // The schema's link pattern already refuses http in block fields; prose
@@ -226,6 +310,26 @@ describe("mcp.guardrails", () => {
     // Act / Assert
     expect(check(saved, saved)).toBeUndefined()
     expect(check(page, saved)).toMatch(/dataset/)
+  })
+
+  it("accepts the filters Studio's editor creates", () => {
+    // Arrange
+    const saved = {
+      layout: "collection",
+      page: { title: "News", subtitle: "", tagCategories: [] },
+      content: [],
+      version: "0.1.0",
+    } as unknown as IsomerSchema
+    const withFilters = {
+      ...saved,
+      page: {
+        ...saved.page,
+        tagCategories: [createDefaultTagCategory(), createDefaultDateFilter()],
+      },
+    } as unknown as IsomerSchema
+
+    // Act / Assert
+    expect(check(withFilters, saved)).toBeUndefined()
   })
 
   it("notices a change to collection filters", () => {
