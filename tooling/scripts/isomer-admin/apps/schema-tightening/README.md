@@ -67,6 +67,38 @@ callouts or accordions, tables in callouts or image-with-text blocks, list
 items that do not start with a paragraph, links in headings, other link kinds
 (such as `#anchor` or relative paths), and dates in an unreadable format.
 
+## Images
+
+The image rule accepts only Studio uploads, Isomer's default images and empty
+values. The audit lists other image values as `manual`. These steps replace
+them instead:
+
+1. Copy `placeholder_no_image.png`, `isomer-logo.svg`, `hero-banner.png` and
+   `favicon-isomer.ico` from `apps/template/public` to the root of each
+   environment's asset bucket, beside the existing placeholder.
+2. Map sites to their Classic repos, then review `site-repos.csv`, above all
+   rows from `name` or with a note:
+   `GITHUB_TOKEN=$(gh auth token) pnpm exec tsx isomer-admin/apps/schema-tightening/map-repos.ts --streamline <Streamline site export.csv>`
+3. From `apps/studio`, set up the environment as `prisma/scripts/README.md`
+   describes, then find each image's original. For each image it tries a
+   direct download for images hosted elsewhere, then the latest Wayback
+   snapshot, then the repo's history:
+   `GITHUB_TOKEN=$(gh auth token) pnpm exec tsx prisma/scripts/schema-tightening/migrate-images.ts find --site-repos site-repos.csv`
+   - The Wayback Machine blocks clients that ask too fast. The script sends one
+     request every 4 seconds and waits out a 429. A lookup it still cannot
+     make is recorded as `error`, not as missing. Run `find` again later for
+     those images.
+   - Check `image-plan-<time>.jsonl` and the downloaded files in
+     `image-cache/` before applying.
+4. Apply. Pass `--registry` where `is-asset-registry-enabled` is on:
+   `pnpm exec tsx prisma/scripts/schema-tightening/migrate-images.ts apply --plan image-plan-<time>.jsonl --user-id <your Studio user id>`
+   - Each image found is uploaded the way Studio's editor uploads it, and every
+     use on the site points at the upload. Images not found become the
+     placeholder.
+   - The original blobs and site configs are written to
+     `image-backup-<time>.jsonl`. Pages and configs keep their last-edited
+     times.
+
 ## Without a database
 
 Both scripts take `--from-file blobs.jsonl`, one row per line, in the shape
