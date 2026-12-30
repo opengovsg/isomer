@@ -42,6 +42,8 @@ export {
   TRIMMED_STRING_OR_EMPTY_REGEX,
   GTM_ID_STRING_REGEX,
   NO_STYLIZED_UNICODE_REGEX,
+  DEFAULT_IMAGE_PATHS,
+  IMAGE_SRC_PATTERN,
 } from "./validation"
 export { isSiteNotificationActive } from "./isSiteNotificationActive"
 export { createChildrenPagesComparator } from "./createChildrenPagesComparator"

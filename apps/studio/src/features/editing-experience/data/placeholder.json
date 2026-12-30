@@ -15,7 +15,7 @@
       "buttonUrl": "/",
       "secondaryButtonLabel": "Sub CTA",
       "secondaryButtonUrl": "/",
-      "backgroundUrl": "https://ohno.isomer.gov.sg/images/hero-banner.png"
+      "backgroundUrl": "/hero-banner.png"
     },
     {
       "type": "infobar",
@@ -26,7 +26,7 @@
       "type": "infopic",
       "title": "This is an infopic",
       "description": "This is the description for the infopic component",
-      "imageSrc": "https://placehold.co/600x400"
+      "imageSrc": "/placeholder_no_image.png"
     },
     {
       "type": "keystatistics",

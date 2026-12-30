@@ -15,7 +15,7 @@
       "buttonUrl": "/",
       "secondaryButtonLabel": "Sub CTA",
       "secondaryButtonUrl": "/",
-      "backgroundUrl": "https://ohno.isomer.gov.sg/images/hero-banner.png"
+      "backgroundUrl": "/hero-banner.png"
     },
     {
       "type": "infobar",
