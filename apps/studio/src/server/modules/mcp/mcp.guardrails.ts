@@ -1,9 +1,11 @@
 import type {
+  ArticlePagePageProps,
   ComponentsWithProse,
   IsomerSchema,
 } from "@opengovsg/isomer-components"
 import type { JSONContent } from "@tiptap/react"
 import type { AnySchema, ValidateFunction } from "ajv"
+import type { CollectionTags } from "~/features/editing-experience/hooks/useCollectionTags/types"
 import {
   ArticlePageSchema,
   CollectionPageSchema,
@@ -11,7 +13,9 @@ import {
   DatabasePageSchema,
   HomePageSchema,
   IndexPageSchema,
+  isDateFilter,
   isSupportedDateString,
+  isTextFilter,
   schema,
 } from "@opengovsg/isomer-components"
 import { createNodeFromContent, getSchema } from "@tiptap/react"
@@ -32,6 +36,8 @@ import {
   withBaseExtensions,
 } from "~/features/editing-experience/hooks/useTextEditor/editorExtensions"
 import { normalizeProseContentForEditor } from "~/features/editing-experience/utils/normalizeProseContentForEditor"
+import { validateRequiredDateFilters } from "~/features/editing-experience/utils/validateRequiredDateFilters"
+import { validateRequiredTags } from "~/features/editing-experience/utils/validateRequiredTags"
 
 // Rules Studio's editor enforces only through its form controls and text
 // editors, which agents bypass. Fields are found by the formats the shared
@@ -454,3 +460,56 @@ export const haveCollectionFiltersChanged = (
   page: IsomerSchema,
   saved: IsomerSchema | undefined,
 ) => !isEqual(getTagCategories(page), getTagCategories(saved))
+
+type ArticleTags = Pick<ArticlePagePageProps, "tagged" | "dateTagged">
+
+const getArticleTags = (page: IsomerSchema | undefined) =>
+  (page?.page as ArticleTags | undefined) ?? {}
+
+/**
+ * Tags an article's collection does not offer, or required filters left
+ * untagged. Tags already saved pass, as in the editor; required filters are
+ * checked only when the tags change, as the editor's metadata drawer does.
+ */
+export const findArticleTagViolation = (
+  page: IsomerSchema,
+  saved: IsomerSchema | undefined,
+  filters: CollectionTags,
+): string | undefined => {
+  const { tagged = [], dateTagged = [] } = getArticleTags(page)
+  const { tagged: savedTagged = [], dateTagged: savedDateTagged = [] } =
+    getArticleTags(saved)
+
+  const options = new Set(
+    filters
+      .filter(isTextFilter)
+      .flatMap(({ options }) => options.map(({ id }) => id)),
+  )
+  const unknownTag = tagged.find(
+    (id) => !options.has(id) && !savedTagged.includes(id),
+  )
+  if (unknownTag) {
+    return `/page/tagged: "${unknownTag}" is not an option of this article's collection filters; use an option id from get_page's collectionFilters`
+  }
+
+  const dateFilters = new Set(filters.filter(isDateFilter).map(({ id }) => id))
+  const unknownDate = dateTagged.find(
+    ({ id }) =>
+      !dateFilters.has(id) && !savedDateTagged.some((entry) => entry.id === id),
+  )
+  if (unknownDate) {
+    return `/page/dateTagged: "${unknownDate.id}" is not a date filter of this article's collection; use a date filter id from get_page's collectionFilters`
+  }
+
+  if (isEqual(tagged, savedTagged) && isEqual(dateTagged, savedDateTagged)) {
+    return undefined
+  }
+  const missing = [
+    ...validateRequiredTags(filters, tagged).unfilledRequiredCategories,
+    ...validateRequiredDateFilters(filters, dateTagged)
+      .unfilledRequiredDateFilters,
+  ].map(({ label }) => label)
+  return missing.length > 0
+    ? `/page: tag the collection's required filters: ${missing.join(", ")}`
+    : undefined
+}

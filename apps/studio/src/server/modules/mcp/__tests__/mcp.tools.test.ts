@@ -5,6 +5,7 @@ import { resetTables } from "tests/integration/helpers/db"
 import {
   setupAdminPermissions,
   setupCollection,
+  setupCollectionPage,
   setupEditorPermissions,
   setupFolder,
   setupPageResource,
@@ -637,6 +638,7 @@ describe("mcp.tools", () => {
       expect(instructions).toMatch(/folderId/)
       expect(instructions).toMatch(/layout get_page returns/)
       expect(instructions).toMatch(/https: or mailto:/)
+      expect(instructions).toMatch(/collectionFilters/)
     })
 
     it("lists the homepage's blocks, which update_page can save", async () => {
@@ -1176,12 +1178,12 @@ describe("mcp.tools", () => {
       expect(result.text).toMatch(/cannot be edited/)
     })
 
-    it("refuses collection pages", async () => {
+    it("refuses collection links, which have their own editor", async () => {
       // Arrange
       const { site, collection } = await setupCollection()
       await setupEditorPermissions({ userId: user.id, siteId: site.id })
       const { page } = await setupPageResource({
-        resourceType: "CollectionPage",
+        resourceType: "CollectionLink",
         siteId: site.id,
         parentId: collection.id,
       })
@@ -1196,7 +1198,9 @@ describe("mcp.tools", () => {
 
       // Assert
       expect(result.isError).toBe(true)
-      expect(result.text).toMatch(/Only ordinary, home and index pages/)
+      expect(result.text).toMatch(
+        /Only ordinary, home, index and article pages/,
+      )
     })
 
     it("refuses to change the page's layout", async () => {
@@ -1236,6 +1240,163 @@ describe("mcp.tools", () => {
       // Assert
       expect(result.isError).toBe(true)
       expect(result.text).toMatch(/cannot be edited/)
+    })
+  })
+
+  describe("articles", () => {
+    const TOPIC = "6f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d"
+    const GRANTS = "7a2b3c4d-5e6f-4b7c-9d8e-0f1a2b3c4d5e"
+    const LOANS = "8b3c4d5e-6f7a-4c8d-8e9f-1a2b3c4d5e6f"
+    const EVENT = "9c4d5e6f-7a8b-4d9e-9f0a-2b3c4d5e6f7a"
+    const STALE = "0d5e6f7a-8b9c-4e0f-8a1b-3c4d5e6f7a8b"
+    const OTHER = "1e6f7a8b-9c0d-4f1a-9b2c-4d5e6f7a8b9c"
+
+    // A collection whose published filters are a required "Topic" (Grants or
+    // Loans) and an optional "Event date".
+    const setupArticle = async (
+      tagged: string[],
+      dateTagged: { id: string; date: string }[] = [],
+    ) => {
+      const { site, collection } = await setupCollection()
+      await setupEditorPermissions({ userId: user.id, siteId: site.id })
+      const index = createCollectionIndexJson("News")
+      const indexBlob = await db
+        .insertInto("Blob")
+        .values({
+          content: jsonb({
+            ...index,
+            page: {
+              ...index.page,
+              tagCategories: [
+                {
+                  ...createDefaultTagCategory(),
+                  id: TOPIC,
+                  label: "Topic",
+                  isRequired: true,
+                  options: [
+                    { id: GRANTS, label: "Grants" },
+                    { id: LOANS, label: "Loans" },
+                  ],
+                },
+                {
+                  ...createDefaultDateFilter(),
+                  id: EVENT,
+                  label: "Event date",
+                  isRequired: false,
+                },
+              ],
+            },
+          }),
+        })
+        .returning("id")
+        .executeTakeFirstOrThrow()
+      await setupPageResource({
+        resourceType: "IndexPage",
+        siteId: site.id,
+        parentId: collection.id,
+        blobId: indexBlob.id,
+        state: ResourceState.Published,
+        userId: user.id,
+      })
+      const { page } = await setupCollectionPage({
+        siteId: site.id,
+        parentId: collection.id,
+        tagged,
+        dateTagged,
+      })
+
+      const read = await callTool(principalFor(), "get_page", {
+        siteId: site.id,
+        pageId: Number(page.id),
+      })
+      const { revision, content, collectionFilters } = read.json() as {
+        revision: string
+        content: { page: Record<string, unknown> }
+        collectionFilters: { id: string; label: string }[]
+      }
+      const saveTags = (pageFields: Record<string, unknown>) =>
+        callTool(principalFor(), "update_page", {
+          siteId: site.id,
+          pageId: Number(page.id),
+          revision,
+          content: { ...content, page: { ...content.page, ...pageFields } },
+        })
+      return { revision, content, collectionFilters, saveTags }
+    }
+
+    it("shows the collection's filters, for tagging the article", async () => {
+      // Act
+      const { collectionFilters } = await setupArticle([GRANTS])
+
+      // Assert
+      expect(collectionFilters.map(({ id, label }) => [id, label])).toEqual([
+        [TOPIC, "Topic"],
+        [EVENT, "Event date"],
+      ])
+    })
+
+    it("saves an article with tags from its collection", async () => {
+      // Arrange
+      const { saveTags } = await setupArticle([GRANTS])
+
+      // Act
+      const result = await saveTags({
+        tagged: [LOANS],
+        dateTagged: [{ id: EVENT, date: "2026-03-01" }],
+      })
+
+      // Assert
+      expect(result.isError).toBe(false)
+    })
+
+    it("refuses a tag that is not one of the collection's options", async () => {
+      // Arrange
+      const { saveTags } = await setupArticle([GRANTS])
+
+      // Act
+      const result = await saveTags({ tagged: [GRANTS, OTHER] })
+
+      // Assert
+      expect(result.isError).toBe(true)
+      expect(result.text).toMatch(/not an option/)
+    })
+
+    it("refuses a date for a filter the collection does not have", async () => {
+      // Arrange
+      const { saveTags } = await setupArticle([GRANTS])
+
+      // Act
+      const result = await saveTags({
+        dateTagged: [{ id: OTHER, date: "2026-03-01" }],
+      })
+
+      // Assert
+      expect(result.isError).toBe(true)
+      expect(result.text).toMatch(/not a date filter/)
+    })
+
+    it("refuses removing a required filter's tag, as the editor does", async () => {
+      // Arrange
+      const { saveTags } = await setupArticle([GRANTS])
+
+      // Act
+      const result = await saveTags({ tagged: [] })
+
+      // Assert
+      expect(result.isError).toBe(true)
+      expect(result.text).toMatch(/Topic/)
+    })
+
+    it("keeps tags already saved, and allows body edits without them", async () => {
+      // Arrange
+      // Saved before Topic became required, and with an option since removed.
+      const { saveTags } = await setupArticle([STALE])
+
+      // Act
+      const result = await saveTags({})
+
+      // Assert
+      expect(result.isError).toBe(false)
     })
   })
 
