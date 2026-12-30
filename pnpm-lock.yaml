@@ -189,8 +189,8 @@ catalogs:
       specifier: ^7.22.0
       version: 7.22.0
     '@datadog/datadog-ci':
-      specifier: 5.29.0
-      version: 5.29.0
+      specifier: 6.0.0
+      version: 6.0.0
     '@floating-ui/dom':
       specifier: ^1.8.0
       version: 1.8.0
@@ -1778,7 +1778,7 @@ importers:
     dependencies:
       '@datadog/datadog-ci':
         specifier: 'catalog:'
-        version: 5.29.0
+        version: 6.0.0
 
   tooling/export-import:
     dependencies:
@@ -3356,9 +3356,9 @@ packages:
       '@datadog/browser-logs':
         optional: true
 
-  '@datadog/datadog-ci@5.29.0':
-    resolution: {integrity: sha512-hHEI/DI+GHZTNmdiyJB8vrCGSiB1T63ScnlUBJ5bY8CFxpXBLy0eCOggYbAKgEINP9zMnRUF6DztLl9ddIdH1Q==}
-    engines: {node: '>=20'}
+  '@datadog/datadog-ci@6.0.0':
+    resolution: {integrity: sha512-YDdnXnAZoL1O2z12OoI0pCC2WIhKpldXvpFb6AxQI7pRSSC0CxloD+b5HCIzBG6QOyprem1pdtZT7gGwlQT1LA==}
+    engines: {node: ^22.18.0 || >=24.2.0}
     hasBin: true
 
   '@datadog/js-core@0.0.26':
@@ -14124,7 +14124,7 @@ snapshots:
       '@datadog/browser-rum-core': 7.22.0
       '@datadog/js-core': 0.0.26
 
-  '@datadog/datadog-ci@5.29.0': {}
+  '@datadog/datadog-ci@6.0.0': {}
 
   '@datadog/js-core@0.0.26': {}
 
