@@ -26,6 +26,7 @@ import {
   registerAssetUpload,
   validateUserPermissionsForAsset,
 } from "../asset/asset.service"
+import { getCollectionTagsForResource } from "../collection/collection.service"
 import { db } from "../database"
 import {
   createPage,
@@ -51,6 +52,7 @@ import {
   listComponents,
 } from "./mcp.components"
 import {
+  findArticleTagViolation,
   findContentGuardrailViolation,
   haveCollectionFiltersChanged,
 } from "./mcp.guardrails"
@@ -67,6 +69,8 @@ To write a page:
 3. create_page with title, permalink and content. To change an existing page, get_page, edit the content, then update_page with the revision.
 
 Page content is JSON: { layout, page, content: [blocks], version }. Text goes in a "prose" block of headings (levels 2 to 5), paragraphs, lists and tables. Link to another page with href "[resource:<siteId>:<pageId>]"; other links must be uploaded files, https: or mailto: addresses. Use only the formatting and fields get_component_schema describes: saves that Studio's editor could not have made are refused.
+
+A collection's articles can be edited but not created here. An article's page.tagged lists option ids, and page.dateTagged lists { id, date } entries for date filters, both from the collectionFilters get_page returns for it. Its collection's required filters must stay tagged.
 
 To add an image or file, the page must exist: create_page first if it is new. Call create_asset_upload with the file's exact size in bytes, run its curlCommand with the local file, then put the returned path in the content exactly as given, with no domain: as the image's src (or imageUrl, imageSrc) in place of any placeholder, or as a link's href for a download. Without a shell you cannot upload: reuse paths already on the site, or leave images out.
 
@@ -106,12 +110,12 @@ const READABLE_PAGE_TYPES: string[] = [
   ResourceType.IndexPage,
 ]
 
-// ponytail: no collection pages; they carry tag and date rules that
-// page-schema validation does not cover.
+// Collection links are left out: they have their own editor.
 const EDITABLE_PAGE_TYPES: string[] = [
   ResourceType.Page,
   ResourceType.RootPage,
   ResourceType.IndexPage,
+  ResourceType.CollectionPage,
 ]
 
 const isValidPageContent = ajv.compile<IsomerSchema>(schema)
@@ -423,6 +427,15 @@ export const createStudioMcpServer = (principal: McpPrincipal) => {
           hasUnpublishedChanges: page.draftBlobId !== null,
           scheduledAt: page.scheduledAt,
           scheduledAction: page.scheduledAction,
+          // An article's tags take ids from its collection's published
+          // filters, as the editor's do.
+          ...(page.type === ResourceType.CollectionPage && {
+            collectionFilters: await getCollectionTagsForResource({
+              siteId,
+              resourceId: pageId,
+              isPublishedOnly: true,
+            }),
+          }),
         }
 
         if (view === "draft") {
@@ -617,7 +630,7 @@ export const createStudioMcpServer = (principal: McpPrincipal) => {
           throw new TRPCError({
             code: "NOT_FOUND",
             message:
-              "Only ordinary, home and index pages can be edited through this connection",
+              "Only ordinary, home, index and article pages can be edited through this connection",
           })
         }
 
@@ -644,6 +657,20 @@ export const createStudioMcpServer = (principal: McpPrincipal) => {
           })
         }
         assertEditorRules(content, current, siteId)
+        if (page.type === ResourceType.CollectionPage) {
+          const problem = findArticleTagViolation(
+            content,
+            current,
+            await getCollectionTagsForResource({
+              siteId,
+              resourceId: pageId,
+              isPublishedOnly: true,
+            }),
+          )
+          if (problem) {
+            throw new TRPCError({ code: "BAD_REQUEST", message: problem })
+          }
+        }
         // Filters are admin-only in the editor (canManageCollectionFilters:
         // create at the site root).
         if (haveCollectionFiltersChanged(content, current)) {
