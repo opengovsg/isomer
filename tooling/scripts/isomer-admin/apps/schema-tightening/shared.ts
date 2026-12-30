@@ -53,7 +53,12 @@ export const loadLocalSchema = async () => {
 
   const allowedBlocks: Record<string, Set<string>> = {
     article: new Set([...typesOf("ARTICLE_ALLOWED_BLOCKS"), ...adminOnly]),
-    content: new Set([...typesOf("CONTENT_ALLOWED_BLOCKS"), ...adminOnly]),
+    // Folders' custom index pages keep a child pages block on this layout.
+    content: new Set([
+      ...typesOf("CONTENT_ALLOWED_BLOCKS"),
+      "childrenpages",
+      ...adminOnly,
+    ]),
     database: new Set([...typesOf("DATABASE_ALLOWED_BLOCKS"), ...adminOnly]),
     index: new Set([...typesOf("INDEX_ALLOWED_BLOCKS"), ...adminOnly]),
     homepage: new Set([...typesOf("HOMEPAGE_ALLOWED_BLOCKS"), ...adminOnly]),
@@ -152,35 +157,18 @@ export const forEachBlobRow = async (
   })
 }
 
-const SORT_DIRECTIONS = ["asc", "desc"]
-
-// The renderer sorts a collection without `sortOrder` by its legacy fields:
-// title ascending or date descending unless a direction is set. Writing that
-// as `sortOrder` first keeps the schema default ("date-desc") from changing it.
-const getLegacySortOrder = (page: Record<string, unknown>) => {
-  const sortBy = page.defaultSortBy === "title" ? "title" : "date"
-  const direction =
-    page.defaultSortDirection ?? (sortBy === "title" ? "asc" : "desc")
-  if (typeof direction !== "string" || !SORT_DIRECTIONS.includes(direction)) {
-    return undefined
-  }
-  return `${sortBy}-${direction}`
-}
-
 export type FixKind =
-  | "sortOrder"
   | "category"
   | "defaults"
   | "headingLevel"
   | "headingMarks"
   | "codeMark"
   | "linkScheme"
+  | "assetOrigin"
 
 export interface FixResult {
   content: Page
   fixes: FixKind[]
-  // Set when the blob needs a person; it is then left as is.
-  skipReason?: string
 }
 
 interface Validators {
@@ -212,6 +200,14 @@ const forEachNode = (value: unknown, visit: (node: Node) => void) => {
 const MAX_HEADING_LEVEL = 5
 const LINK_PATTERN_MARKER = "https:"
 const INSECURE_OR_PROTOCOL_RELATIVE = /^(?:http:)?\/\//
+const IMAGE_PATTERN_MARKER = "placeholder_no_image"
+// The asset CDN every site's uploads share. ASSET_ORIGINS adds others, such
+// as staging's, comma-separated.
+const ASSET_ORIGINS = [
+  "https://isomer-user-content.by.gov.sg",
+  ...(process.env.ASSET_ORIGINS?.split(",") ?? []),
+]
+const UPLOAD_PATH = /^\/\d+\/[0-9a-f-]{36}\//
 
 // Rich text Studio's editors could not have made, fixed without losing text.
 const applyP2Fixes = (next: Page, validate: ValidateFunction) => {
@@ -242,15 +238,14 @@ const applyP2Fixes = (next: Page, validate: ValidateFunction) => {
   })
 
   // Any link field the schema refuses for `http:` or `//`: both point at the
-  // same page over https.
+  // same page over https. Any image given as a full asset CDN URL: the upload
+  // path alone names the same file.
   validate(next)
   for (const error of validate.errors ?? []) {
-    if (
-      error.keyword !== "pattern" ||
-      !String(error.params.pattern).includes(LINK_PATTERN_MARKER)
-    ) {
+    if (error.keyword !== "pattern") {
       continue
     }
+    const pattern = String(error.params.pattern)
     const keys = error.instancePath.split("/").slice(1)
     const parent = keys
       .slice(0, -1)
@@ -260,9 +255,26 @@ const applyP2Fixes = (next: Page, validate: ValidateFunction) => {
       ) as Record<string, unknown>
     const key = keys[keys.length - 1]!
     const value = parent[key]
-    if (typeof value === "string" && INSECURE_OR_PROTOCOL_RELATIVE.test(value)) {
+    if (typeof value !== "string") {
+      continue
+    }
+
+    if (
+      pattern.includes(LINK_PATTERN_MARKER) &&
+      INSECURE_OR_PROTOCOL_RELATIVE.test(value)
+    ) {
       parent[key] = value.replace(INSECURE_OR_PROTOCOL_RELATIVE, "https://")
       fixes.add("linkScheme")
+    }
+
+    const origin = ASSET_ORIGINS.find((o) => value.startsWith(`${o}/`))
+    if (
+      pattern.includes(IMAGE_PATTERN_MARKER) &&
+      origin &&
+      UPLOAD_PATH.test(value.slice(origin.length))
+    ) {
+      parent[key] = value.slice(origin.length)
+      fixes.add("assetOrigin")
     }
   }
 
@@ -276,19 +288,6 @@ export const applyFixes = (
 ): FixResult => {
   const next = structuredClone(content)
   const fixes: FixKind[] = []
-
-  if (next.layout === "collection" && next.page && !("sortOrder" in next.page)) {
-    const sortOrder = getLegacySortOrder(next.page)
-    if (!sortOrder) {
-      return {
-        content,
-        fixes: [],
-        skipReason: `unknown legacy sort direction ${JSON.stringify(next.page.defaultSortDirection)}`,
-      }
-    }
-    next.page.sortOrder = sortOrder
-    fixes.push("sortOrder")
-  }
 
   // Nothing renders an article's category; Studio writes "" for links.
   if (next.layout === "article" && next.page && !("category" in next.page)) {

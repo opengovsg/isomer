@@ -17,10 +17,10 @@ import {
 //        pnpm exec tsx isomer-admin/apps/schema-tightening/fix.ts
 //          --apply fix-plan-<time>.jsonl
 // Plans the stack's lossless fixes for every draft and published blob:
-// - #4106: an explicit `sortOrder` for collections still on the legacy sort
-//   fields, an empty article `category`, and the schema's defaults;
+// - #4106: an empty article `category`, and the schema's defaults;
 // - P2: heading levels above 5 become 5, headings lose formatting other than
-//   links, code marks go, and `http:` or `//` links become `https:`.
+//   links, code marks go, and `http:` or `//` links become `https:`;
+// - P3: images given as full asset CDN URLs become their upload paths.
 // The plan keeps each blob's original content, so it is also the backup.
 // Rerunning is safe: a fixed blob needs no further change.
 
@@ -45,10 +45,6 @@ const plan = async (fromFile: string | undefined) => {
 
   await forEachBlobRow(fromFile, (row) => {
     const result = applyFixes(row.content, validators)
-    if (result.skipReason) {
-      console.log(`Skipped ${studioUrl(row)}: ${result.skipReason}`)
-      return
-    }
     if (result.fixes.length === 0) {
       return
     }

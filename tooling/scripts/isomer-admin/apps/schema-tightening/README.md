@@ -46,10 +46,6 @@ Run against staging first, then production.
 None of these loses anything an officer wrote. The #4106 fixes change nothing
 a page shows; the rich text fixes change only formatting or a link's scheme.
 
-- Collections with no `sortOrder` get one that matches their legacy sort:
-  title ascending, or date descending unless a direction is set. Without
-  this, the schema default (`date-desc`) would re-sort collections that are
-  sorted by title.
 - Articles with no `category` get `""`. Nothing renders an article's category.
 - Every blob gets the schema's defaults for its layout: fields such as
   `contentPageHeader.showThumbnail: false`, which mean the same as leaving the
@@ -60,6 +56,10 @@ a page shows; the rich text fixes change only formatting or a link's scheme.
 - Code marks are removed; the text stays.
 - Links starting `http://` or `//`, in rich text or any link field, become
   `https://`.
+- Images given as a full asset CDN URL
+  (`https://isomer-user-content.by.gov.sg/<site>/<uuid>/<file>`) become the
+  upload path alone, which names the same file. Set `ASSET_ORIGINS` to cover
+  another environment's CDN, such as staging's.
 
 Left for a person, and listed by the audit: blocks a layout does not offer, a
 homepage hero that is not first, a second child pages block, headings in
@@ -70,8 +70,9 @@ items that do not start with a paragraph, links in headings, other link kinds
 ## Images
 
 The image rule accepts only Studio uploads, Isomer's default images and empty
-values. The audit lists other image values as `manual`. These steps replace
-them instead:
+values. Run `fix.ts` first: it turns full asset CDN URLs into upload paths.
+The audit lists the remaining image values as `manual`. These steps replace
+them:
 
 1. Copy `placeholder_no_image.png`, `isomer-logo.svg`, `hero-banner.png` and
    `favicon-isomer.ico` from `apps/template/public` to the root of each

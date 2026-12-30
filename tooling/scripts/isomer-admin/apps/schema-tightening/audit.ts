@@ -59,10 +59,7 @@ const main = async () => {
 
     let status: string
     let detail: string
-    if (fixed.skipReason) {
-      status = "manual"
-      detail = fixed.skipReason
-    } else if (validate(fixed.content)) {
+    if (validate(fixed.content)) {
       status = "auto"
       detail = fixed.fixes.join("|")
     } else {
