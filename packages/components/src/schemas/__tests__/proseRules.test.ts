@@ -135,4 +135,45 @@ describe("dates", () => {
       expect(validate(article(date)), date).toBe(false)
     }
   })
+
+  it("refuses days, months and month names that do not exist", () => {
+    for (const date of ["32/01/2023", "01/13/2023", "1 Banana 2024"]) {
+      expect(validate(article(date)), date).toBe(false)
+    }
+    expect(validate(article("1 January 2024"))).toBe(true)
+  })
+})
+
+describe("date filter dates", () => {
+  // The renderer reads these with parseISO: any other shape crashes it.
+  const tagged = (date: string, endDate?: string) => ({
+    version: "0.1.0",
+    layout: "article",
+    page: {
+      category: "",
+      articlePageHeader: { summary: "" },
+      dateTagged: [
+        {
+          id: "0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b",
+          date,
+          ...(endDate !== undefined && { endDate }),
+        },
+      ],
+    },
+    content: [],
+  })
+
+  it("accepts the dates Studio's picker saves", () => {
+    expect(validate(tagged("2024-02-01"))).toBe(true)
+    expect(validate(tagged("2024-02-01", "2024-02-03"))).toBe(true)
+  })
+
+  it("refuses other shapes and empty dates, for both bounds", () => {
+    for (const date of ["01/02/2024", "", "2024-13-01"]) {
+      expect(validate(tagged(date)), `date ${date}`).toBe(false)
+      expect(validate(tagged("2024-02-01", date)), `endDate ${date}`).toBe(
+        false,
+      )
+    }
+  })
 })

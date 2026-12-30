@@ -8,6 +8,7 @@ export {
   ProseSchema,
   type ProseContent,
   type ProseProps,
+  SimpleProseSchema,
 } from "./Prose"
 export { TableSchema, type TableProps } from "./Table"
 export { UnorderedListSchema, type UnorderedListProps } from "./UnorderedList"

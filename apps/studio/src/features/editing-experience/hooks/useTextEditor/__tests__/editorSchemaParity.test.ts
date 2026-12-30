@@ -1,12 +1,19 @@
 import type { Extensions, JSONContent } from "@tiptap/react"
-import { ProseSchema, schema } from "@opengovsg/isomer-components"
+import {
+  ProseSchema,
+  schema,
+  SimpleProseSchema,
+} from "@opengovsg/isomer-components"
 import { createNodeFromContent, getSchema } from "@tiptap/react"
 import Ajv2019 from "ajv/dist/2019"
 import { describe, expect, it } from "vitest"
 
 import { TEXT_EDITOR_EXTRA_EXTENSIONS } from "../constants"
 import {
-  EDITOR_EXTENSIONS_BY_FORMAT,
+  ACCORDION_EDITOR_EXTENSIONS,
+  CALLOUT_EDITOR_EXTENSIONS,
+  PROSE_EDITOR_EXTENSIONS,
+  SIMPLE_PROSE_EDITOR_EXTENSIONS,
   withBaseExtensions,
 } from "../editorExtensions"
 
@@ -66,21 +73,15 @@ const blockProse = (block: string, field: string) =>
 const EDITORS: [string, object, Extensions][] = [
   // The prose block opens in the full editor, with tables.
   ["prose block", ProseSchema, TEXT_EDITOR_EXTRA_EXTENSIONS],
-  [
-    "contentpic",
-    blockProse("contentpic", "content"),
-    EDITOR_EXTENSIONS_BY_FORMAT.contentpic,
-  ],
-  [
-    "callout",
-    blockProse("callout", "content"),
-    EDITOR_EXTENSIONS_BY_FORMAT.callout,
-  ],
+  ["contentpic", blockProse("contentpic", "content"), PROSE_EDITOR_EXTENSIONS],
+  ["callout", blockProse("callout", "content"), CALLOUT_EDITOR_EXTENSIONS],
   [
     "accordion",
     blockProse("accordion", "details"),
-    EDITOR_EXTENSIONS_BY_FORMAT.accordion,
+    ACCORDION_EDITOR_EXTENSIONS,
   ],
+  // The site's notification banner.
+  ["simple prose", SimpleProseSchema, SIMPLE_PROSE_EDITOR_EXTENSIONS],
 ]
 
 // Throws where an editor would reset the content.
@@ -100,11 +101,15 @@ const editorAccepts = (extensions: Extensions, content: unknown) => {
 describe.each(EDITORS)("%s", (_name, proseSchema, extensions) => {
   // Its own instance: the shared one already holds the prose schema's $id.
   const { $id: _id, ...rest } = proseSchema as { $id?: string }
+  // The banner's schema inlines its nodes, so the shared definitions would
+  // register them twice; the others refer to them by $id.
+  const proseOnly =
+    proseSchema === SimpleProseSchema ? rest : { ...rest, components }
   const schemaAccepts = new Ajv2019({
     strict: false,
     logger: false,
     unicodeRegExp: false,
-  }).compile({ ...rest, components })
+  }).compile(proseOnly)
 
   it.each(Object.entries(NODES))("agrees on %s", (_node, node) => {
     expect(editorAccepts(extensions, node)).toBe(

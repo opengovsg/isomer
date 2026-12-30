@@ -11,7 +11,12 @@ import {
   SearchableTableSchema,
 } from "~/interfaces"
 import { imageSchemaObject } from "~/schemas/internal"
-import { DATE_ERROR_MESSAGE, DATE_PATTERN } from "~/utils/getParsedDate"
+import {
+  DATE_ERROR_MESSAGE,
+  DATE_PATTERN,
+  ISO_DATE_ERROR_MESSAGE,
+  ISO_DATE_PATTERN,
+} from "~/utils/getParsedDate"
 import {
   COLLECTION_SORT_ORDER_PATTERN,
   REF_HREF_PATTERN,
@@ -250,14 +255,14 @@ const DateTaggedItemSchema = Type.Object({
   id: TagCategoryUuidSchema,
   date: Type.String({
     format: "date",
-    pattern: DATE_PATTERN,
-    errorMessage: DATE_ERROR_MESSAGE,
+    pattern: ISO_DATE_PATTERN,
+    errorMessage: ISO_DATE_ERROR_MESSAGE,
   }),
   endDate: Type.Optional(
     Type.String({
       format: "date",
-      pattern: DATE_PATTERN,
-      errorMessage: DATE_ERROR_MESSAGE,
+      pattern: ISO_DATE_PATTERN,
+      errorMessage: ISO_DATE_ERROR_MESSAGE,
     }),
   ),
 })

@@ -9,9 +9,9 @@ import { ParagraphSchema } from "./Paragraph"
 import { TableSchema } from "./Table"
 import { UnorderedListSchema } from "./UnorderedList"
 
-const PROSE_CONTENT_VALUE_SCHEMA = Type.Array(
-  Type.Union([DividerSchema, ParagraphSchema]),
-)
+// The notification banner's editor (useSimpleProseEditor) has paragraphs
+// only.
+const PROSE_CONTENT_VALUE_SCHEMA = Type.Array(ParagraphSchema)
 
 const getProseContentSchema = <T extends TSchema[]>(nodes: [...T]) =>
   Type.Array(Type.Union(nodes), {

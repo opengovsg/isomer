@@ -111,7 +111,9 @@ export const getTextAsHtml = ({
 
     const text = escape(decodeCharacterReferences(node.text))
 
-    const currentNodeLinkMark = node.marks?.find((mark) => mark.type === "link")
+    // A mark with no tag, such as old inline code, renders as plain text.
+    const marks = node.marks?.filter((mark) => mark.type in MARK_DOM_MAPPING)
+    const currentNodeLinkMark = marks?.find((mark) => mark.type === "link")
     const isSameLinkMark =
       previousNodeLinkMark === currentNodeLinkMark ||
       (previousNodeLinkMark?.type === "link" &&
@@ -128,7 +130,7 @@ export const getTextAsHtml = ({
     }
 
     // If there are no marks, just push the text
-    if (!node.marks) {
+    if (!marks) {
       output.push(text)
       return
     }
@@ -137,7 +139,7 @@ export const getTextAsHtml = ({
       previousNodeLinkMark = currentNodeLinkMark
 
       // Sort such that the link mark is the first item
-      node.marks.sort((a, b) => {
+      marks.sort((a, b) => {
         if (a.type === "link") {
           return -1
         }
@@ -145,7 +147,7 @@ export const getTextAsHtml = ({
         return 1
       })
 
-      node.marks.forEach((mark) => {
+      marks.forEach((mark) => {
         if (mark.type === "link") {
           output.push(
             `<${MARK_DOM_MAPPING.link} target="${escape(mark.attrs.target || "_self")}" href="${escape(getReferenceLinkHref(mark.attrs.href ?? "", site.siteMapArray, site.assetsBaseUrl))}">`,
@@ -156,7 +158,7 @@ export const getTextAsHtml = ({
       })
     } else {
       // Continue with the rest of the marks
-      node.marks
+      marks
         .filter((mark) => mark.type !== "link")
         .forEach((mark) => {
           output.push(`<${MARK_DOM_MAPPING[mark.type]}>`)
@@ -167,7 +169,7 @@ export const getTextAsHtml = ({
     output.push(text)
 
     // Close off all marks except for links in reverse order
-    const marksToClose = node.marks.filter((mark) => mark.type !== "link")
+    const marksToClose = marks.filter((mark) => mark.type !== "link")
     while (marksToClose.length) {
       const mark = marksToClose.pop()
 
