@@ -158,7 +158,7 @@ catalog:
   papaparse: ^5.7.1
   pg-boss: ^12.42.0
   postcss-load-config: ^6.0.1
-  posthog-js: ^1.455.4
+  posthog-js: ^1.467.8
   posthog-node: ^6.2.2
   rate-limiter-flexible: ^11.8.0
   react-error-boundary: ^6.1.7
