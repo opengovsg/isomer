@@ -84,10 +84,20 @@ const apply = async (planPath: string) => {
         // page was last edited, and this migration is not an edit.
         await client.query("SET LOCAL session_replication_role = replica")
         for (const change of batch) {
-          // Only if nobody saved the blob since the plan was made.
+          // Only if nobody saved the blob since the plan was made, and it is
+          // still a page's draft or published version: a version published
+          // over since is history, and stays as it was.
           const result = await client.query(
             `UPDATE "Blob" SET content = $2::jsonb
-             WHERE id = $1::bigint AND content = $3::jsonb`,
+             WHERE id = $1::bigint AND content = $3::jsonb
+               AND (
+                 EXISTS (SELECT 1 FROM "Resource" WHERE "draftBlobId" = $1::bigint)
+                 OR EXISTS (
+                   SELECT 1 FROM "Resource" r
+                   JOIN "Version" v ON v.id = r."publishedVersionId"
+                   WHERE v."blobId" = $1::bigint
+                 )
+               )`,
             [
               change.blobId,
               JSON.stringify(change.after),
@@ -126,7 +136,7 @@ const apply = async (planPath: string) => {
   console.log(`Updated ${updated} blobs`)
   if (conflicts.length > 0) {
     console.log(
-      `Saved since the plan was made, so left alone (plan again to retry):\n${conflicts.join("\n")}`,
+      `Saved or published over since the plan was made, so left alone (plan again to retry):\n${conflicts.join("\n")}`,
     )
   }
 }

@@ -12,6 +12,8 @@ import readline from "readline"
 import {
   getFileKey,
   getPresignedPutUrl,
+  markSvgUploaded,
+  PRIVATE_ASSET_TAG,
   putFileDirect,
   registerAssetUpload,
   sanitizeSvg,
@@ -71,9 +73,13 @@ interface PlanLine {
   sourceUrl?: string
   error?: string
   file?: string
+  // The file as reviewed: apply refuses one that has changed since.
+  sha256?: string
   // Where the image is used, for the asset registry's link.
   resourceId?: string
   isSiteConfig: boolean
+  // Used in a published page or the site config, so already public.
+  isLive: boolean
 }
 
 const getArg = (name: string) => {
@@ -155,24 +161,73 @@ const fetchArchive = async (url: string) => {
   }
 }
 
-// Downloads `url` if it answers with an accepted image type.
+// A lookup that could not tell whether the image exists, such as a rate limit
+// or a server error. It must never end as the placeholder.
+class LookupFailure extends Error {}
+
+const MISSING_STATUSES = [404, 410]
+
+// The image at `url`, or undefined if the answer shows it is not there.
+// A dead host counts as missing for a direct download, but not for the
+// archive or GitHub, which are always up.
 const download = async (
   url: string,
-  get: (url: string) => Promise<Response> = fetch,
+  {
+    get = fetch,
+    isUnreachableMissing = false,
+  }: {
+    get?: (url: string) => Promise<Response>
+    isUnreachableMissing?: boolean
+  } = {},
 ) => {
+  let response: Response
   try {
-    const response = await get(url)
-    const type = response.headers.get("content-type")?.split(";")[0]?.trim()
-    if (!response.ok || !type || !ACCEPTED_TYPES.has(type)) {
+    response = await get(url)
+  } catch (error) {
+    if (isUnreachableMissing) {
       return undefined
     }
-    return { body: Buffer.from(await response.arrayBuffer()), type }
-  } catch {
+    throw new LookupFailure(`${url} could not be reached: ${String(error)}`)
+  }
+  if (MISSING_STATUSES.includes(response.status)) {
     return undefined
   }
+  if (!response.ok) {
+    throw new LookupFailure(`${url} answered ${response.status}`)
+  }
+  const type = response.headers.get("content-type")?.split(";")[0]?.trim()
+  if (!type || !ACCEPTED_TYPES.has(type)) {
+    return undefined
+  }
+  return { body: Buffer.from(await response.arrayBuffer()), type }
 }
 
-// The latest snapshot of `url` that was an image.
+// Tries each candidate in turn: the first found wins. If none is found and
+// any failed, the lookup failed rather than missed.
+const firstFound = async <T, R>(
+  candidates: T[],
+  lookUp: (candidate: T) => Promise<R | undefined>,
+) => {
+  const failures: string[] = []
+  for (const candidate of candidates) {
+    try {
+      const found = await lookUp(candidate)
+      if (found) {
+        return found
+      }
+    } catch (error) {
+      if (!(error instanceof LookupFailure)) {
+        throw error
+      }
+      failures.push(error.message)
+    }
+  }
+  if (failures.length > 0) {
+    throw new LookupFailure(failures.join("; "))
+  }
+  return undefined
+}
+
 // The newest capture of `url` that downloads as an image. Captures are not
 // filtered by their recorded type, which is sometimes generic for images.
 const fromWayback = async (url: string) => {
@@ -187,19 +242,17 @@ const fromWayback = async (url: string) => {
     `https://web.archive.org/cdx/search/cdx?${query}`,
   )
   if (!response.ok) {
-    // Unanswered is not "not found": it must not end as a placeholder.
-    throw new Error(`Wayback lookup for ${url} answered ${response.status}`)
+    throw new LookupFailure(
+      `Wayback lookup for ${url} answered ${response.status}`,
+    )
   }
   const [, ...captures] = (await response.json()) as string[][]
-  for (const [timestamp, original] of captures.reverse()) {
+  return firstFound(captures.reverse(), async ([timestamp, original]) => {
     // id_ serves the archived bytes as they were, without the Wayback banner.
     const sourceUrl = `https://web.archive.org/web/${timestamp}id_/${original}`
-    const file = await download(sourceUrl, fetchArchive)
-    if (file) {
-      return { ...file, sourceUrl }
-    }
-  }
-  return undefined
+    const file = await download(sourceUrl, { get: fetchArchive })
+    return file && { ...file, sourceUrl }
+  })
 }
 
 const github = (url: string, accept = "application/vnd.github+json") =>
@@ -212,29 +265,40 @@ const github = (url: string, accept = "application/vnd.github+json") =>
 
 // The newest version of `filePath` in the repo's history, even if deleted.
 const fromRepo = async (repo: string, filePath: string) => {
+  const extension = path.extname(filePath).toLowerCase()
+  const type =
+    extension === ".ico"
+      ? ICON_MIME_TYPE
+      : IMAGE_ACCEPTED_MIME_TYPE_MAPPING[extension]
+  if (!type) {
+    return undefined
+  }
+
   const api = `https://api.github.com/repos/${ORG}/${repo}`
   const commits = await github(
     `${api}/commits?path=${encodeURIComponent(filePath)}&per_page=${REPO_COMMITS_PER_PAGE}`,
   )
-  if (!commits.ok) {
+  if (MISSING_STATUSES.includes(commits.status)) {
     return undefined
+  }
+  if (!commits.ok) {
+    throw new LookupFailure(
+      `GitHub commits of ${repo} answered ${commits.status}`,
+    )
   }
   for (const { sha } of (await commits.json()) as { sha: string }[]) {
     const response = await github(
       `${api}/contents/${filePath.split("/").map(encodeURIComponent).join("/")}?ref=${sha}`,
       "application/vnd.github.raw+json",
     )
-    if (!response.ok) {
+    if (MISSING_STATUSES.includes(response.status)) {
       // The commit that deleted it: try the one before.
       continue
     }
-    const extension = path.extname(filePath).toLowerCase()
-    const type =
-      extension === ".ico"
-        ? ICON_MIME_TYPE
-        : IMAGE_ACCEPTED_MIME_TYPE_MAPPING[extension]
-    if (!type) {
-      return undefined
+    if (!response.ok) {
+      throw new LookupFailure(
+        `GitHub ${filePath} at ${sha} answered ${response.status}`,
+      )
     }
     return {
       body: Buffer.from(await response.arrayBuffer()),
@@ -245,38 +309,65 @@ const fromRepo = async (repo: string, filePath: string) => {
   return undefined
 }
 
+type Lookup = () => Promise<
+  | {
+      body: Buffer
+      type: string
+      sourceUrl: string
+      source: "direct" | "wayback" | "repo"
+    }
+  | undefined
+>
+
+/**
+ * The image's original: undefined only if every source answered that it is
+ * not there. Throws LookupFailure if some source could not answer.
+ */
 const findOriginal = async (
   src: string,
   domains: string[],
   repo: string | undefined,
 ) => {
   const absolute = src.startsWith("//") ? `https:${src}` : src
+  const lookups: Lookup[] = []
   if (/^https?:\/\//.test(absolute)) {
-    const direct = await download(absolute)
-    if (direct) {
-      return { ...direct, source: "direct" as const, sourceUrl: absolute }
+    lookups.push(async () => {
+      const direct = await download(absolute, { isUnreachableMissing: true })
+      return direct && { ...direct, source: "direct", sourceUrl: absolute }
+    })
+    lookups.push(async () => {
+      const archived = await fromWayback(absolute)
+      return archived && { ...archived, source: "wayback" }
+    })
+  } else if (src.startsWith("/")) {
+    for (const domain of domains) {
+      lookups.push(async () => {
+        const archived = await fromWayback(`${domain}${src}`)
+        return archived && { ...archived, source: "wayback" }
+      })
     }
-    const archived = await fromWayback(absolute)
-    return archived && { ...archived, source: "wayback" as const }
+    if (repo) {
+      const filePath = decodeURIComponent(
+        src.replace(/^\//, "").replace(/[?#].*$/, ""),
+      )
+      lookups.push(async () => {
+        const versioned = await fromRepo(repo, filePath)
+        return versioned && { ...versioned, source: "repo" }
+      })
+    }
   }
-  if (!src.startsWith("/")) {
-    return undefined
-  }
+  return firstFound(lookups, (lookup) => lookup())
+}
 
-  for (const domain of domains) {
-    const archived = await fromWayback(`${domain}${src}`)
-    if (archived) {
-      return { ...archived, source: "wayback" as const }
-    }
-  }
-  if (!repo) {
+const sha256 = (body: Buffer) => createHash("sha256").update(body).digest("hex")
+
+// The file as reviewed, or undefined if a later find has replaced it.
+const readReviewedFile = (line: Pick<PlanLine, "file" | "sha256">) => {
+  if (!line.file) {
     return undefined
   }
-  const filePath = decodeURIComponent(
-    src.replace(/^\//, "").replace(/[?#].*$/, ""),
-  )
-  const versioned = await fromRepo(repo, filePath)
-  return versioned && { ...versioned, source: "repo" as const }
+  const body = fs.readFileSync(line.file)
+  return sha256(body) === line.sha256 ? body : undefined
 }
 
 const getHost = (url: unknown) => {
@@ -305,34 +396,42 @@ const find = async () => {
   }
 
   for (const site of sites) {
-    // Each image once per site, with where it is first used.
+    // Each image once per site: where it is first used, and whether any use
+    // is already public.
     const images = new Map<
       string,
-      Pick<PlanLine, "resourceId" | "isSiteConfig">
+      Pick<PlanLine, "resourceId" | "isSiteConfig" | "isLive">
     >()
     const config = site.config as Record<string, unknown>
     for (const key of SITE_IMAGE_KEYS) {
       const value = config[key]
       if (typeof value === "string" && !isImageSrc.test(value)) {
-        images.set(value, { isSiteConfig: true })
+        images.set(value, { isSiteConfig: true, isLive: true })
       }
     }
 
-    const blobs = await sql<{ resourceId: string; content: unknown }>`
-      SELECT r.id::text AS "resourceId", b.content
+    const blobs = await sql<{
+      resourceId: string
+      isPublished: boolean
+      content: unknown
+    }>`
+      SELECT r.id::text AS "resourceId", false AS "isPublished", b.content
       FROM "Resource" r JOIN "Blob" b ON b.id = r."draftBlobId"
       WHERE r."siteId" = ${site.id}
       UNION ALL
-      SELECT r.id::text, b.content
+      SELECT r.id::text, true, b.content
       FROM "Resource" r
       JOIN "Version" v ON v.id = r."publishedVersionId"
       JOIN "Blob" b ON b.id = v."blobId"
       WHERE r."siteId" = ${site.id}`.execute(db)
-    for (const { resourceId, content } of blobs.rows) {
+    for (const { resourceId, isPublished, content } of blobs.rows) {
       for (const src of findBadImages(content).values()) {
-        if (!images.has(src)) {
-          images.set(src, { resourceId, isSiteConfig: false })
+        const usage = images.get(src) ?? {
+          resourceId,
+          isSiteConfig: false,
+          isLive: false,
         }
+        images.set(src, { ...usage, isLive: usage.isLive || isPublished })
       }
     }
 
@@ -364,6 +463,7 @@ const find = async () => {
         )
         fs.mkdirSync(path.dirname(line.file), { recursive: true })
         fs.writeFileSync(line.file, found.body)
+        line.sha256 = sha256(found.body)
       }
       out.write(`${JSON.stringify(line)}\n`)
       counts[line.source] = (counts[line.source] ?? 0) + 1
@@ -391,47 +491,56 @@ const readJsonLines = async <T>(file: string) => {
 }
 
 // Uploads like Studio's editor: an SVG is cleaned and written by the server,
-// anything else goes through a presigned PUT. Not tagged private: these
-// images are already live, and the asset registry's backfill reconciles them.
+// anything else goes through a presigned PUT. With the registry on, the
+// upload is private like an editor's, unless a published page or the site
+// config already shows the image.
 const upload = async (
   line: PlanLine,
-  file: string,
+  body: Buffer,
+  extension: string,
   userId: string,
   isRegistry: boolean,
 ) => {
   const fileName = path.basename(
     decodeURIComponent(line.src.replace(/[?#].*$/, "")),
   )
-  const extension = path.extname(file)
   const key = getFileKey({
     siteId: line.siteId,
     fileName: fileName.toLowerCase().endsWith(extension)
       ? fileName
       : `${fileName}${extension}`,
   })
+  const tags = isRegistry && !line.isLive ? [PRIVATE_ASSET_TAG] : undefined
 
-  if (isRegistry) {
-    await db.transaction().execute((tx) =>
-      registerAssetUpload(tx, {
-        siteId: line.siteId,
-        key,
-        by: { id: userId },
-        ...(line.isSiteConfig
-          ? { source: "SITE_CONFIG" as const }
-          : { resourceId: line.resourceId }),
-      }),
-    )
-  }
+  const asset = isRegistry
+    ? await db.transaction().execute((tx) =>
+        registerAssetUpload(tx, {
+          siteId: line.siteId,
+          key,
+          by: { id: userId },
+          ...(line.isSiteConfig
+            ? { source: "SITE_CONFIG" as const }
+            : { resourceId: line.resourceId }),
+        }),
+      )
+    : undefined
 
-  const body = fs.readFileSync(file)
   if (extension === ".svg") {
-    await putFileDirect({ key, body: sanitizeSvg(body.toString("utf8")) })
+    await putFileDirect({
+      key,
+      body: sanitizeSvg(body.toString("utf8")),
+      tags,
+    })
+    // The server's own write is an SVG's completion, as in the editor.
+    if (asset) {
+      await markSvgUploaded(asset.id)
+    }
   } else {
     const { presignedPutUrl, contentType, contentDisposition } =
-      await getPresignedPutUrl({ key, fileSize: body.length })
+      await getPresignedPutUrl({ key, fileSize: body.length, tags })
     const response = await fetch(presignedPutUrl, {
       method: "PUT",
-      body,
+      body: new Uint8Array(body),
       headers: {
         "Content-Type": contentType,
         "Content-Disposition": contentDisposition,
@@ -472,6 +581,7 @@ const apply = async () => {
 
   const uploadLog = fs.createWriteStream(uploadsPath, { flags: "a" })
   const unanswered: string[] = []
+  const changedFiles: string[] = []
   for (const line of await readJsonLines<PlanLine>(planPath)) {
     if (line.source === "error") {
       unanswered.push(`${line.siteId} ${line.src}`)
@@ -480,9 +590,24 @@ const apply = async () => {
     if (replacements.get(line.siteId)?.has(line.src)) {
       continue
     }
-    const newSrc = line.file
-      ? await upload(line, line.file, userId, isRegistry)
-      : PLACEHOLDER
+
+    let newSrc = PLACEHOLDER
+    if (line.file) {
+      const body = readReviewedFile(line)
+      if (!body) {
+        changedFiles.push(`${line.siteId} ${line.src} (${line.file})`)
+        continue
+      }
+      newSrc = await upload(
+        line,
+        body,
+        path.extname(line.file),
+        userId,
+        isRegistry,
+      )
+    } else if (line.source !== "none") {
+      continue
+    }
     setReplacement(line.siteId, line.src, newSrc)
     uploadLog.write(`${JSON.stringify({ ...line, newSrc })}\n`)
   }
@@ -512,9 +637,16 @@ const apply = async () => {
       }
       if (isConfigChanged) {
         backup.write(`${JSON.stringify({ siteId, config: site.config })}\n`)
-        await sql`UPDATE "Site" SET config = ${JSON.stringify(config)}::jsonb
-          WHERE id = ${siteId}`.execute(tx)
-        updated++
+        // Only if no admin saved the settings since they were read.
+        const result = await sql`UPDATE "Site"
+          SET config = ${JSON.stringify(config)}::jsonb
+          WHERE id = ${siteId}
+            AND config = ${JSON.stringify(site.config)}::jsonb`.execute(tx)
+        if (result.numAffectedRows === BigInt(1)) {
+          updated++
+        } else {
+          conflicts.push(`site ${siteId} config`)
+        }
       }
 
       const blobs = await sql<{ blobId: string; content: unknown }>`
@@ -565,6 +697,11 @@ const apply = async () => {
   console.log(
     `Updated ${updated} blobs and site configs; backup in ${backupPath}`,
   )
+  if (changedFiles.length > 0) {
+    console.log(
+      `Left as they are, as their file changed since the plan (find again and review):\n${changedFiles.join("\n")}`,
+    )
+  }
   if (unanswered.length > 0) {
     console.log(
       `Left as they are, as their lookup failed (find again):\n${unanswered.join("\n")}`,
@@ -593,4 +730,4 @@ if (process.argv[1]?.endsWith("migrate-images.ts")) {
   void main()
 }
 
-export { findOriginal }
+export { findOriginal, readReviewedFile }

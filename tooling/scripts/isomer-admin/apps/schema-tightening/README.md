@@ -85,20 +85,36 @@ them:
    direct download for images hosted elsewhere, then the latest Wayback
    snapshot, then the repo's history:
    `GITHUB_TOKEN=$(gh auth token) pnpm exec tsx prisma/scripts/schema-tightening/migrate-images.ts find --site-repos site-repos.csv`
+   - An image counts as missing (`none`) only if every source says so: a 404,
+     no archived copy, or a dead host for a direct download. A rate limit or
+     server error makes it `error` instead, and `apply` leaves its original
+     value alone. Run `find` again later for those images.
    - The Wayback Machine blocks clients that ask too fast. The script sends one
-     request every 4 seconds and waits out a 429. A lookup it still cannot
-     make is recorded as `error`, not as missing. Run `find` again later for
-     those images.
+     request every 4 seconds and waits out a 429.
    - Check `image-plan-<time>.jsonl` and the downloaded files in
-     `image-cache/` before applying.
+     `image-cache/` before applying. The plan records each file's hash, and
+     `apply` skips any file that has changed since, for example because a
+     later `find` replaced it.
 4. Apply. Pass `--registry` where `is-asset-registry-enabled` is on:
    `pnpm exec tsx prisma/scripts/schema-tightening/migrate-images.ts apply --plan image-plan-<time>.jsonl --user-id <your Studio user id>`
    - Each image found is uploaded the way Studio's editor uploads it, and every
-     use on the site points at the upload. Images not found become the
-     placeholder.
+     use on the site points at the upload. With `--registry`, an image used
+     only in drafts is tagged private, as an editor's upload is. Images not
+     found become the placeholder.
+   - A page or site config saved, or a page published over, since it was read
+     is left alone and reported. Run `apply` again for those.
    - The original blobs and site configs are written to
      `image-backup-<time>.jsonl`. Pages and configs keep their last-edited
      times.
+
+## Tests
+
+- `pnpm exec tsx --test isomer-admin/apps/schema-tightening/shared.test.ts`
+  (from `tooling/scripts`, after building the components package) checks
+  that `fix.ts` repairs are idempotent and keep links in headings.
+- `pnpm exec dotenv -e .env.test -- vitest run prisma/scripts/schema-tightening`
+  (from `apps/studio`) checks image lookups: a rate limit or server error is a
+  failure, not a miss, and a changed file is refused.
 
 ## Without a database
 
