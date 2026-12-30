@@ -1,0 +1,93 @@
+import fs from "fs"
+
+import {
+  applyP1Fixes,
+  compileBaselineValidator,
+  compileValidators,
+  csvLine,
+  findManualIssues,
+  forEachBlobRow,
+  getArg,
+  loadLocalSchema,
+  studioUrl,
+} from "./shared"
+
+// Usage: pnpm exec tsx isomer-admin/apps/schema-tightening/audit.ts
+//          [--from-file blobs.jsonl] [--out schema-audit.csv]
+//          [--baseline-schema main-schema.json]
+// Lists every draft and published blob the branch's schema rejects, whether
+// the published schema already rejected it, and what would fix it.
+
+const MAX_ERRORS_SHOWN = 3
+
+const main = async () => {
+  const fromFile = getArg("from-file")
+  const outPath = getArg("out") ?? "schema-audit.csv"
+
+  const { schema, allowedBlocks } = await loadLocalSchema()
+  const { validate, fillDefaults } = compileValidators(schema)
+  const validateBaseline = await compileBaselineValidator(
+    getArg("baseline-schema"),
+  )
+
+  const out = fs.createWriteStream(outPath)
+  out.write(
+    `${csvLine(["siteId", "resourceId", "resourceType", "kind", "blobId", "layout", "alreadyInvalid", "status", "detail", "url"])}\n`,
+  )
+
+  const counts: Record<string, number> = {}
+  const count = (key: string) => {
+    counts[key] = (counts[key] ?? 0) + 1
+  }
+
+  await forEachBlobRow(fromFile, (row) => {
+    count("blobs")
+    // As unknown: the validator's type guard would narrow the row to never.
+    if (validate(row.content as unknown)) {
+      return
+    }
+
+    const alreadyInvalid = validateBaseline
+      ? !validateBaseline(row.content)
+      : "unknown"
+    const fixed = applyP1Fixes(row.content, fillDefaults)
+    const manualIssues = findManualIssues(
+      { ...row, content: fixed.content },
+      allowedBlocks,
+    )
+
+    let status: string
+    let detail: string
+    if (fixed.skipReason) {
+      status = "manual"
+      detail = fixed.skipReason
+    } else if (validate(fixed.content)) {
+      status = "auto"
+      detail = fixed.fixes.join("|")
+    } else {
+      status = "manual"
+      const otherErrors = (validate.errors ?? [])
+        .slice(0, MAX_ERRORS_SHOWN)
+        .map((error) => `${error.instancePath} ${error.message}`)
+      detail = [...manualIssues, ...otherErrors].join("; ")
+    }
+
+    count(`${status}${alreadyInvalid === true ? " (already invalid)" : ""}`)
+    for (const issue of manualIssues) {
+      count(`issue: ${issue.replace(/:.*/, "")}`)
+    }
+    for (const fix of fixed.fixes) {
+      count(`fix: ${fix}`)
+    }
+
+    out.write(
+      `${csvLine([row.siteId, row.resourceId, row.resourceType, row.kind, row.blobId, row.content.layout, alreadyInvalid, status, detail, studioUrl(row)])}\n`,
+    )
+  })
+
+  out.end()
+  console.table(counts)
+  console.log(`Rejected blobs written to ${outPath}`)
+}
+
+void main()

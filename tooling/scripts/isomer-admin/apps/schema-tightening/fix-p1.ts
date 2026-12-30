@@ -1,0 +1,145 @@
+import fs from "fs"
+import readline from "readline"
+
+import type { Page } from "./shared"
+import { withDbClient } from "../../utils/db"
+import {
+  applyP1Fixes,
+  compileValidators,
+  forEachBlobRow,
+  getArg,
+  loadLocalSchema,
+  studioUrl,
+} from "./shared"
+
+// Usage: pnpm exec tsx isomer-admin/apps/schema-tightening/fix-p1.ts
+//          [--from-file blobs.jsonl]       writes a plan, changes nothing
+//        pnpm exec tsx isomer-admin/apps/schema-tightening/fix-p1.ts
+//          --apply fix-p1-plan-<time>.jsonl
+// Plans #4106's lossless fixes for every draft and published blob: an explicit
+// `sortOrder` for collections still on the legacy sort fields, an empty
+// article `category`, and the schema's defaults. The plan keeps each blob's
+// original content, so it is also the backup. Rerunning is safe: a fixed blob
+// needs no further change.
+
+const BATCH_SIZE = 200
+
+interface PlannedChange {
+  blobId: string
+  url: string
+  fixes: string[]
+  validAfter: boolean
+  before: Page
+  after: Page
+}
+
+const plan = async (fromFile: string | undefined) => {
+  const { schema } = await loadLocalSchema()
+  const { validate, fillDefaults } = compileValidators(schema)
+
+  const planPath = `fix-p1-plan-${new Date().toISOString().replaceAll(":", "-")}.jsonl`
+  const out = fs.createWriteStream(planPath)
+  const counts: Record<string, number> = {}
+
+  await forEachBlobRow(fromFile, (row) => {
+    const result = applyP1Fixes(row.content, fillDefaults)
+    if (result.skipReason) {
+      console.log(`Skipped ${studioUrl(row)}: ${result.skipReason}`)
+      return
+    }
+    if (result.fixes.length === 0) {
+      return
+    }
+
+    const change: PlannedChange = {
+      blobId: row.blobId,
+      url: studioUrl(row),
+      fixes: result.fixes,
+      validAfter: validate(result.content),
+      before: row.content,
+      after: result.content,
+    }
+    out.write(`${JSON.stringify(change)}\n`)
+    counts.changed = (counts.changed ?? 0) + 1
+    for (const fix of result.fixes) {
+      counts[fix] = (counts[fix] ?? 0) + 1
+    }
+  })
+
+  out.end()
+  console.table(counts)
+  console.log(`Plan written to ${planPath}; apply it with --apply ${planPath}`)
+}
+
+const apply = async (planPath: string) => {
+  const lines = readline.createInterface({
+    input: fs.createReadStream(planPath),
+  })
+
+  let updated = 0
+  const conflicts: string[] = []
+  await withDbClient(async (client) => {
+    const write = async (batch: PlannedChange[]) => {
+      await client.query("BEGIN")
+      try {
+        // Skip the Blob.updatedAt trigger: Studio shows that time as when the
+        // page was last edited, and this migration is not an edit.
+        await client.query("SET LOCAL session_replication_role = replica")
+        for (const change of batch) {
+          // Only if nobody saved the blob since the plan was made.
+          const result = await client.query(
+            `UPDATE "Blob" SET content = $2::jsonb
+             WHERE id = $1::bigint AND content = $3::jsonb`,
+            [
+              change.blobId,
+              JSON.stringify(change.after),
+              JSON.stringify(change.before),
+            ],
+          )
+          if (result.rowCount === 1) {
+            updated++
+          } else {
+            conflicts.push(change.url)
+          }
+        }
+        await client.query("COMMIT")
+      } catch (error) {
+        await client.query("ROLLBACK")
+        throw error
+      }
+    }
+
+    let batch: PlannedChange[] = []
+    for await (const line of lines) {
+      if (!line.trim()) {
+        continue
+      }
+      batch.push(JSON.parse(line) as PlannedChange)
+      if (batch.length === BATCH_SIZE) {
+        await write(batch)
+        batch = []
+      }
+    }
+    if (batch.length > 0) {
+      await write(batch)
+    }
+  })
+
+  console.log(`Updated ${updated} blobs`)
+  if (conflicts.length > 0) {
+    console.log(
+      `Saved since the plan was made, so left alone (plan again to retry):\n${conflicts.join("\n")}`,
+    )
+  }
+}
+
+const main = async () => {
+  const planPath = getArg("apply")
+  if (planPath) {
+    await apply(planPath)
+    return
+  }
+  await plan(getArg("from-file"))
+}
+
+void main()
