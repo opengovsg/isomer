@@ -565,8 +565,12 @@ export const createStudioMcpServer = (principal: McpPrincipal) => {
     folderId?: number
     title: string
     permalink?: string
-    content?: IsomerSchema
+    content?: Record<string, unknown>
   }) => {
+    // Validated before anything is created, so a bad draft leaves no page.
+    if (content) {
+      assertValidPageContent(content)
+    }
     if (content && content.layout !== CREATE_PAGE_LAYOUT) {
       throw new TRPCError({
         code: "BAD_REQUEST",
@@ -593,26 +597,36 @@ export const createStudioMcpServer = (principal: McpPrincipal) => {
     collectionId,
     title,
     permalink,
-    content = COLLECTION_ITEM_STARTERS.article(),
+    content: draft = COLLECTION_ITEM_STARTERS.article(),
   }: {
     siteId: number
     collectionId: number
     title: string
     permalink?: string
-    content?: IsomerSchema
+    content?: Record<string, unknown>
   }) => {
-    if (!Object.hasOwn(COLLECTION_ITEM_TYPES, content.layout)) {
+    const layout = draft.layout
+    if (
+      typeof layout !== "string" ||
+      !Object.hasOwn(COLLECTION_ITEM_TYPES, layout)
+    ) {
       throw new TRPCError({
         code: "BAD_REQUEST",
         message: "Collections hold pages with the article or link layout",
       })
     }
-    const layout = content.layout as keyof typeof COLLECTION_ITEM_TYPES
-    const type = COLLECTION_ITEM_TYPES[layout]
+    const itemLayout = layout as keyof typeof COLLECTION_ITEM_TYPES
+    const type = COLLECTION_ITEM_TYPES[itemLayout]
 
-    // Checked against the item Studio creates, which officers then edit: its
-    // hidden fields, such as category, are already set.
-    assertEditorRules(content, COLLECTION_ITEM_STARTERS[layout](), siteId)
+    // Checked against the item Studio creates, which officers then edit. Its
+    // category is hidden from them but required, so Studio's is kept.
+    const starter = COLLECTION_ITEM_STARTERS[itemLayout]()
+    const content = {
+      ...draft,
+      page: { category: starter.page.category, ...(draft.page as object) },
+    }
+    assertValidPageContent(content)
+    assertEditorRules(content, starter, siteId)
     // Studio's own: a link is built from its target, never served at its
     // permalink (DetailsScreen).
     if (type === ResourceType.CollectionLink && permalink !== undefined) {
@@ -654,7 +668,7 @@ export const createStudioMcpServer = (principal: McpPrincipal) => {
   server.registerTool(
     "create_page",
     {
-      description: `Create an unpublished content page in a folder, or at the site root when folderId is omitted. In a collection, create an article (the article layout, also the default) or a collection link (the link layout, whose page.ref is the page or file it points to; leave permalink out, as one is generated). Start their content from Studio's: ${JSON.stringify(COLLECTION_ITEM_STARTERS.article())} or ${JSON.stringify(COLLECTION_ITEM_STARTERS.link())}. Pass content to write the page in the same call; otherwise it starts from the default template. Returns the revision update_page expects. Use list_components and get_component_schema for blocks beyond text. The title and permalink cannot be changed later through this connection. Minimal valid content: ${JSON.stringify(CONTENT_PAGE_EXAMPLE)}`,
+      description: `Create an unpublished page in a folder or collection (folderId), or at the site root when folderId is omitted. In a folder or the root it is a content page. In a collection it is an article (the article layout, also the default) or a collection link (the link layout, whose page.ref is the page or file it points to; leave permalink out, as one is generated). Start their content from Studio's: ${JSON.stringify(COLLECTION_ITEM_STARTERS.article())} or ${JSON.stringify(COLLECTION_ITEM_STARTERS.link())}; leave page.category out or as given, since Studio sets it. Pass content to write the page in the same call; otherwise it starts from the default template. Returns the revision update_page expects. Use list_components and get_component_schema for blocks beyond text. The title and permalink cannot be changed later through this connection. Minimal valid content: ${JSON.stringify(CONTENT_PAGE_EXAMPLE)}`,
       inputSchema: createPageSchema.pick({ title: true }).extend({
         permalink: createPageSchema.shape.permalink
           .optional()
@@ -674,11 +688,6 @@ export const createStudioMcpServer = (principal: McpPrincipal) => {
     },
     ({ siteId, folderId, title, permalink, content }) =>
       runTool("create_page", principal, siteId, async () => {
-        // Validated before anything is created, so a bad draft leaves no page.
-        if (content !== undefined) {
-          assertValidPageContent(content)
-        }
-
         await bulkValidateUserPermissionsForResources({
           siteId,
           action: "create",
