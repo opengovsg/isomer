@@ -5,7 +5,7 @@ import { BiRightArrowAlt } from "react-icons/bi"
 import { tv } from "~/lib/tv"
 import { twMerge } from "~/lib/twMerge"
 import { useLinkComponent } from "~/templates/next/context/LinkComponentContext"
-import { focusRingClasses, focusVisibleHighlight } from "~/utils/tailwind"
+import { focusVisibleHighlight } from "~/utils/tailwind"
 
 const fvHighlightLinkStyles = tv({
   extend: focusVisibleHighlight,
@@ -26,7 +26,7 @@ export const Link = ({
 }: LinkProps) => {
   const LinkComponent = useLinkComponent()
   const cssStyles = twMerge(
-    isWithFocusVisibleHighlight ? fvHighlightLinkStyles() : focusRingClasses,
+    isWithFocusVisibleHighlight ? fvHighlightLinkStyles() : "outline-0",
     className,
   )
   const externalLinkProps = isExternal

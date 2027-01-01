@@ -24,7 +24,7 @@ import { createContext, useContext, useRef } from "react"
 import { BiCheck, BiMinus } from "react-icons/bi"
 import { tv } from "~/lib/tv"
 import { twMerge } from "~/lib/twMerge"
-import { focusRingClasses } from "~/utils/tailwind"
+import { focusRing } from "~/utils/tailwind"
 
 interface CheckboxGroupContextValue {
   state: CheckboxGroupState
@@ -112,7 +112,8 @@ const checkboxStyles = tv({
 })
 
 const boxStyles = tv({
-  base: `${focusRingClasses} flex h-5 w-5 flex-shrink-0 items-center justify-center rounded border-2 transition before:invisible before:w-0 before:content-['hidden'] peer-focus-visible:outline-2`,
+  extend: focusRing,
+  base: "flex h-5 w-5 flex-shrink-0 items-center justify-center rounded border-2 transition",
   variants: {
     isSelected: {
       false:
@@ -201,17 +202,22 @@ function CheckboxRenderer({
         className="peer sr-only"
       />
       <div
-        className={boxStyles({
-          isSelected: isSelected || isIndeterminate,
-          isInvalid,
-          isDisabled: !!isDisabled,
-        })}
+        // Used to align icon with text
+        className="flex items-center justify-center before:invisible before:w-0 before:content-['hidden'] peer-focus-visible:[&>div]:outline-2"
       >
-        {isIndeterminate ? (
-          <BiMinus aria-hidden className={iconStyles} />
-        ) : isSelected ? (
-          <BiCheck aria-hidden className={iconStyles} />
-        ) : null}
+        <div
+          className={boxStyles({
+            isSelected: isSelected || isIndeterminate,
+            isInvalid,
+            isDisabled: !!isDisabled,
+          })}
+        >
+          {isIndeterminate ? (
+            <BiMinus aria-hidden className={iconStyles} />
+          ) : isSelected ? (
+            <BiCheck aria-hidden className={iconStyles} />
+          ) : null}
+        </div>
       </div>
       {children}
     </label>

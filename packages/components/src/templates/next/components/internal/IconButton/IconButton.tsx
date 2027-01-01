@@ -9,10 +9,11 @@ import { forwardRef, useRef } from "react"
 import { tv } from "~/lib/tv"
 import { twMerge } from "~/lib/twMerge"
 import { mergeRefs } from "~/utils/rac"
-import { focusRingClasses } from "~/utils/tailwind"
+import { focusRing } from "~/utils/tailwind"
 
 const iconButtonStyles = tv({
-  base: `${focusRingClasses} box-border flex w-fit cursor-pointer items-center justify-center rounded text-center transition`,
+  base: "box-border flex w-fit cursor-pointer items-center justify-center rounded text-center transition",
+  extend: focusRing,
   variants: {
     variant: {
       clear:

@@ -1,8 +1,9 @@
 import { tv } from "~/lib/tv"
-import { focusRingClasses } from "~/utils/tailwind"
+import { focusRing } from "~/utils/tailwind"
 
 export const buttonStyles = tv({
-  base: `${focusRingClasses} box-border flex h-full w-fit cursor-pointer items-center gap-2 rounded text-center transition`,
+  base: "box-border flex h-full w-fit cursor-pointer items-center gap-2 rounded text-center transition",
+  extend: focusRing,
   variants: {
     variant: {
       solid:
