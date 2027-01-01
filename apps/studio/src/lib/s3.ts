@@ -56,42 +56,83 @@ const storage = new S3Client(
     : { region: env.NEXT_PUBLIC_S3_REGION },
 )
 
-export const generateSignedPutUrl = async ({
+export const generateSignedPutUrl = async (
+  input: Pick<
+    PutObjectCommandInput,
+    | "Bucket"
+    | "Key"
+    | "ContentType"
+    | "ContentDisposition"
+    | "ContentLength"
+    | "Tagging"
+    | "IfMatch"
+    | "IfNoneMatch"
+  >,
+  expiresIn = 60 * 5,
+): Promise<string> => {
+  return getSignedUrl(storage, new PutObjectCommand(input), {
+    expiresIn: Math.min(expiresIn, 60 * 5),
+    // Sign upload metadata, size and any write precondition so the client
+    // cannot override them or drop the overwrite protection.
+    signableHeaders: new Set([
+      "content-type",
+      "content-disposition",
+      "content-length",
+      "if-match",
+      "if-none-match",
+    ]),
+  })
+}
+
+export interface GazetteObjectState {
+  eTag?: string
+  isPublished: boolean
+  scheduledAt?: Date
+}
+
+// Returns null when the object does not exist. A gazette PDF is uploaded
+// tagged scheduledAt; publishing strips the tag (setAssetAsPublished), while
+// cancel and delete add deletedAt. So an object with neither tag, or a
+// scheduledAt already past, is live.
+export const getGazetteObjectState = async ({
   Bucket,
   Key,
-  ContentType,
-  ContentDisposition,
-  ContentLength,
-  Tagging,
 }: Pick<
-  PutObjectCommandInput,
-  | "Bucket"
-  | "Key"
-  | "ContentType"
-  | "ContentDisposition"
-  | "ContentLength"
-  | "Tagging"
->): Promise<string> => {
-  return getSignedUrl(
-    storage,
-    new PutObjectCommand({
-      Bucket,
-      Key,
-      ContentType,
-      ContentDisposition,
-      ContentLength,
-      Tagging,
-    }),
-    {
-      expiresIn: 60 * 5, // 5 minutes
-      // Sign these headers so S3 rejects PUTs with different values (prevents type-confusion XSS and enforces exact upload size)
-      signableHeaders: new Set([
-        "content-type",
-        "content-disposition",
-        "content-length",
-      ]),
-    },
+  HeadObjectCommandInput,
+  "Bucket" | "Key"
+>): Promise<GazetteObjectState | null> => {
+  let head
+  try {
+    head = await storage.send(new HeadObjectCommand({ Bucket, Key }))
+  } catch (error) {
+    if (isNotFoundError(error)) {
+      return null
+    }
+    throw error
+  }
+
+  // R2 has no tagging API and never publishes (see setAssetAsPublished).
+  if (isR2Configured) {
+    return { eTag: head.ETag, isPublished: false }
+  }
+
+  const { TagSet = [] } = await storage.send(
+    new GetObjectTaggingCommand({ Bucket, Key, VersionId: head.VersionId }),
   )
+  const tags = new Map(TagSet.map(({ Key, Value }) => [Key, Value]))
+  if (tags.has(DELETE_TAG)) {
+    return { eTag: head.ETag, isPublished: false }
+  }
+
+  const scheduledAtTag = tags.get("scheduledAt")
+  const scheduledAt = scheduledAtTag
+    ? new Date(Number(scheduledAtTag))
+    : undefined
+  return {
+    eTag: head.ETag,
+    isPublished: !scheduledAt || scheduledAt.getTime() <= Date.now(),
+    scheduledAt,
+  }
 }
 
 export const generateSignedGetUrl = async (

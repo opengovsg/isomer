@@ -1,3 +1,4 @@
+import type { MockInstance } from "vitest"
 import { TRPCError } from "@trpc/server"
 import { subDays, subMinutes } from "date-fns"
 import MockDate from "mockdate"
@@ -26,6 +27,7 @@ import { createCallerFactory } from "~/server/trpc"
 import {
   AuditLogEvent,
   IsomerAdminRole,
+  ResourceState,
   ResourceType,
 } from "~prisma/generated/generatedEnums"
 
@@ -35,7 +37,8 @@ import {
 // before any test runs. Mock the whole module to prevent this.
 vi.mock("~/lib/algolia")
 
-import { db } from "../../database"
+import { createCollectionLinkJson } from "../../collection/collection.service"
+import { db, jsonb } from "../../database"
 import { gazetteRouter } from "../gazette.router"
 import * as gazetteService from "../gazette.service"
 
@@ -946,6 +949,255 @@ describe("gazette.router", async () => {
   })
 
   describe("getPresignedPutUrl", () => {
+    let objectState: MockInstance<typeof s3Lib.getGazetteObjectState>
+
+    beforeEach(() => {
+      objectState = vi
+        .spyOn(s3Lib, "getGazetteObjectState")
+        .mockResolvedValue(null)
+    })
+
+    const setupUpload = async (state: ResourceState) => {
+      const { site, collection, user } = await seedToppanWithCollection()
+      const { collectionLink, blob } = await setupCollectionLink({
+        siteId: site.id,
+        collectionId: collection.id,
+        state,
+        userId: user.id,
+      })
+      const input = {
+        siteId: site.id,
+        resourceId: collection.id,
+        year: 2026,
+        category: "Government Gazette",
+        subcategory: "Public",
+        fileName: "notice-1.pdf",
+        fileSize: 1234,
+      }
+      const content = createCollectionLinkJson({
+        type: ResourceType.CollectionLink,
+      })
+      content.page.ref = "/2026/Government Gazette/Public/notice-1.pdf"
+      await db
+        .updateTable("Blob")
+        .set({ content: jsonb(content) })
+        .where("id", "=", blob.id)
+        .execute()
+      if (state === ResourceState.Draft) {
+        await db
+          .updateTable("Resource")
+          .set({ scheduledAt: new Date(FIXED_NOW.getTime() + 60_000) })
+          .where("id", "=", collectionLink.id)
+          .execute()
+      }
+      const signer = vi
+        .spyOn(s3Lib, "generateSignedPutUrl")
+        .mockResolvedValue("https://signed.example/put")
+      return { input, gazetteId: collectionLink.id, signer }
+    }
+
+    it("rejects a published file ID before issuing a PUT, even if its ID is passed as an edit", async () => {
+      const { input, gazetteId, signer } = await setupUpload(
+        ResourceState.Published,
+      )
+      await expect(caller.getPresignedPutUrl(input)).rejects.toMatchObject({
+        code: "CONFLICT",
+        message: "A gazette with the same file ID already exists",
+      })
+      await expect(
+        caller.getPresignedPutUrl({ ...input, gazetteId }),
+      ).rejects.toMatchObject({ code: "CONFLICT" })
+      expect(signer).not.toHaveBeenCalled()
+    })
+
+    it("checks the sanitised file ID against scheduled drafts in the entire collection", async () => {
+      const { input, signer } = await setupUpload(ResourceState.Draft)
+      await expect(
+        caller.getPresignedPutUrl({
+          ...input,
+          fileName: "notice:1.pdf",
+          subcategory: "Other",
+        }),
+      ).rejects.toMatchObject({ code: "CONFLICT" })
+      expect(signer).not.toHaveBeenCalled()
+    })
+
+    it("rejects a duplicate notification number before uploading to a new key", async () => {
+      const { site, collection } = await seedToppanWithCollection()
+      const signer = vi
+        .spyOn(s3Lib, "generateSignedPutUrl")
+        .mockResolvedValue("https://signed.example/put")
+      await caller.create({
+        siteId: site.id,
+        collectionId: Number(collection.id),
+        title: "First notice",
+        permalink: crypto.randomUUID(),
+        ref: "/2026/Other Supplements/Public/first.pdf",
+        category: "Other Supplements",
+        date: "30/04/2026",
+        tagged: ["sub-1"],
+        description: "123",
+        scheduledAt: PAST_DATE,
+      })
+      const input = {
+        siteId: site.id,
+        resourceId: collection.id,
+        year: 2026,
+        category: "Other Supplements",
+        subcategory: "Public",
+        subcategoryId: "sub-1",
+        notificationNumber: "123",
+        fileName: "second.pdf",
+        fileSize: 1234,
+      }
+      await expect(caller.getPresignedPutUrl(input)).rejects.toMatchObject({
+        code: "CONFLICT",
+        message: "A gazette with the same notification number already exists",
+      })
+      expect(signer).not.toHaveBeenCalled()
+      await caller.getPresignedPutUrl({ ...input, notificationNumber: "124" })
+      expect(signer).toHaveBeenCalledTimes(1)
+    })
+
+    it("lets an edit replace its own scheduled PDF, pinned to that object", async () => {
+      // Arrange
+      const { input, gazetteId, signer } = await setupUpload(
+        ResourceState.Draft,
+      )
+      objectState.mockResolvedValueOnce({
+        eTag: '"etag-1"',
+        isPublished: false,
+        scheduledAt: new Date(FIXED_NOW.getTime() + 60_000),
+      })
+
+      // Act
+      const same = await caller.getPresignedPutUrl({ ...input, gazetteId })
+      const moved = await caller.getPresignedPutUrl({
+        ...input,
+        gazetteId,
+        year: 2027,
+      })
+
+      // Assert
+      expect(same).toMatchObject({ ifMatch: '"etag-1"' })
+      expect(same.ifNoneMatch).toBeUndefined()
+      expect(signer.mock.calls[0]![0]).toMatchObject({ IfMatch: '"etag-1"' })
+      expect(signer.mock.calls[0]![1]).toBe(60)
+      expect(moved.ifNoneMatch).toBe("*")
+      expect(moved.ifMatch).toBeUndefined()
+      expect(signer.mock.calls[1]![0].IfNoneMatch).toBe("*")
+    })
+
+    it("trusts a rescheduled gazette's record over its PDF's stale tag", async () => {
+      // Arrange: rescheduling doesn't retag, so the PDF still carries a past time.
+      const { input, gazetteId, signer } = await setupUpload(
+        ResourceState.Draft,
+      )
+      objectState.mockResolvedValueOnce({
+        eTag: '"etag-1"',
+        isPublished: true,
+        scheduledAt: subMinutes(FIXED_NOW, 1),
+      })
+
+      // Act
+      const result = await caller.getPresignedPutUrl({ ...input, gazetteId })
+
+      // Assert
+      expect(result).toMatchObject({ ifMatch: '"etag-1"' })
+      expect(signer.mock.calls[0]![1]).toBe(60)
+    })
+
+    it("reuses the file ID of a cancelled or deleted gazette", async () => {
+      // Arrange: no gazette references the key, but its tagged PDF remains.
+      const { site, collection } = await seedToppanWithCollection()
+      const signer = vi
+        .spyOn(s3Lib, "generateSignedPutUrl")
+        .mockResolvedValue("https://signed.example/put")
+      objectState.mockResolvedValueOnce({
+        eTag: '"etag-1"',
+        isPublished: false,
+      })
+
+      // Act
+      const result = await caller.getPresignedPutUrl({
+        siteId: site.id,
+        resourceId: collection.id,
+        year: 2026,
+        category: "Government Gazette",
+        subcategory: "Public",
+        fileName: "notice-1.pdf",
+        fileSize: 1234,
+      })
+
+      // Assert
+      expect(result).toMatchObject({ ifMatch: '"etag-1"' })
+      expect(signer.mock.calls[0]![0]).toMatchObject({ IfMatch: '"etag-1"' })
+      expect(signer.mock.calls[0]![0].IfNoneMatch).toBeUndefined()
+    })
+
+    it("never replaces a published PDF, even without a gazette record", async () => {
+      // Arrange
+      const { site, collection } = await seedToppanWithCollection()
+      const signer = vi.spyOn(s3Lib, "generateSignedPutUrl")
+      objectState.mockResolvedValueOnce({
+        eTag: '"etag-1"',
+        isPublished: true,
+      })
+
+      // Act + Assert
+      await expect(
+        caller.getPresignedPutUrl({
+          siteId: site.id,
+          resourceId: collection.id,
+          year: 2026,
+          category: "Government Gazette",
+          subcategory: "Public",
+          fileName: "notice-1.pdf",
+          fileSize: 1234,
+        }),
+      ).rejects.toMatchObject({ code: "CONFLICT" })
+      expect(signer).not.toHaveBeenCalled()
+    })
+
+    it("expires a replacement URL when the existing PDF is due", async () => {
+      // Arrange
+      const { site, collection } = await seedToppanWithCollection()
+      const signer = vi
+        .spyOn(s3Lib, "generateSignedPutUrl")
+        .mockResolvedValue("https://signed.example/put")
+      objectState.mockResolvedValueOnce({
+        eTag: '"etag-1"',
+        isPublished: false,
+        scheduledAt: new Date(FIXED_NOW.getTime() + 30_000),
+      })
+
+      // Act
+      await caller.getPresignedPutUrl({
+        siteId: site.id,
+        resourceId: collection.id,
+        year: 2026,
+        category: "Government Gazette",
+        subcategory: "Public",
+        fileName: "notice-1.pdf",
+        fileSize: 1234,
+      })
+
+      // Assert
+      expect(signer.mock.calls[0]![1]).toBe(30)
+    })
+
+    it("stops signing replacements when publication is due", async () => {
+      const { input, gazetteId, signer } = await setupUpload(
+        ResourceState.Draft,
+      )
+      MockDate.set(new Date(FIXED_NOW.getTime() + 60_000))
+
+      await expect(
+        caller.getPresignedPutUrl({ ...input, gazetteId }),
+      ).rejects.toMatchObject({ code: "CONFLICT" })
+      expect(signer).not.toHaveBeenCalled()
+    })
+
     it("passes the supplied tags through to the underlying signer", async () => {
       const { site, collection } = await seedToppanWithCollection()
       const signedPutSpy = vi
@@ -972,6 +1224,8 @@ describe("gazette.router", async () => {
       // Tags must reach the signer so S3's PutObject persists them; this is
       // the gazette-only deviation from the asset bucket signer.
       expect(signerArgs.Tagging).toContain("scheduledAt=1700000000000")
+      expect(signerArgs.IfNoneMatch).toBe("*")
+      expect(result.ifNoneMatch).toBe("*")
     })
 
     it("omits Tagging when no tags supplied", async () => {

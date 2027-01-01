@@ -109,6 +109,8 @@ const CreateGazetteModalContent = ({
       const { path: ref } = await uploadFile({
         file,
         fileName: data.fileId,
+        notificationNumber: data.notificationNumber,
+        subcategoryId: data.subcategory,
         scheduledAt,
         year: data.publishDate.getFullYear(),
         category: data.category,

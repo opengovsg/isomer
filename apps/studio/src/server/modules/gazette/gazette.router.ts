@@ -1,6 +1,5 @@
 import { TRPCError } from "@trpc/server"
 import { differenceInMinutes, isBefore, subYears } from "date-fns"
-import filenamify from "filenamify"
 import { ALLOWED_GAZETTE_DELETION_TIMEFRAME_IN_MINUTES } from "~/constants/gazette"
 import { env } from "~/env.mjs"
 import {
@@ -34,7 +33,7 @@ import {
 } from "../resource/resource.service"
 import {
   findCollectionLinkWithFilename,
-  hasDuplicateNotificationNumber,
+  assertUniqueNotificationNumber,
   assertGazetteAccess,
   copyFileWithNewName,
   deleteGazetteAsset,
@@ -260,26 +259,15 @@ export const gazetteRouter = router({
             }
           }
 
-          // Reject a duplicate notification number within the same category and
-          // publish year (and subcategory, for non-Government Gazette categories).
-          if (
-            description &&
-            (await hasDuplicateNotificationNumber({
-              trx: tx,
-              siteId,
-              parentId: String(collectionId),
-              notificationNumber: description,
-              publishDate: date,
-              category,
-              subCategory: tagged[0] ?? "",
-            }))
-          ) {
-            throw new TRPCError({
-              code: "CONFLICT",
-              message:
-                "A gazette with the same notification number already exists",
-            })
-          }
+          await assertUniqueNotificationNumber({
+            trx: tx,
+            siteId,
+            parentId: String(collectionId),
+            notificationNumber: description,
+            publishYear: date.slice(-4),
+            category,
+            subCategory: tagged[0] ?? "",
+          })
 
           const parentCollection = await tx
             .selectFrom("Resource")
@@ -507,28 +495,16 @@ export const gazetteRouter = router({
               }
             }
 
-            // Reject a duplicate notification number within the same category
-            // and publish year (and subcategory, for non-Government Gazette
-            // categories), excluding the gazette being edited.
-            if (
-              description &&
-              (await hasDuplicateNotificationNumber({
-                trx: tx,
-                siteId,
-                parentId: existingResource.parentId,
-                notificationNumber: description,
-                publishDate: date,
-                category,
-                subCategory: tagged[0] ?? "",
-                excludeId: String(gazetteId),
-              }))
-            ) {
-              throw new TRPCError({
-                code: "CONFLICT",
-                message:
-                  "A gazette with the same notification number already exists",
-              })
-            }
+            await assertUniqueNotificationNumber({
+              trx: tx,
+              siteId,
+              parentId: existingResource.parentId,
+              notificationNumber: description,
+              publishYear: date.slice(-4),
+              category,
+              subCategory: tagged[0] ?? "",
+              excludeId: String(gazetteId),
+            })
 
             const updatedBlob = await updateBlobById(tx, {
               content: newBlobContent,
@@ -762,56 +738,31 @@ export const gazetteRouter = router({
     }),
   getPresignedPutUrl: protectedProcedure
     .input(getPresignedPutUrlSchema)
-    .mutation(
-      async ({
-        ctx,
-        input: {
-          year,
-          category,
-          subcategory,
-          tags,
+    .mutation(async ({ ctx, input }) => {
+      const { siteId, resourceId, gazetteId, fileName } = input
+      await assertGazetteAccess(ctx.user.id)
+      await validateUserPermissionsForAsset({
+        siteId,
+        resourceId,
+        action: "create",
+        userId: ctx.user.id,
+      })
+      if (gazetteId) {
+        await bulkValidateUserPermissionsForResources({
           siteId,
-          fileName,
-          fileSize,
-          resourceId,
-        },
-      }) => {
-        await assertGazetteAccess(ctx.user.id)
-        await validateUserPermissionsForAsset({
-          siteId,
-          resourceId,
-          action: "create",
+          action: "update",
           userId: ctx.user.id,
+          resourceIds: [gazetteId],
         })
+      }
 
-        const sanitizedFileName = filenamify(fileName, { replacement: "-" })
-        const fileKey = `${year}/${category}/${subcategory}/${sanitizedFileName}`
-
-        const { presignedPutUrl, contentType, contentDisposition } =
-          await getPresignedPutUrl({
-            key: fileKey,
-            fileSize,
-            tags,
-          })
-
-        ctx.logger.info(
-          {
-            userId: ctx.session?.userId,
-            siteId,
-            fileName,
-            fileKey,
-          },
-          `Generated presigned PUT URL for ${fileKey} for site ${siteId}`,
-        )
-
-        return {
-          fileKey,
-          presignedPutUrl,
-          contentType,
-          contentDisposition,
-        }
-      },
-    ),
+      const upload = await getPresignedPutUrl(input)
+      ctx.logger.info(
+        { userId: ctx.user.id, siteId, fileName, fileKey: upload.fileKey },
+        `Generated presigned PUT URL for ${upload.fileKey} for site ${siteId}`,
+      )
+      return upload
+    }),
 
   getPresignedGetUrl: protectedProcedure
     .input(getPresignedGetUrlSchema)
