@@ -1,13 +1,13 @@
 import type { Static } from "@sinclair/typebox"
 import type { IsomerPageLayoutType, IsomerSiteProps } from "~/types"
 import { Type } from "@sinclair/typebox"
-import { LINK_HREF_PATTERN, NON_EMPTY_STRING_REGEX } from "~/utils/validation"
+import {
+  LINK_HREF_PATTERN,
+  NON_EMPTY_STRING_ERROR_MESSAGE,
+  NON_EMPTY_STRING_REGEX,
+} from "~/utils/validation"
 
 import { IsomerString } from "../primitives/IsomerString"
-
-const nonEmptyStringErrorMessage = {
-  pattern: "cannot be empty or contain only spaces",
-}
 
 type StepsNumberStyle = "numeral" | "eyebrow" | "badge"
 
@@ -15,14 +15,14 @@ const StepSchema = Type.Object({
   title: IsomerString({
     title: "Step title",
     pattern: NON_EMPTY_STRING_REGEX,
-    errorMessage: nonEmptyStringErrorMessage,
+    errorMessage: NON_EMPTY_STRING_ERROR_MESSAGE,
   }),
   description: Type.Optional(
     IsomerString({
       title: "Description",
       description: "Keep to 1–2 sentences so steps stay scannable.",
       pattern: NON_EMPTY_STRING_REGEX,
-      errorMessage: nonEmptyStringErrorMessage,
+      errorMessage: NON_EMPTY_STRING_ERROR_MESSAGE,
     }),
   ),
   buttonLabel: Type.Optional(
@@ -56,13 +56,13 @@ export const StepsSchema = Type.Object(
     title: IsomerString({
       title: "Title",
       pattern: NON_EMPTY_STRING_REGEX,
-      errorMessage: nonEmptyStringErrorMessage,
+      errorMessage: NON_EMPTY_STRING_ERROR_MESSAGE,
     }),
     subtitle: Type.Optional(
       IsomerString({
         title: "Description",
         pattern: NON_EMPTY_STRING_REGEX,
-        errorMessage: nonEmptyStringErrorMessage,
+        errorMessage: NON_EMPTY_STRING_ERROR_MESSAGE,
       }),
     ),
     // image keys map to preview SVGs in JsonFormsImageRadioControl.

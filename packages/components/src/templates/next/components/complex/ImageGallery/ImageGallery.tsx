@@ -1,5 +1,4 @@
 import type { ImageGalleryProps } from "~/interfaces/complex/ImageGallery"
-import { omit } from "lodash-es"
 
 import { ImageGalleryClient } from "./ImageGalleryClient"
 
@@ -9,7 +8,9 @@ export const ImageGallery = (props: ImageGalleryProps) => {
   const { site, images, ...rest } = props
   // The client never reads the adjustment, since the crop is baked into
   // `src`. Sending it would put `originalKey` in the page HTML.
-  const clientImages = images.map((image) => omit(image, "srcImageAdjustment"))
+  const clientImages = images.map(
+    ({ srcImageAdjustment: _srcImageAdjustment, ...image }) => image,
+  )
 
   return (
     <ImageGalleryClient

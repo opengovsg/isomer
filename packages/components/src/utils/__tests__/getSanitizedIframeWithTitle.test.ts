@@ -47,14 +47,15 @@ describe("getSanitizedIframeWithTitle", () => {
       )
     }
 
-    const unrelated = DOMPurify.sanitize(
+    const unrelatedFragment = DOMPurify.sanitize(
       '<iframe src="https://other.com"></iframe>',
       {
         ALLOWED_TAGS: ["iframe"],
         RETURN_DOM_FRAGMENT: true,
       },
-    ).firstChild as HTMLIFrameElement
+    )
+    const unrelated = unrelatedFragment?.firstChild as HTMLIFrameElement | null
 
-    expect(unrelated.getAttribute("title")).toBeNull()
+    expect(unrelated?.getAttribute("title")).toBeNull()
   })
 })

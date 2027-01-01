@@ -1,0 +1,115 @@
+{
+  "rules": [
+    {
+      "id": "trpc-permission-before-write",
+      "rule": "Every tRPC mutation that reads or changes site data must call a permission check with the target siteId/resourceId before the write: bulkValidateUserPermissionsForResources, validateUserPermissionsForSite, validateUserPermissionsForAsset or validatePermissionsForManagingUsers. protectedProcedure only proves a session exists, and validatedPageProcedure (page.router.ts) only validates page content: neither authorises the write. Gating on the session alone lets any logged-in user edit any site. Threat: Access control (Isomer threat model). Source: src/server/AGENTS.md.",
+      "scope": ["src/server/modules/**"],
+      "severity": "high"
+    },
+    {
+      "id": "gazette-access-check",
+      "rule": "Every gazette procedure must call assertGazetteAccess(ctx.user.id) and the resource permission check before returning data or a presigned URL. A procedure that takes an S3 key or gazette id from the client must also confirm that the key or id belongs to a gazette resource in the site that was permission-checked, by looking it up in the database, before signing or returning it. Checking permission on a caller-supplied siteId alone lets a user read another site's gazette. Gazettes are embargoed until publish, so a missing check discloses them early. Threat: eGazette confidentiality (embargo).",
+      "scope": ["src/server/modules/gazette/**"],
+      "severity": "high"
+    },
+    {
+      "id": "gazette-s3-key-no-traversal",
+      "rule": "Any user input that becomes part of a gazette S3 key must be validated before the key is built. A full key (fileKey) must reject a leading '/' and any '..' segment, as getPresignedGetUrlSchema in src/schemas/gazette.ts does. Each single component (year, category, subcategory, fileName, notification number) must also reject '/' and '..', or be passed through filenamify as fileName is in getPresignedPutUrl. A crafted key can write outside its intended path or collide with a published gazette. Threat: eGazette integrity (path traversal).",
+      "scope": [
+        "src/server/modules/gazette/**",
+        "src/schemas/gazette.ts",
+        "src/lib/s3.ts"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "gazette-publish-immutability",
+      "rule": "In setAssetAsPublished (src/lib/s3.ts), publishing must require a GuardDutyMalwareScanStatus tag whose value is exactly NO_THREATS_FOUND, and refuse when the tag is missing or has any other value. Then keep this order: any Content-Disposition self-copy, then PutObjectRetention (COMPLIANCE in production, EGAZETTE_COMPLIANCE_HOLD_IN_DAYS), and only then remove the scheduledAt tag. Flag weakening of the retention mode or period. The scheduledAt tag may only be removed by setAssetAsPublished, the cancel path (markScheduledAssetAsCancelled) and the admin repair script tooling/scripts/isomer-admin/apps/repair-gazette-search-records.ts, which strips it only for gazettes that are already published; flag any other removal. The early return for R2 (isR2Configured) is intentional: preview buckets must not get COMPLIANCE locks or GuardDuty checks, so do not flag it. Published gazettes are legal records and must be immutable. Threat: eGazette integrity and embargo.",
+      "scope": [
+        "src/lib/s3.ts",
+        "src/server/modules/gazette/**",
+        "src/server/cron/jobs/**"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "redirect-destination-allowlist",
+      "rule": "Do not loosen destinationSchema in src/schemas/redirect/redirect.ts. Destinations must stay limited to same-site paths ('/'), valid external https destinations and [resource:...] references, with control characters stripped and backslashes rejected. Redirects are published into CloudFront rules on public sites, so a looser schema allows open redirects or javascript: URLs. Threat: Security (defacement / injection).",
+      "scope": ["src/schemas/redirect/**", "src/server/modules/redirect/**"],
+      "severity": "high"
+    },
+    {
+      "id": "audit-log-same-transaction",
+      "rule": "A mutation that changes resource, user, permission, asset, redirect or config state must call the matching log*Event from src/server/modules/audit/audit.service.ts (logResourceEvent, logUserEvent, logPermissionEvent, ...) inside the same db.transaction as the write, with before/after deltas taken from rows read from the database, not from input. Source: src/server/AGENTS.md, .claude/skills/isomer-conventions/conventions/audit-log-real-db-rows.md. Threat: insider misuse.",
+      "scope": ["src/server/modules/**"],
+      "severity": "medium"
+    },
+    {
+      "id": "trpc-no-error-leak",
+      "rule": "Never return raw Prisma or Kysely errors, error.message or stack traces to the client. Throw a TRPCError with a fixed message and the most precise code: client errors such as BAD_REQUEST, NOT_FOUND, FORBIDDEN, CONFLICT, UNPROCESSABLE_CONTENT and PRECONDITION_FAILED are all fine. Never use INTERNAL_SERVER_ERROR for validation. Log the underlying cause server-side. Source: src/server/AGENTS.md.",
+      "scope": ["src/server/modules/**"],
+      "severity": "medium"
+    },
+    {
+      "id": "rate-limit-external-calls",
+      "rule": "A procedure triggered by user input that sends email, calls S3 (including presigned URLs) or calls Singpass/OneGovSG must set .meta({ rateLimitOptions }) (handled by rateLimitMiddleware in src/server/trpc.ts). Source: src/server/AGENTS.md. Threat: brute force and abuse.",
+      "scope": ["src/server/modules/**"],
+      "severity": "medium"
+    },
+    {
+      "id": "pgboss-job-contract",
+      "rule": "pg-boss jobs in src/server/cron/jobs must schedule with singletonKey: JOB_NAME and an explicit retryLimit (with a comment when it is 0), and be registered in src/server/cron/index.ts. Renaming a job or changing its payload shape must handle jobs already queued under the old name or shape. Source: docs/risk-taxonomy.md.",
+      "scope": ["src/server/cron/**"],
+      "severity": "medium"
+    },
+    {
+      "id": "outbound-url-ids-validated",
+      "rule": "Any stored or user-supplied identifier interpolated into an outbound API URL path (SearchSG, Algolia, Postman and similar) must be format-validated where it is used, as isValidSearchSGClientId (UUID) does in src/server/modules/searchsg/searchsg.service.ts, and passed through encodeURIComponent. When the identifier names an external per-site resource, the server must take it from the database for the caller's site and ignore any client-supplied value, as resolveSearchSGSearchConfig in src/server/modules/site/site.service.ts does. A raw clientId allowed path traversal on the SearchSG admin API with platform credentials and let one site's admin change another site's search config (SEV-1: https://app.notion.com/p/36f77dbba7888146ae19f0ca1376411c).",
+      "scope": ["src/server/modules/**"],
+      "severity": "high"
+    },
+    {
+      "id": "asset-upload-server-derived-metadata",
+      "rule": "S3 upload ContentType and ContentDisposition must be derived on the server from the object key (getContentTypeFromKey in src/server/modules/asset/asset.service.ts) and signed into the presigned PUT. Never use the browser's file.type, a client-built Content-Disposition or client-supplied metadata. SVGs must only be uploaded through the uploadSvg procedure, which sanitises them with DOMPurify, and every other upload path must reject .svg on the server. File-type checks must run on the server, not only in the client. Client-trusted metadata and unsanitised inline SVGs caused stored XSS on the asset CDN (SEV-1: https://app.notion.com/p/31777dbba78881ff96acd082aed36373; SEV-2: https://app.notion.com/p/36e77dbba78881f3ac07cb632ca95517).",
+      "scope": [
+        "src/server/modules/asset/**",
+        "src/server/modules/gazette/**",
+        "src/lib/s3.ts",
+        "src/lib/fileUpload.ts",
+        "src/hooks/**",
+        "src/features/**"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "mail-template-escape",
+      "rule": "Every value interpolated into an HTML email template under src/features/mail must pass through escapeHtml (src/features/mail/utils/html.ts). That includes user names, site names, page titles, URLs and each item of a list. Raw interpolation let any user inject HTML into emails sent from Isomer's trusted sender (SEV-2: https://app.notion.com/p/36e77dbba78881c3beeecb32c9209a4e).",
+      "scope": ["src/features/mail/**"],
+      "severity": "high"
+    },
+    {
+      "id": "no-auth-bypass",
+      "rule": "authMiddleware, webhookMiddleware (src/server/trpc.ts) and the auth routers must never skip a check because a session exists, because of an env or test flag, or because of a request header. Flag any E2E or test login shortcut, or any hardcoded or placeholder secret, that is reachable outside the test env. webhookMiddleware once skipped the x-api-key check whenever a session existed, letting any logged-in user rewrite other tenants' build status (SEV-2: https://app.notion.com/p/36e77dbba788817f9577e615c20baef1). Isomer Classic left an E2E auth bypass with a published placeholder secret enabled in production (SEV-0: https://app.notion.com/p/3fb77dbba788818185edd71ef725535f).",
+      "scope": ["src/server/**", "src/lib/auth/**", "src/pages/api/**"],
+      "severity": "high"
+    },
+    {
+      "id": "webhook-scoped-update",
+      "rule": "Webhook procedures must use webhookProcedure only and never be callable with a user session. Handlers that update rows by an external id such as a CodeBuild buildId (src/server/modules/webhook/) must validate the id's format strictly. Guessable build ids let a caller flip another tenant's build status and trigger spoofed publish emails (SEV-2: https://app.notion.com/p/36e77dbba788817f9577e615c20baef1).",
+      "scope": ["src/server/modules/webhook/**", "src/server/webhooks.ts"],
+      "severity": "high"
+    },
+    {
+      "id": "input-schema-bounded",
+      "rule": "Every z.string(), z.array() and z.record() in a tRPC input schema (src/schemas and inline .input() schemas) needs a .max(), with a user-facing error on each constraint. A folder title with no maximum length let 40 concurrent 90,000-character requests exhaust Studio until it was manually redeployed (SEV-2: https://app.notion.com/p/37977dbba78881d497f9d4d4fc21eb07).",
+      "scope": ["src/schemas/**", "src/server/modules/**"],
+      "severity": "high"
+    },
+    {
+      "id": "resource-tree-no-cycles",
+      "rule": "Any write to Resource.parentId (moves, creates, imports) must reject, on the server, moving a resource into itself or one of its descendants, as resource.router.ts does in its move mutation (\"Cannot move a folder into one of its descendants\"). A frontend check is not enough. Recursive walks up or down the resource tree (permalink and URL construction, recursive CTEs) need a depth limit or a cycle guard. A backend-allowed cycle made URL construction loop forever, taking down Studio and all builds (SEV-1: https://app.notion.com/p/31777dbba788810d8264edbe411d91ff).",
+      "scope": ["src/server/modules/**"],
+      "severity": "high"
+    }
+  ]
+}

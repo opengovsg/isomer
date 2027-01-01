@@ -7,7 +7,11 @@ import { VersionModal } from "./VersionModal"
 
 export const VersionWrapper = () => {
   const [requireUpdate, setRequireUpdate] = useState(false)
-  const { isOpen, onOpen, onClose } = useDisclosure()
+  const {
+    isOpen: isVersionModalOpen,
+    onOpen: onVersionModalOpen,
+    onClose: onVersionModalClose,
+  } = useDisclosure()
 
   const handleRequireUpdateEvent = useCallback(() => {
     setRequireUpdate(true)
@@ -23,14 +27,14 @@ export const VersionWrapper = () => {
 
   useEffect(() => {
     if (requireUpdate) {
-      onOpen()
+      onVersionModalOpen()
     }
-  }, [onOpen, requireUpdate])
+  }, [onVersionModalOpen, requireUpdate])
 
   return (
     <>
       {requireUpdate && <VersionBanner />}
-      <VersionModal isOpen={isOpen} onClose={onClose} />
+      <VersionModal isOpen={isVersionModalOpen} onClose={onVersionModalClose} />
     </>
   )
 }

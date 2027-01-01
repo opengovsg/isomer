@@ -1,5 +1,6 @@
 import { render } from "@testing-library/react"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, onTestFinished } from "vitest"
+import { userEvent } from "vitest/browser"
 
 import { LinkButton } from "../LinkButton"
 import { Link } from "./Link"
@@ -82,6 +83,28 @@ describe("Link", () => {
     expect(link.textContent).not.toContain("↗")
   })
 
+  it("does not make a scrolling container show a horizontal scrollbar when the external icon ends the line", () => {
+    // Arrange: a container that scrolls sideways and is exactly as wide as the
+    // link, like the article column when the icon falls at the end of a line
+    const { getByTestId } = render(
+      <div
+        data-testid="scroll-container"
+        className="inline-block w-max overflow-x-auto whitespace-nowrap"
+      >
+        <Link href="https://www.example.com" isExternal showExternalIcon>
+          Open Innovation Platform
+        </Link>
+      </div>,
+    )
+
+    // Act
+    const container = getByTestId("scroll-container")
+
+    // Assert: the icon is there, so the no-scrollbar check below means something
+    expect(container.querySelector("a svg[aria-hidden='true']")).not.toBeNull()
+    expect(container.scrollWidth).toBeLessThanOrEqual(container.clientWidth)
+  })
+
   it("includes text rendered by a nested component in the accessible name", () => {
     // Arrange
     const { getByRole } = render(
@@ -152,5 +175,43 @@ describe("Link", () => {
     // Assert
     expect(link.getAttribute("aria-label")).toBeNull()
     expect(link.getAttribute("target")).toBe("_blank")
+  })
+  it("leaves the new-tab context out of copied text", async () => {
+    // Arrange
+    const { container } = render(
+      <p>
+        See{" "}
+        <Link href="https://www.example.com" isExternal>
+          example site
+        </Link>{" "}
+        now.
+      </p>,
+    )
+    const range = document.createRange()
+    range.selectNodeContents(container)
+    getSelection()?.removeAllRanges()
+    getSelection()?.addRange(range)
+    const target = document.createElement("div")
+    target.contentEditable = "true"
+    document.body.append(target)
+    onTestFinished(() => target.remove())
+    let clipboard = { html: "", plain: "" }
+    target.addEventListener("paste", (event) => {
+      event.preventDefault()
+      clipboard = {
+        html: event.clipboardData?.getData("text/html") ?? "",
+        plain: event.clipboardData?.getData("text/plain") ?? "",
+      }
+    })
+
+    // Act
+    await userEvent.copy()
+    target.focus()
+    await userEvent.paste()
+
+    // Assert
+    expect(clipboard.plain).toBe("See example site now.")
+    expect(clipboard.html).toContain("example site")
+    expect(clipboard.html).not.toContain("opens in new tab")
   })
 })

@@ -107,6 +107,10 @@ import {
   jsonFormsUuidControlTester,
   jsonFormsAntiScamDisclaimerBannerLayoutRenderer,
   jsonFormsAntiScamDisclaimerBannerLayoutTester,
+  jsonFormsInfoCardsLayoutRenderer,
+  jsonFormsInfoCardsLayoutTester,
+  jsonFormsTimelineEntryLayoutRenderer,
+  jsonFormsTimelineEntryLayoutTester,
   jsonFormsVerticalLayoutRenderer,
   jsonFormsVerticalLayoutTester,
   JsonFormsWidgetIntegrationControl,
@@ -211,6 +215,14 @@ export const renderers: JsonFormsRendererRegistryEntry[] = [
   {
     tester: jsonFormsAntiScamDisclaimerBannerLayoutTester,
     renderer: jsonFormsAntiScamDisclaimerBannerLayoutRenderer,
+  },
+  {
+    tester: jsonFormsInfoCardsLayoutTester,
+    renderer: jsonFormsInfoCardsLayoutRenderer,
+  },
+  {
+    tester: jsonFormsTimelineEntryLayoutTester,
+    renderer: jsonFormsTimelineEntryLayoutRenderer,
   },
   {
     tester: jsonFormsVerticalLayoutTester,

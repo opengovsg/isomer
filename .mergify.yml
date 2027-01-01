@@ -9,7 +9,7 @@ pull_request_rules:
       - check-success=Test Studio (1/2)
       - check-success=Test Studio (2/2)
       - check-success=Test Components
-      - check-success=Test Validators
+      - check-success=Test Shared
       - check-success=Test pgboss
       - check-success=Publishing script tests
       - -dependabot-update-type = version-update:semver-major

@@ -3,8 +3,9 @@ import type { RequireAllOrNone } from "type-fest"
 import { chakra, Flex, Icon, Stack, Text, VStack } from "@chakra-ui/react"
 import { Button, TouchableTooltip } from "@opengovsg/design-system-react"
 import { useMemo } from "react"
-import { useEditorDrawerContext } from "~/contexts/EditorDrawerContext"
+import { useEditorDrawerContext } from "~/contexts/useEditorDrawerContext"
 import { TYPE_TO_ICON } from "~/features/editing-experience/constants"
+import { captureSiteEvent } from "~/lib/posthogCapture"
 import { type DrawerState } from "~/types/editorDrawer"
 import { ResourceType } from "~prisma/generated/generatedEnums"
 
@@ -121,9 +122,17 @@ function ComponentSelector() {
     setPreviewPageState,
     setAddedBlockIndex,
     type,
+    siteId,
   } = useEditorDrawerContext()
 
   const onProceed = (sectionType: SectionType) => {
+    // Fires when a block is chosen from the picker. The block is on the page
+    // from here, but only kept once the editor saves it.
+    captureSiteEvent("block_added", siteId, {
+      block_type: sectionType,
+      layout: savedPageState.layout,
+    })
+
     if (
       sectionType === "childrenpages" &&
       savedPageState.content.some(

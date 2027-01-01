@@ -121,6 +121,10 @@ on:
         description: "Public Singpass FAPI 2.0 issuer URL."
         required: true
         type: string
+      polyglot-studio-url:
+        description: "Polyglot Studio URL for sidebar SSO. Leave unset to disable SSO; the /polyglot/sso-private-key secret is then not referenced."
+        required: false
+        type: string
     secrets:
       SLACK_BOT_TOKEN:
         description: "Slack bot token with permissions to post messages"
@@ -160,7 +164,7 @@ jobs:
           driver-opts: network=host
 
       - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: ${{ inputs.cicd-role }}
           role-session-name: github-action-application-deploy
@@ -239,7 +243,7 @@ jobs:
             DD_GIT_COMMIT_SHA=${{ github.sha }}
 
       - name: Scan built image with Inspector
-        uses: aws-actions/vulnerability-scan-github-action-for-amazon-inspector@c87d8a405e237cfdf16e5dd3808d28d088d7cb6f # v1.6.1
+        uses: aws-actions/vulnerability-scan-github-action-for-amazon-inspector@6b57bbc6000f30afb3cfc2d00b9c442ddc4f1fc9 # v1.7.0
         id: inspector
         env:
           ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
@@ -352,7 +356,7 @@ jobs:
         uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4
 
       - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: ${{ inputs.cicd-role }}
           role-session-name: github-action-application-deploy
@@ -378,6 +382,8 @@ jobs:
           ECS_TASK_EXEC_ROLE: ${{ inputs.ecs-task-exec-role }}
           ECS_TASK_DEFINITION_PATH: ${{ inputs.ecs-task-definition-path }}
           SINGPASS_FAPI_ISSUER_ENDPOINT: ${{ inputs.singpass-fapi-issuer-endpoint }}
+          CONTAINER_NAME: ${{ inputs.ecs-container-name }}
+          POLYGLOT_STUDIO_URL: ${{ inputs.polyglot-studio-url }}
         run: |
           CPU=$([[ "$ENVIRONMENT" == "production" ]] && echo "2048" || echo "512")
           MEMORY=$([[ "$ENVIRONMENT" == "production" ]] && echo "16384" || echo "1024")
@@ -391,6 +397,17 @@ jobs:
           sed -i "s/<ECS_TASK_EXEC_ROLE>/$ECS_TASK_EXEC_ROLE/g" "$ECS_TASK_DEFINITION_PATH"
           # URL contains slashes, so this substitution cannot use / as the delimiter.
           sed -i "s|<SINGPASS_FAPI_ISSUER_ENDPOINT>|${SINGPASS_FAPI_ISSUER_ENDPOINT}|g" "$ECS_TASK_DEFINITION_PATH"
+          # Polyglot SSO is opt-in per environment. ECS won't start a task whose
+          # secret points at a missing SSM parameter, so only reference
+          # /polyglot/sso-private-key when the caller sets polyglot-studio-url.
+          if [[ -n "$POLYGLOT_STUDIO_URL" ]]; then
+            jq --arg name "$CONTAINER_NAME" --arg url "$POLYGLOT_STUDIO_URL" \
+              '(.containerDefinitions[] | select(.name == $name)) |= (
+                .environment += [{name: "POLYGLOT_STUDIO_URL", value: $url}]
+                | .secrets += [{name: "POLYGLOT_SSO_PRIVATE_KEY", valueFrom: "/polyglot/sso-private-key"}]
+              )' "$ECS_TASK_DEFINITION_PATH" > "$ECS_TASK_DEFINITION_PATH.tmp"
+            mv "$ECS_TASK_DEFINITION_PATH.tmp" "$ECS_TASK_DEFINITION_PATH"
+          fi
 
       - name: Replace variables in appspec
         env:
@@ -418,7 +435,7 @@ jobs:
           image: ${{ env.ECR_REGISTRY }}/${{ env.ECR_REPOSITORY }}:${{ env.IMAGE_TAG }}
 
       - name: Deploy Amazon ECS task definition
-        uses: aws-actions/amazon-ecs-deploy-task-definition@a00d4d57ac0de1a99b39fe469f3d898d38717c2b # v2
+        uses: aws-actions/amazon-ecs-deploy-task-definition@9063232df05ea8445e5f7a43715a5e9b8a5cfa9f # v2
         with:
           task-definition: ${{ steps.task-def.outputs.task-definition }}
           cluster: ${{ inputs.ecs-cluster-name }}

@@ -1,6 +1,8 @@
 import { REFERENCE_LINK_REGEX } from "@opengovsg/isomer-components"
 import { differenceInMinutes, format, isToday, isYesterday } from "date-fns"
 
+import { publishedRedirectDestination } from "@isomer/shared/redirects"
+
 // Coarse relative time for the "Added" column, matching the design:
 // "just now" → "today" → "yesterday" → "12 Sep 2024"
 export const formatAddedAt = (date: Date): string => {
@@ -38,21 +40,30 @@ export type DestinationDisplay =
 
 // Maps a stored destination to its display state: a reference resolves to the
 // page's current permalink (or "missing" once we know the page is gone), and is
-// "resolving" until the lookup lands; non-references show verbatim.
+// "resolving" until the lookup lands. Every resolved label, reference or not,
+// shows as published, so an exact redirect to a page gains its trailing slash.
 export const getDestinationDisplay = (
   destination: string,
+  source: string,
   infoByDestination: Map<string, ResolvedDestination>,
 ): DestinationDisplay => {
   if (!isReferenceDestination(destination)) {
-    return { status: "resolved", label: destination }
+    return {
+      status: "resolved",
+      label: publishedRedirectDestination(destination, source),
+    }
   }
   const info = infoByDestination.get(destination)
   if (!info) {
     return { status: "resolving" }
   }
-  return info.permalink === null
-    ? { status: "missing" }
-    : { status: "resolved", label: info.permalink }
+  if (info.permalink === null) {
+    return { status: "missing" }
+  }
+  return {
+    status: "resolved",
+    label: publishedRedirectDestination(info.permalink, source),
+  }
 }
 
 // Whether the table should flag this destination as leading nowhere (missing or

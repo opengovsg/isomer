@@ -134,6 +134,24 @@ describe("RootStateDrawer", () => {
     expect(screen.queryByText("Custom blocks")).not.toBeNull()
   })
 
+  it("records when the block picker is opened", () => {
+    // Arrange
+    renderDrawer({
+      pageState: CONTENT_PAGE,
+      permalink: "about-us",
+      title: "About us",
+    })
+
+    // Act
+    fireEvent.click(screen.getByRole("button", { name: "Add block" }))
+
+    // Assert
+    expect(noop).toHaveBeenCalledWith(
+      "block_picker_opened",
+      expect.objectContaining({ site_id: "1", layout: "content" }),
+    )
+  })
+
   it("shows an error toast when saving the index-page conversion fails", () => {
     // Arrange — an IndexPage with a custom layout shows the conversion
     // infobox; drive the real preview → accept → save path.
