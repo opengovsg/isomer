@@ -90,6 +90,7 @@ const collectionNodeOf = (site: IsomerSiteProps): IsomerCollectionPageSitemap =>
   )!
 
 it("writes populated and nested empty collection feeds beneath OUT_DIR", () => {
+  // Arrange / Act / Assert
   const site = makeSite([makeItem({ date: "2026-07-15" })])
   collectionNodeOf(site).children!.push({
     ...collectionNodeOf(makeSite([])),
@@ -299,6 +300,7 @@ describe("buildFeedXml", () => {
     expect(xml).toContain(
       '<atom:link href="https://www.isomer.gov.sg/newsroom/rss.xml" rel="self" type="application/rss+xml" />',
     )
+
     // Assert — items
     expect(xml.match(/<item>/g)).toHaveLength(3)
     expect(xml).toContain(

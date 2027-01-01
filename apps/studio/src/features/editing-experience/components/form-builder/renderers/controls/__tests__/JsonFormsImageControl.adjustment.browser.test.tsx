@@ -66,6 +66,7 @@ const schema = {
 // the control read `.file` off a null ref and crashed the page.
 describe("JsonFormsImageControl", () => {
   it("renders an empty image field without crashing", () => {
+    // Arrange / Act
     render(
       <ThemeProvider theme={theme}>
         <JsonForms
@@ -77,11 +78,16 @@ describe("JsonFormsImageControl", () => {
         />
       </ThemeProvider>,
     )
+
+    // Assert
     expect(screen.getByTestId("file-attachment")).toBeInTheDocument()
   })
 
   it("offers the image fit choice inline when Adjust is unavailable", async () => {
+    // Arrange
     const onChange = vi.fn()
+
+    // Act
     render(
       <ThemeProvider theme={theme}>
         <JsonForms
@@ -93,6 +99,8 @@ describe("JsonFormsImageControl", () => {
         />
       </ThemeProvider>,
     )
+
+    // Assert
     expect(
       screen.getByRole("radiogroup", { name: "Image display" }),
     ).toBeInTheDocument()
@@ -110,6 +118,7 @@ describe("JsonFormsImageControl", () => {
   })
 
   it("offers Replace image for an external image that can't be adjusted", () => {
+    // Arrange / Act
     render(
       <ThemeProvider theme={theme}>
         <JsonForms
@@ -121,6 +130,8 @@ describe("JsonFormsImageControl", () => {
         />
       </ThemeProvider>,
     )
+
+    // Assert
     expect(screen.getByText("Replace image")).toBeInTheDocument()
     expect(screen.queryByText("Edit image")).not.toBeInTheDocument()
   })

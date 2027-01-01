@@ -14,14 +14,20 @@ describe("invitationTemplate", () => {
   }
 
   it("should generate correct subject line", () => {
+    // Arrange / Act
     const template = templates.invitation(mockData)
+
+    // Assert
     expect(template.subject).toBe(
       `[Isomer Studio] Activate your account to edit Isomer sites`,
     )
   })
 
   it("should generate correct body content for Admin role", () => {
+    // Arrange / Act
     const template = templates.invitation(mockData)
+
+    // Assert
     expect(template.body).toContain("Hi test@example.com")
     expect(template.body).toContain("Test Site")
     expect(template.body).toContain("as Admin")
@@ -34,24 +40,31 @@ describe("invitationTemplate", () => {
   })
 
   it("should generate correct body content for Publisher role", () => {
+    // Arrange / Act
     const template = templates.invitation({
       ...mockData,
       role: RoleType.Publisher,
     })
+
+    // Assert
     expect(template.body).toContain("as Publisher")
     expect(template.body).toContain("edit and publish content")
   })
 
   it("should generate correct body content for Editor role", () => {
+    // Arrange / Act
     const template = templates.invitation({
       ...mockData,
       role: RoleType.Editor,
     })
+
+    // Assert
     expect(template.body).toContain("as Editor")
     expect(template.body).toContain("edit content")
   })
 
   it("should throw error for invalid role", () => {
+    // Arrange / Act / Assert
     expect(() =>
       templates.invitation({
         ...mockData,

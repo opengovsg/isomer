@@ -59,6 +59,7 @@ describe("imageAdjustment schema guardrail", () => {
     if (INTENTIONALLY_NOT_ADJUSTABLE.has(componentType)) continue
 
     it(`"${componentType}" pairs every image field with its ImageAdjustment sibling`, () => {
+      // Arrange / Act / Assert
       for (const { properties, imageFieldName } of findImageFields(schema)) {
         expect(properties).toHaveProperty(`${imageFieldName}ImageAdjustment`)
       }
@@ -67,6 +68,7 @@ describe("imageAdjustment schema guardrail", () => {
 
   it("covers every component in IsomerComplexComponentsMap", () => {
     // Catches a typo or stale entry in INTENTIONALLY_NOT_ADJUSTABLE.
+    // Arrange / Act / Assert
     const allComponentTypes = Object.keys(IsomerComplexComponentsMap).sort()
     for (const type of INTENTIONALLY_NOT_ADJUSTABLE) {
       expect(allComponentTypes).toContain(type)

@@ -27,6 +27,7 @@ const baseArgs = [
 
 describe("parseUploadCliArgs", () => {
   it("parses publisher flags from argv", () => {
+    // Arrange / Act / Assert
     expect(parseUploadCliArgs([...baseArgs])).toEqual({
       "redirects-json": "/tmp/redirects.json",
       "s3-bucket-name": "my-bucket",
@@ -37,16 +38,19 @@ describe("parseUploadCliArgs", () => {
   })
 
   it("returns empty values when flags are absent", () => {
+    // Arrange / Act / Assert
     expect(parseUploadCliArgs(["node", "uploadRedirects.ts"])).toEqual({})
   })
 })
 
 describe("resolveConcurrency", () => {
   it("uses S3_SYNC_CONCURRENCY when it is a positive integer", () => {
+    // Arrange / Act / Assert
     expect(resolveConcurrency("47")).toBe(47)
   })
 
   it("falls back to 20 when unset or invalid", () => {
+    // Arrange / Act / Assert
     expect(resolveConcurrency(undefined)).toBe(20)
     expect(resolveConcurrency("")).toBe(20)
     expect(resolveConcurrency("0")).toBe(20)
@@ -57,6 +61,7 @@ describe("resolveConcurrency", () => {
 
 describe("resolveUploadConfig", () => {
   it("reads all publisher inputs from argv", () => {
+    // Arrange / Act / Assert
     expect(resolveUploadConfig([...baseArgs])).toEqual({
       redirectsJson: "/tmp/redirects.json",
       s3BucketName: "my-bucket",
@@ -67,6 +72,7 @@ describe("resolveUploadConfig", () => {
   })
 
   it("returns null when required inputs are missing", () => {
+    // Arrange / Act / Assert
     expect(resolveUploadConfig(["node", "uploadRedirects.ts"])).toBeNull()
   })
 })
@@ -122,6 +128,7 @@ describe("normalizeSource", () => {
 
 describe("isSelfReferentialRedirect", () => {
   it("detects an exact redirect whose resource reference resolved back to its source", () => {
+    // Arrange / Act / Assert
     expect(
       isSelfReferentialRedirect({
         source: "/resources/students/class-exam-timetable",
@@ -131,6 +138,7 @@ describe("isSelfReferentialRedirect", () => {
   })
 
   it("compares the request path after percent-decoding and removing query or fragment suffixes", () => {
+    // Arrange / Act / Assert
     expect(
       isSelfReferentialRedirect({
         source: "/students/class%2Dexam%2Dtimetable",
@@ -140,6 +148,7 @@ describe("isSelfReferentialRedirect", () => {
   })
 
   it("detects a wildcard that points back at its own prefix", () => {
+    // Arrange / Act / Assert
     expect(
       isSelfReferentialRedirect({
         source: "/resources/students/*",
@@ -149,6 +158,7 @@ describe("isSelfReferentialRedirect", () => {
   })
 
   it("allows redirects to a different internal path or an external URL", () => {
+    // Arrange / Act / Assert
     expect(
       isSelfReferentialRedirect({
         source: "/resources/students/*",
@@ -166,11 +176,14 @@ describe("isSelfReferentialRedirect", () => {
 
 describe("partitionRedirects", () => {
   it("splits exact from wildcard by source shape", () => {
+    // Arrange / Act
     const { exact, manifestEntries } = partitionRedirects([
       { source: "/faq", destination: "/faqs" },
       { source: "/news/*", destination: "/newsroom" },
       { source: "/promotions/*", destination: "https://x.gov.sg/g" },
     ])
+
+    // Assert
     expect(exact.map((r) => r.source)).toEqual(["/faq"])
     expect(manifestEntries.map((r) => r.source)).toEqual([
       "/news/*",
@@ -179,15 +192,21 @@ describe("partitionRedirects", () => {
   })
 
   it("returns empty arrays when all rows are exact", () => {
+    // Arrange / Act
     const { exact, manifestEntries } = partitionRedirects([
       { source: "/a", destination: "/b" },
     ])
+
+    // Assert
     expect(exact).toHaveLength(1)
     expect(manifestEntries).toHaveLength(0)
   })
 
   it("returns empty arrays when input is empty", () => {
+    // Arrange / Act
     const { exact, manifestEntries } = partitionRedirects([])
+
+    // Assert
     expect(exact).toHaveLength(0)
     expect(manifestEntries).toHaveLength(0)
   })
@@ -195,6 +214,7 @@ describe("partitionRedirects", () => {
 
 describe("buildManifest", () => {
   it("produces a versioned flat map keyed by source", () => {
+    // Arrange / Act / Assert
     expect(
       buildManifest([
         { source: "/news/*", destination: "/newsroom" },
@@ -210,6 +230,7 @@ describe("buildManifest", () => {
   })
 
   it("returns an empty redirects map for an empty input", () => {
+    // Arrange / Act / Assert
     expect(buildManifest([])).toEqual({ version: 1, redirects: {} })
   })
 
@@ -219,11 +240,16 @@ describe("buildManifest", () => {
     })
 
     it("keeps the first destination and warns instead of silently overwriting", () => {
+      // Arrange
       const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined)
+
+      // Act
       const result = buildManifest([
         { source: "/news/*", destination: "/newsroom" },
         { source: "/news/*", destination: "/second-wins-if-not-guarded" },
       ])
+
+      // Assert
       expect(result.redirects["/news/*"]).toBe("/newsroom")
       expect(warn).toHaveBeenCalledWith(expect.stringContaining("/news/*"))
     })

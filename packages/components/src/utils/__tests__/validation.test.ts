@@ -14,6 +14,7 @@ import {
 describe("validation", () => {
   describe("LINK_HREF_PATTERN", () => {
     it("should allow external URLs beginning with https://", () => {
+      // Arrange / Act / Assert
       const testCases = [
         "https://example.com",
         "https://www.example.net",
@@ -29,6 +30,7 @@ describe("validation", () => {
     })
 
     it("should allow mailto links", () => {
+      // Arrange / Act / Assert
       const testCases = [
         "test@example.com",
         "support@agency.gov.sg",
@@ -45,6 +47,7 @@ describe("validation", () => {
     })
 
     it("should allow tel links", () => {
+      // Arrange / Act / Assert
       const testCases = [
         "tel:12345678",
         "tel:+6512345678",
@@ -60,6 +63,7 @@ describe("validation", () => {
     })
 
     it("should allow sms links", () => {
+      // Arrange / Act / Assert
       const testCases = [
         "sms:12345678",
         "sms:+6512345678",
@@ -73,6 +77,7 @@ describe("validation", () => {
     })
 
     it("should allow internal links", () => {
+      // Arrange / Act / Assert
       const testCases = [
         "[resource:1:2]",
         "[resource:123:456]",
@@ -86,6 +91,7 @@ describe("validation", () => {
     })
 
     it("should allow files links", () => {
+      // Arrange / Act / Assert
       const testCases = [
         "/1/dc2b609a-355e-406c-af6c-003683731e7e/RFP%20Template.docx",
         "/123/29591b8d-f1e4-489a-b10a-0ced3141a335/sample.pdf",
@@ -101,6 +107,7 @@ describe("validation", () => {
     })
 
     it("should allow legacy internal links", () => {
+      // Arrange / Act / Assert
       const testCases = [
         "/",
         "/about/senior-management",
@@ -116,6 +123,7 @@ describe("validation", () => {
     })
 
     it("should not allow external links with protocols other than https, tel, sms and mailto", () => {
+      // Arrange / Act / Assert
       const testCases = ["http://example.com", "ftp://example.net"]
 
       testCases.forEach((testCase) => {
@@ -127,6 +135,7 @@ describe("validation", () => {
 
   describe("MAPS_EMBED_URL_PATTERN", () => {
     it("should allow Google Maps embed URLs", () => {
+      // Arrange / Act / Assert
       const testCases = [
         "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3961.473373876674!2d103.8486973142665!3d1.3035969990313745!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x31da19b8b4c6e1e1%3A0x2f1f6b8f0a1b2a7d!2sMinistry%20of%20Communications%20and%20Information!5e0!3m2!1sen!2ssg!4v1632291134655!5m2!1sen!2ssg",
         "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3961.473373876674!2d103.8486973142665!3d1.3035969990313745!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x31da19b8b4c6e1e1%3A0x2f1f6b8f0a1b2a7d!2sMinistry%20of%20Communications%20and%20Information!5e0!3m2!1en!2sg!4v1632291134655!5m2!1en!2sg",
@@ -140,6 +149,7 @@ describe("validation", () => {
     })
 
     it("should allow Google My Maps embed URLs", () => {
+      // Arrange / Act / Assert
       const testCases = [
         "https://www.google.com/maps/d/embed?mid=1Mgnp3R1e7rYXGY2Vn1efD-AWXlfZa8o&ehbc=2E312F",
       ]
@@ -151,6 +161,7 @@ describe("validation", () => {
     })
 
     it("should allow OneMap embed URLs", () => {
+      // Arrange / Act / Assert
       const testCases = [
         "https://www.onemap.gov.sg/minimap/minimap.html?mapStyle=Default&zoomLevel=15&latLng=1.29793747849037,103.850182257356&ewt=JTNDcCUzRSUzQ3N0cm9uZyUzRU9wZW4lMjBHb3Zlcm5tZW50JTIwUHJvZHVjdHMlMjBvZmZpY2UlM0MlMkZzdHJvbmclM0UlM0MlMkZwJTNF&popupWidth=200&showPopup=true",
         "https://www.onemap.gov.sg/amm/amm.html?mapStyle=Default&zoomLevel=15&marker=postalcode:189554!colour:darkblue&marker=postalcode:068877!colour:red&marker=postalcode:179097!colour:red&popupWidth=200",
@@ -165,6 +176,7 @@ describe("validation", () => {
     })
 
     it("should allow mobile OneMap embed URLs via isValidMapEmbedUrl", () => {
+      // Arrange / Act / Assert
       const testCases = [
         "https://mobile.onemap.gov.sg/nparks/heritageTrees.html",
         "https://mobile.onemap.gov.sg/minimap/minimap.html?mapStyle=Default&zoomLevel=15",
@@ -176,6 +188,7 @@ describe("validation", () => {
     })
 
     it("should allow OGP Maps embed URLs", () => {
+      // Arrange / Act / Assert
       const testCases = [
         "https://maps.gov.sg/scdf-aed",
         "https://maps.gov.sg/alphanumeric12354",
@@ -191,6 +204,7 @@ describe("validation", () => {
     })
 
     it("should not allow any other site's URLs", () => {
+      // Arrange / Act / Assert
       const testCases = [
         "https://www.example.com/maps/embed?pb=!1m18!1m12!1m3!1d3961.473373876674!2d103.8486973142665!3d1.3035969990313745!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x31da19b8b4c6e1e1%3A0x2f1f6b8f0a1b2a7d!2sMinistry%20of%20Communications%20and%20Information!5e0!3m2!1sen!2ssg!4v1632291134655!5m2!1en!2sg",
         "https://www.google.com/maps?pb=!1m18!1m12!1m3!1d3961.473373876674!2d103.8486973142665!3d1.3035969990313745!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x31da19b8b4c6e1e1%3A0x2f1f6b8f0a1b2a7d!2sMinistry%20of%20Communications%20and%20Information!5e0!3m2!1en!2sg!4v1632291134655!5m2!1en!2sg",
@@ -211,6 +225,7 @@ describe("validation", () => {
 
   describe("VIDEO_EMBED_URL_PATTERN", () => {
     it("should allow YouTube watch URLs", () => {
+      // Arrange / Act / Assert
       const testCases = [
         "https://www.youtube.com/watch?v=abcdefg",
         "https://www.youtube.com/watch?v=123456",
@@ -225,6 +240,7 @@ describe("validation", () => {
     })
 
     it("should allow YouTube embed URLs", () => {
+      // Arrange / Act / Assert
       const testCases = [
         "https://www.youtube.com/embed/abcdefg",
         "https://www.youtube.com/embed/123456",
@@ -242,6 +258,7 @@ describe("validation", () => {
     })
 
     it("should allow YouTube nocookie embed URLs", () => {
+      // Arrange / Act / Assert
       const testCases = [
         "https://www.youtube-nocookie.com/embed/abcdefg",
         "https://www.youtube-nocookie.com/embed/123456",
@@ -257,6 +274,7 @@ describe("validation", () => {
     })
 
     it("should allow Vimeo embed URLs", () => {
+      // Arrange / Act / Assert
       const testCases = [
         "https://player.vimeo.com/video/984159615?h=945031e683",
       ]
@@ -268,6 +286,7 @@ describe("validation", () => {
     })
 
     it("should allow Facebook Watch embed URLs", () => {
+      // Arrange / Act / Assert
       const testCases = [
         "https://www.facebook.com/plugins/video.php?href=https%3A%2F%2Fwww.facebook.com%2FCLCsg%2Fvideos%2F443087086248211%2F&show_text=0&width=560",
       ]
@@ -279,6 +298,7 @@ describe("validation", () => {
     })
 
     it("should not allow any other site's URLs", () => {
+      // Arrange / Act / Assert
       const testCases = [
         "https://www.example.com/embed/abcdefg",
         "https://www.another-site.com/watch?v=abcdefg",
@@ -431,6 +451,7 @@ describe("validation", () => {
 
   describe("AUDIO_EMBED_URL_PATTERN and isValidAudioEmbedUrl", () => {
     it("should allow Spotify episode, show, and playlist embed URLs", () => {
+      // Arrange / Act / Assert
       const testCases = [
         "https://open.spotify.com/embed/episode/7makk4oTQel546B0PZlDM5",
         "https://open.spotify.com/embed/episode/3T5WkragWdHZRwFl7qCHoz?utm_source=generator",
@@ -445,6 +466,7 @@ describe("validation", () => {
     })
 
     it("should allow Apple Podcast embed URLs for show and episode", () => {
+      // Arrange / Act / Assert
       const testCases = [
         "https://embed.podcasts.apple.com/us/podcast/biblioasia-podcast/id1688142751",
         "https://embed.podcasts.apple.com/us/podcast/the-days-before-air-conditioning/id1688142751?i=1000739749908",
@@ -458,6 +480,7 @@ describe("validation", () => {
     })
 
     it("should not allow Spotify album, track, or artist (only episode, show, and playlist supported)", () => {
+      // Arrange / Act / Assert
       const testCases = [
         "https://open.spotify.com/embed/album/6i6folBtxKV28WX3msQ4FE",
         "https://open.spotify.com/embed/track/4cOdK2wGLETKBW3PvgPWqT",
@@ -471,6 +494,7 @@ describe("validation", () => {
     })
 
     it("should not allow non-audio or invalid embed URLs", () => {
+      // Arrange / Act / Assert
       const testCases = [
         "https://www.example.com/embed/episode/xxx",
         "https://open.spotify.com/episode/7makk4oTQel546B0PZlDM5",

@@ -30,7 +30,10 @@ const renderWithAbility = (ui: React.ReactNode) =>
 
 describe("<Can> render-prop contract", () => {
   it("passes a single object exposing `isAllowed`, not a positional boolean", () => {
+    // Arrange
     let received: unknown
+
+    // Act
     renderWithAbility(
       <Can do="publish" on="Resource" passThrough>
         {(arg) => {
@@ -40,12 +43,16 @@ describe("<Can> render-prop contract", () => {
       </Can>,
     )
 
+    // Assert
     expect(typeof received).toBe("object")
     expect(received).toMatchObject({ isAllowed: true })
   })
 
   it("reports `isAllowed: false` for a denied action", () => {
+    // Arrange
     let received: unknown
+
+    // Act
     renderWithAbility(
       <Can do="delete" on="Resource" passThrough>
         {(arg) => {
@@ -55,28 +62,33 @@ describe("<Can> render-prop contract", () => {
       </Can>,
     )
 
+    // Assert
     expect(received).toMatchObject({ isAllowed: false })
   })
 })
 
 describe("<Can> node-child gating", () => {
   it("renders children when the action is allowed", () => {
+    // Arrange / Act
     renderWithAbility(
       <Can do="publish" on="Resource">
         <span>allowed content</span>
       </Can>,
     )
 
+    // Assert
     expect(screen.queryByText("allowed content")).not.toBeNull()
   })
 
   it("hides children when the action is denied", () => {
+    // Arrange / Act
     renderWithAbility(
       <Can do="delete" on="Resource">
         <span>denied content</span>
       </Can>,
     )
 
+    // Assert
     expect(screen.queryByText("denied content")).toBeNull()
   })
 })

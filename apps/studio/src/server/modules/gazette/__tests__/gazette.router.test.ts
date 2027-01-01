@@ -786,6 +786,7 @@ describe("gazette.router", async () => {
 
   describe("cancelScheduledPublish", () => {
     it("deletes the resource, blob, and push job atomically and emits both audit events", async () => {
+      // Arrange
       const { site, collection, user } = await seedToppanWithCollection()
       // S3 tagging is best-effort post-tx — stub so the test stays offline.
       const markCancelled = vi
@@ -811,15 +812,19 @@ describe("gazette.router", async () => {
         .executeTakeFirstOrThrow()
 
       // Seed the PushDocumentJob row that create() inserts.
+      // Act
       const pushJobBefore = await db
         .selectFrom("PushDocumentJob")
         .where("resourceId", "=", String(gazetteId))
         .selectAll()
         .execute()
+
+      // Assert
       expect(pushJobBefore).toHaveLength(1)
 
       // AuditLog is append-only at the DB level (no DELETE permission), so
       // capture the current high-water-mark id and assert on rows after it.
+      // Arrange
       const lastIdBeforeCancel = await db
         .selectFrom("AuditLog")
         .select(({ fn }) => fn.max("id").as("maxId"))
@@ -830,13 +835,17 @@ describe("gazette.router", async () => {
         gazetteId: Number(gazetteId),
       })
 
+      // Act
       const resourceAfter = await db
         .selectFrom("Resource")
         .where("id", "=", String(gazetteId))
         .selectAll()
         .execute()
+
+      // Assert
       expect(resourceAfter).toHaveLength(0)
 
+      // Arrange / Act
       const blobAfter = beforeBlob.draftBlobId
         ? await db
             .selectFrom("Blob")
@@ -844,15 +853,21 @@ describe("gazette.router", async () => {
             .selectAll()
             .execute()
         : []
+
+      // Assert
       expect(blobAfter).toHaveLength(0)
 
+      // Arrange / Act
       const pushJobAfter = await db
         .selectFrom("PushDocumentJob")
         .where("resourceId", "=", String(gazetteId))
         .selectAll()
         .execute()
+
+      // Assert
       expect(pushJobAfter).toHaveLength(0)
 
+      // Arrange
       const newAuditLogsQuery = db
         .selectFrom("AuditLog")
         .selectAll()
@@ -862,16 +877,23 @@ describe("gazette.router", async () => {
             .where("id", ">", lastIdBeforeCancel.maxId)
             .execute()
         : await newAuditLogsQuery.execute()
+
+      // Act
       const eventTypes = newAuditLogs.map((l) => l.eventType)
+
+      // Assert
       expect(eventTypes).toContain(AuditLogEvent.CancelSchedulePublish)
       expect(eventTypes).toContain(AuditLogEvent.ResourceDelete)
 
       // The CancelSchedulePublish delta records the deleted PushDocumentJob
       // as `before` (truthful: that's the row that was cancelled), with
       // `after: null` since the job is gone.
+      // Arrange
       const cancelLog = newAuditLogs.find(
         (l) => l.eventType === AuditLogEvent.CancelSchedulePublish,
       )
+
+      // Act
       const delta = cancelLog?.delta as {
         before: {
           resourceId: string
@@ -880,6 +902,8 @@ describe("gazette.router", async () => {
         }
         after: null
       }
+
+      // Assert
       expect(delta.before.resourceId).toBe(String(gazetteId))
       expect(delta.before.scheduledAt).not.toBeNull()
       expect(delta.before.scheduledBy).toBe(user.id)
@@ -890,13 +914,17 @@ describe("gazette.router", async () => {
     })
 
     it("rejects a gazette that is not currently scheduled", async () => {
+      // Arrange
       const { site, collection } = await seedToppanWithCollection()
+
+      // Act
       const { collectionLink } = await setupCollectionLink({
         siteId: site.id,
         collectionId: collection.id,
         permalink: "not-scheduled",
       })
 
+      // Assert
       await expect(
         caller.cancelScheduledPublish({
           siteId: site.id,
@@ -911,11 +939,13 @@ describe("gazette.router", async () => {
     })
 
     it("tolerates S3 tagging failure (best-effort post-commit)", async () => {
+      // Arrange
       const { site, collection } = await seedToppanWithCollection()
       vi.spyOn(s3Lib, "markScheduledAssetAsCancelled").mockRejectedValue(
         new Error("S3 unavailable"),
       )
 
+      // Act
       const { gazetteId } = await caller.create({
         siteId: site.id,
         collectionId: Number(collection.id),
@@ -929,6 +959,7 @@ describe("gazette.router", async () => {
       })
 
       // Should NOT throw — DB tx commits first, S3 is best-effort.
+      // Assert
       await expect(
         caller.cancelScheduledPublish({
           siteId: site.id,
@@ -936,22 +967,27 @@ describe("gazette.router", async () => {
         }),
       ).resolves.toBeDefined()
 
+      // Arrange / Act
       const resourceAfter = await db
         .selectFrom("Resource")
         .where("id", "=", String(gazetteId))
         .selectAll()
         .execute()
+
+      // Assert
       expect(resourceAfter).toHaveLength(0)
     })
   })
 
   describe("getPresignedPutUrl", () => {
     it("passes the supplied tags through to the underlying signer", async () => {
+      // Arrange
       const { site, collection } = await seedToppanWithCollection()
       const signedPutSpy = vi
         .spyOn(s3Lib, "generateSignedPutUrl")
         .mockResolvedValue("https://signed.example/put")
 
+      // Act
       const result = await caller.getPresignedPutUrl({
         siteId: site.id,
         resourceId: collection.id,
@@ -963,18 +999,24 @@ describe("gazette.router", async () => {
         tags: [{ key: "scheduledAt", value: "1700000000000" }],
       })
 
+      // Assert
       expect(result.presignedPutUrl).toBe("https://signed.example/put")
       expect(result.fileKey).toMatch(
         /^2026\/Government Gazette\/Public\/notice-1\.pdf$/,
       )
       expect(signedPutSpy).toHaveBeenCalledTimes(1)
+
+      // Arrange / Act
       const signerArgs = signedPutSpy.mock.calls[0]![0]
+
       // Tags must reach the signer so S3's PutObject persists them; this is
       // the gazette-only deviation from the asset bucket signer.
+      // Assert
       expect(signerArgs.Tagging).toContain("scheduledAt=1700000000000")
     })
 
     it("omits Tagging when no tags supplied", async () => {
+      // Arrange
       const { site, collection } = await seedToppanWithCollection()
       const signedPutSpy = vi
         .spyOn(s3Lib, "generateSignedPutUrl")
@@ -990,32 +1032,44 @@ describe("gazette.router", async () => {
         fileSize: 1234,
       })
 
+      // Act
       const signerArgs = signedPutSpy.mock.calls[0]![0]
+
+      // Assert
       expect(signerArgs.Tagging).toBeUndefined()
     })
   })
 
   describe("getPresignedGetUrl", () => {
     it("returns the signed URL for the gazette bucket", async () => {
+      // Arrange
       const { site } = await seedToppanWithCollection()
       const signedGetSpy = vi
         .spyOn(s3Lib, "generateSignedGetUrl")
         .mockResolvedValue("https://signed.example/get")
 
+      // Act
       const result = await caller.getPresignedGetUrl({
         siteId: site.id,
         fileKey: "2026/Government Gazette/Public/notice-1.pdf",
       })
 
+      // Assert
       expect(result.presignedGetUrl).toBe("https://signed.example/get")
       expect(signedGetSpy).toHaveBeenCalledTimes(1)
+
+      // Arrange / Act
       const args = signedGetSpy.mock.calls[0]![0]
+
+      // Assert
       expect(args.Key).toBe("2026/Government Gazette/Public/notice-1.pdf")
     })
 
     it("rejects a fileKey starting with a leading slash (path traversal guard)", async () => {
+      // Arrange / Act
       const { site } = await seedToppanWithCollection()
 
+      // Assert
       await expect(
         caller.getPresignedGetUrl({
           siteId: site.id,
@@ -1025,8 +1079,10 @@ describe("gazette.router", async () => {
     })
 
     it("rejects a fileKey containing a `..` segment", async () => {
+      // Arrange / Act
       const { site } = await seedToppanWithCollection()
 
+      // Assert
       await expect(
         caller.getPresignedGetUrl({
           siteId: site.id,
@@ -1126,6 +1182,7 @@ describe("gazette.router", async () => {
     })
 
     it("deletes a gazette within the 15-minute grace period", async () => {
+      // Arrange
       const { site, collection, user } = await seedToppanWithCollection()
       const publishedAt = subMinutes(FIXED_NOW, 10) // 10 minutes ago
 
@@ -1142,19 +1199,25 @@ describe("gazette.router", async () => {
       })
 
       // Resource should be deleted
+      // Act
       const resource = await db
         .selectFrom("Resource")
         .where("id", "=", String(gazetteId))
         .selectAll()
         .executeTakeFirst()
+
+      // Assert
       expect(resource).toBeUndefined()
 
       // Audit log should be created
+      // Arrange / Act
       const auditLogs = await db
         .selectFrom("AuditLog")
         .where("eventType", "=", AuditLogEvent.ResourceDelete)
         .selectAll()
         .execute()
+
+      // Assert
       expect(auditLogs).toHaveLength(1)
 
       // External services should be called.
@@ -1164,6 +1227,7 @@ describe("gazette.router", async () => {
     })
 
     it("deletes a gazette published exactly 15 minutes ago", async () => {
+      // Arrange
       const { site, collection, user } = await seedToppanWithCollection()
       const publishedAt = subMinutes(FIXED_NOW, 15) // exactly 15 minutes ago
 
@@ -1180,18 +1244,23 @@ describe("gazette.router", async () => {
       })
 
       // Resource should be deleted
+      // Act
       const resource = await db
         .selectFrom("Resource")
         .where("id", "=", String(gazetteId))
         .selectAll()
         .executeTakeFirst()
+
+      // Assert
       expect(resource).toBeUndefined()
     })
 
     it("rejects deletion after the 30-minute grace period", async () => {
+      // Arrange
       const { site, collection, user } = await seedToppanWithCollection()
       const publishedAt = subMinutes(FIXED_NOW, 31) // 31 minutes ago
 
+      // Act
       const { gazetteId } = await seedPublishedGazette({
         siteId: site.id,
         collectionId: collection.id,
@@ -1199,6 +1268,7 @@ describe("gazette.router", async () => {
         userId: user.id,
       })
 
+      // Assert
       await expect(
         caller.delete({
           siteId: site.id,
@@ -1213,11 +1283,14 @@ describe("gazette.router", async () => {
       )
 
       // Resource should still exist
+      // Arrange / Act
       const resource = await db
         .selectFrom("Resource")
         .where("id", "=", String(gazetteId))
         .selectAll()
         .executeTakeFirst()
+
+      // Assert
       expect(resource).toBeDefined()
 
       // External services should not be called
@@ -1227,6 +1300,7 @@ describe("gazette.router", async () => {
     })
 
     it("rejects deletion for non-Toppan, non-admin users", async () => {
+      // Arrange
       const user = await setupUser({
         userId: session.userId ?? undefined,
         email: "user@example.com",
@@ -1238,6 +1312,7 @@ describe("gazette.router", async () => {
         siteId: site.id,
       })
 
+      // Act
       const { gazetteId } = await seedPublishedGazette({
         siteId: site.id,
         collectionId: collection.id,
@@ -1245,6 +1320,7 @@ describe("gazette.router", async () => {
         userId: user.id,
       })
 
+      // Assert
       await expect(
         caller.delete({
           siteId: site.id,
@@ -1259,8 +1335,10 @@ describe("gazette.router", async () => {
     })
 
     it("returns NOT_FOUND when gazette does not exist", async () => {
+      // Arrange / Act
       const { site } = await seedToppanWithCollection()
 
+      // Assert
       await expect(
         caller.delete({
           siteId: site.id,
@@ -1275,15 +1353,18 @@ describe("gazette.router", async () => {
     })
 
     it("returns NOT_FOUND when gazette exists but has no published version", async () => {
+      // Arrange
       const { site, collection } = await seedToppanWithCollection()
 
       // Create a gazette without a published version
+      // Act
       const { collectionLink } = await setupCollectionLink({
         siteId: site.id,
         collectionId: collection.id,
         permalink: `gazette-${crypto.randomUUID()}`,
       })
 
+      // Assert
       await expect(
         caller.delete({
           siteId: site.id,
@@ -1298,6 +1379,7 @@ describe("gazette.router", async () => {
     })
 
     it("allows IsomerAdmin Core user to delete gazette", async () => {
+      // Arrange
       const user = await setupUser({
         userId: session.userId ?? undefined,
         email: "admin@example.com",
@@ -1323,11 +1405,14 @@ describe("gazette.router", async () => {
       })
 
       // Resource should be deleted
+      // Act
       const resource = await db
         .selectFrom("Resource")
         .where("id", "=", String(gazetteId))
         .selectAll()
         .executeTakeFirst()
+
+      // Assert
       expect(resource).toBeUndefined()
     })
 
@@ -1336,6 +1421,7 @@ describe("gazette.router", async () => {
     // still exists. The cron runs every minute, so in production this is
     // the common case during the grace window — not the exception.
     it("deletes a gazette that still has an unprocessed PushDocumentJob", async () => {
+      // Arrange
       const { site, collection, user } = await seedToppanWithCollection()
       const publishedAt = subMinutes(FIXED_NOW, 5)
 
@@ -1360,18 +1446,24 @@ describe("gazette.router", async () => {
         gazetteId,
       })
 
+      // Act
       const resource = await db
         .selectFrom("Resource")
         .where("id", "=", String(gazetteId))
         .selectAll()
         .executeTakeFirst()
+
+      // Assert
       expect(resource).toBeUndefined()
 
+      // Arrange / Act
       const pushJobs = await db
         .selectFrom("PushDocumentJob")
         .where("resourceId", "=", String(gazetteId))
         .selectAll()
         .execute()
+
+      // Assert
       expect(pushJobs).toHaveLength(0)
     })
 

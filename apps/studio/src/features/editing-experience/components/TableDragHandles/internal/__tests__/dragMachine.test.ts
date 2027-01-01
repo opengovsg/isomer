@@ -82,8 +82,10 @@ const draggingRow1 = () => run(pressOn(1), moveTo(210, { x: 10, y: 165 }))
 
 describe("press", () => {
   it("starts a pending gesture and snapshots the boundaries", () => {
+    // Arrange / Act
     const { state, intents } = reduceGesture(IDLE_GESTURE, pressOn(1))
 
+    // Assert
     expect(state).toMatchObject({
       phase: "pending",
       axis: "row",
@@ -99,41 +101,50 @@ describe("press", () => {
   })
 
   it("snapshots only the movable boundaries on a locked axis", () => {
+    // Arrange / Act
     const { state } = reduceGesture(
       IDLE_GESTURE,
       pressOn(1, { lockMinIndex: 1 }),
     )
 
+    // Assert
     expect(state).toMatchObject({ boundaries: [120, 140, 160, 180] })
   })
 
   it("abandons a gesture already in flight", () => {
+    // Arrange / Act
     const { state } = reduceGesture(draggingRow1(), pressOn(2))
 
+    // Assert
     expect(state).toMatchObject({ phase: "pending", from: 2 })
   })
 })
 
 describe("move", () => {
   it("stays pending until the pointer clears the threshold", () => {
+    // Arrange
     const pending = run(pressOn(1))
 
+    // Act
     const { state, intents } = reduceGesture(
       pending,
       moveTo(203, { x: 10, y: 163 }),
     )
 
     // Same object, so nothing re-renders.
+    // Assert
     expect(state).toBe(pending)
     expect(intents).toEqual([])
   })
 
   it("becomes a drag once the pointer clears the threshold", () => {
+    // Arrange / Act
     const { state } = reduceGesture(
       run(pressOn(1)),
       moveTo(210, { x: 10, y: 165 }),
     )
 
+    // Assert
     expect(state).toMatchObject({
       phase: "dragging",
       axis: "row",
@@ -144,54 +155,69 @@ describe("move", () => {
   })
 
   it("becomes a drag from the header row once the pointer clears the threshold", () => {
+    // Arrange / Act
     const { state } = reduceGesture(
       run(pressOn(0, { lockMinIndex: 1 })),
       moveTo(400, { x: 10, y: 355 }),
     )
 
+    // Assert
     expect(state).toMatchObject({ phase: "dragging", from: 0 })
   })
 
   it("projects the pointer onto the column axis for a column gesture", () => {
+    // Arrange / Act
     const { state } = reduceGesture(
       run(pressOn(1, { axis: "column" })),
       moveTo(210, { x: 220, y: 165 }),
     )
 
+    // Assert
     expect(state).toMatchObject({ phase: "dragging", pointer: 220 })
   })
 
   it("tracks the pointer while dragging", () => {
+    // Arrange / Act
     const { state } = reduceGesture(
       draggingRow1(),
       moveTo(190, { x: 10, y: 125 }),
     )
 
+    // Assert
     expect(state).toMatchObject({ phase: "dragging", pointer: 125 })
   })
 
   it("ignores movement perpendicular to the axis", () => {
+    // Arrange
     const dragging = draggingRow1()
 
+    // Act
     const { state } = reduceGesture(dragging, moveTo(210, { x: 999, y: 165 }))
 
+    // Assert
     expect(state).toBe(dragging)
   })
 
   it("holds position when the container cannot be measured", () => {
+    // Arrange
     const pending = run(pressOn(1))
+
+    // Act
     const dragging = draggingRow1()
 
+    // Assert
     expect(reduceGesture(pending, moveTo(210, null)).state).toBe(pending)
     expect(reduceGesture(dragging, moveTo(190, null)).state).toBe(dragging)
   })
 
   it("does nothing when no gesture is in flight", () => {
+    // Arrange / Act
     const { state, intents } = reduceGesture(
       IDLE_GESTURE,
       moveTo(210, { x: 10, y: 165 }),
     )
 
+    // Assert
     expect(state).toBe(IDLE_GESTURE)
     expect(intents).toEqual([])
   })
@@ -207,28 +233,35 @@ describe("geometryChanged", () => {
   ]
 
   it("re-derives the boundaries when the table moves mid-drag", () => {
+    // Arrange / Act
     const { state } = reduceGesture(draggingRow1(), {
       type: "geometryChanged",
       geometries: shifted([200, 220, 240, 260]),
     })
 
+    // Assert
     expect(state).toMatchObject({ boundaries: [200, 220, 240, 260, 280] })
   })
 
   it("keeps the drag when the boundaries are unchanged", () => {
+    // Arrange
     const dragging = draggingRow1()
 
+    // Act
     const { state } = reduceGesture(dragging, {
       type: "geometryChanged",
       geometries: shifted([100, 120, 140, 160]),
     })
 
+    // Assert
     expect(state).toBe(dragging)
   })
 
   it("keeps the old boundaries when the table went away", () => {
+    // Arrange / Act
     const dragging = draggingRow1()
 
+    // Assert
     expect(
       reduceGesture(dragging, { type: "geometryChanged", geometries: [] })
         .state,
@@ -236,8 +269,10 @@ describe("geometryChanged", () => {
   })
 
   it("keeps the old boundaries when nothing could be measured", () => {
+    // Arrange
     const dragging = draggingRow1()
 
+    // Act
     const { state } = reduceGesture(dragging, {
       type: "geometryChanged",
       geometries: [
@@ -245,27 +280,33 @@ describe("geometryChanged", () => {
       ],
     })
 
+    // Assert
     expect(state).toBe(dragging)
   })
 
   it("is irrelevant to a gesture that has not become a drag", () => {
+    // Arrange
     const pending = run(pressOn(1))
 
+    // Act
     const { state } = reduceGesture(pending, {
       type: "geometryChanged",
       geometries: shifted([200, 220, 240, 260]),
     })
 
+    // Assert
     expect(state).toBe(pending)
   })
 })
 
 describe("release", () => {
   it("selects the slot when the press never became a drag", () => {
+    // Arrange / Act
     const { state, intents } = reduceGesture(run(pressOn(1)), {
       type: "release",
     })
 
+    // Assert
     expect(state).toBe(IDLE_GESTURE)
     expect(intents).toEqual([
       { type: "selectSlot", axis: "row", tablePos: TABLE_POS, index: 1 },
@@ -273,10 +314,12 @@ describe("release", () => {
   })
 
   it("reorders, then selects the slot at its new index", () => {
+    // Arrange / Act
     const { state, intents } = reduceGesture(draggingRow1(), {
       type: "release",
     })
 
+    // Assert
     expect(state).toBe(IDLE_GESTURE)
     expect(intents).toEqual([
       { type: "suppressNextClick" },
@@ -286,12 +329,15 @@ describe("release", () => {
   })
 
   it("skips the reorder when the slot lands where it started", () => {
+    // Arrange
     const dragging = run(pressOn(1), moveTo(210, { x: 10, y: 125 }))
 
+    // Act
     const { intents } = reduceGesture(dragging, { type: "release" })
 
     // Still suppresses the click and re-selects, so a nudge is not a no-op
     // visually. It just does not touch the document.
+    // Assert
     expect(intents).toEqual([
       { type: "suppressNextClick" },
       { type: "selectSlot", axis: "row", tablePos: TABLE_POS, index: 1 },
@@ -299,13 +345,16 @@ describe("release", () => {
   })
 
   it("can drop a slot onto the header boundary when lockMinIndex is 0", () => {
+    // Arrange
     const dragging = run(
       pressOn(2, { lockMinIndex: 0 }),
       moveTo(210, { x: 10, y: 90 }),
     )
 
+    // Act
     const { intents } = reduceGesture(dragging, { type: "release" })
 
+    // Assert
     expect(intents).toEqual([
       { type: "suppressNextClick" },
       { type: "moveSlot", axis: "row", tablePos: TABLE_POS, from: 2, to: 0 },
@@ -314,8 +363,10 @@ describe("release", () => {
   })
 
   it("does nothing when no gesture is in flight", () => {
+    // Arrange / Act
     const { state, intents } = reduceGesture(IDLE_GESTURE, { type: "release" })
 
+    // Assert
     expect(state).toBe(IDLE_GESTURE)
     expect(intents).toEqual([])
   })

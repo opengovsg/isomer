@@ -2,6 +2,7 @@ import { normalizeSiteEntity } from "../utils"
 
 describe("normalizeSiteEntity", () => {
   it("removes blank strings alongside undefined values", () => {
+    // Arrange / Act / Assert
     expect(
       normalizeSiteEntity({
         description: "   ",
@@ -14,6 +15,7 @@ describe("normalizeSiteEntity", () => {
   })
 
   it("removes empty nested objects and undefined values", () => {
+    // Arrange / Act / Assert
     expect(
       normalizeSiteEntity({
         type: undefined,
@@ -26,6 +28,7 @@ describe("normalizeSiteEntity", () => {
   })
 
   it("preserves configured values while removing empty nested objects", () => {
+    // Arrange / Act / Assert
     expect(
       normalizeSiteEntity({
         type: "NGO",

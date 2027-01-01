@@ -603,6 +603,7 @@ describe("getFilteredItems", () => {
     })
 
     it("routes date filters by tag category type even when no item has a value", () => {
+      // Arrange
       const items: ProcessedCollectionCardProps[] = [
         {
           title: "No date value",
@@ -617,6 +618,7 @@ describe("getFilteredItems", () => {
         },
       ]
 
+      // Act
       const result = getFilteredItems(
         items,
         appliedFilters,
@@ -624,6 +626,7 @@ describe("getFilteredItems", () => {
         dateTagCategories,
       )
 
+      // Assert
       expect(result).toEqual([])
     })
 

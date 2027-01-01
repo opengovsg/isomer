@@ -38,6 +38,7 @@ describe("ResourceSelector ancestry recovery", () => {
   it.each(["link", "move"] as const)(
     "retries a failed page of %s destinations and restores the complete list",
     async (interactionType) => {
+      // Arrange
       const items = Array.from(
         { length: MAX_BATCH_RESOURCE_IDS + 1 },
         (_, i) => ({
@@ -136,7 +137,10 @@ describe("ResourceSelector ancestry recovery", () => {
       await screen.findByRole("button", { name: "Folder 1 /folder-1" })
       fireEvent.click(screen.getByRole("button", { name: "Load more" }))
 
+      // Act
       const alert = await screen.findByRole("alert")
+
+      // Assert
       expect(alert.textContent).toContain(
         "We couldn't load your pages and folders.",
       )
@@ -146,23 +150,33 @@ describe("ResourceSelector ancestry recovery", () => {
       ).toBeNull()
       expect(screen.queryByRole("button", { name: "Load more" })).toBeNull()
 
+      // Arrange
       shouldFail = false
       fireEvent.click(screen.getByRole("button", { name: "Retry" }))
+
+      // Act
       await waitFor(() =>
         expect(
           ancestryRequests.filter((ids) => ids.includes(failedId)),
         ).toHaveLength(2),
       )
+
+      // Assert
       expect(
         screen.queryByRole("button", {
           name: `Folder ${failedId} /folder-${failedId}`,
         }),
       ).toBeNull()
 
+      // Arrange
       retryResponse.resolve()
+
+      // Act
       await screen.findByRole("button", {
         name: `Folder ${failedId} /folder-${failedId}`,
       })
+
+      // Assert
       expect(screen.getAllByRole("button", { name: /^Folder / })).toHaveLength(
         items.length,
       )

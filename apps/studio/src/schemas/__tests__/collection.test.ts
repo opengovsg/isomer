@@ -18,6 +18,7 @@ describe("editLinkSchema", () => {
   // (typebox). zod strips unknown keys, so a field added there but not here
   // would be dropped on save. Typecheck fails when the two shapes differ.
   it("keeps image.imageAdjustment in sync with the components schema", () => {
+    // Arrange / Act / Assert
     expectTypeOf<EditLinkImageAdjustment>().toEqualTypeOf<ImageAdjustment>()
   })
 })

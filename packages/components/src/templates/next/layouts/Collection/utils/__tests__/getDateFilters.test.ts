@@ -34,18 +34,22 @@ describe("getDateFilters", () => {
   })
 
   it("returns no filters when there are no tagCategories", () => {
+    // Arrange / Act / Assert
     expect(getDateFilters([], undefined)).toEqual([])
   })
 
   it("ignores text-type tagCategories entirely", () => {
+    // Arrange / Act
     const textOnly: NonNullable<
       CollectionPageSchemaType["page"]["tagCategories"]
     > = [{ id: "text-filter", label: "Category", options: [] }]
 
+    // Assert
     expect(getDateFilters([], textOnly)).toEqual([])
   })
 
   it("counts items into their computed status bucket, dropping empty buckets", () => {
+    // Arrange / Act
     const items: ProcessedCollectionCardProps[] = [
       {
         dateTagged: [
@@ -76,6 +80,7 @@ describe("getDateFilters", () => {
       } as ProcessedCollectionCardProps,
     ]
 
+    // Assert
     expect(getDateFilters(items, tagCategories)).toEqual([
       {
         id: EVENT_DATE_FILTER_ID,
@@ -101,10 +106,12 @@ describe("getDateFilters", () => {
   })
 
   it("returns an empty items list when no item has a value for the filter", () => {
+    // Arrange / Act
     const items: ProcessedCollectionCardProps[] = [
       { dateTagged: undefined } as ProcessedCollectionCardProps,
     ]
 
+    // Assert
     expect(getDateFilters(items, tagCategories)).toEqual([
       {
         id: EVENT_DATE_FILTER_ID,
@@ -119,6 +126,7 @@ describe("getDateFilters", () => {
   })
 
   it("omits sidebar buckets whose status labels are blank", () => {
+    // Arrange
     const categoriesWithBlankLabel: NonNullable<
       CollectionPageSchemaType["page"]["tagCategories"]
     > = [
@@ -132,6 +140,8 @@ describe("getDateFilters", () => {
         },
       },
     ]
+
+    // Act
     const items: ProcessedCollectionCardProps[] = [
       {
         dateTagged: [
@@ -144,6 +154,7 @@ describe("getDateFilters", () => {
       } as ProcessedCollectionCardProps,
     ]
 
+    // Assert
     expect(getDateFilters(items, categoriesWithBlankLabel)).toEqual([
       {
         id: EVENT_DATE_FILTER_ID,

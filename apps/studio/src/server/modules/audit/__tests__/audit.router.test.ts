@@ -439,6 +439,7 @@ describe("audit.router", async () => {
         // actually persists batch correlation: all its inserted rows carry the
         // same non-null batchId, so the fulfilment worker can wait for them and
         // send a single combined email.
+        // Arrange
         const { site: siteA } = await setupSite()
         const { site: siteB } = await setupSite()
         await setupAdminPermissions({
@@ -450,22 +451,33 @@ describe("audit.router", async () => {
           siteId: siteB.id,
         })
 
+        // Act
         const result = await caller.createExportRequest({
           scope: "allSites",
           month: VALID_MONTH,
           reportType: "Activity",
         })
+
+        // Assert
         expect(result).toHaveLength(2)
 
+        // Arrange / Act
         const [rowsA, rowsB] = await Promise.all([
           getRequestRows({ siteId: siteA.id, userId: session.userId! }),
           getRequestRows({ siteId: siteB.id, userId: session.userId! }),
         ])
+
+        // Assert
         expect(rowsA).toHaveLength(1)
         expect(rowsB).toHaveLength(1)
 
+        // Arrange
         const batchIdA = rowsA[0]?.batchId
+
+        // Act
         const batchIdB = rowsB[0]?.batchId
+
+        // Assert
         expect(batchIdA).toEqual(expect.any(String))
         expect(batchIdA).toBeTruthy()
         // Both freshly-inserted sibling rows share the one minted batchId.
@@ -475,6 +487,7 @@ describe("audit.router", async () => {
       it('persists a null batchId for a scope:"site" ask through the real insert path', async () => {
         // The counterpart to the above: a single-site ask must NOT be batched,
         // so its row keeps batchId null and its existing per-row email path.
+        // Arrange
         const { site } = await setupSite()
         await setupAdminPermissions({ userId: session.userId, siteId: site.id })
 
@@ -485,10 +498,13 @@ describe("audit.router", async () => {
           reportType: "Activity",
         })
 
+        // Act
         const rows = await getRequestRows({
           siteId: site.id,
           userId: session.userId!,
         })
+
+        // Assert
         expect(rows).toHaveLength(1)
         expect(rows[0]?.batchId).toBeNull()
       })

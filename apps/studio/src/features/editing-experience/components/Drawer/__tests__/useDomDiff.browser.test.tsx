@@ -103,12 +103,18 @@ const WindowlessHarness = ({
 
 describe("useDomDiff", () => {
   it("diffs documents that have no window", async () => {
+    // Arrange
     const beforeDocument = windowlessDocument("<p>Kept paragraph</p>")
+
+    // Act
     const afterDocument = windowlessDocument(
       "<p>Added paragraph</p><p>Kept paragraph</p>",
     )
+
+    // Assert
     expect(beforeDocument.defaultView).toBeNull()
 
+    // Arrange
     const { getByTestId } = render(
       <WindowlessHarness
         beforeDocument={beforeDocument}
@@ -116,9 +122,12 @@ describe("useDomDiff", () => {
       />,
     )
 
+    // Act
     await waitFor(() => {
       expect(getByTestId("status").textContent).toBe("ready")
     })
+
+    // Assert
     expect(
       findParagraph(afterDocument, "Added paragraph")?.classList.contains(
         "isomer-diff-highlight--added",
@@ -127,6 +136,7 @@ describe("useDomDiff", () => {
   })
 
   it("highlights a removed paragraph in the before pane only", async () => {
+    // Arrange
     const { beforeDoc, afterDoc } = await renderDiff(
       <div>
         <p>Removed paragraph</p>
@@ -137,16 +147,23 @@ describe("useDomDiff", () => {
       </div>,
     )
 
+    // Act
     const removed = findParagraph(beforeDoc, "Removed paragraph")
+
+    // Assert
     expect(removed?.classList.contains("isomer-diff-highlight--removed")).toBe(
       true,
     )
 
+    // Arrange / Act
     const kept = findParagraph(afterDoc, "Kept paragraph")
+
+    // Assert
     expect(kept?.classList.contains("isomer-diff-highlight")).toBe(false)
   })
 
   it("highlights an added paragraph in the after pane only", async () => {
+    // Arrange
     const { beforeDoc, afterDoc } = await renderDiff(
       <div>
         <p>Kept paragraph</p>
@@ -157,14 +174,21 @@ describe("useDomDiff", () => {
       </div>,
     )
 
+    // Act
     const added = findParagraph(afterDoc, "Added paragraph")
+
+    // Assert
     expect(added?.classList.contains("isomer-diff-highlight--added")).toBe(true)
 
+    // Arrange / Act
     const keptBefore = findParagraph(beforeDoc, "Kept paragraph")
+
+    // Assert
     expect(keptBefore?.classList.contains("isomer-diff-highlight")).toBe(false)
   })
 
   it("highlights changed text as modified in both panes, leaving an untouched sibling unhighlighted", async () => {
+    // Arrange
     const { beforeDoc, afterDoc } = await renderDiff(
       <div>
         <p>Unchanged paragraph</p>
@@ -176,17 +200,26 @@ describe("useDomDiff", () => {
       </div>,
     )
 
+    // Act
     const oldParagraph = findParagraph(beforeDoc, "Old paragraph")
+
+    // Assert
     expect(
       oldParagraph?.classList.contains("isomer-diff-highlight--modified"),
     ).toBe(true)
 
+    // Arrange / Act
     const newParagraph = findParagraph(afterDoc, "New paragraph")
+
+    // Assert
     expect(
       newParagraph?.classList.contains("isomer-diff-highlight--modified"),
     ).toBe(true)
 
+    // Arrange / Act
     const unchangedBefore = findParagraph(beforeDoc, "Unchanged paragraph")
+
+    // Assert
     expect(unchangedBefore?.classList.contains("isomer-diff-highlight")).toBe(
       false,
     )
@@ -221,6 +254,7 @@ describe("useDomDiff", () => {
   //   - afterDoc: "Added paragraph" is marked "modified" — not "added",
   //     even though this content did not exist in the before tree at all.
   it("pins diff-dom's real (non-obvious) output for a realistic multi-change edit", async () => {
+    // Arrange
     const { beforeDoc, afterDoc } = await renderDiff(
       <div>
         <p>Unchanged paragraph</p>
@@ -234,12 +268,18 @@ describe("useDomDiff", () => {
     )
 
     // "before" pane
+    // Act
     const unchangedBefore = findParagraph(beforeDoc, "Unchanged paragraph")
+
+    // Assert
     expect(unchangedBefore?.classList.contains("isomer-diff-highlight")).toBe(
       false,
     )
 
+    // Arrange / Act
     const oldParagraph = findParagraph(beforeDoc, "Old paragraph")
+
+    // Assert
     expect(
       oldParagraph?.classList.contains("isomer-diff-highlight--modified"),
     ).toBe(true)
@@ -249,17 +289,26 @@ describe("useDomDiff", () => {
     ).toBe(0)
 
     // "after" pane
+    // Arrange / Act
     const unchangedAfter = findParagraph(afterDoc, "Unchanged paragraph")
+
+    // Assert
     expect(
       unchangedAfter?.classList.contains("isomer-diff-highlight--added"),
     ).toBe(true)
 
+    // Arrange / Act
     const newParagraph = findParagraph(afterDoc, "New paragraph")
+
+    // Assert
     expect(
       newParagraph?.classList.contains("isomer-diff-highlight--modified"),
     ).toBe(true)
 
+    // Arrange / Act
     const addedParagraph = findParagraph(afterDoc, "Added paragraph")
+
+    // Assert
     expect(
       addedParagraph?.classList.contains("isomer-diff-highlight--modified"),
     ).toBe(true)
@@ -275,6 +324,7 @@ describe("useDomDiff", () => {
       // DiffDOM#diff implementation throw once, rather than mocking the
       // whole `diff-dom` module — this exercises useDomDiff's own
       // try/catch, not a fake replacement of the library's behavior.
+      // Arrange / Act / Assert
       vi.spyOn(DiffDOM.prototype, "diff").mockImplementationOnce(() => {
         throw new Error("boom: simulated diff-dom failure")
       })

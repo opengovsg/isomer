@@ -5,6 +5,7 @@ describe("publishedRedirectDestination", () => {
     ["/about", "/about/"],
     ["/about/our-team", "/about/our-team/"],
   ])("adds a trailing slash to the page %s", (destination, expected) => {
+    // Arrange / Act / Assert
     expect(publishedRedirectDestination(destination, "/old")).toBe(expected)
   })
 
@@ -16,10 +17,12 @@ describe("publishedRedirectDestination", () => {
     ["a path with a fragment", "/about#team"],
     ["an external URL", "https://example.com/about"],
   ])("leaves %s unchanged", (_, destination) => {
+    // Arrange / Act / Assert
     expect(publishedRedirectDestination(destination, "/old")).toBe(destination)
   })
 
   it("leaves a wildcard's destination unchanged", () => {
+    // Arrange / Act / Assert
     expect(publishedRedirectDestination("/about", "/old/*")).toBe("/about")
   })
 })

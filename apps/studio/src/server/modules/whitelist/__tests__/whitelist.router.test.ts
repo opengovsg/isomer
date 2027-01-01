@@ -98,6 +98,7 @@ describe("whitelist.router", async () => {
       const { site } = await setupSite()
       await setUpWhitelist({ email: "another-test@mock.com" })
       await setupAdminPermissions({ userId: session.userId, siteId: site.id })
+
       // Act
       const result = await caller.isEmailWhitelisted({
         siteId: site.id,

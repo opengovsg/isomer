@@ -130,6 +130,7 @@ const getSerializedJsonLd = (
 
 describe("getSiteJsonLd", () => {
   it("generates linked website and organisation entities from configured values", () => {
+    // Arrange / Act
     const jsonLd = getSerializedJsonLd({
       site: {
         siteName: "Public Service Portal",
@@ -169,6 +170,7 @@ describe("getSiteJsonLd", () => {
       },
     })
 
+    // Assert
     expect(jsonLd).toEqual({
       "@context": "https://schema.org",
       "@graph": [
@@ -212,6 +214,7 @@ describe("getSiteJsonLd", () => {
   })
 
   it("prepends the assets base URL to internal file links", () => {
+    // Arrange / Act
     const jsonLd = getSerializedJsonLd({
       site: {
         siteName: "Community Site",
@@ -230,6 +233,7 @@ describe("getSiteJsonLd", () => {
       },
     })
 
+    // Assert
     expect(jsonLd["@graph"][1]).toMatchObject({
       contactPoint: {
         "@type": "ContactPoint",
@@ -242,6 +246,7 @@ describe("getSiteJsonLd", () => {
   })
 
   it("resolves a resource contact link using the sitemap", () => {
+    // Arrange
     const sitemap: IsomerSitemap = {
       id: "1",
       title: "Home",
@@ -260,6 +265,8 @@ describe("getSiteJsonLd", () => {
         },
       ],
     }
+
+    // Act
     const jsonLd = getSerializedJsonLd({
       site: {
         siteName: "Community Site",
@@ -272,6 +279,7 @@ describe("getSiteJsonLd", () => {
       sitemap,
     })
 
+    // Assert
     expect(jsonLd["@graph"][1]).toMatchObject({
       contactPoint: {
         "@type": "ContactPoint",
@@ -281,6 +289,7 @@ describe("getSiteJsonLd", () => {
   })
 
   it("uses existing site settings as fallbacks and omits empty metadata", () => {
+    // Arrange / Act
     const jsonLd = getSerializedJsonLd({
       site: {
         siteName: "Community Site",
@@ -294,6 +303,7 @@ describe("getSiteJsonLd", () => {
       },
     })
 
+    // Assert
     expect(jsonLd["@graph"][1]).toEqual({
       "@type": "Organization",
       "@id": "https://community.example.com/#organization",
@@ -303,6 +313,7 @@ describe("getSiteJsonLd", () => {
   })
 
   it("defaults to Organization when the government flag is absent", () => {
+    // Arrange / Act
     const jsonLd = getSerializedJsonLd({
       site: {
         siteName: "Community Site",
@@ -311,10 +322,12 @@ describe("getSiteJsonLd", () => {
       footer: {},
     })
 
+    // Assert
     expect(jsonLd["@graph"][1]?.["@type"]).toBe("Organization")
   })
 
   it("uses the selected organisation subtype", () => {
+    // Arrange / Act
     const jsonLd = getSerializedJsonLd({
       site: {
         siteName: "Example School",
@@ -328,10 +341,12 @@ describe("getSiteJsonLd", () => {
       footer: {},
     })
 
+    // Assert
     expect(jsonLd["@graph"][1]?.["@type"]).toBe("EducationalOrganization")
   })
 
   it("does not prepend the asset base URL to an absolute logo URL", () => {
+    // Arrange / Act
     const jsonLd = getSerializedJsonLd({
       site: {
         siteName: "Example School",
@@ -343,12 +358,14 @@ describe("getSiteJsonLd", () => {
       footer: {},
     })
 
+    // Assert
     expect(jsonLd["@graph"][1]).toMatchObject({
       logo: "https://logos.example.com/school.png",
     })
   })
 
   it("omits a missing logo when an asset base URL is configured", () => {
+    // Arrange / Act
     const jsonLd = getSerializedJsonLd({
       site: {
         siteName: "Example School",
@@ -359,6 +376,7 @@ describe("getSiteJsonLd", () => {
       footer: {},
     })
 
+    // Assert
     expect(jsonLd["@graph"][1]).not.toHaveProperty("logo")
   })
 })
@@ -428,6 +446,7 @@ describe("getPageJsonLd", () => {
   } satisfies IsomerPageSchemaType
 
   it("generates a page entity linked to the site-wide graph", () => {
+    // Arrange / Act / Assert
     expect(getSerializedPageJsonLd(contentPage)).toEqual({
       "@context": "https://schema.org",
       "@type": "WebPage",
@@ -464,11 +483,13 @@ describe("getPageJsonLd", () => {
   })
 
   it("lists every ancestor in the breadcrumb of a nested page", () => {
+    // Arrange / Act
     const jsonLd = getSerializedPageJsonLd({
       ...contentPage,
       page: { ...contentPage.page, permalink: "/about-us/our-team" },
     })
 
+    // Assert
     expect(
       jsonLd.breadcrumb.itemListElement.map(({ name, item }) => [name, item]),
     ).toEqual([
@@ -479,6 +500,7 @@ describe("getPageJsonLd", () => {
   })
 
   it("gives the homepage a breadcrumb of only itself", () => {
+    // Arrange / Act
     const jsonLd = getSerializedPageJsonLd({
       layout: "homepage",
       page: { title: "Home", permalink: "/" },
@@ -486,6 +508,7 @@ describe("getPageJsonLd", () => {
       site: contentPage.site,
     } as unknown as IsomerPageSchemaType)
 
+    // Assert
     expect(jsonLd.breadcrumb.itemListElement).toEqual([
       {
         "@type": "ListItem",
@@ -497,6 +520,7 @@ describe("getPageJsonLd", () => {
   })
 
   it("adds a breadcrumb to pages that do not display one", () => {
+    // Arrange / Act
     const jsonLd = getSerializedPageJsonLd({
       layout: "search",
       page: { title: "Search", permalink: "/search" },
@@ -504,6 +528,7 @@ describe("getPageJsonLd", () => {
       site: contentPage.site,
     } as unknown as IsomerPageSchemaType)
 
+    // Assert
     expect(
       jsonLd.breadcrumb.itemListElement.map(({ name, item }) => [name, item]),
     ).toEqual([
@@ -513,6 +538,7 @@ describe("getPageJsonLd", () => {
   })
 
   it("uses the explicitly configured meta description", () => {
+    // Arrange / Act / Assert
     expect(
       getSerializedPageJsonLd({
         ...contentPage,
@@ -524,6 +550,7 @@ describe("getPageJsonLd", () => {
   })
 
   it("uses the default site URL when the configured URL is empty", () => {
+    // Arrange / Act
     const jsonLd = getSerializedPageJsonLd({
       ...contentPage,
       site: {
@@ -533,6 +560,7 @@ describe("getPageJsonLd", () => {
       },
     })
 
+    // Assert
     expect(jsonLd.url).toBe("https://www.isomer.gov.sg/about-us/")
     expect(jsonLd["@id"]).toBe("https://www.isomer.gov.sg/about-us/#webpage")
     expect(jsonLd.isPartOf["@id"]).toBe("https://www.isomer.gov.sg/#website")

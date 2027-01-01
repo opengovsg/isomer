@@ -19,6 +19,7 @@ describe("normaliseOtpInput", () => {
     ["partial input while typing", "JHD", "JHD"],
     ["input exceeding OTP length", "JHDZRBX", "JHDZRB"],
   ])("normalises %s", (_, input, expected) => {
+    // Arrange / Act / Assert
     expect(normaliseOtpInput(input)).toBe(expected)
   })
 
@@ -27,6 +28,7 @@ describe("normaliseOtpInput", () => {
     ["extra copied text around the code", "Reference MZS – JHDZRB", "REFERE"],
     ["prefix from a different email", "KQP-JHDZRB", "JHDZRB"],
   ])("keeps the first characters for %s", (_, input, expected) => {
+    // Arrange / Act / Assert
     expect(normaliseOtpInput(input)).toBe(expected)
   })
 
@@ -36,6 +38,7 @@ describe("normaliseOtpInput", () => {
     ["pasting over a selected full field", "MZS – JHDZRB", "ABC234", "JHDZRB"],
     ["deleting from a full field", "ABC23", "ABC234", "ABC23"],
   ])("handles %s", (_, input, previous, expected) => {
+    // Arrange / Act / Assert
     expect(normaliseOtpInput(input, previous)).toBe(expected)
   })
 })

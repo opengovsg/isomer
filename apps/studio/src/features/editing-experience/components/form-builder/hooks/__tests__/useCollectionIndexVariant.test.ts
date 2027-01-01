@@ -31,15 +31,18 @@ const variantFor = (page: unknown) => {
 
 describe("useCollectionIndexVariant", () => {
   it("is pending until the index page loads", () => {
+    // Arrange / Act / Assert
     expect(variantFor(undefined)).toBe("pending")
   })
 
   it("returns the saved layout", () => {
+    // Arrange / Act / Assert
     expect(variantFor({ variant: "blog" })).toBe("blog")
   })
 
   // A new collection's index page saves no layout.
   it("falls back to the site's default layout when none is saved", () => {
+    // Arrange / Act / Assert
     expect(variantFor({ title: "News" })).toBe("collection")
   })
 })

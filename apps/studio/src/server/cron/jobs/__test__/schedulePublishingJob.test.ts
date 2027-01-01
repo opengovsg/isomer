@@ -549,6 +549,7 @@ describe("schedulePublishingJob", async () => {
     })
 
     it("does not call publishPageResource for a resource scheduled for unpublish", async () => {
+      // Arrange
       const { site, page } = await setupPageResource({
         resourceType: ResourceType.Page,
         state: ResourceState.Published,
@@ -570,8 +571,10 @@ describe("schedulePublishingJob", async () => {
         "unpublishPageResource",
       )
 
+      // Act
       await publishScheduledResources(true, FIXED_NOW)
 
+      // Assert
       expect(publishPageResourceSpy).not.toHaveBeenCalled()
       expect(unpublishPageResourceSpy).toHaveBeenCalledWith(
         expect.objectContaining({ resourceId: page.id }),
@@ -579,6 +582,7 @@ describe("schedulePublishingJob", async () => {
     })
 
     it("resets scheduledAction along with scheduledAt/scheduledBy after processing", async () => {
+      // Arrange
       const { site, page } = await setupPageResource({
         resourceType: ResourceType.Page,
         state: ResourceState.Published,
@@ -594,17 +598,21 @@ describe("schedulePublishingJob", async () => {
 
       await publishScheduledResources(true, FIXED_NOW)
 
+      // Act
       const updated = await db
         .selectFrom("Resource")
         .where("id", "=", page.id)
         .selectAll()
         .executeTakeFirstOrThrow()
+
+      // Assert
       expect(updated.scheduledAt).toBeNull()
       expect(updated.scheduledBy).toBeNull()
       expect(updated.scheduledAction).toBeNull()
     })
 
     it("sends a failed-unpublish email (not the failed-publish template) when a scheduled unpublish fails", async () => {
+      // Arrange
       const { site, page } = await setupPageResource({
         resourceType: ResourceType.Page,
         state: ResourceState.Published,
@@ -630,8 +638,10 @@ describe("schedulePublishingJob", async () => {
         .spyOn(emailService, "sendFailedUnpublishEmail")
         .mockResolvedValue()
 
+      // Act
       const result = await publishScheduledResources(true, FIXED_NOW)
 
+      // Assert
       expect(result[site.id]).toBeUndefined()
       expect(sendFailedPublishEmailSpy).not.toHaveBeenCalled()
       expect(sendFailedUnpublishEmailSpy).toHaveBeenCalledTimes(1)
@@ -641,11 +651,14 @@ describe("schedulePublishingJob", async () => {
         resource: expect.objectContaining({ id: page.id }),
       })
 
+      // Arrange / Act
       const updated = await db
         .selectFrom("Resource")
         .where("id", "=", page.id)
         .selectAll()
         .executeTakeFirstOrThrow()
+
+      // Assert
       expect(updated.publishedVersionId).not.toBeNull()
     })
 
@@ -657,6 +670,7 @@ describe("schedulePublishingJob", async () => {
       // PageAlreadyUnpublishedError for some other reason. There's no
       // dedicated "already unpublished" email/log path anymore; it's
       // treated like any other failure.
+      // Arrange
       const { site, page } = await setupPageResource({
         resourceType: ResourceType.Page,
         state: ResourceState.Published,
@@ -679,8 +693,10 @@ describe("schedulePublishingJob", async () => {
         .spyOn(emailService, "sendFailedUnpublishEmail")
         .mockResolvedValue()
 
+      // Act
       const result = await publishScheduledResources(true, FIXED_NOW)
 
+      // Assert
       expect(result[site.id]).toBeUndefined()
       expect(sendFailedUnpublishEmailSpy).toHaveBeenCalledTimes(1)
       expect(sendFailedUnpublishEmailSpy).toHaveBeenCalledWith({

@@ -8,6 +8,7 @@ import {
 
 describe("resolveTagCategoryDisplay", () => {
   it("defaults missing display to pills for legacy tag categories", () => {
+    // Arrange / Act / Assert
     expect(resolveTagCategoryDisplay(undefined)).toBe(
       DEFAULT_TAG_CATEGORY_DISPLAY,
     )
@@ -17,6 +18,7 @@ describe("resolveTagCategoryDisplay", () => {
   })
 
   it("returns the stored display when present", () => {
+    // Arrange / Act / Assert
     expect(resolveTagCategoryDisplay(TAG_CATEGORY_DISPLAY_OPTIONS.Pills)).toBe(
       TAG_CATEGORY_DISPLAY_OPTIONS.Pills,
     )

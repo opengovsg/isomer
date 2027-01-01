@@ -49,20 +49,24 @@ const hoveredAt = (
 
 describe("findHoveredTablePos", () => {
   it("finds the table under the pointer", () => {
+    // Arrange / Act / Assert
     expect(hoveredAt(200, 130)).toBe(7)
   })
 
   it("counts the gutter below and to the right as hovering", () => {
+    // Arrange / Act / Assert
     expect(hoveredAt(200, 178)).toBe(7)
     expect(hoveredAt(398, 130)).toBe(7)
   })
 
   it("counts the gutter above and to the left as hovering", () => {
+    // Arrange / Act / Assert
     expect(hoveredAt(200, 82)).toBe(7)
     expect(hoveredAt(42, 130)).toBe(7)
   })
 
   it("stops at the edge of the gutter on every side", () => {
+    // Arrange / Act / Assert
     expect(hoveredAt(200, 179)).toBeNull()
     expect(hoveredAt(399, 130)).toBeNull()
     expect(hoveredAt(200, 81)).toBeNull()
@@ -72,37 +76,45 @@ describe("findHoveredTablePos", () => {
   it("accounts for the container's scroll offset", () => {
     // Scrolled down 40px, the table sits 40px higher in the viewport, so its
     // gutter now ends at y=138 rather than y=178.
+    // Arrange / Act / Assert
     expect(hoveredAt(200, 130, { scrollTop: 40 })).toBe(7)
     expect(hoveredAt(200, 139, { scrollTop: 40 })).toBeNull()
   })
 
   it("accounts for horizontal scroll too", () => {
+    // Arrange / Act / Assert
     expect(hoveredAt(398, 130, { scrollLeft: 30 })).toBeNull()
     expect(hoveredAt(368, 130, { scrollLeft: 30 })).toBe(7)
   })
 
   it("picks out the right table when the document has several", () => {
+    // Arrange / Act
     const geometries = [TABLE_A, TABLE_B]
 
+    // Assert
     expect(hoveredAt(200, 130, { geometries })).toBe(7)
     expect(hoveredAt(200, 400, { geometries })).toBe(99)
   })
 
   it("hovers nothing in the gap between two tables", () => {
+    // Arrange / Act / Assert
     expect(hoveredAt(200, 250, { geometries: [TABLE_A, TABLE_B] })).toBeNull()
   })
 
   it("skips a table whose rows have not been measured", () => {
+    // Arrange / Act
     const unmeasured: TableGeometry = {
       pos: 3,
       rowRects: [null, null],
       colRects: [],
     }
 
+    // Assert
     expect(hoveredAt(200, 130, { geometries: [unmeasured, TABLE_A] })).toBe(7)
   })
 
   it("hovers nothing when there are no tables", () => {
+    // Arrange / Act / Assert
     expect(hoveredAt(200, 130, { geometries: [] })).toBeNull()
   })
 })
@@ -141,16 +153,19 @@ const cornerAt = (
 
 describe("findHoveredTableCornerPos", () => {
   it("finds the table when the pointer is on the top-left corner", () => {
+    // Arrange / Act / Assert
     expect(cornerAt(70, 110)).toBe(4)
   })
 
   it("includes the gutter outside the corner and the reach into the table", () => {
+    // Arrange / Act / Assert
     expect(cornerAt(70 - 4, 110 - 4)).toBe(4)
     expect(cornerAt(70 + SELECT_TABLE_CORNER_REACH_PX, 110)).toBe(4)
     expect(cornerAt(70, 110 + SELECT_TABLE_CORNER_REACH_PX)).toBe(4)
   })
 
   it("stops at the edge of that box", () => {
+    // Arrange / Act / Assert
     expect(cornerAt(70 - 29, 110)).toBeNull()
     expect(cornerAt(70, 110 - 29)).toBeNull()
     expect(cornerAt(70 + SELECT_TABLE_CORNER_REACH_PX + 1, 110)).toBeNull()
@@ -158,12 +173,14 @@ describe("findHoveredTableCornerPos", () => {
   })
 
   it("ignores the rest of the table", () => {
+    // Arrange / Act / Assert
     expect(cornerAt(200, 130)).toBeNull()
     expect(cornerAt(200, 100)).toBeNull()
     expect(cornerAt(78, 200)).toBeNull()
   })
 
   it("picks the table whose corner contains the pointer", () => {
+    // Arrange / Act / Assert
     expect(cornerAt(78, 118, [TABLE_A, TABLE_B])).toBe(7)
     expect(cornerAt(78, 408, [TABLE_A, TABLE_B])).toBe(99)
   })

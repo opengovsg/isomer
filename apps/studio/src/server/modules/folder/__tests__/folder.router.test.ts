@@ -336,7 +336,9 @@ describe("folder.router", async () => {
       ).resolves.toHaveLength(0)
     })
 
-    it.skip("should throw 403 if user does not have write access to the parent folder", async () => {})
+    it.skip("should throw 403 if user does not have write access to the parent folder", async () => {
+      /* Arrange / Act / Assert */
+    })
   })
 
   describe("getMetadata", () => {

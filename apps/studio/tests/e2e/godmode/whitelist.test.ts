@@ -15,6 +15,7 @@ test.describe("migrator", { tag: roleTag("migrator") }, () => {
   })
 
   test("migrator can bulk-whitelist vendor emails", async ({ page }) => {
+    // Arrange / Act / Assert
     const godmode = new GodmodePO(page)
     const vendorEmails = [uniqueVendorEmail(), uniqueVendorEmail()]
 
@@ -39,6 +40,7 @@ test.describe("migrator", { tag: roleTag("migrator") }, () => {
   test("invalid whitelist input is rejected without losing valid entries", async ({
     page,
   }) => {
+    // Arrange / Act / Assert
     const godmode = new GodmodePO(page)
     const validEmail = uniqueVendorEmail()
     const pastedEmails = [validEmail, "not-an-email"]

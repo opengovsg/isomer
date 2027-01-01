@@ -1192,6 +1192,7 @@ describe("inactiveUsers.service", () => {
         siteNames: [site.name],
         inHowManyDays: 1,
       })
+
       // Assert that the user is not sent ANY email for days 7 method
       expect(sendAccountDeactivationWarningEmail).not.toHaveBeenCalledWith({
         recipientEmail: user.email,
@@ -1203,6 +1204,7 @@ describe("inactiveUsers.service", () => {
         siteNames: [site.name],
         inHowManyDays: 7,
       })
+
       // Assert that the user is not sent ANY email for days 14 method
       expect(sendAccountDeactivationWarningEmail).not.toHaveBeenCalledWith({
         recipientEmail: user.email,

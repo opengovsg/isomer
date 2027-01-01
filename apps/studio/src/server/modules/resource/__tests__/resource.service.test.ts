@@ -34,17 +34,39 @@ import { PAGE_BLOB } from "./constants"
 describe("resource.service", () => {
   // TODO: Implement tests when publish works
   describe.skip("publishPage", () => {
-    it.skip("should trigger a publish automatically on creation of a folder", () => {})
-    it.skip("should trigger a publish automatically on deletion of a folder", () => {})
-    it.skip("should trigger a publish automatically on move of a folder", () => {})
-    it.skip("should trigger a publish automatically on update of a folder's title", () => {})
-    it.skip("should trigger a publish automatically on update of a folder's permalink", () => {})
-    it.skip("should trigger a publish automatically on creation of a collection", () => {})
-    it.skip("should trigger a publish automatically on deletion of a collection", () => {})
-    it.skip("should trigger a publish automatically on update of a collection's title", () => {})
-    it.skip("should trigger a publish automatically on update of a collection's permalink", () => {})
-    it.skip("should trigger a publish automatically on move of a page", () => {})
-    it.skip("should not trigger a publish if there is a currently running publish witin the past minute", () => {})
+    it.skip("should trigger a publish automatically on creation of a folder", () => {
+      /* Arrange / Act / Assert */
+    })
+    it.skip("should trigger a publish automatically on deletion of a folder", () => {
+      /* Arrange / Act / Assert */
+    })
+    it.skip("should trigger a publish automatically on move of a folder", () => {
+      /* Arrange / Act / Assert */
+    })
+    it.skip("should trigger a publish automatically on update of a folder's title", () => {
+      /* Arrange / Act / Assert */
+    })
+    it.skip("should trigger a publish automatically on update of a folder's permalink", () => {
+      /* Arrange / Act / Assert */
+    })
+    it.skip("should trigger a publish automatically on creation of a collection", () => {
+      /* Arrange / Act / Assert */
+    })
+    it.skip("should trigger a publish automatically on deletion of a collection", () => {
+      /* Arrange / Act / Assert */
+    })
+    it.skip("should trigger a publish automatically on update of a collection's title", () => {
+      /* Arrange / Act / Assert */
+    })
+    it.skip("should trigger a publish automatically on update of a collection's permalink", () => {
+      /* Arrange / Act / Assert */
+    })
+    it.skip("should trigger a publish automatically on move of a page", () => {
+      /* Arrange / Act / Assert */
+    })
+    it.skip("should not trigger a publish if there is a currently running publish witin the past minute", () => {
+      /* Arrange / Act / Assert */
+    })
   })
 
   describe("getBatchAncestryWithSelfQuery", () => {
@@ -747,8 +769,10 @@ describe("resource.service", () => {
     it("should return the nav bar for the given site", async () => {
       // Arrange
       const { site } = await setupSite()
+
       // Act
       const result = await getNavBar(db, site.id)
+
       // Assert
       expect(result).toBeDefined()
       expect(result.siteId).toBe(site.id)
@@ -757,6 +781,7 @@ describe("resource.service", () => {
     it("should throw an error if the `siteId` is not found", async () => {
       // Act
       const result = getNavBar(db, 99999)
+
       // Assert
       await expect(result).rejects.toThrow()
     })
@@ -766,8 +791,10 @@ describe("resource.service", () => {
     it("should return the footer for the given site", async () => {
       // Arrange
       const { site } = await setupSite()
+
       // Act
       const result = await getFooter(db, site.id)
+
       // Assert
       expect(result).toBeDefined()
       expect(result.siteId).toBe(site.id)
@@ -776,6 +803,7 @@ describe("resource.service", () => {
     it("should throw an error if the `siteId` is not found", async () => {
       // Act
       const result = getFooter(db, 99999)
+
       // Assert
       await expect(result).rejects.toThrow()
     })
@@ -800,8 +828,10 @@ describe("resource.service", () => {
     it("should throw an error if the `resourceId` doesn't exist", async () => {
       // Arrange
       const { site } = await setupSite()
+
       // Act
       const result = getLocalisedSitemap(site.id, 99999)
+
       // Assert
       await expect(result).rejects.toThrow()
     })
@@ -819,6 +849,7 @@ describe("resource.service", () => {
         state: ResourceState.Draft, // explicitly set to draft
         siteId: site.id,
       })
+
       // Act
       const result = await getLocalisedSitemap(site.id, Number(childPage.id))
 
@@ -845,6 +876,7 @@ describe("resource.service", () => {
         userId: (await setupUser({})).id,
         siteId: site.id,
       })
+
       // Act
       const result = await getLocalisedSitemap(site.id, Number(childPage.id))
 
@@ -1783,17 +1815,21 @@ describe("resource.service", () => {
 
   describe("getWithFullPermalink", () => {
     it("returns an empty array when given no resourceIds", async () => {
+      // Arrange
       const { site } = await setupSite()
 
+      // Act
       const result = await getWithFullPermalink({
         resourceIds: [],
         siteId: site.id,
       })
 
+      // Assert
       expect(result).toEqual([])
     })
 
     it("returns the full permalink for a nested resource in the requested site", async () => {
+      // Arrange
       const { folder: parent, site } = await setupFolder({
         permalink: "parent-folder",
         title: "Parent folder",
@@ -1810,11 +1846,13 @@ describe("resource.service", () => {
         resourceType: ResourceType.Page,
       })
 
+      // Act
       const result = await getWithFullPermalink({
         resourceIds: [page.id],
         siteId: site.id,
       })
 
+      // Assert
       expect(result).toHaveLength(1)
       expect(result[0]).toMatchObject({
         id: page.id,
@@ -1825,27 +1863,38 @@ describe("resource.service", () => {
 
     it("does not return resources from another site (site scoping)", async () => {
       // Two distinct sites, each with a page
+      // Arrange
       const { site: siteA, page: pageA } = await setupPageResource({
         resourceType: ResourceType.Page,
       })
+
+      // Act
       const { site: siteB, page: pageB } = await setupPageResource({
         resourceType: ResourceType.Page,
       })
+
+      // Assert
       expect(siteA.id).not.toBe(siteB.id)
 
       // Asking for pageB but scoping by siteA must return nothing — the CTE
       // must not traverse other sites' trees.
+      // Arrange / Act
       const crossSite = await getWithFullPermalink({
         resourceIds: [pageB.id],
         siteId: siteA.id,
       })
+
+      // Assert
       expect(crossSite).toEqual([])
 
       // Sanity: the same call with the correct siteId still works.
+      // Arrange / Act
       const sameSite = await getWithFullPermalink({
         resourceIds: [pageA.id],
         siteId: siteA.id,
       })
+
+      // Assert
       expect(sameSite).toHaveLength(1)
       expect(sameSite[0]?.id).toBe(pageA.id)
     })

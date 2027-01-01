@@ -252,6 +252,7 @@ describe("createAuditLogExportRequestSchema", () => {
   describe("getEarliestExportableMonth", () => {
     it("should return the month 11 months before the current month", () => {
       // 12 months inclusive of the current month.
+      // Arrange / Act / Assert
       expect(getEarliestExportableMonth("2026-06")).toBe("2025-07")
     })
 
@@ -262,10 +263,12 @@ describe("createAuditLogExportRequestSchema", () => {
       ["2026-12", "2026-01"],
       ["2026-11", "2025-12"],
     ])("should roll the year over correctly: %s -> %s", (current, earliest) => {
+      // Arrange / Act / Assert
       expect(getEarliestExportableMonth(current)).toBe(earliest)
     })
 
     it("should span exactly AUDIT_LOG_EXPORT_MAX_MONTHS months inclusive", () => {
+      // Arrange / Act / Assert
       expect(AUDIT_LOG_EXPORT_MAX_MONTHS).toBe(12)
       // current month + earliest month, plus the 10 in between, is 12 months.
       expect(getEarliestExportableMonth("2026-06")).toBe("2025-07")

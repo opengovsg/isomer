@@ -14,6 +14,7 @@ const itemsPerPage = 2
 
 describe("getPaginatedItems", () => {
   it("returns the first page when currPage is NaN", () => {
+    // Arrange / Act / Assert
     expect(getPaginatedItems(items, itemsPerPage, NaN)).toEqual([
       items[0],
       items[1],
@@ -21,6 +22,7 @@ describe("getPaginatedItems", () => {
   })
 
   it("returns the expected slice for a valid page number", () => {
+    // Arrange / Act / Assert
     expect(getPaginatedItems(items, itemsPerPage, 2)).toEqual([
       items[2],
       items[3],
@@ -28,6 +30,7 @@ describe("getPaginatedItems", () => {
   })
 
   it("clamps page 0 to page 1", () => {
+    // Arrange / Act / Assert
     expect(getPaginatedItems(items, itemsPerPage, 0)).toEqual([
       items[0],
       items[1],
@@ -35,6 +38,7 @@ describe("getPaginatedItems", () => {
   })
 
   it("clamps a negative page to page 1", () => {
+    // Arrange / Act / Assert
     expect(getPaginatedItems(items, itemsPerPage, -1)).toEqual([
       items[0],
       items[1],
@@ -42,6 +46,7 @@ describe("getPaginatedItems", () => {
   })
 
   it("returns an empty array when the page is beyond the last page", () => {
+    // Arrange / Act / Assert
     expect(getPaginatedItems(items, itemsPerPage, 99)).toEqual([])
   })
 })

@@ -36,13 +36,17 @@ const renderWithData = (data: unknown, path: string) =>
 
 describe("useAdjustmentConfigForField", () => {
   it("resolves a root-level image field to the block's own config", () => {
+    // Arrange
     const data = {
       type: "hero",
       variant: "floating",
       backgroundUrl: "/1/uuid/file.png",
     }
+
+    // Act
     const { result } = renderWithData(data, "backgroundUrl")
 
+    // Assert
     expect(result.current.block).toBe(data)
     expect(result.current.fieldHost).toBe(data)
     expect(result.current.fieldName).toBe("backgroundUrl")
@@ -51,14 +55,18 @@ describe("useAdjustmentConfigForField", () => {
   })
 
   it("resolves an array-nested card field to the InfoCards config, with fieldHost = the card", () => {
+    // Arrange
     const card = { imageUrl: "/1/uuid/card.png" }
     const data = {
       type: "infocards",
       variant: "cardsWithImages",
       cards: [card],
     }
+
+    // Act
     const { result } = renderWithData(data, "cards.0.imageUrl")
 
+    // Assert
     expect(result.current.block).toBe(data)
     expect(result.current.fieldHost).toBe(card)
     expect(result.current.fieldName).toBe("imageUrl")
@@ -69,19 +77,24 @@ describe("useAdjustmentConfigForField", () => {
   })
 
   it("resolves a nested field to the root block even if the item has its own type", () => {
+    // Arrange
     const card = { type: "card", imageUrl: "/1/uuid/card.png" }
     const data = {
       type: "infocards",
       variant: "cardsWithImages",
       cards: [card],
     }
+
+    // Act
     const { result } = renderWithData(data, "cards.0.imageUrl")
 
+    // Assert
     expect(result.current.block).toBe(data)
     expect(result.current.fieldHost).toBe(card)
   })
 
   it("reads an array item's index from the path, and none for other hosts", () => {
+    // Arrange / Act
     const data = {
       type: "infocards",
       variant: "cardsWithImages",
@@ -89,6 +102,7 @@ describe("useAdjustmentConfigForField", () => {
       cards: [{ imageUrl: "/a.png" }, { imageUrl: "/b.png" }],
     }
 
+    // Assert
     expect(
       renderWithData(data, "cards.1.imageUrl").result.current.fieldHostIndex,
     ).toBe(1)
@@ -101,22 +115,30 @@ describe("useAdjustmentConfigForField", () => {
   })
 
   it("returns undefined for a nested, unregistered field", () => {
+    // Arrange
     const data = {
       type: "infocards",
       variant: "cardsWithImages",
       cards: [{ imageUrl: "/1/uuid/card.png", someOtherField: "x" }],
     }
+
+    // Act
     const { result } = renderWithData(data, "cards.0.someOtherField")
 
+    // Assert
     expect(result.current.config).toBeUndefined()
   })
 
   it("treats a link-route image field as the collection thumbnail without an EditorDrawerProvider", () => {
+    // Arrange
     mockQuery.current = { siteId: "7", linkId: "42" }
     const data = { image: { src: "/7/uuid/thumb.png", alt: "" } }
     const { result } = renderWithData(data, "image.src")
+
+    // Act
     mockQuery.current = { siteId: "1" }
 
+    // Assert
     expect(result.current.siblingPath).toBe("image.imageAdjustment")
     expect(result.current.config).toBeDefined()
     expect(mockUseCollectionIndexVariant).toHaveBeenCalledWith({
@@ -127,9 +149,13 @@ describe("useAdjustmentConfigForField", () => {
   })
 
   it("does not treat an image field as a thumbnail without context or a linkId", () => {
+    // Arrange
     const data = { image: { src: "/1/uuid/thumb.png", alt: "" } }
+
+    // Act
     const { result } = renderWithData(data, "image.src")
 
+    // Assert
     expect(result.current.config).toBeUndefined()
   })
 })

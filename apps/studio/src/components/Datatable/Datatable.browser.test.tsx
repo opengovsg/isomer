@@ -50,22 +50,34 @@ describe("Datatable linked rows", () => {
   afterEach(cleanup)
 
   it("uses a native link overlay while preserving valid table markup", () => {
+    // Arrange
     render(<LinkedRowTable />)
 
     const link = screen.getByRole("link", { name: "Test page" })
+
+    // Act
     const row = link.closest("tr")
 
+    // Assert
     expect(row).not.toBeNull()
+
+    // Arrange / Act
     if (!row) throw new Error("Expected link to be inside a table row")
 
+    // Assert
     expect(row.parentElement?.tagName).toBe("TBODY")
     expect(link.getAttribute("href")).toBe("/test-page")
     expect(getComputedStyle(row).position).toBe("relative")
     expect(getComputedStyle(row).cursor).toBe("pointer")
     expect(getComputedStyle(link).position).toBe("static")
 
+    // Arrange
     const overlayStyles = getComputedStyle(link, "::before")
+
+    // Act
     const rowBounds = row.getBoundingClientRect()
+
+    // Assert
     expect(overlayStyles.position).toBe("absolute")
     expect(Number.parseFloat(overlayStyles.width)).toBeCloseTo(
       rowBounds.width,

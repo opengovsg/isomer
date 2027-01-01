@@ -260,23 +260,31 @@ describe("createRedirectSchema", () => {
       createRedirectSchema.safeParse({ siteId: 1, source, destination: "/x" })
 
     it("accepts a single trailing /*", () => {
+      // Arrange / Act
       const r = parseSource("/news/*")
+
+      // Assert
       expect(r.success).toBe(true)
       if (r.success) expect(r.data.source).toBe("/news/*")
     })
 
     it("lowercases the path but keeps the /*", () => {
+      // Arrange / Act
       const r = parseSource("/News/Press/*")
+
+      // Assert
       expect(r.success && r.data.source).toBe("/news/press/*")
     })
 
     it("rejects a mid-string *", () => {
+      // Arrange / Act / Assert
       expect(parseSource("/news/*/2020").success).toBe(false)
     })
 
     it("rejects root-equivalent wildcards that would match the whole site", () => {
       // "/*", "//*" (collapses to root) and "/./*" (dot segment) all reduce to a
       // root wildcard and must be rejected — see the segment-based shape check.
+      // Arrange / Act / Assert
       const rootWildcards = ["/*", "//*", "/./*"]
       rootWildcards.forEach((source) => {
         expect(parseSource(source).success).toBe(false)
@@ -284,6 +292,7 @@ describe("createRedirectSchema", () => {
     })
 
     it("rejects a wildcard whose prefix contains a '..' segment", () => {
+      // Arrange / Act / Assert
       expect(parseSource("/news/../*").success).toBe(false)
     })
   })
@@ -296,6 +305,7 @@ describe("createRedirectSchema", () => {
       // "?" is outside the source character whitelist, so a query-based source
       // (including one appended to a reserved prefix like "/_next?x=1") is
       // rejected before any other check.
+      // Arrange / Act / Assert
       expect(parseSource("/gallery.html?id=123").success).toBe(false)
       expect(parseSource("/_next?bypass=1").success).toBe(false)
     })
@@ -303,6 +313,7 @@ describe("createRedirectSchema", () => {
 
   describe("redirectKind", () => {
     it("classifies by the stored source string", () => {
+      // Arrange / Act / Assert
       expect(redirectKind("/news/*")).toBe("wildcard")
       expect(redirectKind("/faq")).toBe("exact")
     })

@@ -195,14 +195,17 @@ describe("auth.singpass", () => {
 
   describe("callback", () => {
     it("rejects a callback that omits the issuer before token exchange", async () => {
+      // Arrange
       const login = vi.spyOn(SingpassService, "login")
 
       // Cast so the missing `iss` is a runtime case, not a type error.
+      // Act
       const result = caller.callback({
         state: CALLBACK_STATE,
         code: "code",
       } as { state: string; code: string; iss: string })
 
+      // Assert
       await expect(result).rejects.toThrow(
         "Invalid input: expected string, received undefined",
       )
@@ -211,14 +214,17 @@ describe("auth.singpass", () => {
     })
 
     it("rejects a callback with an empty issuer before token exchange", async () => {
+      // Arrange
       const login = vi.spyOn(SingpassService, "login")
 
+      // Act
       const result = caller.callback({
         state: CALLBACK_STATE,
         code: "code",
         iss: "",
       })
 
+      // Assert
       await expect(result).rejects.toThrow("Enter the Singpass issuer")
       await expect(result).rejects.toMatchObject({ code: "BAD_REQUEST" })
       expect(login).not.toHaveBeenCalled()
@@ -281,6 +287,7 @@ describe("auth.singpass", () => {
     })
 
     it("keeps token validation errors out of callback logs and the tRPC cause", async () => {
+      // Arrange
       session.singpass = {
         sessionState: {
           userId: "user-id" as NonNullable<
@@ -302,8 +309,11 @@ describe("auth.singpass", () => {
       )
       const logger = LoggerModule.createBaseLogger({ path: "callback-test" })
       const logError = vi.spyOn(logger, "error").mockImplementation(() => {})
+
+      // Act
       vi.spyOn(LoggerModule, "createBaseLogger").mockReturnValue(logger)
 
+      // Assert
       await expect(
         caller.callback({
           state: CALLBACK_STATE,
