@@ -3,10 +3,12 @@ import type { ResourceItemContent } from "~/schemas/resource"
 import { Icon, Skeleton, Text, VStack } from "@chakra-ui/react"
 import { dataAttr } from "@chakra-ui/utils"
 import { Button } from "@opengovsg/design-system-react"
+import { HighlightedText } from "~/components/HighlightedText"
 import { getIcon } from "~/utils/resources"
 
 export interface ResourceItemProps {
   item: ResourceItemContent
+  searchTerms?: string[]
   isDisabled?: boolean
   isHighlighted?: boolean
   handleOnClick?: () => void
@@ -42,6 +44,7 @@ export const ResourceItemSkeleton = () => {
 
 export const ResourceItem = ({
   item,
+  searchTerms = [],
   isDisabled,
   isHighlighted = false,
   handleOnClick,
@@ -65,10 +68,19 @@ export const ResourceItem = ({
     >
       <VStack alignItems="flex-start" textAlign="left" gap="0.25rem">
         <Text noOfLines={1} textStyle="caption-1">
-          {item.title}
+          <HighlightedText
+            text={item.title}
+            searchTerms={searchTerms}
+            separator=" "
+          />
         </Text>
         <Text noOfLines={1} textStyle="caption-2">
-          {`/${item.permalink}`}
+          /
+          <HighlightedText
+            text={item.permalink}
+            searchTerms={searchTerms}
+            separator="-"
+          />
         </Text>
       </VStack>
     </ResourceItemContainer>

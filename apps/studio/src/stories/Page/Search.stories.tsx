@@ -86,6 +86,22 @@ export const Results: Story = {
   },
 }
 
+export const ResultsMatchedByUrl: Story = {
+  parameters: {
+    msw: {
+      handlers: [...SHARED_HANDLERS, resourceHandlers.search.urlResults()],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement)
+    const searchButton = await screen.findByRole("button", {
+      name: "search-button",
+    })
+    await userEvent.click(searchButton)
+    await userEvent.keyboard("/circulars/2024/dc24-01")
+  },
+}
+
 export const Loading: Story = {
   parameters: {
     msw: {

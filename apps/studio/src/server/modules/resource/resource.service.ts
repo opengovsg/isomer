@@ -62,7 +62,11 @@ import {
   ScheduledActionConflictError,
 } from "./resource.error"
 import { type Page } from "./resource.types"
-import { tokenizeSearchQuery } from "./resource.utils"
+import {
+  escapeLikePattern,
+  getSearchPaths,
+  tokenizeSearchQuery,
+} from "./resource.utils"
 
 // Compiled once at import, like the save-path validators in page.router.ts and
 // schemas/page.ts. Used to warn (not block) on publishing schema-invalid content.
@@ -2719,12 +2723,15 @@ export const getSearchResults = async ({
   totalCount: number | null
   resources: SearchResultResource[]
 }> => {
+  const searchTerms = tokenizeSearchQuery(query)
+
   // An empty `in` list is invalid SQL, so guard like getWithFullPermalink.
-  if (resourceTypes.length === 0) {
+  // No terms (e.g. a bare "/") would otherwise match every resource.
+  if (resourceTypes.length === 0 || searchTerms.length === 0) {
     return { resources: [], totalCount: 0 }
   }
 
-  const searchTerms = tokenizeSearchQuery(query)
+  const likeTerms = searchTerms.map(escapeLikePattern)
 
   const queriedResources = getResourcesWithLastUpdatedAt({
     siteId: Number(siteId),
@@ -2732,24 +2739,54 @@ export const getSearchResults = async ({
     .where("Resource.type", "in", resourceTypes)
     .where((eb) =>
       eb.and(
-        searchTerms.map((searchTerm) =>
-          // Match if the search term is at the start of the title
-          eb("Resource.title", "ilike", `${searchTerm}%`).or(
-            // Match if the search term is in the middle of the title (after a space)
-            eb("Resource.title", "ilike", `% ${searchTerm}%`),
-          ),
+        likeTerms.map((likeTerm) =>
+          eb.or([
+            eb("Resource.title", "ilike", `${likeTerm}%`),
+            eb("Resource.title", "ilike", `% ${likeTerm}%`),
+            eb.and([
+              // CollectionLink slugs are random UUIDs that never appear in a URL
+              eb("Resource.type", "!=", ResourceType.CollectionLink),
+              eb.or([
+                eb("Resource.permalink", "ilike", `${likeTerm}%`),
+                eb("Resource.permalink", "ilike", `%-${likeTerm}%`),
+              ]),
+            ]),
+          ]),
         ),
       ),
     )
 
-  // Currently ordered by number of words matched
-  // followed by `lastUpdatedAt` if there's a tie-break
-  let orderedResources = queriedResources
-  if (searchTerms.length > 1) {
-    orderedResources = orderedResources.orderBy(
+  // Folders can reuse a slug, so a pasted URL's full path picks out its page
+  const idByPath = await getResourceIdsByPermalinks(
+    siteId,
+    getSearchPaths(query),
+  )
+  const exactPathIds = [...idByPath.values()]
+    .filter((id): id is number => id !== null)
+    .map(String)
+
+  // The pasted URL's page first, then exact slug matches, then by title characters
+  // matched, so a title match isn't buried under newer slug-only matches, then `lastUpdatedAt`
+  let rankedResources = queriedResources
+  if (exactPathIds.length > 0) {
+    rankedResources = rankedResources.orderBy(
+      (eb) => eb("Resource.id", "in", exactPathIds),
+      "desc",
+    )
+  }
+  const orderedResources = rankedResources
+    .orderBy(
+      (eb) =>
+        eb.and([
+          eb("Resource.permalink", "in", searchTerms),
+          eb("Resource.type", "!=", ResourceType.CollectionLink),
+        ]),
+      "desc",
+    )
+    .orderBy(
       sql`(
         ${sql.join(
-          searchTerms.map(
+          likeTerms.map(
             (searchTerm) =>
               // 1. Match if the search term is at the start of the title
               // 2. Match if the search term is in the middle of the title (after a space)
@@ -2768,8 +2805,7 @@ export const getSearchResults = async ({
         )}
       ) DESC`,
     )
-  }
-  orderedResources = orderedResources.orderBy("lastUpdatedAt", "desc")
+    .orderBy("lastUpdatedAt", "desc")
 
   const [resourcesToReturn, totalCountResult] = await Promise.all([
     orderedResources.offset(offset).limit(limit).execute(),

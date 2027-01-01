@@ -23,6 +23,11 @@ const ancestryErrorState = vi.hoisted<{ erroringIds: Set<string> }>(() => ({
   erroringIds: new Set(),
 }))
 
+// The real endpoint has no ORDER BY, so stacks may come back in any order
+const ancestryOrderState = vi.hoisted<{ isReversed: boolean }>(() => ({
+  isReversed: false,
+}))
+
 vi.mock("~/utils/trpc", () => {
   const useInfiniteQuery = () => ({
     data: { pages: childrenState.pages },
@@ -69,10 +74,13 @@ vi.mock("~/utils/trpc", () => {
           ) {
             return { isLoading: false, isError: true, data: undefined }
           }
+          const ids = ancestryOrderState.isReversed
+            ? query.input.resourceIds.toReversed()
+            : query.input.resourceIds
           return {
             isLoading: false,
             isError: false,
-            data: query.input.resourceIds.map((id) => [
+            data: ids.map((id) => [
               {
                 id: `root-of-${id}`,
                 title: `root-of-${id}`,
@@ -115,6 +123,7 @@ describe("useResourceQuery", () => {
     batchAncestryInputsSpy.mockClear()
     childrenState.pages = []
     ancestryErrorState.erroringIds.clear()
+    ancestryOrderState.isReversed = false
   })
 
   it("splits ancestry requests into chunks within MAX_BATCH_RESOURCE_IDS when more children are loaded", () => {
@@ -197,5 +206,22 @@ describe("useResourceQuery", () => {
     // Assert - `undefined` (still "loading") rather than a 25-item partial
     // result masquerading as the complete list.
     expect(result.current.resourceItemsWithAncestryStack).toBeUndefined()
+  })
+
+  it("keeps search results in the ranked order of resourceIds regardless of ancestry response order", () => {
+    // Arrange
+    ancestryOrderState.isReversed = true
+    const resourceIds = ["exact", "prefix", "other"]
+
+    // Act
+    const { result } = renderHook(() =>
+      useResourceQuery({ ...defaultProps, resourceIds }),
+    )
+
+    // Assert
+    const ids = result.current.resourceItemsWithAncestryStack?.map(
+      (stack) => stack[stack.length - 1]?.id,
+    )
+    expect(ids).toEqual(resourceIds)
   })
 })

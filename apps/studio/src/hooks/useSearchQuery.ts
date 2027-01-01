@@ -2,6 +2,7 @@ import type { SearchResultResource } from "~/server/modules/resource/resource.ty
 import type { ResourceType } from "~prisma/generated/generatedEnums"
 import { useDebounce } from "@uidotdev/usehooks"
 import { useCallback, useEffect, useMemo, useState } from "react"
+import { normalizeSearchQuery } from "~/server/modules/resource/resource.utils"
 import { trpc } from "~/utils/trpc"
 
 interface UseSearchQueryProps {
@@ -20,7 +21,8 @@ export const useSearchQuery = ({
   const { data, isLoading } = trpc.resource.search.useInfiniteQuery(
     {
       siteId,
-      query: debouncedSearchTerm,
+      // Keeps a pasted URL's parameters (e.g. ?token=) out of the request and its logs
+      query: normalizeSearchQuery(debouncedSearchTerm),
       resourceTypes,
     },
     {
