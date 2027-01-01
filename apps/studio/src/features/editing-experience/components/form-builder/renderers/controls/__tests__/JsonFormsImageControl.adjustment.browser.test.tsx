@@ -109,6 +109,24 @@ describe("JsonFormsImageControl", () => {
     )
   })
 
+  it("hides the image fit choice for the built-in placeholder", () => {
+    render(
+      <ThemeProvider theme={theme}>
+        <JsonForms
+          schema={schema}
+          data={{ logoUrl: "/placeholder_no_image.png" }}
+          renderers={renderers}
+          ajv={ajv}
+          onChange={() => undefined}
+        />
+      </ThemeProvider>,
+    )
+    expect(screen.getByText("Replace image")).toBeInTheDocument()
+    expect(
+      screen.queryByRole("radiogroup", { name: "Image display" }),
+    ).not.toBeInTheDocument()
+  })
+
   it("offers Replace image for an external image that can't be adjusted", () => {
     render(
       <ThemeProvider theme={theme}>
