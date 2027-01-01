@@ -9,23 +9,25 @@ interface GetDateFilterDisplayEntriesResult {
   dateFilterDisplayEntries: DateFilterDisplayEntry[] | undefined
 }
 
+const parseDateFilterDate = (value: string): Date => {
+  const date = parseIsoDate(value)
+  if (!date) {
+    throw new RangeError(`Invalid ISO date: ${value}`)
+  }
+  return date
+}
+
 const formatDateFilterDateText = (
   dateStr: string,
   endDateStr?: string,
 ): string => {
-  const date = parseIsoDate(dateStr)
-  if (!date) {
-    throw new RangeError(`Invalid ISO date: ${dateStr}`)
-  }
+  const date = parseDateFilterDate(dateStr)
 
   if (!endDateStr) {
     return formatShortDate(date)
   }
 
-  const endDate = parseIsoDate(endDateStr)
-  if (!endDate) {
-    throw new RangeError(`Invalid ISO date: ${endDateStr}`)
-  }
+  const endDate = parseDateFilterDate(endDateStr)
 
   if (dateStr === endDateStr) {
     return formatShortDate(date)

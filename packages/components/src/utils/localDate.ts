@@ -1,19 +1,4 @@
-const MONTHS_SHORT = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-] as const
-
-const MONTHS_LONG = [
+export const MONTHS = [
   "January",
   "February",
   "March",
@@ -26,13 +11,10 @@ const MONTHS_LONG = [
   "October",
   "November",
   "December",
-] as const
+]
 
-// Strict ISO calendar date ("YYYY-MM-DD"): 4-digit year, 2-digit month, 2-digit
-// day. Rejects timestamps, single-digit fields, and trailing characters.
-const ISO_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/
-
-const pad2 = (value: number): string => String(value).padStart(2, "0")
+const padYear = (date: Date): string =>
+  String(date.getFullYear()).padStart(4, "0")
 
 export const createLocalDate = (
   year: number,
@@ -40,51 +22,27 @@ export const createLocalDate = (
   day: number,
 ): Date | null => {
   const date = new Date(0)
-  date.setHours(0, 0, 0, 0)
   date.setFullYear(year, monthIndex, day)
+  date.setHours(0, 0, 0, 0)
 
-  return date.getFullYear() === year &&
-    date.getMonth() === monthIndex &&
-    date.getDate() === day
-    ? date
-    : null
+  const isRealDate =
+    year > 0 && date.getMonth() === monthIndex && date.getDate() === day
+  return isRealDate ? date : null
 }
 
-// Parses "YYYY-MM-DD" as local midnight (unlike `new Date(str)` which parses as
-// UTC midnight) and rejects rolled-over calendar dates such as 2026-02-30.
 export const parseIsoDate = (value: string): Date | null => {
-  const match = ISO_DATE_RE.exec(value)
-  if (!match) {
-    return null
-  }
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
 
-  return createLocalDate(
-    Number(match[1]),
-    Number(match[2]) - 1,
-    Number(match[3]),
+  return (
+    match &&
+    createLocalDate(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
   )
 }
 
-export const formatIsoDate = (date: Date): string =>
-  `${String(date.getFullYear()).padStart(4, "0")}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`
-
 export const formatLongDate = (date: Date): string =>
-  `${date.getDate()} ${MONTHS_LONG[date.getMonth()]} ${date.getFullYear()}`
+  `${date.getDate()} ${MONTHS[date.getMonth()]} ${padYear(date)}`
 
 export const formatShortDate = (date: Date, includeYear = true): string => {
-  const dayMonth = `${date.getDate()} ${MONTHS_SHORT[date.getMonth()]}`
-  return includeYear ? `${dayMonth} ${date.getFullYear()}` : dayMonth
-}
-
-export const parseEnglishMonth = (token: string): number | null => {
-  const lower = token.toLowerCase()
-  for (let i = 0; i < MONTHS_SHORT.length; i++) {
-    if (
-      MONTHS_SHORT[i]?.toLowerCase() === lower ||
-      MONTHS_LONG[i]?.toLowerCase() === lower
-    ) {
-      return i
-    }
-  }
-  return null
+  const dayMonth = `${date.getDate()} ${MONTHS[date.getMonth()]?.slice(0, 3)}`
+  return includeYear ? `${dayMonth} ${padYear(date)}` : dayMonth
 }

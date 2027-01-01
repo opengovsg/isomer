@@ -9,7 +9,6 @@ import {
   TAG_CATEGORY_DISPLAY_OPTIONS,
   TAG_CATEGORY_TYPE,
 } from "~/types/constants"
-import { formatIsoDate } from "~/utils/localDate"
 
 import { withArgosModes } from "@isomer/storybook-config"
 
@@ -364,8 +363,8 @@ export const Blog: Story = {
 const STORYBOOK_MOCKED_DATE = "2025-08-09T12:00:00.000Z"
 const offsetDate = (days: number): string => {
   const date = new Date(STORYBOOK_MOCKED_DATE)
-  date.setDate(date.getDate() + days)
-  return formatIsoDate(date)
+  date.setUTCDate(date.getUTCDate() + days)
+  return date.toISOString().slice(0, 10)
 }
 
 const EVENT_DATE_FILTER_ID = "event-date-filter"

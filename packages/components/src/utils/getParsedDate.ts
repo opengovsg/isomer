@@ -1,85 +1,49 @@
-import { createLocalDate, parseEnglishMonth, parseIsoDate } from "./localDate"
+import { createLocalDate, MONTHS } from "./localDate"
 
-// Slash-delimited day/month/year ("dd/MM/yyyy"): exact 2-digit day and month
-// with 4-digit year, matching legacy content date strings.
-const SLASH_DATE_RE = /^(\d{2})\/(\d{2})\/(\d{4})$/
+const SUPPORTED_DATE_PATTERNS = [
+  /^(?<day>\d{1,2})\/(?<month>\d{1,2})\/(?<year>\d{1,4})\s*$/,
+  /^(?<day>\d{1,2}) (?<month>[a-z]+) (?<year>\d{1,4})\s*$/i,
+  /^(?<year>\d{1,4})-(?<month>\d{1,2})-(?<day>\d{1,2})\s*$/,
+]
 
-// Day followed by English short or full month name and 4-digit year
-// ("d MMM yyyy", "dd MMM yyyy", "d MMMM yyyy", "dd MMMM yyyy").
-const NAMED_MONTH_DATE_RE = /^(\d{1,2}) ([A-Za-z]+) (\d{4})$/
+const parseMonthIndex = (month = ""): number =>
+  /^\d/.test(month)
+    ? Number(month) - 1
+    : MONTHS.findIndex((name) =>
+        [name, name.slice(0, 3)].some(
+          (candidate) => candidate.toLowerCase() === month.toLowerCase(),
+        ),
+      )
 
-// ISO 8601 UTC timestamp with millisecond precision ("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'").
-// Captures each component so impossible calendar dates and out-of-range clock
-// values are rejected instead of rolling over in `new Date(str)`.
-const ISO_TIMESTAMP_RE =
-  /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})\.(\d{3})Z$/
+const parseUtcTimestamp = (dateString: string): Date | null => {
+  const instant = new Date(dateString)
+  const isSupportedTimestamp =
+    /^.{19}\.\d{1,3}Z\s*$/.test(dateString) &&
+    !Number.isNaN(instant.getTime()) &&
+    instant.toISOString().startsWith(dateString.slice(0, 19))
 
-const parseIsoTimestamp = (dateString: string): Date | null => {
-  const match = ISO_TIMESTAMP_RE.exec(dateString)
-  if (!match) {
+  if (!isSupportedTimestamp) {
     return null
   }
 
-  const year = Number(match[1])
-  const monthIndex = Number(match[2]) - 1
-  const day = Number(match[3])
-  const hours = Number(match[4])
-  const minutes = Number(match[5])
-  const seconds = Number(match[6])
-  const milliseconds = Number(match[7])
-
-  if (hours >= 24 || minutes >= 60 || seconds >= 60) {
-    return null
-  }
-
-  const date = new Date(0)
-  date.setUTCFullYear(year, monthIndex, day)
-  date.setUTCHours(hours, minutes, seconds, milliseconds)
-
-  return date.getUTCFullYear() === year &&
-    date.getUTCMonth() === monthIndex &&
-    date.getUTCDate() === day
-    ? date
-    : null
+  const currentOffsetMs = new Date().getTimezoneOffset() * 60 * 1000
+  const shifted = new Date(instant.getTime() - currentOffsetMs)
+  return new Date(shifted.toISOString().replace("Z", ""))
 }
 
 export const getParsedDate = (dateString: string): Date => {
-  const slashMatch = SLASH_DATE_RE.exec(dateString)
-  if (slashMatch) {
-    const parsed = createLocalDate(
-      Number(slashMatch[3]),
-      Number(slashMatch[2]) - 1,
-      Number(slashMatch[1]),
-    )
-    if (parsed) {
-      return parsed
-    }
-  }
-
-  const namedMatch = NAMED_MONTH_DATE_RE.exec(dateString)
-  if (namedMatch?.[2]) {
-    const monthIndex = parseEnglishMonth(namedMatch[2])
-    if (monthIndex !== null) {
-      const parsed = createLocalDate(
-        Number(namedMatch[3]),
-        monthIndex,
-        Number(namedMatch[1]),
+  for (const pattern of SUPPORTED_DATE_PATTERNS) {
+    const groups = pattern.exec(dateString)?.groups
+    if (groups) {
+      return (
+        createLocalDate(
+          Number(groups.year),
+          parseMonthIndex(groups.month),
+          Number(groups.day),
+        ) ?? new Date()
       )
-      if (parsed) {
-        return parsed
-      }
     }
   }
 
-  const isoDate = parseIsoDate(dateString)
-  if (isoDate) {
-    return isoDate
-  }
-
-  const isoTimestamp = parseIsoTimestamp(dateString)
-  if (isoTimestamp) {
-    return isoTimestamp
-  }
-
-  return new Date()
+  return parseUtcTimestamp(dateString) ?? new Date()
 }
