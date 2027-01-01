@@ -19,7 +19,7 @@ import { test } from "~e2e/test"
 import { RoleType } from "~prisma/generated/generatedEnums"
 
 const LOGO_FIXTURE = fileURLToPath(
-  new URL("../helpers/e2e-logo.png", import.meta.url),
+  new URL("../../helpers/e2e-logo.png", import.meta.url),
 )
 const LOGO_FILENAME = "e2e-logo.png"
 

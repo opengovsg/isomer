@@ -1,7 +1,10 @@
 import type { PageEditorPO } from "~e2e/helpers/page-editor.po"
 import crypto from "crypto"
 import { roleTag, TEST_EMAILS } from "~e2e/helpers/auth"
-import { seedFolderWithPage } from "~e2e/helpers/resource.factory"
+import {
+  DEFAULT_CALLOUT_BLOCK_LABEL,
+  seedFolderWithPage,
+} from "~e2e/helpers/resource.factory"
 import { provisionE2ESite } from "~e2e/helpers/site.factory"
 import { ensureUserOnboarded } from "~e2e/helpers/user.factory"
 import { test } from "~e2e/test"
@@ -36,9 +39,7 @@ const CONTENT_BLOCK_MATRIX_CASES: BlockMatrixCase[] = [
     name: "callout",
     pickerLabel: "Callout",
     assertRendered: async (editor) => {
-      await editor.expectPreviewContains(
-        "closing applications for this position",
-      )
+      await editor.expectPreviewContains(DEFAULT_CALLOUT_BLOCK_LABEL)
     },
   },
   {

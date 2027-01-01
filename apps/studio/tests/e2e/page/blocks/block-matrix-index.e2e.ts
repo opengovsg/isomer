@@ -2,6 +2,7 @@ import type { PageEditorPO } from "~e2e/helpers/page-editor.po"
 import crypto from "crypto"
 import { roleTag, TEST_EMAILS } from "~e2e/helpers/auth"
 import {
+  DEFAULT_CALLOUT_BLOCK_LABEL,
   seedFolderIndexPage,
   seedPageInFolder,
 } from "~e2e/helpers/resource.factory"
@@ -37,9 +38,7 @@ const BLOCK_MATRIX_CASES: BlockMatrixCase[] = [
       await editor.saveComplexBlock()
     },
     expectRendered: async (editor) => {
-      await editor.expectPreviewContains(
-        "closing applications for this position",
-      )
+      await editor.expectPreviewContains(DEFAULT_CALLOUT_BLOCK_LABEL)
     },
   },
 ]

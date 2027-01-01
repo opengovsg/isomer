@@ -1,7 +1,10 @@
 import type { PageEditorPO } from "~e2e/helpers/page-editor.po"
 import crypto from "crypto"
 import { roleTag, TEST_EMAILS } from "~e2e/helpers/auth"
-import { seedArticlePage } from "~e2e/helpers/resource.factory"
+import {
+  DEFAULT_CALLOUT_BLOCK_LABEL,
+  seedArticlePage,
+} from "~e2e/helpers/resource.factory"
 import { provisionE2ESite } from "~e2e/helpers/site.factory"
 import { ensureUserOnboarded } from "~e2e/helpers/user.factory"
 import { test } from "~e2e/test"
@@ -42,7 +45,7 @@ const DEFAULT_BLOCK_CASES: DefaultBlockCase[] = [
       await editor.saveComplexBlock()
     },
     expectRendered: (editor) =>
-      editor.expectPreviewContains("closing applications for this position"),
+      editor.expectPreviewContains(DEFAULT_CALLOUT_BLOCK_LABEL),
   },
   {
     label: "Quote",

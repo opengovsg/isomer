@@ -20,6 +20,9 @@ export const SEEDED_PROSE_BLOCK_LABEL = "Test block"
 
 export const SEEDED_CALLOUT_BLOCK_LABEL = "Test Callout content"
 
+export const DEFAULT_CALLOUT_BLOCK_LABEL =
+  "We’re closing applications for this position on Thursday, July 3rd. Make sure to apply by then."
+
 export const seedArticlePage = async ({
   siteId,
   pageTitle = "E2E Article Page",
