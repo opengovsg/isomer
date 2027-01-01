@@ -68,6 +68,7 @@ catalog:
   # v4 is pinned deliberately: the legacy egazette integration uses the v4 client API
   # (algoliasearch(appId, key).initIndex(name), index.saveObjects, index.deleteBy).
   # v5 changed the client API — do not "upgrade" this without reviewing egazette compatibility.
+  ai: ^7.1.17
   algoliasearch: ^4.27.0
   ajv: ^8.20.0
   autoprefixer: ^10.6.2
@@ -97,6 +98,7 @@ catalog:
   "@testing-library/react": ^16.3.3
   pino: ^10.4.0
   pino-pretty: ^13.2.0
+  p-retry: ^8.0.1
   postcss: ^8.5.32
   postcss-preset-env: ^11.6.3
   react-icons: ^5.7.0

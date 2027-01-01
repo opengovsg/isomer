@@ -8,7 +8,7 @@ import {
   useDisclosure,
 } from "@chakra-ui/react"
 import { and, isStringControl, rankWith, schemaMatches } from "@jsonforms/core"
-import { withJsonFormsControlProps } from "@jsonforms/react"
+import { useJsonForms, withJsonFormsControlProps } from "@jsonforms/react"
 import {
   FormErrorMessage,
   FormLabel,
@@ -21,6 +21,8 @@ import {
   IMAGE_ACCEPTED_MIME_TYPE_MAPPING,
   IMAGE_FIT,
 } from "@opengovsg/isomer-components"
+import { useMutation } from "@tanstack/react-query"
+import { get } from "lodash-es"
 import dynamic from "next/dynamic"
 import { useEffect, useRef, useState } from "react"
 import { AttachmentData } from "~/components/AttachmentData"
@@ -30,6 +32,7 @@ import { BRIEF_TOAST_SETTINGS } from "~/constants/toast"
 import { useOptionalEditorDrawerContext } from "~/contexts/useOptionalEditorDrawerContext"
 import { fetchImageBlob } from "~/features/editing-experience/components/ImageAdjustmentModal/useSaveImageAdjustment"
 import { pageOrLinkSchema } from "~/features/editing-experience/schema"
+import { useAiAltTextGenerationEnabled } from "~/hooks/useAiAltTextGenerationEnabled"
 import { useQueryParse } from "~/hooks/useQueryParse"
 import { useUploadLinkTarget } from "~/hooks/useUploadLinkTarget"
 import { MAX_IMG_FILE_SIZE_BYTES } from "~/lib/fileUpload"
@@ -40,11 +43,17 @@ import {
 } from "~/lib/imageBake"
 import { captureSiteEvent } from "~/lib/posthogCapture"
 import { generateAssetUrl } from "~/utils/generateAssetUrl"
+import { trpc } from "~/utils/trpc"
 
 import { useAdjustmentConfigForField } from "../../hooks/useAdjustmentConfigForField"
 import { useAssetUpload } from "../../hooks/useAssetUpload"
+import { AltTextSuggestion } from "./AltTextSuggestion"
 import { isManagedSiteAsset } from "./isManagedSiteAsset"
-import { getCustomErrorMessage } from "./utils"
+import {
+  getCustomErrorMessage,
+  getImageFieldPaths,
+  getSurroundingText,
+} from "./utils"
 
 // Covers the WebP VP8X flags and a PNG's acTL chunk, which sits before IDAT.
 const ANIMATION_SNIFF_BYTES = 64 * 1024
@@ -83,6 +92,43 @@ function JsonFormsImageControl({
 }: JsonFormsImageControlProps) {
   const { siteId, pageId, linkId } = useQueryParse(pageOrLinkSchema)
   const resourceId = (pageId ?? linkId) ? String(pageId ?? linkId) : undefined
+  const isAiAltTextGenerationEnabled = useAiAltTextGenerationEnabled(siteId)
+  const ctx = useJsonForms()
+
+  const { parentPath, altPath } = getImageFieldPaths(path)
+  const parentData = get(ctx.core?.data, parentPath) as
+    | Record<string, unknown>
+    | undefined
+
+  const utils = trpc.useUtils()
+  const altTextRequest = useRef<AbortController | null>(null)
+  const {
+    mutate: generateAltText,
+    reset: resetAltText,
+    isPending: isGeneratingAltText,
+    isSuccess: hasAltText,
+    isError: hasAltTextFailed,
+    data: altTextResult,
+  } = useMutation({
+    mutationFn: (
+      input: Parameters<typeof utils.client.ai.generateAltText.mutate>[0],
+    ) => {
+      // A newer upload replaces the in-flight suggestion. The observer only
+      // keeps the latest mutation, and aborting stops the previous request.
+      altTextRequest.current?.abort()
+      const controller = new AbortController()
+      altTextRequest.current = controller
+      return utils.client.ai.generateAltText.mutate(input, {
+        signal: controller.signal,
+      })
+    },
+  })
+  const altText = hasAltText ? altTextResult.altText : undefined
+  const dismissAltText = () => {
+    resetAltText()
+    altTextRequest.current?.abort()
+    altTextRequest.current = null
+  }
   const {
     isOpen: isAdjustmentModalOpen,
     onOpen: onAdjustmentModalOpen,
@@ -284,6 +330,20 @@ function JsonFormsImageControl({
               file,
             }
           }
+          if (!isAiAltTextGenerationEnabled) {
+            return
+          }
+          // Suggestions only apply on a page whose image field has a sibling alt.
+          if (!pageId || !altPath) {
+            return
+          }
+
+          generateAltText({
+            siteId,
+            pageId,
+            src,
+            surroundingText: getSurroundingText(parentData),
+          })
         })
         .catch(() => {
           toast({
@@ -373,6 +433,7 @@ function JsonFormsImageControl({
               handleChange(path, undefined)
               if (currentAdjustment) handleChange(siblingPath, undefined)
               uploadedOriginalRef.current = null
+              dismissAltText()
             }}
           />
           {canAdjust && (
@@ -452,6 +513,17 @@ function JsonFormsImageControl({
           </Box>
         )
       )}
+      <AltTextSuggestion
+        isGenerating={isGeneratingAltText}
+        suggestion={altText}
+        hasFailed={hasAltTextFailed}
+        onApply={() => {
+          if (!altPath || !altText) return
+          handleChange(altPath, altText)
+          dismissAltText()
+        }}
+        onDismiss={dismissAltText}
+      />
       {!!errors && (
         <FormErrorMessage>
           {label} {getCustomErrorMessage(errors)}
