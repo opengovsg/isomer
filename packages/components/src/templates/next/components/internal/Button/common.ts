@@ -7,9 +7,9 @@ export const buttonStyles = tv({
   variants: {
     variant: {
       solid:
-        "focus-visible:bg-utility-highlight focus-visible:text-base-content-strong focus-visible:transition-none",
+        "[&:where(:focus-visible)]:bg-utility-highlight [&:where(:focus-visible)]:text-base-content-strong [&:where(:focus-visible)]:transition-none",
       outline:
-        "focus-visible:bg-utility-highlight focus-visible:text-base-content-strong focus-visible:transition-none",
+        "[&:where(:focus-visible)]:bg-utility-highlight [&:where(:focus-visible)]:text-base-content-strong [&:where(:focus-visible)]:transition-none",
       unstyled: "",
     },
     colorScheme: {

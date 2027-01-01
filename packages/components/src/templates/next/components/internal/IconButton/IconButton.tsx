@@ -17,7 +17,7 @@ const iconButtonStyles = tv({
   variants: {
     variant: {
       clear:
-        "bg-transparent active:bg-base-canvas-backdrop/80 hover:bg-base-canvas-backdrop/50 focus-visible:bg-utility-highlight focus-visible:text-base-content-strong focus-visible:transition-none",
+        "bg-transparent active:bg-base-canvas-backdrop/80 hover:bg-base-canvas-backdrop/50 [&:where(:focus-visible)]:bg-utility-highlight [&:where(:focus-visible)]:text-base-content-strong [&:where(:focus-visible)]:transition-none",
     },
     isDisabled: {
       true: "cursor-not-allowed",
