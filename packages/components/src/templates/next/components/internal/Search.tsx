@@ -31,8 +31,8 @@ const fieldGroupStyles = tv({
 
 interface SearchFieldProps {
   placeholder?: string
-  value?: string
-  onChange?: (value: string) => void
+  value: string
+  onChange: (value: string) => void
   isDisabled?: boolean
   isInvalid?: boolean
   "aria-label"?: string
@@ -51,7 +51,7 @@ interface SearchFieldProps {
 export function SearchField({
   classNames,
   placeholder,
-  value = "",
+  value,
   onChange,
   isDisabled = false,
   isInvalid = false,
@@ -60,10 +60,10 @@ export function SearchField({
   const inputRef = useRef<HTMLInputElement>(null)
   const [isFocusWithin, setIsFocusWithin] = useState(false)
   const { focusProps } = useFocusRing()
-  const isEmpty = value.length === 0
+  const isEmpty = !value || value.length === 0
 
   const handleClear = () => {
-    onChange?.("")
+    onChange("")
     inputRef.current?.focus()
   }
 
@@ -98,7 +98,7 @@ export function SearchField({
           ref={inputRef}
           type="search"
           value={value}
-          onChange={(event) => onChange?.(event.target.value)}
+          onChange={(event) => onChange(event.target.value)}
           disabled={isDisabled}
           aria-invalid={isInvalid || undefined}
           aria-label={ariaLabel}

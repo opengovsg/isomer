@@ -14,8 +14,9 @@ const fieldGroupOf = (input: HTMLElement) => {
 
 describe("SearchField", () => {
   it("uses only the field group focus indicator", () => {
-    // Arrange
-    const { getByRole } = render(<SearchField aria-label="Search" />)
+    const { getByRole } = render(
+      <SearchField aria-label="Search" value="" onChange={vi.fn()} />,
+    )
     const input = getByRole("searchbox")
     const fieldGroup = input.parentElement
 
@@ -26,10 +27,8 @@ describe("SearchField", () => {
 
     const unfocusedBoxShadow = getComputedStyle(fieldGroup).boxShadow
 
-    // Act
     fireEvent.focus(input)
 
-    // Assert
     expect(["transparent", "rgba(0, 0, 0, 0)"]).toContain(
       getComputedStyle(input).outlineColor,
     )
@@ -70,7 +69,12 @@ describe("SearchField", () => {
   it("disables the input and paints the disabled field group", () => {
     // Arrange
     const { getByRole } = render(
-      <SearchField aria-label="Search" isDisabled value="gazette" />,
+      <SearchField
+        aria-label="Search"
+        value="gazette"
+        onChange={vi.fn()}
+        isDisabled
+      />,
     )
     const input = getByRole("searchbox")
     const fieldGroup = fieldGroupOf(input)
@@ -84,7 +88,9 @@ describe("SearchField", () => {
 
   it("marks the input invalid and paints the invalid field group", () => {
     // Arrange
-    const { getByRole } = render(<SearchField aria-label="Search" isInvalid />)
+    const { getByRole } = render(
+      <SearchField aria-label="Search" value="" onChange={vi.fn()} isInvalid />,
+    )
     const input = getByRole("searchbox")
     const fieldGroup = fieldGroupOf(input)
 
@@ -98,7 +104,7 @@ describe("SearchField", () => {
   it("keeps the field group focused when tabbing from the input to clear", async () => {
     // Arrange
     const { getByRole } = render(
-      <SearchField aria-label="Search" value="gazette" />,
+      <SearchField aria-label="Search" value="gazette" onChange={vi.fn()} />,
     )
     const input = getByRole("searchbox")
     const clear = getByRole("button", { name: "Clear search field" })
