@@ -29,6 +29,7 @@ export const LinkButton = ({
         {...props}
         className={twMerge(
           buttonStyles({ variant, size, className, colorScheme }),
+          "focus-visible:outline-0",
           className,
         )}
         isExternal={isExternalLink}
@@ -44,6 +45,7 @@ export const LinkButton = ({
       {...props}
       className={twMerge(
         buttonStyles({ variant, size, className, colorScheme }),
+        "focus-visible:outline-0",
         className,
       )}
     />
