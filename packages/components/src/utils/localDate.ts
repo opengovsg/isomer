@@ -39,6 +39,9 @@ export const parseIsoDate = (value: string): Date | null => {
   )
 }
 
+export const parseIsoDateOrDateTime = (value: string): Date =>
+  parseIsoDate(value) ?? new Date(value)
+
 export const formatLongDate = (date: Date): string =>
   `${date.getDate()} ${MONTHS[date.getMonth()]} ${padYear(date)}`
 

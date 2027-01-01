@@ -1,7 +1,7 @@
 import type { DateFilterDisplayEntry } from "~/interfaces/internal/DateFilter"
 import type { ArticlePagePageProps, CollectionPagePageProps } from "~/types"
 import { isDateFilter } from "~/types/page"
-import { formatShortDate, parseIsoDate } from "~/utils/localDate"
+import { formatShortDate, parseIsoDateOrDateTime } from "~/utils/localDate"
 
 import { buildDateFilterStatusLabels } from "./buildDateFilterStatusLabels"
 
@@ -10,8 +10,8 @@ interface GetDateFilterDisplayEntriesResult {
 }
 
 const parseDateFilterDate = (value: string): Date => {
-  const date = parseIsoDate(value)
-  if (!date) {
+  const date = parseIsoDateOrDateTime(value)
+  if (Number.isNaN(date.getTime())) {
     throw new RangeError(`Invalid ISO date: ${value}`)
   }
   return date
@@ -29,7 +29,7 @@ const formatDateFilterDateText = (
 
   const endDate = parseDateFilterDate(endDateStr)
 
-  if (dateStr === endDateStr) {
+  if (date.toDateString() === endDate.toDateString()) {
     return formatShortDate(date)
   }
 
