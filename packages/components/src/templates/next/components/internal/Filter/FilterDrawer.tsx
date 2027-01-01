@@ -4,6 +4,7 @@ import { useButton } from "@react-aria/button"
 import { useFocusRing } from "@react-aria/focus"
 import { mergeProps } from "@react-aria/utils"
 import { useEffect, useId, useRef, useState } from "react"
+import { flushSync } from "react-dom"
 import { BiChevronDown, BiX } from "react-icons/bi"
 import { useScrollLock } from "usehooks-ts"
 import { tv } from "~/lib/tv"
@@ -266,52 +267,58 @@ const FilterDrawerContent = ({
 
 const CLOSE_TRANSITION_MS = 300
 
-const forceReflow = (element: HTMLElement) => element.getBoundingClientRect()
+const drawerStyles = tv({
+  base: "h-full max-h-none w-full max-w-none translate-y-full outline-none transition-transform duration-300 backdrop:bg-black/25 backdrop:opacity-0 backdrop:transition-opacity backdrop:duration-300 backdrop:ease-linear lg:hidden",
+  variants: {
+    isVisible: {
+      true: "translate-y-0 backdrop:opacity-100",
+    },
+  },
+})
 
 export const FilterDrawer = (props: FilterDrawerProps): JSX.Element | null => {
   const { isOpen, onOpen } = props
   const titleId = useId()
   const dialogRef = useRef<HTMLDialogElement>(null)
-  const [isMounted, setIsMounted] = useState(isOpen)
+  const triggerRef = useRef<HTMLElement | null>(null)
+  const [hasEntered, setHasEntered] = useState(false)
   useScrollLock({ autoLock: isOpen })
 
-  if (isOpen && !isMounted) setIsMounted(true)
-
   useEffect(() => {
-    const dialog = dialogRef.current
-    if (!dialog) return
-
     if (!isOpen) {
       const timeout = setTimeout(() => {
-        dialog.close()
-        setIsMounted(false)
+        flushSync(() => setHasEntered(false))
+        triggerRef.current?.focus({ preventScroll: true })
       }, CLOSE_TRANSITION_MS)
       return () => clearTimeout(timeout)
     }
 
-    if (!dialog.open) dialog.showModal()
+    const dialog = dialogRef.current
+    if (!dialog) return
+
+    if (!dialog.open) {
+      triggerRef.current = dialog.ownerDocument.activeElement as HTMLElement
+      dialog.showModal()
+    }
     dialog.focus()
-    forceReflow(dialog)
-    dialog.dataset.visible = ""
+    dialog.getBoundingClientRect()
+    setHasEntered(true)
     const closeWhenHidden = new ResizeObserver(() => {
       if (dialog.offsetWidth === 0) onOpen(false)
     })
     closeWhenHidden.observe(dialog)
 
-    return () => {
-      closeWhenHidden.disconnect()
-      delete dialog.dataset.visible
-    }
+    return () => closeWhenHidden.disconnect()
   }, [isOpen, onOpen])
 
-  if (!isMounted) return null
+  if (!isOpen && !hasEntered) return null
 
   return (
     <dialog
       ref={dialogRef}
       tabIndex={-1}
       aria-labelledby={titleId}
-      className="h-full max-h-none w-full max-w-none translate-y-full bg-transparent outline-none transition-transform duration-300 ease-in-out backdrop:bg-black/25 backdrop:opacity-0 backdrop:transition-opacity backdrop:duration-300 backdrop:ease-linear data-[visible]:translate-y-0 data-[visible]:backdrop:opacity-100 lg:hidden"
+      className={drawerStyles({ isVisible: isOpen && hasEntered })}
       onClick={(event) => {
         if (event.target === event.currentTarget) onOpen(false)
       }}
@@ -319,9 +326,8 @@ export const FilterDrawer = (props: FilterDrawerProps): JSX.Element | null => {
         event.preventDefault()
         onOpen(false)
       }}
-      onClose={() => onOpen(false)}
     >
-      <div className="flex h-full w-full flex-col overflow-y-auto overscroll-contain bg-white">
+      <div className="flex h-full flex-col overflow-y-auto overscroll-contain bg-white">
         <div className="mx-6 flex items-center justify-between border-b border-b-divider-medium pb-3 pt-12 md:mx-10">
           <h2
             id={titleId}
