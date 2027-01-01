@@ -10,19 +10,14 @@ const parseMonthIndex = (month = ""): number =>
   /^\d/.test(month)
     ? Number(month) - 1
     : MONTHS.findIndex((name) =>
-        [name, name.slice(0, 3)].some(
+        [name, name.slice(0, 3), name.slice(0, 1)].some(
           (candidate) => candidate.toLowerCase() === month.toLowerCase(),
         ),
       )
 
 const parseUtcTimestamp = (dateString: string): Date | null => {
   const instant = new Date(dateString)
-  const isSupportedTimestamp =
-    /^.{19}\.\d{1,3}Z\s*$/.test(dateString) &&
-    !Number.isNaN(instant.getTime()) &&
-    instant.toISOString().startsWith(dateString.slice(0, 19))
-
-  if (!isSupportedTimestamp) {
+  if (Number.isNaN(instant.getTime()) || instant.toISOString() !== dateString) {
     return null
   }
 
