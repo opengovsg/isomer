@@ -2245,22 +2245,27 @@ describe("TableBubbleMenu", () => {
     await activateTableBubbleMenu(findByRole)
     expect(await findByText("Delete row")).toBeTruthy()
 
-    // Act
-    act(() => {
-      const outside = document.createElement("button")
-      outside.type = "button"
-      outside.textContent = "outside"
-      document.body.appendChild(outside)
-      editor.view.dom.dispatchEvent(
-        new FocusEvent("blur", { bubbles: true, relatedTarget: outside }),
-      )
-      outside.focus()
-    })
+    const outside = document.createElement("button")
+    outside.type = "button"
+    outside.textContent = "outside"
+    document.body.appendChild(outside)
 
-    // Assert
-    await waitFor(() => {
-      expect(queryByText("Delete row")).toBeNull()
-    })
+    try {
+      // Act
+      act(() => {
+        editor.view.dom.dispatchEvent(
+          new FocusEvent("blur", { bubbles: true, relatedTarget: outside }),
+        )
+        outside.focus()
+      })
+
+      // Assert
+      await waitFor(() => {
+        expect(queryByText("Delete row")).toBeNull()
+      })
+    } finally {
+      outside.remove()
+    }
   })
 
   it("stays hidden while a cell drag-select is in progress, then shows after it commits", async () => {

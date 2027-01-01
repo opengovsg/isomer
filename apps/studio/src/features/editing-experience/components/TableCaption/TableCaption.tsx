@@ -1,78 +1,184 @@
 import type { Editor } from "@tiptap/react"
-import { Flex, Icon, Text, Tooltip, useDisclosure } from "@chakra-ui/react"
-import { Button, IconButton } from "@opengovsg/design-system-react"
-import { useSyncExternalStore } from "react"
-import { BiExpand, BiPencil, BiRevision } from "react-icons/bi"
-import { TableSettingsModal } from "~/features/editing-experience/components/TableSettingsModal/TableSettingsModal"
+import { chakra, Flex, Icon, Text, Tooltip } from "@chakra-ui/react"
+import { IconButton, Switch } from "@opengovsg/design-system-react"
+import { TextSelection } from "@tiptap/pm/state"
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react"
+import { BiExpand, BiRevision, BiSolidErrorCircle } from "react-icons/bi"
 import {
   getExpandedTablePos,
   setTableEditorExpanded,
   subscribeTableEditorExpanded,
 } from "~/features/editing-experience/utils/expandTableEditor"
 
-import { isPlaceholderTableCaption } from "./utils"
+import {
+  areTableCaptionErrorsRevealed,
+  subscribeTableCaptionErrors,
+} from "./captionValidation"
+import {
+  isEmptyTableCaption,
+  isPlaceholderTableCaption,
+  normalizeTableCaption,
+} from "./utils"
+
+export const TABLE_CAPTION_PLACEHOLDER =
+  "Describe this table for screen readers"
+export const TABLE_CAPTION_ERROR = "Add a caption, e.g. Fees for 2026 intake."
 
 export interface TableCaptionProps {
   caption: string
+  showCaption: boolean
   onCaptionChange: (caption: string) => void
+  onShowCaptionChange: (showCaption: boolean) => void
   onResetColumnWidths?: () => void
   editor: Editor
   getPos: () => number | undefined
 }
 
+const syncTextareaSize = (
+  textarea: HTMLTextAreaElement,
+  value: string,
+): void => {
+  if (textarea.value !== value) textarea.value = value
+  if (textarea.clientWidth === 0) return
+  textarea.style.height = "auto"
+  textarea.style.height = `${textarea.scrollHeight}px`
+}
+
+const useUncontrolledAutosizeTextarea = (value: string) => {
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
+  useLayoutEffect(() => {
+    const textarea = textareaRef.current
+    if (!textarea) return
+    syncTextareaSize(textarea, value)
+    let lastWidth = textarea.clientWidth
+    const observer = new ResizeObserver(() => {
+      if (textarea.clientWidth === lastWidth) {
+        return
+      }
+      lastWidth = textarea.clientWidth
+      syncTextareaSize(textarea, value)
+    })
+    observer.observe(textarea)
+    if (textarea.parentElement) observer.observe(textarea.parentElement)
+    return () => observer.disconnect()
+  }, [value])
+  return textareaRef
+}
+
 export const TableCaption = ({
   caption,
+  showCaption,
   onCaptionChange,
+  onShowCaptionChange,
   onResetColumnWidths,
   editor,
   getPos,
 }: TableCaptionProps) => {
-  const {
-    isOpen: isTableSettingsModalOpen,
-    onOpen: onTableSettingsModalOpen,
-    onClose: onTableSettingsModalClose,
-  } = useDisclosure()
+  const switchId = useId()
+  const errorId = useId()
+  const normalizedCaption = normalizeTableCaption(caption)
+  const [lastEditedCaption, setLastEditedCaption] = useState<string | null>(
+    null,
+  )
+  const isUntouchedLegacyDefault =
+    lastEditedCaption !== normalizedCaption &&
+    isPlaceholderTableCaption(normalizedCaption)
+  const value = isUntouchedLegacyDefault ? "" : normalizedCaption
+  const textareaRef = useUncontrolledAutosizeTextarea(value)
 
-  const hasCaption = !isPlaceholderTableCaption(caption)
   const expanded = useSyncExternalStore(
     (listener) => subscribeTableEditorExpanded(editor, listener),
     () => getExpandedTablePos(editor) !== null,
     () => false,
   )
+  const errorsRevealed = useSyncExternalStore(
+    (listener) => subscribeTableCaptionErrors(editor, listener),
+    () => areTableCaptionErrorsRevealed(editor),
+    () => false,
+  )
+  const [isFlagged, setIsFlagged] = useState(false)
+  const showError =
+    isEmptyTableCaption(caption) && (errorsRevealed || isFlagged)
+
+  const moveIntoFirstCell = () => {
+    const pos = getPos()
+    if (typeof pos !== "number") return
+    editor.commands.focus(
+      TextSelection.near(editor.state.doc.resolve(pos + 1)).from,
+    )
+  }
 
   return (
-    <>
+    <Flex direction="column" gap="0.5rem" pb="0.75rem" w="100%">
       <Flex align="center" justify="space-between" gap="0.25rem" w="100%">
-        <Text
+        <chakra.textarea
+          ref={textareaRef}
           flex="1"
           minW={0}
-          textStyle="caption-2"
-          color={hasCaption ? "base.content.default" : "base.content.medium"}
-          whiteSpace="normal"
-          wordBreak="break-word"
-        >
-          {caption}
-        </Text>
-        <Flex align="center" gap="0.5rem" flexShrink={0}>
-          <Button
-            variant="clear"
-            size="xs"
-            leftIcon={
-              <Icon
-                as={BiPencil}
-                color="interaction.links.default"
-                boxSize="1rem"
-              />
+          rows={1}
+          resize="none"
+          overflow="hidden"
+          bg="transparent"
+          outline="none"
+          cursor="pointer"
+          _focus={{
+            cursor: "text",
+            boxShadow: "focus",
+          }}
+          textStyle="body-2"
+          color="base.content.default"
+          _placeholder={{ color: "base.content.medium" }}
+          aria-label="Table caption"
+          aria-required={
+            isEmptyTableCaption(caption) || !isUntouchedLegacyDefault
+          }
+          aria-invalid={showError || undefined}
+          aria-describedby={showError ? errorId : undefined}
+          placeholder={TABLE_CAPTION_PLACEHOLDER}
+          defaultValue={value}
+          onBlur={() => {
+            if (isEmptyTableCaption(caption)) setIsFlagged(true)
+          }}
+          onChange={(event) => {
+            const nextCaption = normalizeTableCaption(event.target.value)
+            if (event.target.value !== nextCaption) {
+              event.target.value = nextCaption
             }
-            color="interaction.links.default"
-            textStyle="caption-1"
-            padding="0.5rem"
-            flexShrink={0}
-            onClick={onTableSettingsModalOpen}
-            aria-label={hasCaption ? "Edit table caption" : "Add table caption"}
-          >
-            {hasCaption ? "Edit caption" : "Add caption"}
-          </Button>
+            setLastEditedCaption(nextCaption)
+            if (isEmptyTableCaption(nextCaption)) setIsFlagged(true)
+            onCaptionChange(nextCaption)
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== "Enter" || event.nativeEvent.isComposing) {
+              return
+            }
+            event.preventDefault()
+            moveIntoFirstCell()
+          }}
+        />
+        <Flex align="center" gap="0.5rem" flexShrink={0}>
+          <Flex align="center" gap="0.5rem" px="0.5rem">
+            <Text
+              as="label"
+              htmlFor={switchId}
+              textStyle="body-2"
+              color="base.content.default"
+            >
+              Show caption
+            </Text>
+            <Switch
+              id={switchId}
+              size="sm"
+              isChecked={showCaption}
+              onChange={(event) => onShowCaptionChange(event.target.checked)}
+            />
+          </Flex>
           {onResetColumnWidths && (
             <Tooltip label="Reset column width" hasArrow>
               <IconButton
@@ -114,16 +220,18 @@ export const TableCaption = ({
           )}
         </Flex>
       </Flex>
-
-      {/* Unmount while closed so defaultValues match the caption at open time. */}
-      {isTableSettingsModalOpen && (
-        <TableSettingsModal
-          caption={caption}
-          isOpen
-          onClose={onTableSettingsModalClose}
-          onSave={onCaptionChange}
-        />
+      {showError && (
+        <Flex id={errorId} align="center" gap="0.5rem">
+          <Icon
+            as={BiSolidErrorCircle}
+            boxSize="1rem"
+            color="utility.feedback.critical"
+          />
+          <Text textStyle="body-2" color="utility.feedback.critical">
+            {TABLE_CAPTION_ERROR}
+          </Text>
+        </Flex>
       )}
-    </>
+    </Flex>
   )
 }

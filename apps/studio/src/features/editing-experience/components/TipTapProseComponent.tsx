@@ -19,6 +19,8 @@ import { DeleteBlockModal } from "./DeleteBlockModal"
 import { DiscardChangesModal } from "./DiscardChangesModal"
 import { DrawerHeader } from "./Drawer/DrawerHeader"
 import { TiptapTextEditor } from "./form-builder/renderers/TipTapEditor"
+import { revealEmptyTableCaptions } from "./TableCaption/captionValidation"
+import { normalizeTableCaptionsInContent } from "./TableCaption/utils"
 
 interface TipTapComponentProps {
   content: ProseProps
@@ -172,12 +174,24 @@ function TipTapProseComponent({ content }: TipTapComponentProps) {
               <Button
                 w="100%"
                 onClick={() => {
-                  setSavedPageState(previewPageState)
+                  if (revealEmptyTableCaptions()) return
+                  const updatedBlocks = Array.from(previewPageState.content)
+                  const currentBlock = updatedBlocks[currActiveIdx]
+                  if (currentBlock) {
+                    updatedBlocks[currActiveIdx] =
+                      normalizeTableCaptionsInContent(currentBlock)
+                  }
+                  const nextPageState = {
+                    ...previewPageState,
+                    content: updatedBlocks,
+                  }
+                  setSavedPageState(nextPageState)
+                  setPreviewPageState(nextPageState)
                   mutate(
                     {
                       pageId,
                       siteId,
-                      content: JSON.stringify(previewPageState),
+                      content: JSON.stringify(nextPageState),
                     },
                     {
                       onSuccess: () => {

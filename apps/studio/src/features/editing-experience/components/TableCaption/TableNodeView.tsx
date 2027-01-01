@@ -21,6 +21,7 @@ export const TableNodeView = ({
   editor,
 }: NodeViewProps) => {
   const caption = (node.attrs.caption as string | undefined) ?? ""
+  const showCaption = node.attrs.showCaption !== false
   const columnCount = TableMap.get(node).width
   const widths = storedColumnWidths(node, columnCount)
   // Widths before the current drag. undefined when no drag is in progress.
@@ -74,13 +75,18 @@ export const TableNodeView = ({
       display="flex"
       flexDirection="column"
       w="100%"
+      my="0.75rem"
       minW={0}
     >
       <Box contentEditable={false}>
         <TableCaption
           caption={caption}
+          showCaption={showCaption}
           onCaptionChange={(nextCaption) =>
             updateAttributes({ caption: nextCaption })
+          }
+          onShowCaptionChange={(nextShowCaption) =>
+            updateAttributes({ showCaption: nextShowCaption })
           }
           onResetColumnWidths={
             editor.isEditable && widths

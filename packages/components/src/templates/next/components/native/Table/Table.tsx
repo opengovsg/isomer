@@ -2,6 +2,7 @@ import type { TableProps } from "~/interfaces"
 import { useId } from "react"
 import { getTableCellBackgroundColorCss } from "~/constants/tableCellBackgroundColor"
 import { tv } from "~/lib/tv"
+import { getHtmlAsPlainText } from "~/utils/getTextAsHtml"
 
 import { BaseParagraph } from "../../internal/BaseParagraph"
 import { Divider } from "../Divider"
@@ -27,6 +28,27 @@ const tableStyles = tv({
   },
 })
 
+// sr-only goes on the text: an sr-only <caption> still takes 1px in Chrome,
+// which splits the table's collapsed top border into two lines.
+const captionStyles = tv({
+  slots: {
+    base: "",
+    // overflow-wrap:anywhere, unlike break-words, lets a long unbroken caption
+    // shrink below its min-content width so authored column widths still hold.
+    text: "prose-label-md-regular text-base-content-subtle [overflow-wrap:anywhere] [&:not(:last-child)]:mb-0",
+  },
+  variants: {
+    isVisible: {
+      // max-width, not a definite 100cqw width: a definite caption width
+      // becomes the table's minimum and stretches narrow authored tables.
+      true: {
+        base: "sticky left-0 max-w-[100vw] pb-4 text-left supports-[width:1cqw]:max-w-[100cqw]",
+      },
+      false: { text: "sr-only" },
+    },
+  },
+})
+
 const tableCellStyles = tv({
   base: "max-w-40 break-words border border-base-divider-medium px-4 py-3 align-top [&_li]:mb-4 [&_li]:mt-0 [&_li]:pl-1 [&_ol]:mt-0 [&_ol]:ps-5 [&_ul]:mt-0 [&_ul]:ps-5",
   variants: {
@@ -41,32 +63,46 @@ const tableCellStyles = tv({
 })
 
 export const Table = ({
-  attrs: { caption, columnWidths },
+  attrs: { caption, showCaption = true, columnWidths },
   content,
   site,
 }: TableProps) => {
-  const tableDescriptionId = useId()
+  const captionId = useId()
   const layout = resolveTableLayout(content, columnWidths)
   const authorWidth = layout.kind === "author"
+  const captionClasses = captionStyles({ isVisible: showCaption })
+  const captionName = getHtmlAsPlainText(caption).trim()
+  const hasCaptionName = captionName !== ""
 
   return (
-    <div className="flex flex-col gap-4 [&:not(:first-child)]:mt-7">
-      <BaseParagraph
-        id={tableDescriptionId}
-        content={caption}
-        className="prose-label-md-regular text-base-content-subtle [&:not(:last-child)]:mb-0"
-      />
-      <div className="overflow-x-auto" tabIndex={0}>
+    <div className="[&:not(:first-child)]:mt-7">
+      <div
+        className="overflow-x-auto [container-type:inline-size]"
+        role={hasCaptionName ? "region" : undefined}
+        aria-labelledby={hasCaptionName ? captionId : undefined}
+        tabIndex={0}
+      >
         <table
           className={tableStyles({
             isFixedLayout: layout.kind !== "auto",
             authorWidth,
           })}
-          aria-describedby={tableDescriptionId}
           style={
             layout.kind === "author" ? { width: layout.tableWidth } : undefined
           }
         >
+          <caption id={captionId} className={captionClasses.base()}>
+            {showCaption ? (
+              <BaseParagraph
+                content={caption}
+                className={captionClasses.text()}
+              />
+            ) : (
+              // Hidden captions stay readable, but links inside them would
+              // otherwise remain in the tab order after sr-only clipping.
+              <p className={captionClasses.text()}>{captionName}</p>
+            )}
+          </caption>
           {layout.kind !== "auto" && (
             <colgroup>
               {layout.columnWidths.map((width, index) => (
