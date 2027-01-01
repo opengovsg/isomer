@@ -1,6 +1,9 @@
 import { useRouter } from "next/router"
 import { useEffect } from "react"
 
+export const ROUTE_CHANGE_ABORT_MESSAGE =
+  "Error to abort router route change. Ignore this!"
+
 interface UseNavigationEffectProps {
   isOpen?: boolean
   isDirty?: boolean
@@ -21,7 +24,7 @@ export const useNavigationEffect = ({
         callback(url)
         router.events.emit("routeChangeError")
         // oxlint-disable-next-line @typescript-eslint/only-throw-error
-        throw "Error to abort router route change. Ignore this!"
+        throw ROUTE_CHANGE_ABORT_MESSAGE
       }
     }
 
