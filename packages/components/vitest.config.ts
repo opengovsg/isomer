@@ -59,7 +59,7 @@ export default defineConfig({
                 // iframe default. Fixed overlays (drawers, modals) add no in-flow
                 // height and get clipped, so give the body a viewport's worth.
                 // 720 matches the fallback height in viewport-size.mjs.
-                argosCSS: "body:has([role='dialog']) { min-height: 720px; }",
+                argosCSS: "body:has(dialog[open]) { min-height: 720px; }",
               }),
             ],
             optimizeDeps: {
