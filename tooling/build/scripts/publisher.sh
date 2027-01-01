@@ -56,6 +56,8 @@ REPO_TGZ="isomer.tar.zst"
 STORE_TGZ="isomer-pnpm-store.tar.zst"
 TEMPLATE_DEPS_TGZ="isomer-template-deps.tar.zst"
 COMPONENTS_DIST_TGZ="isomer-components-dist.tar.zst"
+ISOMER_DEPLOY_KEY_PARAM="/codebuild/isomer-deploy-key"
+GITHUB_KNOWN_HOST="[ssh.github.com]:443 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl"
 
 # Cloning the repository
 echo "Cloning central repository..."
@@ -89,7 +91,23 @@ else
     cd isomer/
   else
     echo "Branch cache miss; cloning from GitHub (branch=$ISOMER_BUILD_REPO_BRANCH)"
-    git clone --depth 1 --branch "$ISOMER_BUILD_REPO_BRANCH" https://github.com/opengovsg/isomer.git
+    DEPLOY_KEY_FILE=$(mktemp)
+    # `set -e` skips the rm below if the clone fails.
+    trap 'rm -f "$DEPLOY_KEY_FILE"' EXIT
+    if aws ssm get-parameter --name "$ISOMER_DEPLOY_KEY_PARAM" --with-decryption \
+      --query Parameter.Value --output text >"$DEPLOY_KEY_FILE"; then
+      KNOWN_HOSTS_FILE=$(mktemp)
+      echo "$GITHUB_KNOWN_HOST" >"$KNOWN_HOSTS_FILE"
+      # Port 443: CodeBuild already reaches GitHub over HTTPS.
+      GIT_SSH_COMMAND="ssh -i $DEPLOY_KEY_FILE -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$KNOWN_HOSTS_FILE" \
+        git clone --depth 1 --branch "$ISOMER_BUILD_REPO_BRANCH" ssh://git@ssh.github.com:443/opengovsg/isomer.git
+    else
+      # Only works while opengovsg/isomer is public.
+      echo "Deploy key unavailable; cloning anonymously"
+      git clone --depth 1 --branch "$ISOMER_BUILD_REPO_BRANCH" https://github.com/opengovsg/isomer.git
+    fi
+    # Later steps run third-party install scripts.
+    rm -f "$DEPLOY_KEY_FILE"
     cd isomer/
     # Checkout specific branch
     echo "Checking out branch..."
