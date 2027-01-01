@@ -1,0 +1,10 @@
+# Applied via PIP_CONSTRAINT to the Inspector action in aws_deploy.yml, which
+# otherwise installs the newest boto3. Regenerate the whole set together:
+#   pip install --dry-run --ignore-installed --only-binary=:all: --python-version 3.12 --target /tmp/x --report - boto3
+boto3==1.45.1
+botocore==1.45.1
+jmespath==1.1.0
+python-dateutil==4.0.0
+s3transfer==0.19.4
+tzdata==2026.6
+urllib3==2.8.1

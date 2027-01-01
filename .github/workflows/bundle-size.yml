@@ -13,6 +13,9 @@ on:
   pull_request:
     types: [opened, synchronize]
 
+permissions:
+  contents: read
+
 jobs:
   optimize_ci:
     runs-on: ubuntu-latest # or whichever runner you use for your CI
@@ -28,6 +31,9 @@ jobs:
   # Detect which areas changed so components-bundle-size can opt out when irrelevant.
   changes:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read # dorny/paths-filter lists the PR's files via the API
     outputs:
       components: ${{ steps.filter.outputs.components }}
     steps:

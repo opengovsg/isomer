@@ -12,6 +12,9 @@ on:
 env:
   LOG_LEVEL: silent
 
+permissions:
+  contents: read
+
 jobs:
   optimize_ci:
     runs-on: ubuntu-latest # or whichever runner you use for your CI
@@ -26,6 +29,9 @@ jobs:
   # Detect which areas changed so dependent jobs can opt out when irrelevant.
   changes:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read # dorny/paths-filter lists the PR's files via the API
     outputs:
       template_or_components: ${{ steps.filter.outputs.template_or_components }}
       studio: ${{ steps.filter.outputs.studio }}
@@ -375,39 +381,14 @@ jobs:
 
       - name: Upload test results
         if: ${{ !cancelled() }}
-        id: upload-test-results
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           # Unique per run+feature so that re-runs and parallel jobs don't collide.
-          name: e2e-test-results-${{ github.run_id }}-${{ matrix.feature }}
+          # post-pr-comment.yml finds these artifacts by this name.
+          name: e2e-test-results-${{ github.run_id }}-${{ github.event.pull_request.number || 'push' }}-${{ matrix.feature }}
           path: apps/studio/tests/e2e/test-results
           retention-days: 7
           if-no-files-found: warn
-
-      # Posting a PR comment requires write access, but GitHub restricts
-      # GITHUB_TOKEN to read-only for `pull_request` events from forks — no
-      # `permissions:` declaration overrides this. The actual comment is posted
-      # by post-pr-comment.yml, which uses a `workflow_run` trigger and runs in
-      # the base-repo context where write access is available. We pass the PR
-      # number and artifact URL through a small artifact because the two
-      # workflows run in separate contexts and can't share environment variables.
-      - name: Save E2E comment metadata
-        if: ${{ !cancelled() && github.event_name == 'pull_request' && steps.upload-test-results.outputs.artifact-url != '' }}
-        run: |
-          mkdir -p /tmp/e2e-metadata
-          echo "${{ github.event.pull_request.number }}" > /tmp/e2e-metadata/pr-number.txt
-          echo "${{ steps.upload-test-results.outputs.artifact-url }}" > "/tmp/e2e-metadata/artifact-url-${{ matrix.feature }}.txt"
-
-      # Named per feature: with several jobs running in parallel, uploading a
-      # single shared "e2e-comment-metadata" name from every matrix job would collide.
-      - name: Upload E2E comment metadata
-        if: ${{ !cancelled() && github.event_name == 'pull_request' && steps.upload-test-results.outputs.artifact-url != '' }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: e2e-comment-metadata-${{ matrix.feature }}
-          path: /tmp/e2e-metadata/
-          retention-days: 1
-          if-no-files-found: error
 
   docker-build:
     name: Docker build

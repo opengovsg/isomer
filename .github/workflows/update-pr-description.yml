@@ -39,8 +39,6 @@ jobs:
         with:
           sparse-checkout: .github/scripts
 
-      # Download happens before PR resolution now: the resolution step below
-      # wants base-ref.txt from this artifact as an optional tie-breaker.
       - name: Download PR breakdown metadata
         id: download
         # Absent if pr-breakdown was skipped (Graphite optimizer) or wasn't a
@@ -54,22 +52,8 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           run-id: ${{ github.event.workflow_run.id }}
 
-      # Does NOT trust pr-number.txt (there isn't one) or base-ref.txt as the
-      # source of truth for which PR to edit: everything this job's own
-      # (possibly forked, possibly attacker-modified) pr-breakdown.yml run wrote is
-      # untrusted. head_sha/head_repository/head_branch instead come from the
-      # workflow_run event payload itself, populated by GitHub's own
-      # infrastructure — a fork can't forge these by editing its workflow.
-      #
-      # Filtering on open PRs from that exact fork+branch, then verifying the
-      # exact head commit, can still legitimately return more than one match
-      # (e.g. Graphite stacked PRs briefly sharing a head commit, or the same
-      # branch opened against two different base branches). base-ref.txt is
-      # used ONLY to break that tie: it can never redirect to an unrelated
-      # PR, because the candidate set is already constrained to PRs from this
-      # exact fork+branch+commit — something only this run's own author could
-      # have produced. If it doesn't resolve to exactly one PR, skip rather
-      # than guess.
+      # pr-number.txt is untrusted; find-triggering-pr.cjs checks it against the
+      # workflow_run payload.
       - name: Resolve PR from trusted workflow_run head ref
         id: pr
         if: steps.download.outcome == 'success'
@@ -78,40 +62,9 @@ jobs:
           result-encoding: string
           script: |
             const fs = require("fs")
-            const headSha = context.payload.workflow_run.head_sha
-            const headRepo = context.payload.workflow_run.head_repository
-            const headBranch = context.payload.workflow_run.head_branch
-            if (!headSha || !headRepo?.owner?.login || !headBranch) {
-              core.warning("Missing workflow_run head metadata; skipping.")
-              return ""
-            }
-            const headRef = `${headRepo.owner.login}:${headBranch}`
-            const { data: pulls } = await github.rest.pulls.list({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              state: "open",
-              head: headRef,
-            })
-            let matches = pulls.filter((p) => p.head.sha === headSha)
-            if (matches.length > 1) {
-              let claimedBase = ""
-              try {
-                claimedBase = fs
-                  .readFileSync("/tmp/pr-breakdown-metadata/base-ref.txt", "utf8")
-                  .trim()
-              } catch {}
-              if (claimedBase) {
-                const narrowed = matches.filter((p) => p.base.ref === claimedBase)
-                if (narrowed.length === 1) matches = narrowed
-              }
-            }
-            if (matches.length !== 1) {
-              core.warning(
-                `Expected exactly 1 open PR for ${headRef}@${headSha}, found ${matches.length}; skipping.`,
-              )
-              return ""
-            }
-            return String(matches[0].number)
+            const findTriggeringPr = require("./.github/scripts/find-triggering-pr.cjs")
+            const claimedNumber = fs.readFileSync("/tmp/pr-breakdown-metadata/pr-number.txt", "utf8")
+            return findTriggeringPr({ github, context, core, claimedNumber })
 
       - name: Fetch current PR description
         if: steps.pr.outputs.result != ''

@@ -5,12 +5,13 @@ concurrency:
   cancel-in-progress: true
 
 on:
-  push:
-    branches:
-      - uat
   release:
     types:
       - released # we should deploy to `uat` on every release so that the environment will stay up to date
+
+permissions:
+  contents: read
+  id-token: write # the called workflows can't be granted more than this
 
 jobs:
   deploy_uat:
