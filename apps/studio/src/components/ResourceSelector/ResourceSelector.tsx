@@ -6,6 +6,7 @@ import { Suspense, useMemo } from "react"
 import { useSearchQuery } from "~/hooks/useSearchQuery"
 import { ResourceType } from "~prisma/generated/generatedEnums"
 
+import { ResourceItemSkeleton } from "./ResourceItem"
 import {
   LoadingResourceItemsResults,
   SuspendableContent,
@@ -60,13 +61,21 @@ const SuspensableResourceSelector = ({
   showSelectedResourcePreview = true,
   searchQuery,
   isLoading,
-  matchedResources,
+  matchedResourcePages,
   clearSearchValue,
+  searchPagination,
 }: ResourceSelectorProps & {
   searchQuery: string
   isLoading: boolean
-  matchedResources: SearchResultResource[]
+  matchedResourcePages: SearchResultResource[][]
   clearSearchValue: () => void
+  searchPagination: Pick<
+    ReturnType<typeof useSearchQuery>,
+    | "fetchNextPage"
+    | "hasNextPage"
+    | "isFetchingNextPage"
+    | "isFetchNextPageError"
+  >
 }) => {
   const isSearchQueryEmpty: boolean = searchQuery.trim().length === 0
   const hasAdditionalLeftPadding: boolean = isSearchQueryEmpty
@@ -93,19 +102,25 @@ const SuspensableResourceSelector = ({
     hasAncestryError,
     isRetryingAncestry,
     retryAncestry,
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
+    isFetchingAncestry,
+    ...browsePagination
   } = useResourceQuery({
     siteId,
     moveDest,
     parentDest,
     isResourceHighlighted,
     showOnlyContainers: interactionType === "move",
-    resourceIds: isSearchQueryEmpty
+    searchResultIdPages: isSearchQueryEmpty
       ? undefined
-      : matchedResources.map((resource) => resource.id),
+      : matchedResourcePages.map((page) => page.map(({ id }) => id)),
   })
+
+  const {
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
+  } = isSearchQueryEmpty ? browsePagination : searchPagination
 
   const {
     isResourceIdHighlighted,
@@ -218,6 +233,18 @@ const SuspensableResourceSelector = ({
       >
         {renderedHeader}
         {renderedContent}
+        {isFetchingAncestry && resourceItemsWithAncestryStack && (
+          <ResourceItemSkeleton />
+        )}
+        {isFetchNextPageError && (
+          <Text
+            role="alert"
+            textStyle="caption-2"
+            pl={hasAdditionalLeftPadding ? "2.25rem" : "1rem"}
+          >
+            We couldn't load more results. Try again.
+          </Text>
+        )}
         {hasNextPage && !hasAncestryError && (
           <Button
             variant="link"
@@ -259,8 +286,12 @@ export const ResourceSelector = (props: ResourceSelectorProps) => {
     setSearchValue,
     debouncedSearchTerm: searchQuery,
     isLoading,
-    matchedResources,
+    matchedResourcePages,
     clearSearchValue,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
   } = useSearchQuery({
     siteId: String(props.siteId),
     resourceTypes,
@@ -281,8 +312,14 @@ export const ResourceSelector = (props: ResourceSelectorProps) => {
           {...props}
           searchQuery={searchQuery}
           isLoading={isLoading}
-          matchedResources={matchedResources}
+          matchedResourcePages={matchedResourcePages}
           clearSearchValue={clearSearchValue}
+          searchPagination={{
+            fetchNextPage,
+            hasNextPage,
+            isFetchingNextPage,
+            isFetchNextPageError,
+          }}
         />
       </Suspense>
     </VStack>
