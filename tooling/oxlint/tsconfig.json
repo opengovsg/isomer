@@ -4,6 +4,6 @@
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true
   },
-  "include": ["plugin/**/*.ts"],
+  "include": ["base.ts", "oxlint.config.ts", "plugin/**/*.ts"],
   "exclude": ["node_modules"]
 }

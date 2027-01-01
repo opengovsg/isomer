@@ -6,8 +6,7 @@
   "type": "module",
   "exports": {
     ".": "./package.json",
-    "./base": "./base.json",
-    "./base.json": "./base.json",
+    "./base": "./base.ts",
     "./plugin": "./plugin/index.ts"
   },
   "scripts": {
