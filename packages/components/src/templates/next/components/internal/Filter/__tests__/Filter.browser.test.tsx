@@ -7,7 +7,7 @@ import {
   within,
 } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
-import { userEvent } from "vitest/browser"
+import { page, userEvent } from "vitest/browser"
 import { TAG_CATEGORY_TYPE } from "~/types/constants"
 
 import { Filter } from "../Filter"
@@ -209,5 +209,67 @@ describe("Filter", () => {
 
     // Assert
     expect(within(reopened).getByLabelText("From")).toHaveProperty("value", "")
+  })
+
+  it("keeps the drawer open when clicking the margin beside its header", async () => {
+    // Arrange
+    renderDateFilter()
+    const dialog = await openMobileDrawer()
+
+    // Act
+    await userEvent.click(dialog, { position: { x: 5, y: 80 } })
+
+    // Assert
+    expect(dialog).toHaveProperty("open", true)
+  })
+
+  it("stays open when reopened before the close transition ends", async () => {
+    // Arrange
+    renderDateFilter()
+    const dialog = await openMobileDrawer()
+
+    // Act
+    fireEvent.click(dialog)
+    fireEvent.click(screen.getByRole("button", { name: /filter results/i }))
+    await new Promise((resolve) => window.setTimeout(resolve, 400))
+
+    // Assert
+    expect(screen.getByRole("dialog", { name: "Filters" })).toHaveProperty(
+      "open",
+      true,
+    )
+  })
+
+  it("locks page scroll only while the drawer is open", async () => {
+    // Arrange
+    renderDateFilter()
+
+    // Act
+    const dialog = await openMobileDrawer()
+    const overflowWhileOpen = document.body.style.overflow
+    fireEvent.click(dialog)
+
+    // Assert
+    expect(overflowWhileOpen).toBe("hidden")
+    expect(document.body.style.overflow).toBe("")
+  })
+
+  it("closes the drawer when the viewport grows to desktop width", async () => {
+    // Arrange
+    renderDateFilter()
+    await openMobileDrawer()
+
+    try {
+      // Act
+      await page.viewport(1280, 800)
+
+      // Assert
+      await waitFor(() => {
+        expect(document.querySelector("dialog")).toBeNull()
+      })
+      expect(document.body.style.overflow).toBe("")
+    } finally {
+      await page.viewport(414, 896)
+    }
   })
 })

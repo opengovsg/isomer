@@ -3,8 +3,9 @@
 import { useButton } from "@react-aria/button"
 import { useFocusRing } from "@react-aria/focus"
 import { mergeProps } from "@react-aria/utils"
-import { useEffect, useRef, useState } from "react"
-import { BiChevronDown } from "react-icons/bi"
+import { useEffect, useId, useRef, useState } from "react"
+import { BiChevronDown, BiX } from "react-icons/bi"
+import { useScrollLock } from "usehooks-ts"
 import { tv } from "~/lib/tv"
 import { twMerge } from "~/lib/twMerge"
 import {
@@ -16,8 +17,8 @@ import { focusRing } from "~/utils/tailwind"
 import type { AppliedFilter, FilterProps } from "../../../types/Filter"
 import { Button } from "../Button"
 import { Checkbox, CheckboxGroup } from "../Checkbox"
+import { IconButton } from "../IconButton"
 import { DateFilterControls } from "./DateFilterControls"
-import { FilterDialog } from "./FilterDialog"
 import { getFilterPanelIdSuffix } from "./filterPanelIdSuffix"
 import { filterChevronStyles } from "./filterStyles"
 
@@ -263,12 +264,80 @@ const FilterDrawerContent = ({
   )
 }
 
-export const FilterDrawer = (props: FilterDrawerProps): JSX.Element => {
+const CLOSE_TRANSITION_MS = 300
+
+const forceReflow = (element: HTMLElement) => element.getBoundingClientRect()
+
+export const FilterDrawer = (props: FilterDrawerProps): JSX.Element | null => {
   const { isOpen, onOpen } = props
+  const titleId = useId()
+  const dialogRef = useRef<HTMLDialogElement>(null)
+  const [isMounted, setIsMounted] = useState(isOpen)
+  useScrollLock({ autoLock: isOpen })
+
+  if (isOpen && !isMounted) setIsMounted(true)
+
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (!dialog) return
+
+    if (!isOpen) {
+      const timeout = setTimeout(() => {
+        dialog.close()
+        setIsMounted(false)
+      }, CLOSE_TRANSITION_MS)
+      return () => clearTimeout(timeout)
+    }
+
+    if (!dialog.open) dialog.showModal()
+    dialog.focus()
+    forceReflow(dialog)
+    dialog.dataset.visible = ""
+    const closeWhenHidden = new ResizeObserver(() => {
+      if (dialog.offsetWidth === 0) onOpen(false)
+    })
+    closeWhenHidden.observe(dialog)
+
+    return () => {
+      closeWhenHidden.disconnect()
+      delete dialog.dataset.visible
+    }
+  }, [isOpen, onOpen])
+
+  if (!isMounted) return null
 
   return (
-    <FilterDialog isOpen={isOpen} onClose={() => onOpen(false)}>
-      <FilterDrawerContent {...props} key={String(isOpen)} />
-    </FilterDialog>
+    <dialog
+      ref={dialogRef}
+      tabIndex={-1}
+      aria-labelledby={titleId}
+      className="h-full max-h-none w-full max-w-none translate-y-full bg-transparent outline-none transition-transform duration-300 ease-in-out backdrop:bg-black/25 backdrop:opacity-0 backdrop:transition-opacity backdrop:duration-300 backdrop:ease-linear data-[visible]:translate-y-0 data-[visible]:backdrop:opacity-100 lg:hidden"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onOpen(false)
+      }}
+      onCancel={(event) => {
+        event.preventDefault()
+        onOpen(false)
+      }}
+      onClose={() => onOpen(false)}
+    >
+      <div className="flex h-full w-full flex-col overflow-y-auto overscroll-contain bg-white">
+        <div className="mx-6 flex items-center justify-between border-b border-b-divider-medium pb-3 pt-12 md:mx-10">
+          <h2
+            id={titleId}
+            className="prose-title-lg-medium text-base-content-medium"
+          >
+            Filters
+          </h2>
+          <IconButton
+            icon={BiX}
+            onPress={() => onOpen(false)}
+            aria-label="Close filter menu"
+          />
+        </div>
+
+        <FilterDrawerContent {...props} key={String(isOpen)} />
+      </div>
+    </dialog>
   )
 }

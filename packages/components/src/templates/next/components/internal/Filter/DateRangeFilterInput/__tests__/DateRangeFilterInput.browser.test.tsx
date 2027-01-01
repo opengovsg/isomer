@@ -115,20 +115,17 @@ describe("DateRangeFilterInput", () => {
     })
   })
 
-  it("stops Escape from bubbling so a parent dialog does not close", () => {
+  it("prevents the Escape default so a parent dialog does not close", () => {
     // Arrange
-    const onParentKeyDown = vi.fn()
-    render(
-      <div onKeyDown={onParentKeyDown}>
-        <DateRangeFilterInput value={undefined} onChange={vi.fn()} />
-      </div>,
-    )
+    renderDateRangeFilterInput({ value: undefined, onChange: vi.fn() })
 
     // Act
-    fireEvent.keyDown(getFromInput(), { key: "Escape" })
+    const isDefaultAllowed = fireEvent.keyDown(getFromInput(), {
+      key: "Escape",
+    })
 
     // Assert
-    expect(onParentKeyDown).not.toHaveBeenCalled()
+    expect(isDefaultAllowed).toBe(false)
   })
 
   it("commits again after an invalid range is corrected", () => {

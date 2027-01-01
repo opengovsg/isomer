@@ -90,11 +90,9 @@ export const DateRangeFilterInput = ({
     commitIfValid({ nextStart: start, nextEnd })
   }
 
-  // Native date pickers close on Escape. Stop bubbling so a parent dialog
-  // (the mobile filter drawer) does not close at the same time.
-  const stopEscapeFromBubbling = (event: React.KeyboardEvent) => {
+  const keepParentDialogOpenOnEscape = (event: React.KeyboardEvent) => {
     if (event.key === "Escape") {
-      event.stopPropagation()
+      event.preventDefault()
     }
   }
 
@@ -118,7 +116,7 @@ export const DateRangeFilterInput = ({
           max={end || undefined}
           placeholder={DATE_PLACEHOLDER}
           onChange={handleStartChange}
-          onKeyDown={stopEscapeFromBubbling}
+          onKeyDown={keepParentDialogOpenOnEscape}
           className={dateRangeInputFieldStyles({
             isInvalid: !!validationError,
           })}
@@ -141,7 +139,7 @@ export const DateRangeFilterInput = ({
           min={start || undefined}
           placeholder={DATE_PLACEHOLDER}
           onChange={handleEndChange}
-          onKeyDown={stopEscapeFromBubbling}
+          onKeyDown={keepParentDialogOpenOnEscape}
           className={dateRangeInputFieldStyles({
             isInvalid: !!validationError,
           })}
