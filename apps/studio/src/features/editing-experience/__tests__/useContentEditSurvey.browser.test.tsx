@@ -3,10 +3,8 @@ import type { PropsWithChildren } from "react"
 import { act, render, renderHook } from "@testing-library/react"
 import { createStore, Provider } from "jotai"
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import {
-  EditorDrawerProvider,
-  useEditorDrawerContext,
-} from "~/contexts/EditorDrawerContext"
+import { EditorDrawerProvider } from "~/contexts/EditorDrawerContext"
+import { useEditorDrawerContext } from "~/contexts/useEditorDrawerContext"
 import { ResourceType } from "~prisma/generated/generatedEnums"
 
 import { hasContentEditAtom } from "../atoms"
@@ -14,11 +12,9 @@ import {
   LEFT_EDITOR_AFTER_EDITING_EVENT,
   PUBLISHED_AFTER_EDITING_EVENT,
 } from "../constants"
-import {
-  useContentEditTracker,
-  useFireContentEditSurveyEvent,
-  useLeftEditorSurveyTracker,
-} from "../hooks/useContentEditSurvey"
+import { useContentEditTracker } from "../hooks/useContentEditSurvey/useContentEditTracker"
+import { useFireContentEditSurveyEvent } from "../hooks/useContentEditSurvey/useFireContentEditSurveyEvent"
+import { useLeftEditorSurveyTracker } from "../hooks/useContentEditSurvey/useLeftEditorSurveyTracker"
 
 const trackEventMock = vi.hoisted(() => vi.fn())
 vi.mock("@intercom/messenger-js-sdk", () => ({ trackEvent: trackEventMock }))

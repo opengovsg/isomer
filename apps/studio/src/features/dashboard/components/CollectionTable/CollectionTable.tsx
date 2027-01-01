@@ -12,12 +12,13 @@ import { TableHeader } from "~/components/Datatable"
 import { Datatable } from "~/components/Datatable/Datatable"
 import { EmptyTablePlaceholder } from "~/components/Datatable/EmptyTablePlaceholder"
 import { LiveStatusBadges } from "~/components/LiveStatusBadges"
+import { SortMenu } from "~/components/SortMenu"
 import { useTablePagination } from "~/hooks/useTablePagination"
 import { trpc } from "~/utils/trpc"
 import { ResourceType } from "~prisma/generated/generatedEnums"
 
 import type { CollectionTableData } from "./types"
-import { ResourceSortMenu } from "../ResourceTable/ResourceSortMenu"
+import { RESOURCE_TABLE_SORT_OPTIONS } from "../ResourceTable/constants"
 import { TitleCell } from "../ResourceTable/TitleCell"
 import { CollectionTableMenu } from "./CollectionTableMenu"
 
@@ -141,7 +142,8 @@ export const CollectionTable = ({
           {totalRowCount} {totalRowCount === 1 ? "item" : "items"}
         </Text>
 
-        <ResourceSortMenu
+        <SortMenu
+          options={RESOURCE_TABLE_SORT_OPTIONS}
           value={sortOption}
           onChange={(option) => {
             setSortOption(option)

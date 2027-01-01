@@ -1,10 +1,12 @@
 import { TRPCError } from "@trpc/server"
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { deleteFile } from "~/lib/s3"
+import { deleteFile, listObjectKeys } from "~/lib/s3"
 
 import {
   deleteAssetsByUrl,
+  deriveBakeKey,
   doAllFileKeysBelongToSite,
+  getAssetFolder,
   getContentDispositionForKey,
   getContentTypeFromKey,
   getFileKey,
@@ -16,6 +18,7 @@ import {
 vi.mock("~/lib/s3", () => ({
   deleteFile: vi.fn().mockResolvedValue(undefined),
   isNotFoundError: vi.fn().mockReturnValue(false),
+  listObjectKeys: vi.fn().mockResolvedValue([]),
 }))
 
 describe("asset.service", () => {
@@ -394,9 +397,36 @@ describe("asset.service", () => {
     })
   })
 
+  describe("getAssetFolder", () => {
+    it("should return the folder of an asset key", () => {
+      // Arrange / Act
+      const folder = getAssetFolder(
+        "36/11111111-1111-1111-1111-111111111111/a.png",
+      )
+
+      // Assert
+      expect(folder).toBe("36/11111111-1111-1111-1111-111111111111/")
+    })
+
+    it("should refuse a key without a folder, which would list the whole bucket", () => {
+      // Arrange / Act / Assert
+      expect(() => getAssetFolder("a.png")).toThrow("Not an asset key")
+    })
+
+    it("should refuse a key whose folder is not an asset folder", () => {
+      // Arrange / Act / Assert
+      expect(() => getAssetFolder("36/not-a-uuid/a.png")).toThrow(
+        "Not an asset key",
+      )
+    })
+  })
+
   describe("deleteAssetsByUrl", () => {
     beforeEach(() => {
       vi.clearAllMocks()
+      vi.mocked(listObjectKeys).mockImplementation(({ Prefix }) =>
+        Promise.resolve([`${Prefix}original.png`]),
+      )
     })
 
     // Matches NEXT_PUBLIC_S3_ASSETS_DOMAIN_NAME in .env.test.
@@ -419,9 +449,74 @@ describe("asset.service", () => {
         { url: urls[0], key: `36/${UUID_1}/a.png`, success: true },
         { url: urls[1], key: `37/${UUID_2}/b.png`, success: true },
       ])
-      // .png is an optimizable format, so each key also deletes its .webp
-      // and .avif derivatives alongside the original: 3 calls per key.
-      expect(deleteFile).toHaveBeenCalledTimes(6)
+      expect(deleteFile).toHaveBeenCalledTimes(2)
+    })
+
+    it("should mark every object in the asset's folder as deleted, whatever its extension's case", async () => {
+      // Arrange
+      vi.mocked(listObjectKeys).mockResolvedValueOnce([
+        `36/${UUID_1}/Photo.JPG`,
+        `36/${UUID_1}/Photo.webp`,
+        `36/${UUID_1}/Photo.avif`,
+      ])
+
+      // Act
+      await deleteAssetsByUrl([
+        `https://${ASSET_DOMAIN}/36/${UUID_1}/Photo.JPG`,
+      ])
+
+      // Assert
+      expect(listObjectKeys).toHaveBeenCalledWith(
+        expect.objectContaining({ Prefix: `36/${UUID_1}/` }),
+      )
+      expect(vi.mocked(deleteFile).mock.calls.map(([{ Key }]) => Key)).toEqual(
+        expect.arrayContaining([
+          `36/${UUID_1}/Photo.JPG`,
+          `36/${UUID_1}/Photo.webp`,
+          `36/${UUID_1}/Photo.avif`,
+        ]),
+      )
+      expect(deleteFile).toHaveBeenCalledTimes(3)
+    })
+
+    it("should succeed when the original is already gone but its renditions remain", async () => {
+      // Arrange
+      vi.mocked(listObjectKeys).mockResolvedValueOnce([
+        `36/${UUID_1}/a.webp`,
+        `36/${UUID_1}/a.avif`,
+      ])
+
+      // Act
+      const results = await deleteAssetsByUrl([
+        `https://${ASSET_DOMAIN}/36/${UUID_1}/a.png`,
+      ])
+
+      // Assert
+      expect(results[0]).toMatchObject({ success: true })
+      expect(vi.mocked(deleteFile).mock.calls.map(([{ Key }]) => Key)).toEqual([
+        `36/${UUID_1}/a.webp`,
+        `36/${UUID_1}/a.avif`,
+      ])
+    })
+
+    it("should report the asset as not found when its folder is empty", async () => {
+      // Arrange
+      vi.mocked(listObjectKeys).mockResolvedValueOnce([])
+      const url = `https://${ASSET_DOMAIN}/36/${UUID_1}/a.png`
+
+      // Act
+      const results = await deleteAssetsByUrl([url])
+
+      // Assert
+      expect(results).toEqual([
+        {
+          url,
+          key: `36/${UUID_1}/a.png`,
+          success: false,
+          error: "Asset not found",
+        },
+      ])
+      expect(deleteFile).not.toHaveBeenCalled()
     })
 
     it("should report failure for an invalid URL without calling deleteFile", async () => {
@@ -671,6 +766,107 @@ describe("asset.service", () => {
         new TRPCError({
           code: "BAD_REQUEST",
           message: "SVG failed to parse as valid XML",
+        }),
+      )
+    })
+  })
+
+  describe("deriveBakeKey", () => {
+    const UUID = "11111111-1111-1111-1111-111111111111"
+    // Leaf keeps the uploader's filename ("source") + a fresh UUID.
+    const BAKE_UUID_PATTERN =
+      /^36\/11111111-1111-1111-1111-111111111111\/source-[0-9a-f-]{36}\.jpeg$/i
+
+    it("should mint a server leaf preserving the source folder and original filename", () => {
+      // Arrange
+      const src = `/36/${UUID}/source.png`
+      const originalKey = `36/${UUID}/source.png`
+      const siteId = 36
+      const ext = "jpeg"
+
+      // Act
+      const key1 = deriveBakeKey({ src, originalKey, ext, siteId })
+      const key2 = deriveBakeKey({ src, originalKey, ext, siteId })
+
+      // Assert — same folder + original name, different leaves
+      expect(key1).toMatch(BAKE_UUID_PATTERN)
+      expect(key2).toMatch(BAKE_UUID_PATTERN)
+      expect(key1).not.toEqual(key2)
+      expect(
+        key1.startsWith("36/11111111-1111-1111-1111-111111111111/source-"),
+      ).toBe(true)
+    })
+
+    it("derives the leaf name from the original, not a previous bake (no accumulation)", () => {
+      // Re-edit: src is a prior bake, but the name comes from the true original.
+      const key = deriveBakeKey({
+        src: `/36/${UUID}/source-${UUID}.png`,
+        originalKey: `36/${UUID}/source.png`,
+        ext: "png",
+        siteId: 36,
+      })
+      expect(key).toMatch(
+        /^36\/11111111-1111-1111-1111-111111111111\/source-[0-9a-f-]{36}\.png$/i,
+      )
+    })
+
+    it("falls back to 'image' for a legacy baked originalKey with no recoverable name", () => {
+      const key = deriveBakeKey({
+        src: `/36/${UUID}/baked-${UUID}.png`,
+        originalKey: `36/${UUID}/baked-${UUID}.png`,
+        ext: "png",
+        siteId: 36,
+      })
+      expect(key).toMatch(
+        /^36\/11111111-1111-1111-1111-111111111111\/image-[0-9a-f-]{36}\.png$/i,
+      )
+    })
+
+    it("should use the correct extension from input", () => {
+      // Arrange
+      const src = `/36/${UUID}/source.png`
+      const originalKey = `36/${UUID}/source.png`
+      const siteId = 36
+
+      // Act
+      const keyJpeg = deriveBakeKey({ src, originalKey, ext: "jpeg", siteId })
+      const keyPng = deriveBakeKey({ src, originalKey, ext: "png", siteId })
+      const keyWebp = deriveBakeKey({ src, originalKey, ext: "webp", siteId })
+
+      // Assert
+      expect(keyJpeg).toMatch(/\.jpeg$/)
+      expect(keyPng).toMatch(/\.png$/)
+      expect(keyWebp).toMatch(/\.webp$/)
+    })
+
+    it("should throw BAD_REQUEST for invalid source URL", () => {
+      // Arrange
+      const src = "/invalid-path"
+      const originalKey = "invalid-path"
+      const siteId = 36
+      const ext = "jpeg"
+
+      // Act & Assert
+      expect(() => deriveBakeKey({ src, originalKey, ext, siteId })).toThrow(
+        new TRPCError({
+          code: "BAD_REQUEST",
+          message: "Invalid image source URL",
+        }),
+      )
+    })
+
+    it("should throw FORBIDDEN for source from different site", () => {
+      // Arrange — source belongs to siteId 99, but we're deriving for siteId 36
+      const src = `/99/${UUID}/source.png`
+      const originalKey = `99/${UUID}/source.png`
+      const siteId = 36
+      const ext = "jpeg"
+
+      // Act & Assert
+      expect(() => deriveBakeKey({ src, originalKey, ext, siteId })).toThrow(
+        new TRPCError({
+          code: "FORBIDDEN",
+          message: "Image source does not belong to this site",
         }),
       )
     })

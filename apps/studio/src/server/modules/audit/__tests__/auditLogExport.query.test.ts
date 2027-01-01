@@ -625,6 +625,50 @@ describe("auditLogExport.query", () => {
       )
     })
 
+    it.each([
+      {
+        isMainPoc: true,
+        description: "Marked poc@agency.gov.sg as a main point of contact",
+      },
+      {
+        isMainPoc: false,
+        description: "Unmarked poc@agency.gov.sg as a main point of contact",
+      },
+    ])(
+      "describes a main POC change for a PermissionUpdate (isMainPoc: $isMainPoc)",
+      async ({ isMainPoc, description }) => {
+        const { site } = await setupSite()
+        const actor = await setupUser({ email: "admin@agency.gov.sg" })
+        const target = await setupUser({ email: "poc@agency.gov.sg" })
+
+        await insertAuditLog({
+          eventType: AuditLogEvent.PermissionUpdate,
+          userId: actor.id,
+          siteId: site.id,
+          delta: {
+            before: {
+              userId: target.id,
+              role: RoleType.Admin,
+              isMainPoc: !isMainPoc,
+            },
+            after: { userId: target.id, role: RoleType.Admin, isMainPoc },
+          },
+          createdAt: new Date("2024-03-14T02:00:00Z"),
+        })
+
+        const rows = await getActivityReportRows({
+          siteId: site.id,
+          auditLogDateRange,
+        })
+
+        const updateRows = rows.filter(
+          (r) => r['"Event type"'] === AuditLogEvent.PermissionUpdate,
+        )
+        expect(updateRows).toHaveLength(1)
+        expect(updateRows[0]?.Description).toBe(description)
+      },
+    )
+
     // Semantic change (ported from main, PR #2612): internal-team exclusion is
     // by membership in the `IsomerAdmin` table, not by an `@open.gov.sg` email
     // suffix.
@@ -850,6 +894,34 @@ describe("auditLogExport.query", () => {
       expect(rows[0]?.['"Event type"']).toBe(AuditLogEvent.AuditLogExportCreate)
       expect(rows[0]?.Description).toBe(
         "Audit log export requested for [2024-02-01,2024-03-01) (Activity)",
+      )
+    })
+
+    it("renders an AssetCreate description from the uploaded key", async () => {
+      // Arrange
+      const { site } = await setupSite()
+      const editor = await setupUser({ email: "uploader@agency.gov.sg" })
+      await insertAuditLog({
+        eventType: AuditLogEvent.AssetCreate,
+        userId: editor.id,
+        siteId: site.id,
+        delta: {
+          before: null,
+          after: { s3Key: `${site.id}/uuid/annual-report.pdf` },
+        },
+        createdAt: new Date("2024-03-14T02:00:00Z"),
+      })
+
+      // Act
+      const rows = await getActivityReportRows({
+        siteId: site.id,
+        auditLogDateRange,
+      })
+
+      // Assert
+      expect(rows).toHaveLength(1)
+      expect(rows[0]?.Description).toBe(
+        `Asset "${site.id}/uuid/annual-report.pdf" uploaded`,
       )
     })
 

@@ -29,10 +29,11 @@ import { KeyStatistics } from "../components/complex/KeyStatistics"
 import { LogoCloud } from "../components/complex/LogoCloud"
 import { Map } from "../components/complex/Map"
 import { Steps } from "../components/complex/Steps"
+import { Timeline } from "../components/complex/Timeline"
 import { Video } from "../components/complex/Video"
 import { Prose } from "../components/native/Prose"
 
-interface RenderComponentProps {
+export interface RenderComponentProps {
   elementKey?: number
   component: IsomerComponent
   layout: IsomerPageLayoutType
@@ -84,19 +85,14 @@ export const renderComponent = ({
       return <KeyStatistics key={elementKey} {...component} {...rest} />
     case "steps":
       return <Steps key={elementKey} {...component} {...rest} />
+    case "timeline":
+      return <Timeline key={elementKey} {...component} {...rest} />
     case "map":
       return <Map key={elementKey} {...component} {...rest} />
     case "childrenpages":
       return <ChildrenPages key={elementKey} {...component} {...rest} />
     case "prose":
-      return (
-        <Prose
-          key={elementKey}
-          {...component}
-          {...rest}
-          shouldStripContentHtmlTags
-        />
-      )
+      return <Prose key={elementKey} {...component} {...rest} />
     case "audio":
       return <Audio key={elementKey} {...component} {...rest} />
     case "video":

@@ -3,7 +3,6 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "build:local": "rm -rf .next && curl https://raw.githubusercontent.com/opengovsg/isomer/main/tooling/build/scripts/preBuild.sh | bash && pnpm run build",
     "build:template": "next build --webpack",
     "clean": "git clean -xdf .next .turbo node_modules out",
     "dev": "PORT=3001 next dev --webpack",
@@ -17,7 +16,7 @@
     "typecheck": "tsgo --noEmit"
   },
   "dependencies": {
-    "@isomer/validators": "workspace:*",
+    "@isomer/shared": "workspace:*",
     "@opengovsg/isomer-components": "workspace:*",
     "isomorphic-dompurify": "catalog:",
     "jsdom": "catalog:",

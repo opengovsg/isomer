@@ -48,14 +48,14 @@
     "supportedBrowsers": "echo \"export default $(browserslist-useragent-regexp --allowHigherVersions)\" > src/utils/supportedBrowsers.ts",
     "test": "run-s test:*",
     "test-ci:unit": "dotenv -e .env.test vitest run --coverage",
-    "test-storybook": "VITEST_STORYBOOK=true vitest run",
+    "test-storybook": "STORYBOOK_TESTS=true vitest run",
     "test:unit": "dotenv -e .env.test vitest run",
     "test:watch": "pnpm exec vitest watch",
     "typecheck": "tsgo --noEmit --emitDeclarationOnly false"
   },
   "dependencies": {
     "@headlessui/react": "catalog:",
-    "@isomer/validators": "workspace:*",
+    "@isomer/shared": "workspace:*",
     "@react-aria/focus": "catalog:react-aria",
     "@react-aria/textfield": "catalog:react-aria",
     "@react-aria/utils": "catalog:react-aria",
@@ -66,7 +66,6 @@
     "interweave-ssr": "catalog:",
     "isomorphic-dompurify": "catalog:",
     "js-md5": "catalog:",
-    "lodash-es": "catalog:",
     "react-icons": "catalog:",
     "react-instantsearch": "catalog:",
     "tailwind-merge": "catalog:",
@@ -88,7 +87,6 @@
     "@storybook/addon-vitest": "catalog:storybook",
     "@storybook/react-vite": "catalog:storybook",
     "@testing-library/react": "catalog:",
-    "@types/lodash-es": "catalog:",
     "@types/react": "catalog:react",
     "@types/react-dom": "catalog:react",
     "@typescript/native-preview": "catalog:",
@@ -122,7 +120,8 @@
   },
   "browserslist": [
     "defaults",
-    "chrome >= 64, edge >= 79, firefox >= 67, opera >= 51, safari >= 12",
+    "chrome >= 111, edge >= 111, firefox >= 111, safari >= 16.4, ios_saf >= 16.4",
+    "not chrome < 111",
     "not dead"
   ],
   "msw": {

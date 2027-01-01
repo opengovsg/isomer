@@ -6,6 +6,8 @@ import {
   Tabs,
   useMultiStyleConfig,
 } from "@chakra-ui/react"
+import { useFeatureValue } from "@growthbook/growthbook-react"
+import { IS_SITE_CONTACTS_ENABLED_FEATURE_KEY } from "~/lib/growthbook"
 import { trpc } from "~/utils/trpc"
 
 import { UserTable } from "../UserTable"
@@ -27,6 +29,10 @@ export const UserTableTabs = ({
 }: UserTableTabsProps) => {
   // Get Chakra UI's style configuration for Tabs
   const styles = useMultiStyleConfig("Tabs", { variant, size, colorScheme })
+  const isSiteContactsEnabled = useFeatureValue<boolean>(
+    IS_SITE_CONTACTS_ENABLED_FEATURE_KEY,
+    false,
+  )
 
   const { data: agencyUsersCount = 0 } = trpc.user.count.useQuery({
     siteId,
@@ -52,7 +58,10 @@ export const UserTableTabs = ({
           borderBottomColor="base.divider.medium"
           __css={styles.tablist}
         >
-          <UserTableTab label="Your users" count={agencyUsersCount} />
+          <UserTableTab
+            label={isSiteContactsEnabled ? "Site users" : "Your users"}
+            count={agencyUsersCount}
+          />
           <UserTableTab label="Isomer admins" count={isomerAdminsCount} />
         </TabList>
         <TabPanels __css={styles.tabpanels}>

@@ -1,5 +1,5 @@
-import type { SingleCardWithImageProps } from "~/interfaces/complex/InfoCards"
-import { INFOCARD_VARIANT } from "~/interfaces/complex/InfoCards"
+import type { SingleCardWithImageProps } from "~/interfaces/complex/InfoCards/InfoCards"
+import { INFOCARD_VARIANT } from "~/interfaces/complex/InfoCards/constants"
 import { isExternalUrl } from "~/utils/isExternalUrl"
 
 import type { With4Cols } from "./types"
@@ -12,6 +12,7 @@ export const InfoCardWithFullImage = ({
   imageUrl,
   imageAlt,
   imageFit,
+  imageUrlImageAdjustment: imageAdjustment,
   url,
   maxColumns,
   layout,
@@ -32,6 +33,7 @@ export const InfoCardWithFullImage = ({
       <InfoCardImage
         isFallback={isFallback}
         imageFit={imageFit}
+        imageUrlImageAdjustment={imageAdjustment}
         imageUrl={imageUrl}
         imageAlt={imageAlt}
         url={url}

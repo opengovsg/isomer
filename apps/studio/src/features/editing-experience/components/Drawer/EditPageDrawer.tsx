@@ -1,7 +1,7 @@
 import { useRouter } from "next/router"
 import { useEffect } from "react"
 import ComponentSelector from "~/components/PageEditor/ComponentSelector"
-import { useEditorDrawerContext } from "~/contexts/EditorDrawerContext"
+import { useEditorDrawerContext } from "~/contexts/useEditorDrawerContext"
 
 import { inferAsProse } from "../../utils/inferAsProse"
 import TipTapProseComponent from "../TipTapProseComponent"

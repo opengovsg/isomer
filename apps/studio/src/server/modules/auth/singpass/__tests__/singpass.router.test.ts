@@ -1,5 +1,6 @@
 import type { SessionData, SessionVerificationToken } from "~/lib/types/session"
 import { TRPCError } from "@trpc/server"
+import { errors } from "openid-client"
 import { resetTables } from "tests/integration/helpers/db"
 import { mockGrowthBook } from "tests/integration/helpers/growthbook/mockInstance"
 import {
@@ -9,8 +10,8 @@ import {
 import { setupUser, setUpWhitelist } from "tests/integration/helpers/seed"
 import { expect, vi } from "vitest"
 import { env } from "~/env.mjs"
-import { IS_SINGPASS_FAPI2_ENABLED_FEATURE_KEY } from "~/lib/growthbook"
 import { mockFeatureFlags } from "~/lib/growthbookOffline"
+import * as LoggerModule from "~/lib/logger"
 import { AuditLogEvent, db } from "~/server/modules/database"
 import { createCallerFactory } from "~/server/trpc"
 
@@ -21,8 +22,10 @@ import * as SingpassService from "../singpass.service"
 const createCaller = createCallerFactory(singpassRouter)
 const TEST_VALID_EMAIL = "test@open.gov.sg"
 const CALLBACK_STATE = "callback-state"
+const CALLBACK_ISSUER = "https://stg-id.singpass.gov.sg/fapi"
 const MOCK_ORIGINAL_UUID = "2625dd66-2cbb-414b-a136-f62bb516653c"
 const MOCK_SINGPASS_UUID = "beef6054-985f-4073-ae91-cd61552e2a7d"
+const MOCK_DPOP_JWK = '{"kty":"EC"}'
 
 const MOCK_SESSION_VERIFICATION_TOKEN: SessionVerificationToken = {
   identifier: "identifier",
@@ -87,55 +90,13 @@ describe("auth.singpass", () => {
           >["userId"],
           verificationToken: toSessionVerificationToken(verificationToken),
           codeVerifier: "code-verifier",
+          dpopPrivateJwk: MOCK_DPOP_JWK,
           nonce: "nonce",
           state: CALLBACK_STATE,
         },
       }
       await session.save()
 
-      // Act
-      const result = await caller.login({
-        landingUrl: "http://localhost",
-      })
-
-      // Assert
-      expect(result).toHaveProperty("redirectUrl")
-      expect(session.singpass?.sessionState?.useFapi).toBe(false)
-    })
-
-    it("should start a FAPI login when the flag is on for the user", async () => {
-      // Arrange
-      mockGrowthBook.setForcedFeatures(
-        new Map([
-          ...mockFeatureFlags,
-          [IS_SINGPASS_FAPI2_ENABLED_FEATURE_KEY, true],
-        ]),
-      )
-      const user = await db
-        .selectFrom("User")
-        .selectAll()
-        .where("email", "=", TEST_VALID_EMAIL)
-        .executeTakeFirstOrThrow()
-      const verificationToken = await db
-        .insertInto("VerificationToken")
-        .values({
-          expires: new Date(Date.now() + env.OTP_EXPIRY * 1000),
-          identifier: "identifier",
-          token: "token",
-        })
-        .returningAll()
-        .executeTakeFirstOrThrow()
-      session.singpass = {
-        sessionState: {
-          userId: user.id as NonNullable<
-            NonNullable<SessionData["singpass"]>["sessionState"]
-          >["userId"],
-          verificationToken: toSessionVerificationToken(verificationToken),
-          codeVerifier: "code-verifier",
-          nonce: "nonce",
-        },
-      }
-      await session.save()
       const getAuthorizationUrl = vi
         .spyOn(SingpassService, "getAuthorizationUrl")
         .mockResolvedValue({
@@ -145,23 +106,19 @@ describe("auth.singpass", () => {
             codeVerifier: "verifier",
             nonce: "nonce",
             state: "fapi-state",
-            useFapi: true,
-            dpopPrivateJwk: '{"kty":"EC"}',
+            dpopPrivateJwk: MOCK_DPOP_JWK,
           },
         })
 
       // Act
-      const result = await caller.login({ landingUrl: "http://localhost" })
+      const result = await caller.login({
+        landingUrl: "http://localhost",
+      })
 
       // Assert
-      expect(getAuthorizationUrl).toHaveBeenCalledWith(
-        expect.objectContaining({ useFapi: true }),
-      )
+      expect(getAuthorizationUrl).toHaveBeenCalledOnce()
       expect(result.redirectUrl).toContain("request_uri=")
-      expect(session.singpass?.sessionState?.useFapi).toBe(true)
-      expect(session.singpass?.sessionState?.dpopPrivateJwk).toBe(
-        '{"kty":"EC"}',
-      )
+      expect(session.singpass?.sessionState?.dpopPrivateJwk).toBe(MOCK_DPOP_JWK)
     })
   })
 
@@ -188,6 +145,7 @@ describe("auth.singpass", () => {
           >["userId"],
           verificationToken: {} as never,
           codeVerifier: "code-verifier",
+          dpopPrivateJwk: MOCK_DPOP_JWK,
           nonce: "nonce",
           state: CALLBACK_STATE,
         },
@@ -217,6 +175,7 @@ describe("auth.singpass", () => {
           >["userId"],
           verificationToken: {} as never,
           codeVerifier: "code-verifier",
+          dpopPrivateJwk: MOCK_DPOP_JWK,
           nonce: "nonce",
           state: CALLBACK_STATE,
         },
@@ -235,6 +194,36 @@ describe("auth.singpass", () => {
   })
 
   describe("callback", () => {
+    it("rejects a callback that omits the issuer before token exchange", async () => {
+      const login = vi.spyOn(SingpassService, "login")
+
+      // Cast so the missing `iss` is a runtime case, not a type error.
+      const result = caller.callback({
+        state: CALLBACK_STATE,
+        code: "code",
+      } as { state: string; code: string; iss: string })
+
+      await expect(result).rejects.toThrow(
+        "Invalid input: expected string, received undefined",
+      )
+      await expect(result).rejects.toMatchObject({ code: "BAD_REQUEST" })
+      expect(login).not.toHaveBeenCalled()
+    })
+
+    it("rejects a callback with an empty issuer before token exchange", async () => {
+      const login = vi.spyOn(SingpassService, "login")
+
+      const result = caller.callback({
+        state: CALLBACK_STATE,
+        code: "code",
+        iss: "",
+      })
+
+      await expect(result).rejects.toThrow("Enter the Singpass issuer")
+      await expect(result).rejects.toMatchObject({ code: "BAD_REQUEST" })
+      expect(login).not.toHaveBeenCalled()
+    })
+
     it("should throw if the callback state does not match the session", async () => {
       // Arrange
       const user = await db
@@ -249,6 +238,7 @@ describe("auth.singpass", () => {
           >["userId"],
           verificationToken: {} as never,
           codeVerifier: "code-verifier",
+          dpopPrivateJwk: MOCK_DPOP_JWK,
           nonce: "nonce",
           state: CALLBACK_STATE,
         },
@@ -260,6 +250,7 @@ describe("auth.singpass", () => {
       const result = caller.callback({
         state: "different-state",
         code: "code",
+        iss: CALLBACK_ISSUER,
       })
 
       // Assert
@@ -277,6 +268,7 @@ describe("auth.singpass", () => {
       const result = caller.callback({
         state: "state",
         code: "code",
+        iss: CALLBACK_ISSUER,
       })
 
       // Assert
@@ -285,6 +277,52 @@ describe("auth.singpass", () => {
           code: "BAD_REQUEST",
           message: "Invalid login flow",
         }),
+      )
+    })
+
+    it("keeps token validation errors out of callback logs and the tRPC cause", async () => {
+      session.singpass = {
+        sessionState: {
+          userId: "user-id" as NonNullable<
+            NonNullable<SessionData["singpass"]>["sessionState"]
+          >["userId"],
+          verificationToken: MOCK_SESSION_VERIFICATION_TOKEN,
+          codeVerifier: "code-verifier",
+          dpopPrivateJwk: MOCK_DPOP_JWK,
+          nonce: "nonce",
+          state: CALLBACK_STATE,
+        },
+      }
+      await session.save()
+      vi.spyOn(SingpassService, "login").mockRejectedValue(
+        new errors.RPError({
+          message: "Token validation failed",
+          jwt: "synthetic-id-token",
+        }),
+      )
+      const logger = LoggerModule.createBaseLogger({ path: "callback-test" })
+      const logError = vi.spyOn(logger, "error").mockImplementation(() => {})
+      vi.spyOn(LoggerModule, "createBaseLogger").mockReturnValue(logger)
+
+      await expect(
+        caller.callback({
+          state: CALLBACK_STATE,
+          code: "code",
+          iss: CALLBACK_ISSUER,
+        }),
+      ).rejects.toMatchObject({
+        code: "INTERNAL_SERVER_ERROR",
+        message: "Singpass login failed",
+        cause: undefined,
+      })
+      expect(logError).toHaveBeenCalledWith(
+        {
+          singpassStage: "callback",
+          singpassOutcome: "failure",
+          reason: "token_exchange",
+          singpassError: "oidc_client_error",
+        },
+        "Singpass FAPI: login failed",
       )
     })
 
@@ -297,6 +335,7 @@ describe("auth.singpass", () => {
           >["userId"],
           verificationToken: {} as never,
           codeVerifier: "code-verifier",
+          dpopPrivateJwk: MOCK_DPOP_JWK,
           nonce: "nonce",
           state: CALLBACK_STATE,
         },
@@ -311,6 +350,7 @@ describe("auth.singpass", () => {
       const result = caller.callback({
         state: CALLBACK_STATE,
         code: "code",
+        iss: CALLBACK_ISSUER,
       })
 
       // Assert
@@ -337,6 +377,7 @@ describe("auth.singpass", () => {
           >["userId"],
           verificationToken: {} as never,
           codeVerifier: "code-verifier",
+          dpopPrivateJwk: MOCK_DPOP_JWK,
           nonce: "nonce",
           state: CALLBACK_STATE,
         },
@@ -351,6 +392,7 @@ describe("auth.singpass", () => {
       const result = caller.callback({
         state: CALLBACK_STATE,
         code: "code",
+        iss: CALLBACK_ISSUER,
       })
 
       // Assert
@@ -377,6 +419,7 @@ describe("auth.singpass", () => {
           >["userId"],
           verificationToken: MOCK_SESSION_VERIFICATION_TOKEN,
           codeVerifier: "code-verifier",
+          dpopPrivateJwk: MOCK_DPOP_JWK,
           nonce: "nonce",
           state: CALLBACK_STATE,
         },
@@ -391,6 +434,7 @@ describe("auth.singpass", () => {
       await caller.callback({
         state: CALLBACK_STATE,
         code: "code",
+        iss: CALLBACK_ISSUER,
       })
 
       // Assert
@@ -441,6 +485,7 @@ describe("auth.singpass", () => {
           >["userId"],
           verificationToken: MOCK_SESSION_VERIFICATION_TOKEN,
           codeVerifier: "code-verifier",
+          dpopPrivateJwk: MOCK_DPOP_JWK,
           nonce: "nonce",
           state: CALLBACK_STATE,
         },
@@ -454,13 +499,14 @@ describe("auth.singpass", () => {
       await caller.callback({
         state: CALLBACK_STATE,
         code: "code",
-        iss: "https://stg-id.singpass.gov.sg/fapi",
+        iss: CALLBACK_ISSUER,
       })
 
       // Assert
       expect(login).toHaveBeenCalledWith(
         expect.objectContaining({
-          iss: "https://stg-id.singpass.gov.sg/fapi",
+          iss: CALLBACK_ISSUER,
+          dpopPrivateJwk: MOCK_DPOP_JWK,
         }),
       )
     })
@@ -480,6 +526,7 @@ describe("auth.singpass", () => {
           >["userId"],
           verificationToken: MOCK_SESSION_VERIFICATION_TOKEN,
           codeVerifier: "code-verifier",
+          dpopPrivateJwk: MOCK_DPOP_JWK,
           nonce: "nonce",
           state: CALLBACK_STATE,
         },
@@ -494,6 +541,7 @@ describe("auth.singpass", () => {
       await caller.callback({
         state: CALLBACK_STATE,
         code: "code",
+        iss: CALLBACK_ISSUER,
       })
 
       // Assert

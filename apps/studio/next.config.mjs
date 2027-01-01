@@ -183,6 +183,7 @@ const config = {
     "@isomer/algolia",
     "@isomer/logging",
     "@isomer/pgboss",
+    "@isomer/shared",
     "@sinclair/typebox",
     "@opengovsg/validators",
   ],
@@ -192,6 +193,8 @@ const config = {
           {
             protocol: /** @type {"https"} */ ("https"),
             hostname: env.NEXT_PUBLIC_S3_ASSETS_DOMAIN_NAME,
+            // Empty = default port only; omitted lets /_next/image probe any port.
+            port: "",
           },
         ]
       : [],

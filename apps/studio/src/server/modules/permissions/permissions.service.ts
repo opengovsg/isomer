@@ -223,13 +223,6 @@ export const updateUserSitewidePermission = async ({
   siteId,
   role,
 }: UpdateUserSitewidePermissionProps) => {
-  // Putting outside the tx to reduce unnecessary extended DB locks
-  const byUser = await db
-    .selectFrom("User")
-    .where("id", "=", byUserId)
-    .selectAll()
-    .executeTakeFirstOrThrow()
-
   return await db.transaction().execute(async (tx) => {
     const sitePermissionToRemove = await tx
       .selectFrom("ResourcePermission")
@@ -238,6 +231,8 @@ export const updateUserSitewidePermission = async ({
       .where("resourceId", "is", null) // because we are updating site-wide permissions
       .where("deletedAt", "is", null) // ensure deleted persmission deletedAt is not overwritten
       .selectAll()
+      // Locked so a concurrent main POC change is carried over, not lost
+      .forUpdate()
       .executeTakeFirst()
 
     if (!sitePermissionToRemove) {
@@ -266,14 +261,20 @@ export const updateUserSitewidePermission = async ({
 
     await logPermissionEvent(tx, {
       eventType: AuditLogEvent.PermissionDelete,
-      by: byUser,
+      by: { id: byUserId },
       delta: { before: sitePermissionToRemove, after: deletedSitePermission },
       siteId,
     })
 
     const createdSitePermission = await tx
       .insertInto("ResourcePermission")
-      .values({ userId, siteId, role, resourceId: null }) // because we are updating site-wide permissions
+      .values({
+        userId,
+        siteId,
+        role,
+        resourceId: null, // because we are updating site-wide permissions
+        isMainPoc: sitePermissionToRemove.isMainPoc,
+      })
       .returningAll()
       .executeTakeFirstOrThrow()
       .catch((err) => {
@@ -288,12 +289,64 @@ export const updateUserSitewidePermission = async ({
 
     await logPermissionEvent(tx, {
       eventType: AuditLogEvent.PermissionCreate,
-      by: byUser,
+      by: { id: byUserId },
       delta: { before: null, after: createdSitePermission },
       siteId,
     })
 
     return createdSitePermission
+  })
+}
+
+interface UpdateUserMainPocProps {
+  byUserId: string
+  userId: string
+  siteId: number
+  isMainPoc: boolean
+}
+
+export const updateUserMainPoc = async ({
+  byUserId,
+  userId,
+  siteId,
+  isMainPoc,
+}: UpdateUserMainPocProps) => {
+  return await db.transaction().execute(async (tx) => {
+    // Locked so a concurrent role change, which replaces this row, either
+    // carries the change over or makes this fail instead of losing it
+    const before = await tx
+      .selectFrom("ResourcePermission")
+      .where("userId", "=", userId)
+      .where("siteId", "=", siteId)
+      .where("resourceId", "is", null)
+      .where("deletedAt", "is", null)
+      .selectAll()
+      .forUpdate()
+      .executeTakeFirst()
+
+    if (!before) {
+      throw new TRPCError({
+        code: "NOT_FOUND",
+        message: "User permission not found",
+      })
+    }
+
+    // Updated in place: unlike a role change, this grants no access
+    const after = await tx
+      .updateTable("ResourcePermission")
+      .where("id", "=", before.id)
+      .set({ isMainPoc })
+      .returningAll()
+      .executeTakeFirstOrThrow()
+
+    await logPermissionEvent(tx, {
+      eventType: AuditLogEvent.PermissionUpdate,
+      by: { id: byUserId },
+      delta: { before, after },
+      siteId,
+    })
+
+    return after
   })
 }
 

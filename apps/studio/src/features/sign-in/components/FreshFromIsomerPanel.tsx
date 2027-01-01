@@ -3,6 +3,8 @@ import { Badge, IconButton, Link } from "@opengovsg/design-system-react"
 import { useEffect, useRef, useState } from "react"
 import { BiPause, BiPlay } from "react-icons/bi"
 import { useHover } from "usehooks-ts"
+import { usePostHogCaptureOnceReady } from "~/hooks/usePostHogCaptureOnceReady"
+import { captureEvent } from "~/lib/posthogCapture"
 
 interface Spotlight {
   id: string
@@ -14,24 +16,46 @@ interface Spotlight {
   title: string
   description: string
   learnMoreHref: string
+  // Link text. Defaults to "See how it works"; set this to say where the link
+  // goes, e.g. "See all the winners".
+  learnMoreLabel?: string
 }
+
+// Shown in the badge and attached to every PostHog event so editions can be compared.
+const EDITION = "Dec 2026"
 
 // Hardcoded login spotlight. Replace these entries (up to 3) when the edition changes.
 const SPOTLIGHTS: Spotlight[] = [
   {
-    id: "hero-banners",
-    tabLabel: "Hero banners",
+    id: "dsa-2026",
+    tabLabel: "DSA 2026",
     media: {
       type: "video",
-      src: "/assets/fresh-from-isomer/hero-banners.mp4",
+      src: "/assets/fresh-from-isomer/dsa-2026.mp4",
     },
     aspectRatio: 1920 / 1080,
     badge: "New",
-    title: "New hero banner styles",
+    title: "🎉 Isomer winners at the Digital Services Awards 2026",
     description:
-      "Curve the image edge, surface up to four quick links, or rotate up to four slides with their own images, text and buttons.",
+      "Congratulations to the 15 Isomer sites recognised at the GovTech Digital Services Awards 2026 for accessibility, usability and discoverability.",
+    learnMoreHref: "https://www.digitalservicesawards.gov.sg/winners/2026/",
+    learnMoreLabel: "See all the winners",
+  },
+  {
+    id: "image-editing",
+    tabLabel: "Image editing (crop and focus)",
+    media: {
+      type: "video",
+      src: "/assets/fresh-from-isomer/image-cropper.mp4",
+    },
+    aspectRatio: 1920 / 1080,
+    badge: "New",
+    title: "Crop images and set a focal point",
+    description:
+      "Trim what you don't need and choose which part of the image stays in view on every screen size.",
     learnMoreHref:
-      "https://support.isomer.gov.sg/en/articles/10390602-editing-your-home-page",
+      "https://support.isomer.gov.sg/en/articles/18541169-preparing-images#h_9c22f08f46",
+    learnMoreLabel: "Read how to crop images and set a focal point",
   },
   {
     id: "table-editing",
@@ -47,21 +71,7 @@ const SPOTLIGHTS: Spotlight[] = [
       "Pick a size, merge cells, add colours, resize or move columns and edit full screen.",
     learnMoreHref:
       "https://support.isomer.gov.sg/en/articles/10425930-text-block#h_6da533f62d",
-  },
-  {
-    id: "page-history",
-    tabLabel: "Page history",
-    media: {
-      type: "video",
-      src: "/assets/fresh-from-isomer/page-history.mp4",
-    },
-    aspectRatio: 1920 / 1080,
-    badge: "New",
-    title: "Page history",
-    description:
-      "See every published version of a page and compare any of them side by side with what's live now — changes highlighted, no guesswork.",
-    learnMoreHref:
-      "https://support.isomer.gov.sg/en/articles/17673203-viewing-a-page-s-history",
+    learnMoreLabel: "Read how to edit tables",
   },
 ]
 
@@ -75,6 +85,15 @@ export const FreshFromIsomerPanel = (): JSX.Element | null => {
   const pausedForHoverRef = useRef(false)
   const isMediaHovered = useHover(mediaFrameRef)
   const active = SPOTLIGHTS[activeIndex]
+
+  // Once per mount. The parent column is `display: none` below `lg`, so this
+  // still fires on narrow viewports where the panel is not visible.
+  usePostHogCaptureOnceReady(true, () => {
+    captureEvent("fresh_from_isomer_shown", {
+      edition: EDITION,
+      spotlight_ids: SPOTLIGHTS.map((item) => item.id),
+    })
+  })
 
   useEffect(() => {
     if (active?.media.type !== "video") return
@@ -128,6 +147,11 @@ export const FreshFromIsomerPanel = (): JSX.Element | null => {
     const video = videoRef.current
     if (!video) return
     pausedForHoverRef.current = false
+    captureEvent("fresh_from_isomer_playback_toggled", {
+      edition: EDITION,
+      spotlight_id: active.id,
+      action: video.paused ? "play" : "pause",
+    })
     if (video.paused) {
       void video.play()
     } else {
@@ -148,7 +172,7 @@ export const FreshFromIsomerPanel = (): JSX.Element | null => {
             borderRadius="full"
             flexShrink={0}
           >
-            Nov 2026 edition
+            {EDITION} edition
           </Badge>
         </Flex>
 
@@ -185,6 +209,11 @@ export const FreshFromIsomerPanel = (): JSX.Element | null => {
               cursor={isActive ? "default" : "pointer"}
               onClick={() => {
                 if (isActive) return
+                captureEvent("fresh_from_isomer_tab_selected", {
+                  edition: EDITION,
+                  spotlight_id: item.id,
+                  previous_spotlight_id: active.id,
+                })
                 selectSpotlight(index)
               }}
               _focusVisible={{ boxShadow: "outline", outline: "none" }}
@@ -321,8 +350,15 @@ export const FreshFromIsomerPanel = (): JSX.Element | null => {
           isExternal
           variant="inline"
           w="fit-content"
+          onClick={() =>
+            captureEvent("fresh_from_isomer_learn_more_clicked", {
+              edition: EDITION,
+              spotlight_id: active.id,
+              href: active.learnMoreHref,
+            })
+          }
         >
-          Learn more
+          {active.learnMoreLabel ?? "See how it works"}
         </Link>
       </Stack>
     </Stack>

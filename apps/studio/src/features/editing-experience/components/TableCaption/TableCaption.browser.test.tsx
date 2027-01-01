@@ -6,7 +6,7 @@ import { useState } from "react"
 import { describe, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
 import { Editor } from "~/features/editing-experience/components/form-builder/renderers/TipTapEditor/components"
-import { useTextEditor } from "~/features/editing-experience/hooks/useTextEditor"
+import { useTextEditor } from "~/features/editing-experience/hooks/useTextEditor/useTextEditor"
 import { EXPANDED_TABLE_ATTR } from "~/features/editing-experience/utils/expandTableEditor"
 import { theme } from "~/theme"
 

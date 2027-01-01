@@ -196,11 +196,12 @@ type DisplayableAuditLogEvent = Exclude<
   | "UserCreate"
   | "UserUpdate"
   | "UserDelete"
-  | "PermissionUpdate"
   | "SchedulePublish"
   | "CancelSchedulePublish"
   | "ScheduleUnpublish"
   | "CancelScheduleUnpublish"
+  // Not emitted yet; add a description once its delta exists
+  | "AssetDelete"
 >
 
 const AUDIT_LOGS_EVENTS_QUERIES: Record<
@@ -219,11 +220,14 @@ const AUDIT_LOGS_EVENTS_QUERIES: Record<
   RedirectDelete: sql<string>`CONCAT('Redirect from "', al.delta -> 'before' ->> 'source', '" to "', al.delta -> 'before' ->> 'destination', '" deleted')`,
   PermissionCreate: sql<string>`CONCAT('Permission (', al.delta -> 'after' ->> 'role', ') granted to ', pu.email)`,
   PermissionDelete: sql<string>`CONCAT('Permission (', al.delta -> 'before' ->> 'role', ') revoked from ', pu.email)`,
+  // Only main POC changes emit PermissionUpdate; role changes are a delete and a create
+  PermissionUpdate: sql<string>`CONCAT(CASE WHEN (al.delta -> 'after' ->> 'isMainPoc')::boolean THEN 'Marked ' ELSE 'Unmarked ' END, pu.email, ' as a main point of contact')`,
   Login: sql<string>`CONCAT('Login attempt by ', SPLIT_PART(al.delta -> 'before' ->> 'identifier', '|', 1), ' from IP address ', SPLIT_PART(al.delta -> 'before' ->> 'identifier', '|', 2))`,
   Logout: sql<string>`CONCAT('Logout attempt by ', al.delta -> 'before' ->> 'email', ' from IP address ', al."ipAddress")`,
   // The delta stores the REQUESTED report type, so the description reflects
   // the user's ask verbatim.
   AuditLogExportCreate: sql<string>`CONCAT('Audit log export requested for ', al.delta -> 'after' ->> 'auditLogDateRange', ' (', al.delta -> 'after' ->> 'reportType', ')')`,
+  AssetCreate: sql<string>`CONCAT('Asset "', al.delta -> 'after' ->> 's3Key', '" uploaded')`,
 }
 
 // NOTE: As with the access report, string-alias columns keep their quotes in
@@ -305,6 +309,7 @@ export const activityReportQuery = ({
         )
         .on("al.eventType", "in", [
           AuditLogEvent.PermissionCreate,
+          AuditLogEvent.PermissionUpdate,
           AuditLogEvent.PermissionDelete,
         ]),
     )
@@ -356,12 +361,16 @@ export const activityReportQuery = ({
         .then(AUDIT_LOGS_EVENTS_QUERIES[AuditLogEvent.PermissionCreate])
         .when("al.eventType", "=", AuditLogEvent.PermissionDelete)
         .then(AUDIT_LOGS_EVENTS_QUERIES[AuditLogEvent.PermissionDelete])
+        .when("al.eventType", "=", AuditLogEvent.PermissionUpdate)
+        .then(AUDIT_LOGS_EVENTS_QUERIES[AuditLogEvent.PermissionUpdate])
         .when("al.eventType", "=", AuditLogEvent.Login)
         .then(AUDIT_LOGS_EVENTS_QUERIES[AuditLogEvent.Login])
         .when("al.eventType", "=", AuditLogEvent.Logout)
         .then(AUDIT_LOGS_EVENTS_QUERIES[AuditLogEvent.Logout])
         .when("al.eventType", "=", AuditLogEvent.AuditLogExportCreate)
         .then(AUDIT_LOGS_EVENTS_QUERIES[AuditLogEvent.AuditLogExportCreate])
+        .when("al.eventType", "=", AuditLogEvent.AssetCreate)
+        .then(AUDIT_LOGS_EVENTS_QUERIES[AuditLogEvent.AssetCreate])
         .else("-")
         .end()
         .as("Description"),

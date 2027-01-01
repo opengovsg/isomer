@@ -20,7 +20,6 @@ import {
   ISOMER_USABLE_PAGE_LAYOUTS,
   schema,
 } from "@opengovsg/isomer-components"
-import posthog from "posthog-js"
 import { useCallback, useMemo, useState } from "react"
 import {
   BiCog,
@@ -34,10 +33,11 @@ import { Disable } from "~/components/Disable"
 import { DEFAULT_BLOCKS } from "~/components/PageEditor/constants"
 import { BlockEditingPlaceholder } from "~/components/Svg"
 import { BRIEF_TOAST_SETTINGS } from "~/constants/toast"
-import { useEditorDrawerContext } from "~/contexts/EditorDrawerContext"
+import { useEditorDrawerContext } from "~/contexts/useEditorDrawerContext"
 import { CanManageCollectionFilters } from "~/features/editing-experience/hooks/canManageCollectionFilters"
 import { useIsUserIsomerAdmin } from "~/hooks/useIsUserIsomerAdmin"
 import { useQueryParse } from "~/hooks/useQueryParse"
+import { captureSiteEvent } from "~/lib/posthogCapture"
 import { ajv } from "~/utils/ajv"
 import { trpc } from "~/utils/trpc"
 import { IsomerAdminRole, ResourceType } from "~prisma/generated/generatedEnums"
@@ -199,6 +199,14 @@ export default function RootStateDrawer() {
     siteId,
   })
   const disableBlocks = isPreviewingIndexPage || !!scheduledAt
+  // Paired with "block_added" in ComponentSelector, so we can tell whether
+  // editors who open the block picker go on to choose a block.
+  const openBlockPicker = () => {
+    captureSiteEvent("block_picker_opened", siteId, {
+      layout: savedPageState.layout,
+    })
+    setDrawerState({ state: "addBlock" })
+  }
   const utils = trpc.useUtils()
   const { isAdmin: isUserIsomerAdmin } = useIsUserIsomerAdmin({
     roles: [IsomerAdminRole.Core, IsomerAdminRole.Migrator],
@@ -235,7 +243,7 @@ export default function RootStateDrawer() {
   const { mutate: savePage, isPending: isSavingPage } =
     trpc.page.updatePageBlob.useMutation({
       onSuccess: async () => {
-        posthog.capture("page_changes_saved", { site_id: siteId })
+        captureSiteEvent("page_changes_saved", siteId)
         await utils.page.readPageAndBlob.invalidate({ pageId, siteId })
         await utils.page.readPage.invalidate({ pageId, siteId })
         if (type === ResourceType.CollectionPage) {
@@ -528,7 +536,7 @@ export default function RootStateDrawer() {
                           flexShrink={0}
                           leftIcon={<BiPlusCircle fontSize="1.25rem" />}
                           variant="clear"
-                          onClick={() => setDrawerState({ state: "addBlock" })}
+                          onClick={openBlockPicker}
                         >
                           Add block
                         </Button>
@@ -576,9 +584,7 @@ export default function RootStateDrawer() {
                                     <Button
                                       variant="outline"
                                       w="100%"
-                                      onClick={() =>
-                                        setDrawerState({ state: "addBlock" })
-                                      }
+                                      onClick={openBlockPicker}
                                       leftIcon={
                                         <Icon as={BiPlus} fontSize="1.25rem" />
                                       }

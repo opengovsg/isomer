@@ -1,23 +1,34 @@
 import type { StockFeatures } from "@tanstack/react-table"
-import type { AdminType } from "~/schemas/user"
-import { Text, VStack } from "@chakra-ui/react"
+import type { AdminType, UserOrderByOption } from "~/schemas/user"
+import { Badge, HStack, Icon, Text, VStack, Wrap } from "@chakra-ui/react"
+import { useFeatureValue } from "@growthbook/growthbook-react"
+import { TouchableTooltip } from "@opengovsg/design-system-react"
 import { keepPreviousData } from "@tanstack/react-query"
 import {
   createColumnHelper,
   stockFeatures,
   useTable,
 } from "@tanstack/react-table"
-import { useContext, useMemo } from "react"
+import { useContext, useMemo, useState } from "react"
+import { BiInfoCircle } from "react-icons/bi"
 import { TableHeader } from "~/components/Datatable"
 import { Datatable } from "~/components/Datatable/Datatable"
+import { SortMenu } from "~/components/SortMenu"
 import { UserManagementContext } from "~/features/users"
 import { useIsUserIsomerAdmin } from "~/hooks/useIsUserIsomerAdmin"
 import { useTablePagination } from "~/hooks/useTablePagination"
+import { IS_SITE_CONTACTS_ENABLED_FEATURE_KEY } from "~/lib/growthbook"
 import { trpc } from "~/utils/trpc"
 import { IsomerAdminRole } from "~prisma/generated/generatedEnums"
 
 import type { UserTableData } from "./types"
+import {
+  getJobFunctionTagLabel,
+  MAIN_POC_DESCRIPTION,
+  USER_TABLE_SORT_OPTIONS,
+} from "../../constants"
 import { LastLoginCell } from "./LastLoginCell"
+import { MainPocCell } from "./MainPocCell"
 import { UserTableEmptyState } from "./UserTableEmptyState"
 import { UserTableMenu } from "./UserTableMenu"
 
@@ -32,11 +43,50 @@ const getColumns = ({
   siteId,
   shouldShowActions,
   shouldShowPhone,
+  shouldShowContactColumns,
 }: Pick<UserTableProps, "siteId"> & {
   shouldShowActions: boolean
   shouldShowPhone: boolean
+  shouldShowContactColumns: boolean
 }) => {
   const baseColumns = [
+    ...(shouldShowContactColumns
+      ? [
+          columnsHelper.display({
+            id: "user_main_poc",
+            header: () => (
+              <TableHeader>
+                <HStack gap="0.25rem">
+                  <Text as="span">Main POC</Text>
+                  <TouchableTooltip
+                    label={MAIN_POC_DESCRIPTION}
+                    // Below or centred, it covers the first row or side nav
+                    placement="top-start"
+                    // The default inline wrapper sits the icon above the text
+                    wrapperStyles={{ display: "flex", alignItems: "center" }}
+                  >
+                    <Icon
+                      as={BiInfoCircle}
+                      aria-label={MAIN_POC_DESCRIPTION}
+                      tabIndex={0}
+                    />
+                  </TouchableTooltip>
+                </HStack>
+              </TableHeader>
+            ),
+            cell: ({ row }) => (
+              <MainPocCell
+                siteId={siteId}
+                userId={row.original.id}
+                userLabel={row.original.name || row.original.email}
+                isMainPoc={row.original.isMainPoc}
+                canEdit={shouldShowActions}
+              />
+            ),
+            size: 24,
+          }),
+        ]
+      : []),
     columnsHelper.display({
       id: "user_info",
       header: () => <TableHeader>User</TableHeader>,
@@ -58,6 +108,48 @@ const getColumns = ({
             header: () => <TableHeader>Phone</TableHeader>,
             cell: ({ row }) => (
               <Text textStyle="caption-2">{row.original.phone || "-"}</Text>
+            ),
+            size: 80,
+          }),
+        ]
+      : []),
+    ...(shouldShowContactColumns
+      ? [
+          columnsHelper.display({
+            id: "user_job_functions",
+            header: () => <TableHeader>Job function</TableHeader>,
+            cell: ({ row }) =>
+              row.original.jobFunctions.length === 0 ? (
+                <Text textStyle="caption-2">-</Text>
+              ) : (
+                <Wrap spacing="0.25rem">
+                  {row.original.jobFunctions.map((jobFunction) => (
+                    <Badge
+                      key={jobFunction}
+                      variant="subtle"
+                      colorScheme="neutral"
+                      size="xs"
+                    >
+                      {getJobFunctionTagLabel(jobFunction)}
+                    </Badge>
+                  ))}
+                </Wrap>
+              ),
+            size: 80,
+          }),
+          columnsHelper.display({
+            id: "user_designation",
+            header: () => <TableHeader>Designation</TableHeader>,
+            cell: ({ row }) => (
+              <Text
+                textStyle="caption-2"
+                // Long designations would otherwise stretch the row or table
+                noOfLines={2}
+                overflowWrap="anywhere"
+                title={row.original.designation ?? undefined}
+              >
+                {row.original.designation || "-"}
+              </Text>
             ),
             size: 80,
           }),
@@ -98,6 +190,8 @@ const getColumns = ({
           userName={row.original.name}
           email={row.original.email}
           role={row.original.role}
+          // The warnings about main POCs belong to the flagged feature
+          isMainPoc={shouldShowContactColumns && row.original.isMainPoc}
           createdAt={row.original.createdAt}
           lastLoginAt={row.original.lastLoginAt}
         />
@@ -113,6 +207,11 @@ export const UserTable = ({ siteId, adminType }: UserTableProps) => {
   const { isAdmin: isCoreIsomerAdmin } = useIsUserIsomerAdmin({
     roles: [IsomerAdminRole.Core],
   })
+  const isSiteContactsEnabled = useFeatureValue<boolean>(
+    IS_SITE_CONTACTS_ENABLED_FEATURE_KEY,
+    false,
+  )
+  const [orderBy, setOrderBy] = useState<UserOrderByOption>("email")
 
   const columns = useMemo(
     () =>
@@ -123,8 +222,11 @@ export const UserTable = ({ siteId, adminType }: UserTableProps) => {
         shouldShowActions:
           ability.can("manage", "UserManagement") && adminType === "agency",
         shouldShowPhone: isCoreIsomerAdmin,
+        // Isomer admins have no permission row to star
+        shouldShowContactColumns:
+          isSiteContactsEnabled && adminType === "agency",
       }),
-    [siteId, ability, adminType, isCoreIsomerAdmin],
+    [siteId, ability, adminType, isCoreIsomerAdmin, isSiteContactsEnabled],
   )
 
   const { data: totalRowCount = 0, isLoading: isCountLoading } =
@@ -144,6 +246,7 @@ export const UserTable = ({ siteId, adminType }: UserTableProps) => {
     {
       siteId,
       adminType,
+      orderBy,
       limit,
       offset: skip,
     },
@@ -167,22 +270,37 @@ export const UserTable = ({ siteId, adminType }: UserTableProps) => {
   })
 
   return (
-    <Datatable
-      pagination
-      isFetching={isFetching || isCountLoading}
-      instance={tableInstance}
-      sx={{
-        tableLayout: "auto",
-        overflowX: "auto",
-      }}
-      totalRowCount={totalRowCount}
-      emptyPlaceholder={
-        <UserTableEmptyState
-          siteId={siteId}
-          promptAddUser={adminType === "agency"}
-          colSpan={columns.length}
-        />
-      }
-    />
+    <>
+      {/* Isomer admins all have the Admin role, so there is nothing to sort */}
+      {adminType === "agency" && (
+        <HStack justifyContent="flex-end" px="0.75rem" mb="0.5rem">
+          <SortMenu
+            options={USER_TABLE_SORT_OPTIONS}
+            value={orderBy}
+            onChange={(option) => {
+              setOrderBy(option)
+              onPaginationChange((old) => ({ ...old, pageIndex: 0 }))
+            }}
+          />
+        </HStack>
+      )}
+      <Datatable
+        pagination
+        isFetching={isFetching || isCountLoading}
+        instance={tableInstance}
+        sx={{
+          tableLayout: "auto",
+          overflowX: "auto",
+        }}
+        totalRowCount={totalRowCount}
+        emptyPlaceholder={
+          <UserTableEmptyState
+            siteId={siteId}
+            promptAddUser={adminType === "agency"}
+            colSpan={columns.length}
+          />
+        }
+      />
+    </>
   )
 }

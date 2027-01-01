@@ -2,11 +2,11 @@ import { Button, Flex, Grid, GridItem, Text } from "@chakra-ui/react"
 import { RestrictedGovtMasthead } from "@opengovsg/design-system-react"
 import NextLink from "next/link"
 import { useRouter } from "next/router"
-import posthog from "posthog-js"
 import { useEffect } from "react"
 import { FullscreenSpinner } from "~/components/FullscreenSpinner"
 import { IsomerLogo } from "~/components/Svg"
 import { useLoginState } from "~/features/auth"
+import { captureEvent } from "~/lib/posthogCapture"
 import { SIGN_IN_SINGPASS } from "~/lib/routes"
 import { callbackUrlSchema } from "~/schemas/url"
 import { trpc } from "~/utils/trpc"
@@ -37,7 +37,7 @@ const CompleteSingpassLogin = ({
 }: {
   code: string
   state: string
-  iss?: string
+  iss: string
 }): JSX.Element => {
   const { setHasLoginStateFlag } = useLoginState()
 
@@ -52,6 +52,9 @@ const CompleteSingpassLogin = ({
     },
     {
       staleTime: Infinity,
+      // A Singpass auth code is single-use, even when the earlier exchange
+      // failed — a retry with the same code only ever gets invalid_grant.
+      retry: false,
     },
   )
 
@@ -66,7 +69,7 @@ const CompleteSingpassLogin = ({
     void utils.me.get.invalidate()
 
     if (!isNewUser) {
-      posthog.capture("user_logged_in", { method: "singpass" })
+      captureEvent("user_logged_in", { method: "singpass" })
       void router.replace(callbackUrlSchema.parse(redirectUrl))
     }
   }, [
@@ -122,8 +125,8 @@ const CompleteSingpassLogin = ({
               </Text>
 
               <Text textStyle="body-2" color="base.content.default">
-                From now on, you’ll need to use your email and Singpass to log
-                in to Isomer Studio.
+                From now on, you’ll verify with Singpass whenever you log in
+                with an email OTP.
               </Text>
             </Flex>
 
@@ -153,9 +156,9 @@ export const SingpassCallback = (): JSX.Element => {
   const iss = queryValue(router.query.iss)
   const singpassError = queryValue(router.query.error)
 
-  // A failed Singpass redirect has `error` and no authorization code. Do not
-  // send a stand-in code to the token exchange.
-  if (singpassError || !code || !state) {
+  // A failed or incomplete Singpass redirect has `error`, or is missing the
+  // authorization code, state, or issuer. Do not send it to the token exchange.
+  if (singpassError || !code || !state || !iss) {
     return <RedirectToSingpassSignIn singpassError={singpassError} />
   }
 

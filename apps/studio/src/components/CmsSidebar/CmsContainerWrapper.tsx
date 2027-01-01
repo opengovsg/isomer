@@ -6,10 +6,12 @@ import { useRouter } from "next/router"
 import { BiCog, BiFolder, BiGroup, BiHelpCircle, BiStar } from "react-icons/bi"
 import { CmsContainer, CmsSidebar } from "~/components/CmsSidebar"
 import { SearchableHeader } from "~/components/SearchableHeader"
+import { useCanUsePolyglot } from "~/hooks/useCanUsePolyglot"
 import { useIsUserIsomerAdmin } from "~/hooks/useIsUserIsomerAdmin"
 import { IsomerAdminRole } from "~prisma/generated/generatedEnums"
 
 import { OpenSidebarIcon } from "../Svg/OpenSidebarIcon"
+import { PolyglotIcon } from "../Svg/PolyglotIcon"
 
 interface CmsContainerWrapperProps {
   siteId: string
@@ -30,6 +32,7 @@ export const CmsContainerWrapper = ({
   const { isAdmin: isUserIsomerAdmin } = useIsUserIsomerAdmin({
     roles: [IsomerAdminRole.Core, IsomerAdminRole.Migrator],
   })
+  const canUsePolyglot = useCanUsePolyglot(Number(siteId))
 
   const pageNavItems: CmsSidebarItem[] = [
     {
@@ -72,10 +75,24 @@ export const CmsContainerWrapper = ({
           },
         ]
       : []),
+    ...(canUsePolyglot
+      ? [
+          {
+            icon: PolyglotIcon,
+            label: "Polyglot Studio",
+            href: `/api/polyglot/sso?siteId=${siteId}`,
+            isExternal: true,
+            // Let Polyglot see the request came from Studio (origin only,
+            // per the global strict-origin-when-cross-origin policy)
+            rel: "noopener",
+          },
+        ]
+      : []),
     {
       icon: BiHelpCircle,
       label: "Get support",
       href: "https://support.isomer.gov.sg",
+      isExternal: true,
     },
   ]
 

@@ -1,0 +1,103 @@
+{
+  "files": [
+    {
+      "path": "AGENTS.md",
+      "description": "Repo-wide conventions and production database safety"
+    },
+    {
+      "path": "docs/risk-taxonomy.md",
+      "description": "Which paths and changes are high risk"
+    },
+    {
+      "path": "apps/studio/src/server/AGENTS.md",
+      "description": "tRPC router, auth, permission, audit, rate-limit and error conventions",
+      "scope": ["apps/studio/src/server/**"]
+    },
+    {
+      "path": "apps/studio/src/schemas/AGENTS.md",
+      "description": "Zod schema conventions",
+      "scope": ["apps/studio/src/schemas/**"]
+    },
+    {
+      "path": "apps/studio/src/features/AGENTS.md",
+      "description": "Feature module conventions",
+      "scope": ["apps/studio/src/features/**"]
+    },
+    {
+      "path": "apps/studio/src/components/AGENTS.md",
+      "description": "Shared component conventions",
+      "scope": ["apps/studio/src/components/**"]
+    },
+    {
+      "path": "apps/studio/prisma/AGENTS.md",
+      "description": "Seed and script conventions",
+      "scope": ["apps/studio/prisma/**"]
+    },
+    {
+      "path": "packages/db/prisma/AGENTS.md",
+      "description": "Migration safety rules",
+      "scope": ["packages/db/**"]
+    },
+    {
+      "path": "packages/components/AGENTS.md",
+      "description": "Published component library rules",
+      "scope": ["packages/components/**"]
+    },
+    {
+      "path": ".claude/skills/isomer-conventions/conventions/analytics-shared-posthog-capture-hooks.md",
+      "description": "Convention: PostHog capture hooks"
+    },
+    {
+      "path": ".claude/skills/isomer-conventions/conventions/audit-log-real-db-rows.md",
+      "description": "Convention: Audit logs from real DB rows in the same transaction"
+    },
+    {
+      "path": ".claude/skills/isomer-conventions/conventions/canonical-dates-via-date-fns-not-intl-locale.md",
+      "description": "Convention: Canonical dates via date-fns"
+    },
+    {
+      "path": ".claude/skills/isomer-conventions/conventions/components-tv-twmerge-combine-styles.md",
+      "description": "Convention: Combining styles with tv/twMerge"
+    },
+    {
+      "path": ".claude/skills/isomer-conventions/conventions/document-regex-with-verified-comments.md",
+      "description": "Convention: Documenting regexes"
+    },
+    {
+      "path": ".claude/skills/isomer-conventions/conventions/e2e-tests.md",
+      "description": "Convention: E2E test conventions"
+    },
+    {
+      "path": ".claude/skills/isomer-conventions/conventions/env-var-registration.md",
+      "description": "Convention: Registering new env vars"
+    },
+    {
+      "path": ".claude/skills/isomer-conventions/conventions/growthbook-flag-risky-changes.md",
+      "description": "Convention: GrowthBook flags for risky changes"
+    },
+    {
+      "path": ".claude/skills/isomer-conventions/conventions/kysely-eb-fn-over-raw-sql.md",
+      "description": "Convention: Kysely expression builder over raw SQL"
+    },
+    {
+      "path": ".claude/skills/isomer-conventions/conventions/pnpm-catalog-references.md",
+      "description": "Convention: pnpm catalog references"
+    },
+    {
+      "path": ".claude/skills/isomer-conventions/conventions/react-forms-usezodform-over-usestate.md",
+      "description": "Convention: Forms with useZodForm"
+    },
+    {
+      "path": ".claude/skills/isomer-conventions/conventions/react-modal-usedisclosure-renamed.md",
+      "description": "Convention: useDisclosure naming for modals"
+    },
+    {
+      "path": ".claude/skills/isomer-conventions/conventions/react-new-component-over-prop-overload.md",
+      "description": "Convention: New component over prop overloading"
+    },
+    {
+      "path": ".claude/skills/isomer-conventions/conventions/tests-arrange-act-assert.md",
+      "description": "Convention: Arrange-act-assert tests"
+    }
+  ]
+}

@@ -7,7 +7,6 @@ import {
 } from "@chakra-ui/react"
 import { useToast } from "@opengovsg/design-system-react"
 import { useSetAtom } from "jotai"
-import posthog from "posthog-js"
 import { useContext } from "react"
 import {
   BiDotsVerticalRounded,
@@ -20,6 +19,7 @@ import { SINGPASS_DISABLED_ERROR_MESSAGE } from "~/constants/customErrorMessage"
 import { BRIEF_TOAST_SETTINGS } from "~/constants/toast"
 import { UserManagementContext } from "~/features/users"
 import { useIsSingpassEnabled } from "~/hooks/useIsSingpassEnabled"
+import { captureSiteEvent } from "~/lib/posthogCapture"
 import { trpc } from "~/utils/trpc"
 
 import type { UserTableData } from "./types"
@@ -30,7 +30,10 @@ import { canResendInviteToUser } from "../../utils"
 interface UserTableMenuProps
   extends
     Pick<UserTableProps, "siteId">,
-    Pick<UserTableData, "createdAt" | "lastLoginAt" | "email" | "role"> {
+    Pick<
+      UserTableData,
+      "createdAt" | "lastLoginAt" | "email" | "role" | "isMainPoc"
+    > {
   userId: UserTableData["id"]
   userName: UserTableData["name"]
 }
@@ -41,6 +44,7 @@ export const UserTableMenu = ({
   userName,
   email,
   role,
+  isMainPoc,
   createdAt,
   lastLoginAt,
 }: UserTableMenuProps) => {
@@ -56,7 +60,7 @@ export const UserTableMenu = ({
   const { mutate: resendInvite, isPending: isResendingInvite } =
     trpc.user.resendInvite.useMutation({
       onSuccess: (result) => {
-        posthog.capture("user_invite_resent", { site_id: siteId })
+        captureSiteEvent("user_invite_resent", siteId)
         toast({
           status: "success",
           title: `Invite resent to ${result.email}`,
@@ -86,7 +90,12 @@ export const UserTableMenu = ({
             <>
               <MenuItem
                 onClick={() =>
-                  setUpdateUserModalState({ siteId, userId, email, role })
+                  setUpdateUserModalState({
+                    siteId,
+                    userId,
+                    email,
+                    role,
+                  })
                 }
                 icon={<BiPencil fontSize="1rem" />}
                 aria-label={`Edit user ${userName}`}
@@ -114,7 +123,9 @@ export const UserTableMenu = ({
                 </MenuItem>
               )}
               <MenuItem
-                onClick={() => setRemoveUserModalState({ siteId, userId })}
+                onClick={() =>
+                  setRemoveUserModalState({ siteId, userId, isMainPoc })
+                }
                 colorScheme="critical"
                 icon={<BiTrash fontSize="1rem" />}
                 aria-label={`Remove user access for ${userName}`}

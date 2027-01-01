@@ -11,9 +11,9 @@ import {
 } from "@chakra-ui/react"
 import { Button, useToast } from "@opengovsg/design-system-react"
 import { useAtomValue, useSetAtom } from "jotai"
-import posthog from "posthog-js"
 import { BRIEF_TOAST_SETTINGS } from "~/constants/toast"
 import { useIsSingpassEnabled } from "~/hooks/useIsSingpassEnabled"
+import { captureSiteEvent } from "~/lib/posthogCapture"
 import { trpc } from "~/utils/trpc"
 
 import {
@@ -21,13 +21,14 @@ import {
   removeUserModalAtom,
 } from "../../atoms"
 import { SingpassConditionalTooltip } from "../SingpassConditionalTooltip"
+import { MainPocWarning } from "../UserPermissionModal/Banners"
 import { UserInfoContent } from "./UserInfoContent"
 
 export const RemoveUserModal = () => {
   const toast = useToast()
   const utils = trpc.useUtils()
 
-  const { siteId, userId } = useAtomValue(removeUserModalAtom)
+  const { siteId, userId, isMainPoc } = useAtomValue(removeUserModalAtom)
   const setRemoveUserModalState = useSetAtom(removeUserModalAtom)
   const onClose = () => setRemoveUserModalState(DEFAULT_REMOVE_USER_MODAL_STATE)
 
@@ -35,8 +36,9 @@ export const RemoveUserModal = () => {
 
   const { mutate, isPending } = trpc.user.delete.useMutation({
     onSettled: onClose,
-    onSuccess: (result) => {
-      posthog.capture("site_user_removed", { site_id: siteId })
+    onSuccess: (result, variables) => {
+      // Closing the modal resets its siteId, so read the one this request used.
+      captureSiteEvent("site_user_removed", variables.siteId)
       void utils.user.list.invalidate()
       void utils.user.count.invalidate()
       toast({
@@ -73,6 +75,12 @@ export const RemoveUserModal = () => {
                 We won't notify them, but they'll know after logging in to
                 Studio.
               </Text>
+              {isMainPoc && (
+                <MainPocWarning>
+                  This user is a main POC. After removing them, check that the
+                  site still has a main POC.
+                </MainPocWarning>
+              )}
             </VStack>
           </ModalBody>
           <ModalFooter gap="1rem">

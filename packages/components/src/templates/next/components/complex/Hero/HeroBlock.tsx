@@ -1,13 +1,13 @@
+import type { HeroBlockProps } from "~/interfaces/complex/Hero/Hero"
 import {
-  type HeroBlockProps,
   HERO_BLOCK_IMAGE_EDGE,
   HERO_BLOCK_IMAGE_POSITION,
-} from "~/interfaces/complex/Hero"
+} from "~/interfaces/complex/Hero/constants"
 import { tv } from "~/lib/tv"
 import { getHeadingTag } from "~/utils/getHeadingTag"
 import { getReferenceLinkHref } from "~/utils/getReferenceLinkHref"
 
-import { ImageClient } from "../../internal/ImageClient"
+import { ImageClientWithAdjustment } from "../../internal/ImageClient"
 import { LinkButton } from "../../internal/LinkButton/LinkButton"
 
 const HERO_THEME_MAPPINGS = {
@@ -119,6 +119,7 @@ export const HeroBlock = ({
   secondaryButtonLabel,
   secondaryButtonUrl,
   backgroundUrl,
+  backgroundUrlImageAdjustment: imageAdjustment,
   blockImage,
   site,
   theme = "default",
@@ -186,11 +187,12 @@ export const HeroBlock = ({
         </div>
       </div>
       <div className={styles.imageColumn()} style={{ contain: "layout" }}>
-        <ImageClient
+        <ImageClientWithAdjustment
           src={backgroundUrl}
           alt=""
           width="100%"
           className={styles.image()}
+          imageAdjustment={imageAdjustment}
           assetsBaseUrl={site.assetsBaseUrl}
           lazyLoading={false} // hero is always above the fold
         />

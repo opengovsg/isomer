@@ -40,13 +40,11 @@ import { useTablePagination } from "~/hooks/useTablePagination"
 
 import type { RedirectRow, RedirectSortField } from "../types"
 import type { DestinationDisplay, ResolvedDestination } from "../utils"
-import {
-  REDIRECTS_PAGE_SIZE,
-  useCountRedirects,
-  useDeleteRedirect,
-  useListRedirects,
-  useResolveRedirectReferences,
-} from "../api"
+import { REDIRECTS_PAGE_SIZE } from "../constants"
+import { useCountRedirects } from "../hooks/useCountRedirects"
+import { useDeleteRedirect } from "../hooks/useDeleteRedirect"
+import { useListRedirects } from "../hooks/useListRedirects"
+import { useResolveRedirectReferences } from "../hooks/useResolveRedirectReferences"
 import { useRedirectManagement } from "../RedirectManagementContext"
 import {
   formatAddedAt,
@@ -326,9 +324,13 @@ const getColumns = (
           onClick={column.getToggleSortingHandler()}
         />
       ),
-      cell: ({ getValue }) => (
+      cell: ({ getValue, row }) => (
         <DestinationCell
-          display={getDestinationDisplay(getValue(), infoByDestination)}
+          display={getDestinationDisplay(
+            getValue(),
+            row.original.source,
+            infoByDestination,
+          )}
           showWarning={shouldWarnDestination(getValue(), infoByDestination)}
         />
       ),
@@ -528,6 +530,7 @@ export const RedirectsTable = ({
             ? destinationLabelFor(
                 getDestinationDisplay(
                   redirectToDelete.destination,
+                  redirectToDelete.source,
                   infoByDestination,
                 ),
               )
