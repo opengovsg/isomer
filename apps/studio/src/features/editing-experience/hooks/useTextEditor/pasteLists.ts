@@ -2,6 +2,7 @@ import type { NodeType } from "@tiptap/pm/model"
 import { Extension } from "@tiptap/react"
 
 import { markerListPlugin } from "./pasteMarkerLists"
+import { wordListPlugin } from "./pasteWordLists"
 
 export interface ListTypes {
   paragraph: NodeType
@@ -26,6 +27,7 @@ export const PasteLists = Extension.create({
       ordered: orderedList,
       item: listItem,
     }
-    return [markerListPlugin(types)]
+    // Word's HTML is rebuilt into real lists before marker lines are read.
+    return [wordListPlugin(), markerListPlugin(types)]
   },
 })
