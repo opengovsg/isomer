@@ -27,7 +27,7 @@ import { filterChevronStyles } from "./filterStyles"
 
 const expandFilterButtonStyle = tv({
   extend: focusRing,
-  base: "prose-headline-base-semibold flex w-full flex-row items-center justify-between gap-4 text-left text-base-content",
+  base: "prose-headline-base-semibold flex w-full touch-manipulation flex-row items-center justify-between gap-4 text-left text-base-content",
 })
 
 interface ExpandFilterButtonProps {
@@ -49,6 +49,7 @@ const ExpandFilterButton = ({
     <button
       {...focusProps}
       type="button"
+      tabIndex={0}
       onClick={onPress}
       aria-expanded={isExpanded}
       aria-controls={panelId}

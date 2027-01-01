@@ -40,10 +40,11 @@ const FilterSectionButton = ({
     <button
       {...focusProps}
       type="button"
+      tabIndex={0}
       onClick={onToggle}
       aria-expanded={isOpen}
       aria-controls={panelId}
-      className="group prose-headline-base-semibold flex w-full flex-row items-center justify-between gap-4 text-left text-base-content outline-0"
+      className="group prose-headline-base-semibold flex w-full touch-manipulation flex-row items-center justify-between gap-4 text-left text-base-content outline-0"
     >
       <span className={filterSectionLabelStyle()}>{label}</span>
       <BiChevronDown aria-hidden className={filterChevronStyles({ isOpen })} />

@@ -72,8 +72,6 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
       colorScheme,
       isDisabled,
       onPress,
-      onClick,
-      type,
       ...props
     },
     ref,
@@ -82,15 +80,13 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
 
     return (
       <button
-        {...mergeProps(focusProps, props)}
-        type={type ?? "button"}
+        type="button"
+        tabIndex={0}
+        {...mergeProps({ onClick: onPress }, props, focusProps)}
         disabled={isDisabled}
-        onClick={(event) => {
-          onClick?.(event)
-          onPress?.()
-        }}
         ref={ref}
         className={twMerge(
+          "touch-manipulation",
           iconButtonStyles({
             isFocusVisible,
             isDisabled,

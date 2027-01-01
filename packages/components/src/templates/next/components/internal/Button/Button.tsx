@@ -31,8 +31,6 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       isDisabled,
       children,
       onPress,
-      onClick,
-      type,
       ...props
     },
     ref,
@@ -41,15 +39,13 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
 
     return (
       <button
-        {...mergeProps(focusProps, props)}
-        type={type ?? "button"}
+        type="button"
+        tabIndex={0}
+        {...mergeProps({ onClick: onPress }, props, focusProps)}
         disabled={isDisabled}
-        onClick={(event) => {
-          onClick?.(event)
-          onPress?.()
-        }}
         ref={ref}
         className={twMerge(
+          "touch-manipulation",
           buttonStyles({
             isFocusVisible,
             isDisabled,

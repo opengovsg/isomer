@@ -54,11 +54,20 @@ type Story = StoryObj<typeof DownloadButton>
 
 // Default scenario
 export const Default: Story = {
-  args: {},
+  args: {
+    children: "Work with us",
+  },
+}
+
+export const LongerButtonText: Story = {
+  args: {
+    children: "slightly longer (link) button text",
+  },
 }
 
 export const OutlineVariant: Story = {
   args: {
+    ...Default.args,
     variant: "outline",
   },
 }

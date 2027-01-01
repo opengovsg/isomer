@@ -1,8 +1,10 @@
 "use client"
 
+import type { ComponentPropsWithoutRef } from "react"
 import type { VariantProps } from "tailwind-variants"
 import { useFocusRing } from "@react-aria/focus"
-import { useEffect, useMemo, useRef, useState } from "react"
+import { mergeProps } from "@react-aria/utils"
+import { useEffect, useMemo, useState } from "react"
 import { BiDownload, BiLoaderAlt } from "react-icons/bi"
 import { tv } from "~/lib/tv"
 import { twMerge } from "~/lib/twMerge"
@@ -28,9 +30,11 @@ const downloadFile = (url: string) => {
   document.body.removeChild(a)
 }
 
-interface DownloadButtonProps extends VariantProps<typeof buttonStyles> {
+interface DownloadButtonProps
+  extends
+    ComponentPropsWithoutRef<"button">,
+    VariantProps<typeof buttonStyles> {
   url: string // URL to download the file from
-  className?: string
 }
 
 /**
@@ -43,10 +47,10 @@ export const DownloadButton = ({
   size,
   colorScheme,
   url,
+  ...props
 }: DownloadButtonProps) => {
   const [text, setText] = useState<string>("Download")
   const [isDownloading, setIsDownloading] = useState<boolean>(false)
-  const ref = useRef<HTMLButtonElement>(null)
 
   const strategy = useMemo(
     () =>
@@ -92,14 +96,12 @@ export const DownloadButton = ({
 
   return (
     <button
-      {...focusProps}
       type="button"
+      tabIndex={0}
+      {...mergeProps({ onClick: handleDownload }, props, focusProps)}
       disabled={isDownloading}
-      onClick={() => {
-        void handleDownload()
-      }}
-      ref={ref}
       className={twMerge(
+        "touch-manipulation",
         buttonStyles({
           isFocusVisible,
           isDisabled: isDownloading,
