@@ -77,6 +77,29 @@ export const seedFolder = async ({
   return { folder }
 }
 
+export const seedNestedFolder = async ({
+  siteId,
+  parentFolderTitle = "E2E Parent Folder",
+  childFolderTitle = "E2E Nested Folder",
+}: {
+  siteId: number
+  parentFolderTitle?: string
+  childFolderTitle?: string
+}) => {
+  const suffix = crypto.randomUUID().slice(0, 8)
+  const { folder: parentFolder } = await seedFolder({
+    siteId,
+    folderTitle: parentFolderTitle,
+  })
+  const { folder: childFolder } = await setupFolder({
+    siteId,
+    title: childFolderTitle,
+    permalink: `e2e-nested-folder-${suffix}`,
+    parentId: parentFolder.id,
+  })
+  return { parentFolder, childFolder }
+}
+
 export const seedRootPage = async ({
   siteId,
   userId,
@@ -170,6 +193,78 @@ export const seedFolderWithPage = async ({
     userId,
   })
   return { folder, page }
+}
+
+export const seedPagesInFolder = async ({
+  siteId,
+  folderId,
+  count,
+  titlePrefix = "E2E Sort Item",
+}: {
+  siteId: number
+  folderId: string
+  count: number
+  titlePrefix?: string
+}) =>
+  Promise.all(
+    Array.from({ length: count }, (_, i) => {
+      const suffix = crypto.randomUUID().slice(0, 8)
+      const title = `${titlePrefix} ${String(i + 1).padStart(2, "0")}`
+      return setupPageResource({
+        siteId,
+        resourceType: ResourceType.Page,
+        parentId: folderId,
+        title,
+        permalink: `e2e-sort-item-${i + 1}-${suffix}`,
+      })
+    }),
+  )
+
+export const seedPageInFolder = async ({
+  siteId,
+  folderId,
+  pageTitle = "E2E Nested Page",
+  pagePermalink,
+  updatedAt,
+}: {
+  siteId: number
+  folderId: string
+  pageTitle?: string
+  pagePermalink?: string
+  updatedAt?: Date
+}) => {
+  const suffix = crypto.randomUUID().slice(0, 8)
+  const { page } = await setupPageResource({
+    siteId,
+    resourceType: ResourceType.Page,
+    parentId: folderId,
+    title: pageTitle,
+    permalink: pagePermalink ?? `e2e-nested-page-${suffix}`,
+    ...(updatedAt !== undefined ? { updatedAt } : {}),
+  })
+
+  return { page }
+}
+
+export const seedFolderWithChildPage = async ({
+  siteId,
+  folderTitle = "E2E Seed Folder",
+  pageTitle = "E2E Child Page",
+}: {
+  siteId: number
+  folderTitle?: string
+  pageTitle?: string
+}) => {
+  const suffix = crypto.randomUUID().slice(0, 8)
+  const { folder } = await seedFolder({ siteId, folderTitle })
+  const { page } = await setupPageResource({
+    siteId,
+    resourceType: ResourceType.Page,
+    parentId: folder.id,
+    title: pageTitle,
+    permalink: `e2e-child-page-${suffix}`,
+  })
+  return { folder, childPage: page }
 }
 
 export const seedCollectionWithPage = async ({
