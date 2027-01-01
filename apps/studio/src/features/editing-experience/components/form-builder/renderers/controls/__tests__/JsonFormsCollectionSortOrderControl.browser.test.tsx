@@ -1,5 +1,5 @@
 import type { JsonFormsRendererRegistryEntry } from "@jsonforms/core"
-import type { CollectionTags } from "~/features/editing-experience/hooks/useCollectionTags"
+import type { CollectionTags } from "~/features/editing-experience/hooks/useCollectionTags/types"
 import { JsonForms } from "@jsonforms/react"
 import { ThemeProvider } from "@opengovsg/design-system-react"
 import {
@@ -26,9 +26,12 @@ vi.mock("~/hooks/useQueryParse", () => ({
   useQueryParse: () => ({ siteId: 1, pageId: 1 }),
 }))
 
-vi.mock("~/features/editing-experience/hooks/useCollectionTags", () => ({
-  useCollectionTags,
-}))
+vi.mock(
+  "~/features/editing-experience/hooks/useCollectionTags/useCollectionTags",
+  () => ({
+    useCollectionTags,
+  }),
+)
 
 const EVENT_FILTER_ID = "550e8400-e29b-41d4-a716-446655440000"
 const DATE_FILTER_SORT_ORDER = `date-filter-${EVENT_FILTER_ID}-desc`

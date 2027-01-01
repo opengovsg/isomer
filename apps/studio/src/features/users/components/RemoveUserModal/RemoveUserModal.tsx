@@ -21,13 +21,14 @@ import {
   removeUserModalAtom,
 } from "../../atoms"
 import { SingpassConditionalTooltip } from "../SingpassConditionalTooltip"
+import { MainPocWarning } from "../UserPermissionModal/Banners"
 import { UserInfoContent } from "./UserInfoContent"
 
 export const RemoveUserModal = () => {
   const toast = useToast()
   const utils = trpc.useUtils()
 
-  const { siteId, userId } = useAtomValue(removeUserModalAtom)
+  const { siteId, userId, isMainPoc } = useAtomValue(removeUserModalAtom)
   const setRemoveUserModalState = useSetAtom(removeUserModalAtom)
   const onClose = () => setRemoveUserModalState(DEFAULT_REMOVE_USER_MODAL_STATE)
 
@@ -74,6 +75,12 @@ export const RemoveUserModal = () => {
                 We won't notify them, but they'll know after logging in to
                 Studio.
               </Text>
+              {isMainPoc && (
+                <MainPocWarning>
+                  This user is a main POC. After removing them, check that the
+                  site still has a main POC.
+                </MainPocWarning>
+              )}
             </VStack>
           </ModalBody>
           <ModalFooter gap="1rem">

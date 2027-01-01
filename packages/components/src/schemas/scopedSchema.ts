@@ -36,13 +36,12 @@ type PathsToStringProps<T, Depth extends number = 2> = [Depth] extends [never]
   : T extends object
     ? {
         [K in keyof T]-?: K extends string
-          ?
-              | `${K}`
-              | (PathsToStringProps<T[K], Prev[Depth]> extends infer R
-                  ? R extends string
-                    ? `${K}.${R}`
-                    : never
-                  : never)
+          ? | `${K}`
+            | (PathsToStringProps<T[K], Prev[Depth]> extends infer R
+                ? R extends string
+                  ? `${K}.${R}`
+                  : never
+                : never)
           : never
       }[keyof T]
     : never

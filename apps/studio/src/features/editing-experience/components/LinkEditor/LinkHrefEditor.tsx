@@ -6,7 +6,7 @@ import {
   InputGroup,
   InputLeftAddon,
 } from "@chakra-ui/react"
-import { FormLabel } from "@opengovsg/design-system-react"
+import { FormErrorMessage, FormLabel } from "@opengovsg/design-system-react"
 
 import { LINK_TYPES } from "./constants"
 import { useLinkEditor } from "./LinkEditorContext"
@@ -41,7 +41,7 @@ export const LinkHrefEditor = ({
   pageLinkElement,
   fileLinkElement,
 }: LinkHrefEditorProps) => {
-  const { curHref, setHref, curType } = useLinkEditor()
+  const { curHref, setHref, curType, error } = useLinkEditor()
 
   return (
     <FormControl isRequired={isRequired} isInvalid={isInvalid}>
@@ -91,6 +91,7 @@ export const LinkHrefEditor = ({
           </InputGroup>
         )}
       </Box>
+      {error && <FormErrorMessage>{error}</FormErrorMessage>}
     </FormControl>
   )
 }

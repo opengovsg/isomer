@@ -143,4 +143,51 @@ describe("LinkHrefEditor", () => {
       "test@example.com",
     )
   })
+
+  it("clears the href on switching to an empty type and restores it on switching back", async () => {
+    // Arrange
+    const { onChange } = renderLinkHrefEditor("https://foo.com")
+
+    // Act
+    await clickLinkTypeRadio("Page")
+
+    // Assert — stale external href must not survive the switch
+    expect(onChange).toHaveBeenLastCalledWith("", { shouldValidate: false })
+
+    // Act
+    await clickLinkTypeRadio("External")
+
+    // Assert
+    expect(onChange).toHaveBeenLastCalledWith("https://foo.com", {
+      shouldValidate: true,
+    })
+    expect(screen.getByRole("textbox")).toHaveValue("foo.com")
+  })
+
+  it("keeps each type's last edited value across switches", async () => {
+    // Arrange
+    const { onChange } = renderLinkHrefEditor("https://foo.com")
+
+    // Act — edit external, switch to email, edit, switch back
+    await userEvent.clear(screen.getByRole("textbox"))
+    await userEvent.type(screen.getByRole("textbox"), "bar.com")
+    await clickLinkTypeRadio("Email")
+    await userEvent.type(screen.getByRole("textbox"), "a@b.com")
+    await clickLinkTypeRadio("External")
+
+    // Assert
+    expect(onChange).toHaveBeenLastCalledWith("https://bar.com", {
+      shouldValidate: true,
+    })
+    expect(screen.getByRole("textbox")).toHaveValue("bar.com")
+
+    // Act
+    await clickLinkTypeRadio("Email")
+
+    // Assert
+    expect(onChange).toHaveBeenLastCalledWith("mailto:a@b.com", {
+      shouldValidate: true,
+    })
+    expect(screen.getByRole("textbox")).toHaveValue("a@b.com")
+  })
 })

@@ -1,6 +1,6 @@
 import type { DateFilterDisplayEntry } from "~/interfaces/internal/DateFilter"
 import type { ArticlePagePageProps, CollectionPagePageProps } from "~/types"
-import { isDateFilter } from "~/types/page"
+import { isDateFilter } from "~/types/tagCategory"
 import { formatShortDate, parseIsoDateOrDateTime } from "~/utils/localDate"
 
 import { buildDateFilterStatusLabels } from "./buildDateFilterStatusLabels"

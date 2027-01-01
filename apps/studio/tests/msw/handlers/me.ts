@@ -15,6 +15,9 @@ export const defaultUser: User = {
   name: MOCK_TEST_USER_NAME,
   phone: MOCK_TEST_PHONE,
   singpassUuid: MOCK_TEST_UUID,
+  jobFunctions: [],
+  designation: null,
+  detailsConfirmedAt: null,
   createdAt: MOCK_STORY_DATE,
   updatedAt: MOCK_STORY_DATE,
   deletedAt: null,
@@ -37,6 +40,27 @@ const notOnboardedMeGetQuery = () => {
   })
 }
 
+const withContactDetails = {
+  ...defaultUser,
+  jobFunctions: ["CorpCommsOfficer" as const],
+  designation: "Senior Manager (Digital Comms)",
+}
+
+const withContactDetailsMeGetQuery = () => {
+  return trpcMsw.me.get.query(() => {
+    return { ...withContactDetails, detailsConfirmedAt: new Date() }
+  })
+}
+
+const contactDetailsConfirmationDueMeGetQuery = () => {
+  return trpcMsw.me.get.query(() => {
+    return {
+      ...withContactDetails,
+      detailsConfirmedAt: new Date("2020-01-01T00:00:00Z"),
+    }
+  })
+}
+
 const unauthorizedMeGetQuery = () => {
   return trpcMsw.me.get.query(() => {
     throw new TRPCError({ code: "UNAUTHORIZED" })
@@ -46,5 +70,7 @@ const unauthorizedMeGetQuery = () => {
 export const meHandlers = {
   me: defaultMeGetQuery,
   notOnboarded: notOnboardedMeGetQuery,
+  withContactDetails: withContactDetailsMeGetQuery,
+  contactDetailsConfirmationDue: contactDetailsConfirmationDueMeGetQuery,
   unauthorized: unauthorizedMeGetQuery,
 }

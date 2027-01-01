@@ -137,6 +137,15 @@ const FOCAL_WIRING_CONFIGS: {
     ],
   },
   {
+    resolve: { block: { type: "timeline" }, fieldName: "imageSrc" },
+    componentPaths: [
+      "packages/components/src/templates/next/components/complex/Timeline/TimelineEntry.tsx",
+    ],
+    storyPaths: [
+      "packages/components/src/templates/next/components/complex/Timeline/Timeline.stories.tsx",
+    ],
+  },
+  {
     // Has no block type. resolveAdjustmentConfig handles it before the block
     // lookup.
     resolve: {

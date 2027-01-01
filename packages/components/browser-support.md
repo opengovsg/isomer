@@ -6,11 +6,12 @@ Below is a list of the browsers we officially support, along with the minimum ve
 
 | Browser | Minimum Version | First Released On |
 | ------- | --------------- | ----------------- |
-| Chrome  | 64+             | January 2018      |
-| Edge    | 79+             | January 2020      |
-| Firefox | 67+             | May 2019          |
-| Opera   | 51+             | February 2018     |
-| Safari  | 12+             | September 2018    |
+| Chrome  | 111+            | March 2023        |
+| Edge    | 111+            | March 2023        |
+| Firefox | 111+            | March 2023        |
+| Safari  | 16.4+           | March 2023        |
+
+Safari 16.4 is the minimum on both macOS and iOS.
 
 ## Why Does This Matter?
 

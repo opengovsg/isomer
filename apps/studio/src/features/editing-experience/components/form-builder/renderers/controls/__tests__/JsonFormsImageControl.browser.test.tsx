@@ -24,8 +24,21 @@ vi.mock("~/env.mjs", () => ({
     NEXT_PUBLIC_S3_ASSETS_DOMAIN_NAME: "user-content.example.com",
   },
 }))
+
+// Each test may drop the page from the route and the upload target
+const { route } = vi.hoisted(() => {
+  const route: {
+    query: { siteId: number; pageId?: number }
+    uploadTarget?: { resourceId: string }
+  } = { query: { siteId: 1, pageId: 1 }, uploadTarget: { resourceId: "1" } }
+  return { route }
+})
 vi.mock("~/hooks/useQueryParse", () => ({
-  useQueryParse: () => ({ siteId: 1, pageId: 1 }),
+  useQueryParse: () => route.query,
+}))
+
+vi.mock("~/hooks/useUploadLinkTarget", () => ({
+  useUploadLinkTarget: () => route.uploadTarget,
 }))
 
 // Stand-in for the presign + PUT round trip; the control only sees the path
@@ -112,12 +125,15 @@ const renderImageControl = (data: { image?: string } = {}) => {
     )
   }
   const savedImages = () => onChange.mock.calls.map(([data]) => data.image)
-  return { uploadImage, savedImages }
+  const fileInput = () => container.querySelector('input[type="file"]')
+  return { uploadImage, savedImages, fileInput }
 }
 
 describe("JsonFormsImageControl", () => {
   beforeEach(() => {
     handleAssetUpload.mockReset()
+    route.query = { siteId: 1, pageId: 1 }
+    route.uploadTarget = { resourceId: "1" }
   })
 
   it("only saves the uploaded path once the CDN serves it", async () => {
@@ -178,5 +194,33 @@ describe("JsonFormsImageControl", () => {
     // Assert
     await waitFor(() => expect(savedImages().at(-1)).toBeUndefined())
     expect(handleAssetUpload).not.toHaveBeenCalled()
+  })
+
+  it("offers no uploader without an upload target", () => {
+    // Arrange
+    route.query = { siteId: 1 }
+    route.uploadTarget = undefined
+
+    // Act
+    const { fileInput } = renderImageControl()
+
+    // Assert
+    expect(fileInput()).toBeNull()
+  })
+
+  it("offers removal but no replacement without an upload target", () => {
+    // Arrange
+    route.query = { siteId: 1 }
+    route.uploadTarget = undefined
+
+    // Act
+    const { fileInput } = renderImageControl({ image: UPLOADED_PATH })
+
+    // Assert
+    expect(
+      screen.queryByRole("button", { name: "Replace image" }),
+    ).not.toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Remove file" })).toBeVisible()
+    expect(fileInput()).toBeNull()
   })
 })

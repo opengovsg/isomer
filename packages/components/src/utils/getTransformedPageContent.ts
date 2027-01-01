@@ -51,6 +51,11 @@ export const getTransformedPageContent = (
         ...block,
         id: getDigestFromText(`${JSON.stringify(block)}_${index}`),
       }
+    } else if (block.type === "timeline") {
+      return {
+        ...block,
+        id: block.id ?? getDigestFromText(`${JSON.stringify(block)}_${index}`),
+      }
     } else {
       return block
     }

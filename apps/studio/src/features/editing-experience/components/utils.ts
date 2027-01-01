@@ -114,7 +114,7 @@ export const getIframeSrc = (embedCode: string): string | undefined => {
     ALLOWED_TAGS: ["iframe"],
     RETURN_DOM_FRAGMENT: true,
   })
-  const sanitizedUrl = elem.firstElementChild?.getAttribute("src")
+  const sanitizedUrl = elem?.firstElementChild?.getAttribute("src")
 
   return sanitizedUrl ?? undefined
 }

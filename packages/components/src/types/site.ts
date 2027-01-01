@@ -222,6 +222,14 @@ export const SiteConfigSchema = Type.Intersect([
         format: "hidden",
       }),
     ),
+    usePolyglotStagingScript: Type.Optional(
+      Type.Boolean({
+        title: "Use Polyglot staging script",
+        description:
+          "Whether to load Polyglot's staging widget instead of production.",
+        format: "hidden",
+      }),
+    ),
   }),
   NotificationSettingsSchema,
 ])
