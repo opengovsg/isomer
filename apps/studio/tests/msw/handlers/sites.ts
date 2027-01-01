@@ -99,12 +99,53 @@ const siteListWithLongNamesQuery = () => {
   })
 }
 
+const expiredSiteListQuery = ({
+  wait,
+  isEmpty,
+}: {
+  wait?: DelayMode | number
+  isEmpty?: boolean
+} = {}) => {
+  return trpcMsw.site.listExpired.query(async () => {
+    if (wait !== undefined) {
+      await delay(wait)
+    }
+
+    if (isEmpty) {
+      return []
+    }
+
+    return [
+      {
+        id: 101,
+        config: {
+          siteName: "ACME Gov",
+          logoUrl: "",
+        },
+        adminEmails: ["alpha.admin@mti.gov.sg", "zebra.admin@mti.gov.sg"],
+      },
+      {
+        id: 102,
+        config: {
+          siteName: "ACME NoAdminGov",
+          logoUrl: "",
+        },
+        adminEmails: [],
+      },
+    ]
+  })
+}
+
 export const sitesHandlers = {
   list: {
     default: () => siteListQuery({}),
     longNames: () => siteListWithLongNamesQuery(),
     loading: () => siteListQuery({ wait: "infinite" }),
     empty: () => siteListQuery({ isEmpty: true }),
+  },
+  listExpired: {
+    default: () => expiredSiteListQuery({}),
+    empty: () => expiredSiteListQuery({ isEmpty: true }),
   },
   getSiteName: {
     default: () => {
