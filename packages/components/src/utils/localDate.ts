@@ -40,7 +40,8 @@ export const parseIsoDate = (value: string): Date | null => {
 }
 
 export const parseIsoDateOrDateTime = (value: string): Date =>
-  parseIsoDate(value) ?? new Date(value)
+  parseIsoDate(value) ??
+  new Date(/^\d{4}-\d{2}-\d{2}T/.test(value) ? value : NaN)
 
 export const formatLongDate = (date: Date): string =>
   `${date.getDate()} ${MONTHS[date.getMonth()]} ${padYear(date)}`
