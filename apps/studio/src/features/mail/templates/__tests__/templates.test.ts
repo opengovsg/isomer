@@ -61,6 +61,46 @@ describe("invitationTemplate", () => {
   })
 })
 
+describe("mainPocNominationTemplate", () => {
+  const mockData = {
+    recipientEmail: "poc@example.com",
+    nominatorName: "Site Admin",
+    nominatorEmail: "admin@example.com",
+    siteName: "Health & Wellness",
+  }
+
+  it("should name the site in the subject without HTML escaping", () => {
+    const template = templates.mainPocNomination(mockData)
+    expect(template.subject).toBe(
+      "[Isomer Studio] You're now a main point of contact for Health & Wellness",
+    )
+  })
+
+  it("should name the nominator with their email", () => {
+    const template = templates.mainPocNomination(mockData)
+    expect(template.body).toContain("Hi poc@example.com")
+    expect(template.body).toContain(
+      "Site Admin (admin@example.com) has made you a main point of contact (POC) for Health &amp; Wellness",
+    )
+    expect(template.body).toContain(
+      "ask an Admin of Health &amp; Wellness to remove you",
+    )
+    if (env.NEXT_PUBLIC_APP_URL) {
+      expect(template.body).toContain(env.NEXT_PUBLIC_APP_URL)
+    }
+  })
+
+  it("should show only the email of a nominator with no name", () => {
+    const template = templates.mainPocNomination({
+      ...mockData,
+      nominatorName: "",
+    })
+    expect(template.body).toContain(
+      "<p>admin@example.com has made you a main point of contact",
+    )
+  })
+})
+
 describe("accountDeactivationWarningTemplate", () => {
   const mockData = {
     recipientEmail: "test@example.com",

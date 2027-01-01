@@ -17,6 +17,7 @@ import type {
   GazetteDeletionEmailTemplateData,
   InvitationEmailTemplateData,
   LoginAlertEmailTemplateData,
+  MainPocNominationEmailTemplateData,
   OtpEmailTemplateData,
   PublishAlertContentPublisherEmailTemplateData,
   PublishAlertSiteAdminEmailTemplateData,
@@ -93,6 +94,16 @@ export async function sendLoginAlertEmail(
     data,
     template: templates.loginAlert(data),
     emailType: "login alert",
+  })
+}
+
+export async function sendMainPocNominationEmail(
+  data: MainPocNominationEmailTemplateData,
+): Promise<void> {
+  await sendEmailWithTemplate({
+    data,
+    template: templates.mainPocNomination(data),
+    emailType: "main POC nomination",
   })
 }
 

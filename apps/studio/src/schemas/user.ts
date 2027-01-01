@@ -16,6 +16,9 @@ export const JobFunction = {
 export type JobFunction = (typeof JobFunction)[keyof typeof JobFunction]
 
 export const MAX_DESIGNATION_LENGTH = 256
+export const MAX_JOB_FUNCTIONS = Object.keys(JobFunction).length
+// User IDs are cuids (25 characters); the margin allows for a format change
+export const MAX_USER_ID_LENGTH = 64
 
 const _emailValidator = createEmailSchema()
 const emailSchema = z
@@ -146,6 +149,7 @@ export const updateUserDetailsInputSchema = z.object({
   jobFunctions: z
     .array(z.enum(JobFunction))
     .min(1, "Select at least one job function")
+    .max(MAX_JOB_FUNCTIONS, `Select up to ${MAX_JOB_FUNCTIONS} job functions`)
     .optional(),
   designation: z
     .string()
@@ -165,7 +169,7 @@ export const updateUserDetailsOutputSchema = z.object({
 
 export const setMainPocInputSchema = z.object({
   siteId: z.number().min(1),
-  userId: z.string(),
+  userId: z.string().max(MAX_USER_ID_LENGTH, "Choose a valid user"),
   isMainPoc: z.boolean(),
 })
 
