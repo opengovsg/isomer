@@ -19,6 +19,7 @@ import {
   BiPointer,
   BiSolidQuoteAltLeft,
   BiText,
+  BiTimeFive,
 } from "react-icons/bi"
 import { FaYoutube } from "react-icons/fa"
 import { TbApi } from "react-icons/tb"
@@ -39,6 +40,7 @@ export const TYPE_TO_ICON: Record<
   infopic: InfopicIcon,
   keystatistics: BiHash,
   steps: BiListOl,
+  timeline: BiTimeFive,
   contentpic: ContentpicIcon,
   button: BiPointer,
   callout: BiSolidQuoteAltLeft,

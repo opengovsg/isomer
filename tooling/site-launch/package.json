@@ -6,21 +6,19 @@
   },
   "dependencies": {
     "@aws-sdk/client-acm": "catalog:aws-sdk",
-    "@aws-sdk/client-amplify": "catalog:aws-sdk",
     "@aws-sdk/client-cloudfront": "catalog:aws-sdk",
-    "@aws-sdk/credential-providers": "catalog:aws-sdk",
     "@inquirer/prompts": "catalog:",
-    "@isomer/seed-from-repo": "workspace:*",
     "@octokit/rest": "catalog:",
     "axios": "catalog:",
     "dotenv-cli": "catalog:",
+    "pg": "catalog:pg",
     "tsx": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@isomer/migrate-tags": "workspace:*",
     "@isomer/tsconfig": "workspace:*",
     "@types/node": "catalog:",
+    "@types/pg": "catalog:pg",
     "typescript": "catalog:"
   }
 }

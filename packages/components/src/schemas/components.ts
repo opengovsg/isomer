@@ -23,7 +23,8 @@ import {
   ImageSchema,
   InfobarDefaultSchema,
   InfobarHomepageSchema,
-  InfoCardsSchema,
+  InfoCardsDefaultSchema,
+  InfoCardsHomepageSchema,
   InfoColsSchema,
   InfopicSchema,
   KeyStatisticsSchema,
@@ -34,6 +35,7 @@ import {
   ProseSchema,
   StepsSchema,
   TableSchema,
+  TimelineSchema,
   UnorderedListSchema,
   VideoSchema,
 } from "~/interfaces"
@@ -48,12 +50,13 @@ export const IsomerComplexComponentsMap = {
   iframe: IframeSchema,
   image: ImageSchema,
   infobar: InfobarHomepageSchema,
-  infocards: InfoCardsSchema,
+  infocards: InfoCardsHomepageSchema,
   infocols: InfoColsSchema,
   infopic: InfopicSchema,
   contentpic: ContentpicSchema,
   keystatistics: KeyStatisticsSchema,
   steps: StepsSchema,
+  timeline: TimelineSchema,
   map: MapSchema,
   audio: AudioSchema,
   video: VideoSchema,
@@ -96,6 +99,12 @@ const generateComponentSchema = ({ component, layout }: ComponentSchema) => {
 
   if (component === "infobar") {
     return layout === "homepage" ? InfobarHomepageSchema : InfobarDefaultSchema
+  }
+
+  if (component === "infocards") {
+    return layout === "homepage"
+      ? InfoCardsHomepageSchema
+      : InfoCardsDefaultSchema
   }
 
   return IsomerComplexComponentsMap[component]

@@ -564,12 +564,18 @@ function studioifyContent(
   return newContent;
 }
 
-function studioifyRedirectDestination(
+export function studioifyRedirectDestination(
   destination: string,
   destinationSiteId: number,
   resourcesMap: Record<string, Pick<Resource, "id">>
 ): string {
-  const resource = resourcesMap[destination];
+  // Published exact redirects to a page carry a trailing slash (see
+  // publishedRedirectDestination), but resourcesMap is keyed without one
+  const resource =
+    resourcesMap[destination] ??
+    (destination.length > 1 && destination.endsWith("/")
+      ? resourcesMap[destination.slice(0, -1)]
+      : undefined);
 
   if (!resource) {
     return destination;

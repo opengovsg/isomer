@@ -6,7 +6,7 @@ import { getComponentSchema } from "@opengovsg/isomer-components"
 import { cloneDeep, isEmpty, isEqual } from "lodash-es"
 import { useCallback } from "react"
 import { BRIEF_TOAST_SETTINGS } from "~/constants/toast"
-import { useEditorDrawerContext } from "~/contexts/EditorDrawerContext"
+import { useEditorDrawerContext } from "~/contexts/useEditorDrawerContext"
 import { useQueryParse } from "~/hooks/useQueryParse"
 import { useUploadAssetMutation } from "~/hooks/useUploadAssetMutation"
 import { captureSiteEvent } from "~/lib/posthogCapture"
@@ -64,7 +64,10 @@ export default function HeroEditorDrawer(): JSX.Element {
       },
     })
   const { mutateAsync: uploadAsset, isPending: isUploadingAsset } =
-    useUploadAssetMutation({ siteId, resourceId: String(pageId) })
+    useUploadAssetMutation({
+      siteId,
+      target: { resourceId: String(pageId) },
+    })
 
   const isLoading = isSavingPage || isUploadingAsset
 

@@ -233,4 +233,20 @@ describe("getTransformedPageContent", () => {
       }
     })
   })
+
+  it("keeps an existing timeline id and generates one when missing", () => {
+    // Arrange
+    const entries = [{ date: "1984", title: "Founded" }]
+    const content: IsomerComponent[] = [
+      { type: "timeline", id: "our-history", entries },
+      { type: "timeline", entries },
+    ]
+
+    // Act
+    const [withId, withoutId] = getTransformedPageContent(content)
+
+    // Assert
+    expect(withId).toMatchObject({ id: "our-history" })
+    expect(withoutId?.type === "timeline" && withoutId.id).toMatch(idPattern)
+  })
 })

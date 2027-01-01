@@ -1,16 +1,25 @@
 import type { Static } from "@sinclair/typebox"
 import type { NextPageWithLayout } from "~/lib/types"
 import { Box, chakra, Grid, GridItem, Text, VStack } from "@chakra-ui/react"
-import { useToast } from "@opengovsg/design-system-react"
+import { Button, useToast } from "@opengovsg/design-system-react"
 import { getLayoutMetadataSchema } from "@opengovsg/isomer-components"
+import { useIsMutating } from "@tanstack/react-query"
+import { isEmpty } from "lodash-es"
+import { useState } from "react"
 import { Controller } from "react-hook-form"
 import { z } from "zod"
 import { PermissionsBoundary } from "~/components/AuthWrappers"
 import { BRIEF_TOAST_SETTINGS } from "~/constants/toast"
 import { EditorDrawerProvider } from "~/contexts/EditorDrawerContext"
-import { ErrorProvider } from "~/features/editing-experience/components/form-builder/ErrorProvider"
+import {
+  ErrorProvider,
+  useBuilderErrors,
+} from "~/features/editing-experience/components/form-builder/ErrorProvider"
 import FormBuilder from "~/features/editing-experience/components/form-builder/FormBuilder"
+import { META_IMAGE_UPLOAD_MUTATION_KEY } from "~/features/editing-experience/components/form-builder/renderers/controls"
+import { UnsavedSettingModal } from "~/features/editing-experience/components/UnsavedSettingModal"
 import { pageSchema } from "~/features/editing-experience/schema"
+import { useNavigationEffect } from "~/hooks/useNavigationEffect"
 import { useQueryParse } from "~/hooks/useQueryParse"
 import { useZodForm } from "~/lib/form"
 import { updatePageMetaSchema } from "~/schemas/page"
@@ -61,7 +70,7 @@ const PageSettings: NextPageWithLayout = () => {
   const toast = useToast(BRIEF_TOAST_SETTINGS)
   const utils = trpc.useUtils()
 
-  const { mutate: updateMeta } = trpc.page.updateMeta.useMutation({
+  const { mutate: updateMeta, isPending } = trpc.page.updateMeta.useMutation({
     onSuccess: async () => {
       // TODO: we should use a specialised query for this rather than the general one that retrives the page and the blob
       await utils.page.invalidate()
@@ -83,24 +92,27 @@ const PageSettings: NextPageWithLayout = () => {
         description: error.message,
         status: "error",
       })
-      reset()
     },
   })
 
-  const onSubmit = handleSubmit(({ meta, ...rest }) => {
-    if (isDirty) {
-      updateMeta(
-        {
-          resourceId: String(pageId),
-          siteId,
-          meta: JSON.stringify(meta),
-        },
-        {
-          onSuccess: () => reset({ meta, ...rest }),
-        },
-      )
-    }
+  // the image only reaches the form once its upload finishes
+  const isUploadingImage =
+    useIsMutating({ mutationKey: META_IMAGE_UPLOAD_MUTATION_KEY }) > 0
+
+  const [nextUrl, setNextUrl] = useState("")
+  const isOpen = !!nextUrl
+  useNavigationEffect({
+    isOpen,
+    isDirty: isDirty || isUploadingImage,
+    callback: setNextUrl,
   })
+
+  const onSubmit = handleSubmit(({ meta }) =>
+    updateMeta(
+      { resourceId: String(pageId), siteId, meta: JSON.stringify(meta) },
+      { onSuccess: () => reset({ meta }) },
+    ),
+  )
 
   return (
     <EditorDrawerProvider
@@ -112,41 +124,79 @@ const PageSettings: NextPageWithLayout = () => {
       updatedAt={updatedAt}
       title={title}
     >
-      <chakra.form onBlur={onSubmit} overflowY="auto" width="100%">
-        <Grid w="100%" my="3rem" templateColumns="repeat(4, 1fr)">
-          <GridItem gridColumn="2/4">
-            <VStack w="100%" gap="2rem" alignItems="flex-start">
-              <Box>
-                <Text as="h3" textStyle="h3-semibold">
-                  Meta settings
-                </Text>
-                <Text textStyle="body-2" mt="0.5rem">
-                  These settings will only affect this page. Publish the page to
-                  make these changes live.
-                </Text>
-              </Box>
+      <UnsavedSettingModal
+        isOpen={isOpen}
+        onClose={() => setNextUrl("")}
+        nextUrl={nextUrl}
+      />
+      <ErrorProvider>
+        <chakra.form onSubmit={onSubmit} overflowY="auto" width="100%">
+          <Grid w="100%" my="3rem" templateColumns="repeat(4, 1fr)">
+            <GridItem gridColumn="2/4">
+              <VStack w="100%" gap="2rem" alignItems="flex-start">
+                <Box>
+                  <Text as="h3" textStyle="h3-semibold">
+                    Meta settings
+                  </Text>
+                  <Text textStyle="body-2" mt="0.5rem">
+                    These settings will only affect this page. Publish the page
+                    to make these changes live.
+                  </Text>
+                </Box>
 
-              <Controller
-                control={control}
-                name="meta"
-                render={({ field: { onChange, value } }) => (
-                  <Box w="100%">
-                    <ErrorProvider>
+                {/* native disabled fieldset locks every field while saving */}
+                <chakra.fieldset
+                  disabled={isPending}
+                  w="100%"
+                  minW={0}
+                  m={0}
+                  p={0}
+                  border={0}
+                >
+                  <Controller
+                    control={control}
+                    name="meta"
+                    render={({ field: { onChange, value } }) => (
                       <FormBuilder<Static<typeof pageMetaSchema>>
                         schema={pageMetaSchema}
                         validateFn={validateFn}
                         data={value}
                         handleChange={onChange}
                       />
-                    </ErrorProvider>
-                  </Box>
-                )}
-              />
-            </VStack>
-          </GridItem>
-        </Grid>
-      </chakra.form>
+                    )}
+                  />
+                </chakra.fieldset>
+
+                <SaveButton
+                  isLoading={isPending}
+                  isDisabled={!isDirty || isUploadingImage}
+                />
+              </VStack>
+            </GridItem>
+          </Grid>
+        </chakra.form>
+      </ErrorProvider>
     </EditorDrawerProvider>
+  )
+}
+
+const SaveButton = ({
+  isLoading,
+  isDisabled,
+}: {
+  isLoading: boolean
+  isDisabled: boolean
+}) => {
+  const { errors } = useBuilderErrors()
+
+  return (
+    <Button
+      type="submit"
+      isLoading={isLoading}
+      isDisabled={isDisabled || !isEmpty(errors)}
+    >
+      Save changes
+    </Button>
   )
 }
 

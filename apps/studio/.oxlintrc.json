@@ -113,6 +113,12 @@
       "plugins": ["typescript"]
     },
     {
+      "files": ["**/*.ts", "**/*.tsx"],
+      "rules": {
+        "isomer/use-disclosure-renamed": "error"
+      }
+    },
+    {
       "files": [
         "**/*.stories.ts",
         "**/*.stories.tsx",

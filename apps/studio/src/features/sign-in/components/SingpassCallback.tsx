@@ -37,7 +37,7 @@ const CompleteSingpassLogin = ({
 }: {
   code: string
   state: string
-  iss?: string
+  iss: string
 }): JSX.Element => {
   const { setHasLoginStateFlag } = useLoginState()
 
@@ -52,6 +52,9 @@ const CompleteSingpassLogin = ({
     },
     {
       staleTime: Infinity,
+      // A Singpass auth code is single-use, even when the earlier exchange
+      // failed — a retry with the same code only ever gets invalid_grant.
+      retry: false,
     },
   )
 
@@ -153,9 +156,9 @@ export const SingpassCallback = (): JSX.Element => {
   const iss = queryValue(router.query.iss)
   const singpassError = queryValue(router.query.error)
 
-  // A failed Singpass redirect has `error` and no authorization code. Do not
-  // send a stand-in code to the token exchange.
-  if (singpassError || !code || !state) {
+  // A failed or incomplete Singpass redirect has `error`, or is missing the
+  // authorization code, state, or issuer. Do not send it to the token exchange.
+  if (singpassError || !code || !state || !iss) {
     return <RedirectToSingpassSignIn singpassError={singpassError} />
   }
 

@@ -7,7 +7,7 @@ import { getTransformedPageContent } from "~/utils/getTransformedPageContent"
 describe("getTableOfContents", () => {
   const anchorPattern = /^#[a-f0-9]{32}$/
 
-  it("preserves literal HTML and entities in heading text", () => {
+  it("preserves literal HTML and decodes entities in heading text", () => {
     // Arrange
     const site = generateSiteConfig()
     const content = getTransformedPageContent([
@@ -27,7 +27,7 @@ describe("getTableOfContents", () => {
     const result = getTableOfContents(site, content)
 
     // Assert
-    expect(result[0]?.content).toBe("A & B <br> &amp;")
+    expect(result[0]?.content).toBe("A & B <br> &")
   })
 
   it("generates toc entries from level-2 prose headings only", () => {
@@ -94,6 +94,11 @@ describe("getTableOfContents", () => {
         title: "Key stats",
         statistics: [{ label: "Metric", value: "100" }],
       },
+      {
+        type: "timeline",
+        title: "Our history",
+        entries: [{ date: "1984", title: "The board is formed" }],
+      },
     ]
     const transformedContent = getTransformedPageContent(content)
 
@@ -106,8 +111,10 @@ describe("getTableOfContents", () => {
       "Info columns",
       "Image with text",
       "Key stats",
+      "Our history",
     ])
     expect(toc.map((t) => t.anchorLink)).toEqual([
+      expect.stringMatching(anchorPattern),
       expect.stringMatching(anchorPattern),
       expect.stringMatching(anchorPattern),
       expect.stringMatching(anchorPattern),

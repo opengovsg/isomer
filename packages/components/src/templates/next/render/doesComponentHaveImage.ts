@@ -35,6 +35,11 @@ export const doesComponentHaveImage = ({
     case "imagegallery":
     case "childrenpages":
       return true
+    case "timeline":
+      return component.entries.some(
+        // An image with no alt text is not rendered.
+        (entry) => !!entry.imageSrc && !!entry.imageAlt,
+      )
     case "infocards":
       return component.cards.some((card) => "imageUrl" in card)
     case "collectionblock":

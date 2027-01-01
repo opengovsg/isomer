@@ -15,13 +15,16 @@ import { TableHeader } from "~/components/Datatable"
 import { Datatable } from "~/components/Datatable/Datatable"
 import { EmptyTablePlaceholder } from "~/components/Datatable/EmptyTablePlaceholder"
 import { LiveStatusBadges } from "~/components/LiveStatusBadges"
+import { SortMenu } from "~/components/SortMenu"
 import { useTablePagination } from "~/hooks/useTablePagination"
 import { trpc } from "~/utils/trpc"
 
 import type { ResourceTableData } from "./types"
-import { RESOURCE_TABLE_STATUS_FILTER_OPTIONS } from "./constants"
+import {
+  RESOURCE_TABLE_SORT_OPTIONS,
+  RESOURCE_TABLE_STATUS_FILTER_OPTIONS,
+} from "./constants"
 import { ResourceFilterMenu } from "./ResourceFilterMenu"
-import { ResourceSortMenu } from "./ResourceSortMenu"
 import { ResourceTableMenu } from "./ResourceTableMenu"
 import { TitleCell } from "./TitleCell"
 
@@ -154,7 +157,8 @@ export const ResourceTable = ({
               onPaginationChange((old) => ({ ...old, pageIndex: 0 }))
             }}
           />
-          <ResourceSortMenu
+          <SortMenu
+            options={RESOURCE_TABLE_SORT_OPTIONS}
             value={sortOption}
             onChange={(option) => {
               setSortOption(option)

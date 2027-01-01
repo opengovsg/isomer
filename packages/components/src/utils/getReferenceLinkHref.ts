@@ -1,12 +1,15 @@
 import type { IsomerSitemap } from "~/types"
 import DOMPurify from "isomorphic-dompurify"
 
-const anchor = DOMPurify.sanitize("<a></a>", {
-  RETURN_DOM_FRAGMENT: true,
-}).firstElementChild
+const sanitizedHrefs = new Map<string, string | undefined>()
 
-export const getSanitizedLinkHref = (url?: string) => {
-  if (url === undefined || !anchor) {
+const anchor =
+  DOMPurify.sanitize("<a></a>", {
+    RETURN_DOM_FRAGMENT: true,
+  })?.firstElementChild ?? null
+
+const sanitizeHrefString = (url: string) => {
+  if (!anchor) {
     return undefined
   }
 
@@ -19,6 +22,20 @@ export const getSanitizedLinkHref = (url?: string) => {
     return undefined
   }
 
+  return sanitizedUrl
+}
+
+export const getSanitizedLinkHref = (url?: string) => {
+  if (url === undefined) {
+    return undefined
+  }
+
+  if (sanitizedHrefs.has(url)) {
+    return sanitizedHrefs.get(url)
+  }
+
+  const sanitizedUrl = sanitizeHrefString(url)
+  sanitizedHrefs.set(url, sanitizedUrl)
   return sanitizedUrl
 }
 

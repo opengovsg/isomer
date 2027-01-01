@@ -32,7 +32,7 @@ const renderFileAttachment = (
         setHref={setHref}
         onUploadedFile={onUploadedFile}
         siteId={1}
-        resourceId="1"
+        target={{ resourceId: "1" }}
         maxSizeInBytes={5_000_000}
         acceptedFileTypes={FILE_UPLOAD_ACCEPTED_MIME_TYPE_MAPPING}
         {...props}
@@ -68,6 +68,21 @@ describe("FileAttachment", () => {
     // The browser hands the component a copy of the File, so match by name
     expect(onUploadedFile).toHaveBeenCalledOnce()
     expect(onUploadedFile.mock.calls[0]?.[0]).toHaveProperty("name", file.name)
+  })
+
+  it("uploads an SVG after validating its file name", async () => {
+    // Arrange
+    const { setHref, getFileInput } = renderFileAttachment({
+      acceptedFileTypes: { ".svg": "image/svg+xml" },
+    })
+    const file = new File(["<svg />"], "logo.svg", { type: "image/svg+xml" })
+
+    // Act
+    await userEvent.upload(getFileInput(), file)
+
+    // Assert
+    await waitFor(() => expect(setHref).toHaveBeenCalledWith(UPLOADED_PATH))
+    expect(uploadFile).toHaveBeenCalledOnce()
   })
 
   it("asks for confirmation before uploading a risky file", async () => {

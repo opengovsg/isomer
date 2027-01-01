@@ -2,7 +2,7 @@ import type { JSONContent } from "@tiptap/react"
 import {
   HEADING_TYPE,
   PARAGRAPH_TYPE,
-} from "~/features/editing-experience/hooks/useTextEditor"
+} from "~/features/editing-experience/hooks/useTextEditor/constants"
 
 export const isTiptapEditorEmpty = (json: JSONContent | undefined): boolean => {
   if (!json) return true

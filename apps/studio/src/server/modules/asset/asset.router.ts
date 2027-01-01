@@ -1,4 +1,5 @@
 import { TRPCError } from "@trpc/server"
+import { IS_ASSET_REGISTRY_ENABLED_FEATURE_KEY } from "~/lib/growthbook"
 import {
   deleteAssetsByUrlSchema,
   getPresignedGetUrlSchema,
@@ -10,6 +11,7 @@ import { protectedProcedure, router } from "~/server/trpc"
 import { IsomerAdminRole } from "~prisma/generated/generatedEnums"
 
 import { invalidateAssetPaths } from "../aws/cloudfront.service"
+import { db } from "../database"
 import { validateUserIsIsomerAdmin } from "../permissions/permissions.service"
 import {
   deleteAssetsByUrl,
@@ -18,7 +20,10 @@ import {
   getFileKey,
   getPresignedGetUrl,
   getPresignedPutUrl,
+  markSvgUploaded,
+  PRIVATE_ASSET_TAG,
   putFileDirect,
+  registerAssetUpload,
   sanitizeSvg,
   validateUserPermissionsForAsset,
 } from "./asset.service"
@@ -29,7 +34,7 @@ export const assetRouter = router({
     .mutation(
       async ({
         ctx,
-        input: { tags, siteId, fileName, fileSize, resourceId },
+        input: { tags, siteId, fileName, fileSize, resourceId, source },
       }) => {
         await validateUserPermissionsForAsset({
           siteId,
@@ -39,11 +44,33 @@ export const assetRouter = router({
         })
 
         const fileKey = getFileKey({ siteId, fileName })
+        const isRegistryEnabled = ctx.gb.isOn(
+          IS_ASSET_REGISTRY_ENABLED_FEATURE_KEY,
+        )
+
+        if (isRegistryEnabled) {
+          if (resourceId === undefined && source === undefined) {
+            ctx.logger.warn(
+              { siteId, fileName },
+              "Upload has no link target; registering the asset without a link",
+            )
+          }
+
+          await db.transaction().execute((tx) =>
+            registerAssetUpload(tx, {
+              siteId,
+              key: fileKey,
+              by: ctx.user,
+              resourceId,
+              source,
+            }),
+          )
+        }
 
         const uploadConfig = await getPresignedPutUrl({
           key: fileKey,
           fileSize,
-          tags,
+          tags: isRegistryEnabled ? [...(tags ?? []), PRIVATE_ASSET_TAG] : tags,
         })
 
         ctx.logger.info(
@@ -116,9 +143,14 @@ export const assetRouter = router({
 
         const fileKey = deriveBakeKey({ src, originalKey, ext, siteId })
 
+        // A bake lands in the original's folder, so it is private like the
+        // original until a published page uses it
         const uploadConfig = await getPresignedPutUrl({
           key: fileKey,
           fileSize,
+          tags: ctx.gb.isOn(IS_ASSET_REGISTRY_ENABLED_FEATURE_KEY)
+            ? [PRIVATE_ASSET_TAG]
+            : undefined,
         })
 
         ctx.logger.info(
@@ -181,7 +213,7 @@ export const assetRouter = router({
     .mutation(
       async ({
         ctx,
-        input: { siteId, fileName, content, resourceId, tags },
+        input: { siteId, fileName, content, resourceId, source, tags },
       }) => {
         await validateUserPermissionsForAsset({
           siteId,
@@ -192,12 +224,43 @@ export const assetRouter = router({
 
         const fileKey = getFileKey({ siteId, fileName })
         const sanitized = sanitizeSvg(content)
+        const isRegistryEnabled = ctx.gb.isOn(
+          IS_ASSET_REGISTRY_ENABLED_FEATURE_KEY,
+        )
 
+        if (
+          isRegistryEnabled &&
+          resourceId === undefined &&
+          source === undefined
+        ) {
+          ctx.logger.warn(
+            { siteId, fileName },
+            "Upload has no link target; registering the asset without a link",
+          )
+        }
+
+        const asset = isRegistryEnabled
+          ? await db.transaction().execute((tx) =>
+              registerAssetUpload(tx, {
+                siteId,
+                key: fileKey,
+                by: ctx.user,
+                resourceId,
+                source,
+              }),
+            )
+          : undefined
+
+        // A failed write leaves the asset pending for the reconcile job
         await putFileDirect({
           key: fileKey,
           body: sanitized,
-          tags,
+          tags: isRegistryEnabled ? [...(tags ?? []), PRIVATE_ASSET_TAG] : tags,
         })
+
+        if (asset) {
+          await markSvgUploaded(asset.id)
+        }
 
         ctx.logger.info(
           {

@@ -37,6 +37,7 @@ export const updateProfileModalOpenAtom = atom<boolean>(
 export const DEFAULT_REMOVE_USER_MODAL_STATE = {
   siteId: 0,
   userId: "",
+  isMainPoc: false,
 }
 
 export const removeUserModalAtom = atom<RemoveUserModalState>(

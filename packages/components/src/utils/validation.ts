@@ -213,6 +213,9 @@ export const isApplePodcastUrl = (url: string) => {
 // ❌ "" (empty string)
 // ❌ " " (only whitespace)
 export const NON_EMPTY_STRING_REGEX = "^(?=.*\\S)"
+export const NON_EMPTY_STRING_ERROR_MESSAGE = {
+  pattern: "cannot be empty or contain only spaces",
+}
 
 // Stricter variant: rejects leading/trailing whitespace in addition to empty/whitespace-only.
 // ✅ "hello"

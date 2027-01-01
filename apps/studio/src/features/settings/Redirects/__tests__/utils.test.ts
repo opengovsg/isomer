@@ -87,15 +87,30 @@ describe("isReferenceDestination", () => {
 })
 
 describe("getDestinationDisplay", () => {
-  it("shows a non-reference destination verbatim", () => {
-    expect(getDestinationDisplay("/about-us", new Map())).toEqual({
+  it("adds the published trailing slash to a literal internal path", () => {
+    expect(getDestinationDisplay("/about-us", "/old", new Map())).toEqual({
       status: "resolved",
-      label: "/about-us",
+      label: "/about-us/",
+    })
+  })
+
+  it.each([
+    ["a wildcard source", "/about-us", "/old/*"],
+    ["a path already ending in a slash", "/about-us/", "/old"],
+    ["the homepage", "/", "/old"],
+    ["a file path", "/files/report.pdf", "/old"],
+    ["a path with a query string", "/search?q=1", "/old"],
+    ["a path with a fragment", "/about-us#team", "/old"],
+    ["an external URL", "https://example.com/about", "/old"],
+  ])("shows %s verbatim", (_, destination, source) => {
+    expect(getDestinationDisplay(destination, source, new Map())).toEqual({
+      status: "resolved",
+      label: destination,
     })
   })
 
   it("is resolving until the reference lookup lands", () => {
-    expect(getDestinationDisplay("[resource:1:2]", new Map())).toEqual({
+    expect(getDestinationDisplay("[resource:1:2]", "/old", new Map())).toEqual({
       status: "resolving",
     })
   })
@@ -104,17 +119,66 @@ describe("getDestinationDisplay", () => {
     const infoByDestination = new Map<string, ResolvedDestination>([
       ["[resource:1:2]", { permalink: "/about/contact", warn: false }],
     ])
-    expect(getDestinationDisplay("[resource:1:2]", infoByDestination)).toEqual({
+    expect(
+      getDestinationDisplay("[resource:1:2]", "/old", infoByDestination),
+    ).toEqual({
       status: "resolved",
-      label: "/about/contact",
+      label: "/about/contact/",
     })
+  })
+
+  it("leaves a permalink that already ends with a slash unchanged", () => {
+    const infoByDestination = new Map<string, ResolvedDestination>([
+      ["[resource:1:2]", { permalink: "/about/contact/", warn: false }],
+    ])
+    expect(
+      getDestinationDisplay("[resource:1:2]", "/old", infoByDestination),
+    ).toEqual({ status: "resolved", label: "/about/contact/" })
+  })
+
+  it("does not add a trailing slash to the homepage", () => {
+    const infoByDestination = new Map<string, ResolvedDestination>([
+      ["[resource:1:2]", { permalink: "/", warn: false }],
+    ])
+    expect(
+      getDestinationDisplay("[resource:1:2]", "/old", infoByDestination),
+    ).toEqual({ status: "resolved", label: "/" })
+  })
+
+  it("leaves a wildcard's reference without a trailing slash", () => {
+    const infoByDestination = new Map<string, ResolvedDestination>([
+      ["[resource:1:2]", { permalink: "/about/contact", warn: false }],
+    ])
+    expect(
+      getDestinationDisplay("[resource:1:2]", "/old/*", infoByDestination),
+    ).toEqual({ status: "resolved", label: "/about/contact" })
+  })
+
+  it("leaves a wildcard's slash-terminated reference unchanged", () => {
+    const infoByDestination = new Map<string, ResolvedDestination>([
+      ["[resource:1:2]", { permalink: "/about/contact/", warn: false }],
+    ])
+    expect(
+      getDestinationDisplay("[resource:1:2]", "/old/*", infoByDestination),
+    ).toEqual({ status: "resolved", label: "/about/contact/" })
+  })
+
+  it("resolves a wildcard's reference to the homepage as a single slash", () => {
+    const infoByDestination = new Map<string, ResolvedDestination>([
+      ["[resource:1:2]", { permalink: "/", warn: false }],
+    ])
+    expect(
+      getDestinationDisplay("[resource:1:2]", "/old/*", infoByDestination),
+    ).toEqual({ status: "resolved", label: "/" })
   })
 
   it("flags a reference whose page no longer exists as missing", () => {
     const infoByDestination = new Map<string, ResolvedDestination>([
       ["[resource:1:2]", { permalink: null, warn: true }],
     ])
-    expect(getDestinationDisplay("[resource:1:2]", infoByDestination)).toEqual({
+    expect(
+      getDestinationDisplay("[resource:1:2]", "/old", infoByDestination),
+    ).toEqual({
       status: "missing",
     })
   })

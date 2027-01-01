@@ -57,7 +57,6 @@ const client = z
 
 const singpassSchema = z.object({
   SINGPASS_CLIENT_ID: z.string().min(1),
-  SINGPASS_ISSUER_ENDPOINT: z.string().url().min(1),
   SINGPASS_REDIRECT_URI: z.string().url().optional(),
   SINGPASS_ENCRYPTION_PRIVATE_KEY: z.string().min(1),
   SINGPASS_ENCRYPTION_KEY_ALG: z.string().min(1).default("ECDH-ES+A256KW"),
@@ -123,6 +122,11 @@ const server = z
     ALGOLIA_API_KEY: z.string(),
     ALGOLIA_INDEX_NAME: z.string(),
     SYSTEM_USER_EMAIL: z.email().optional().default(SYSTEM_USER_EMAIL),
+    // Polyglot SSO: ES256 PKCS8 PEM; Polyglot holds the matching public key.
+    // Unset → the sidebar link falls back to plain Polyglot Studio.
+    POLYGLOT_SSO_PRIVATE_KEY: z.string().optional(),
+    // HTTPS only: the SSO redirect carries a live sign-in token
+    POLYGLOT_STUDIO_URL: z.url({ protocol: /^https$/ }).optional(),
   })
   .extend(s3Schema.shape)
   .extend(r2Schema.shape)
@@ -213,7 +217,6 @@ const processEnv = {
   CLOUDFRONT_ASSETS_DISTRIBUTION_ID:
     process.env.CLOUDFRONT_ASSETS_DISTRIBUTION_ID,
   SINGPASS_CLIENT_ID: process.env.SINGPASS_CLIENT_ID,
-  SINGPASS_ISSUER_ENDPOINT: process.env.SINGPASS_ISSUER_ENDPOINT,
   SINGPASS_REDIRECT_URI: process.env.SINGPASS_REDIRECT_URI,
   SINGPASS_ENCRYPTION_PRIVATE_KEY: process.env.SINGPASS_ENCRYPTION_PRIVATE_KEY,
   SINGPASS_ENCRYPTION_KEY_ALG: process.env.SINGPASS_ENCRYPTION_KEY_ALG,
@@ -227,6 +230,8 @@ const processEnv = {
   ONE_GOV_SG_REDIRECT_URI: process.env.ONE_GOV_SG_REDIRECT_URI || undefined,
   STUDIO_SSM_WEBHOOK_API_KEY: process.env.STUDIO_SSM_WEBHOOK_API_KEY,
   DANGEROUSLY_SET_STATIC_OTP: process.env.DANGEROUSLY_SET_STATIC_OTP,
+  POLYGLOT_SSO_PRIVATE_KEY: process.env.POLYGLOT_SSO_PRIVATE_KEY || undefined,
+  POLYGLOT_STUDIO_URL: process.env.POLYGLOT_STUDIO_URL || undefined,
   // Client-side env vars
   NEXT_PUBLIC_APP_ENV:
     process.env.NEXT_PUBLIC_APP_ENV ??

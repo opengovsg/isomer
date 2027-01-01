@@ -81,6 +81,9 @@ export const createTestUser = (): Omit<User, "id"> => ({
   updatedAt: MOCK_STORY_DATE,
   phone: MOCK_TEST_PHONE,
   singpassUuid: MOCK_TEST_UUID,
+  jobFunctions: [],
+  designation: null,
+  detailsConfirmedAt: null,
   deletedAt: null,
   lastLoginAt: null,
 })

@@ -287,12 +287,6 @@ export const createAuditLogExportRequestsForSites = async ({
 
     const rows = [...existingRows, ...insertedRows, ...raceLoserRows]
 
-    const requestedBy = await tx
-      .selectFrom("User")
-      .where("id", "=", userId)
-      .selectAll()
-      .executeTakeFirstOrThrow()
-
     // One AuditLogExportCreate event per site, batched into the same
     // multi-row statement (see `logAuditLogExportEvents`) and the same
     // transaction as the writes above — every ask (new or idempotent-
@@ -302,7 +296,7 @@ export const createAuditLogExportRequestsForSites = async ({
       tx,
       rows.map((row) => ({
         eventType: "AuditLogExportCreate" as const,
-        by: requestedBy,
+        by: { id: userId },
         siteId: row.siteId,
         ip,
         delta: {

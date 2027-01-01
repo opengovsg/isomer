@@ -45,13 +45,6 @@ export const folderRouter = router({
           resourceIds: [!!parentFolderId ? String(parentFolderId) : null],
         })
 
-        // Get user information
-        const user = await db
-          .selectFrom("User")
-          .where("id", "=", ctx.user.id)
-          .selectAll()
-          .executeTakeFirstOrThrow(() => new TRPCError({ code: "NOT_FOUND" }))
-
         // Validate site is valid
         const site = await db
           .selectFrom("Site")
@@ -149,7 +142,7 @@ export const folderRouter = router({
               before: null,
               after: folder,
             },
-            by: user,
+            by: ctx.user,
           })
 
           await logResourceEvent(tx, {
@@ -159,7 +152,7 @@ export const folderRouter = router({
               before: null,
               after: indexPage,
             },
-            by: user,
+            by: ctx.user,
           })
 
           return { ...folder, indexPage }
@@ -213,12 +206,6 @@ export const folderRouter = router({
           action: "update",
           userId: ctx.user.id,
         })
-
-        const user = await db
-          .selectFrom("User")
-          .where("id", "=", ctx.user.id)
-          .selectAll()
-          .executeTakeFirstOrThrow(() => new TRPCError({ code: "NOT_FOUND" }))
 
         const result = await db.transaction().execute(async (tx) => {
           const oldResource = await tx
@@ -300,7 +287,7 @@ export const folderRouter = router({
               before: oldResource,
               after: newResource,
             },
-            by: user,
+            by: ctx.user,
           })
 
           // A renamed folder/collection changes every descendant's URL — preserve
@@ -321,14 +308,14 @@ export const folderRouter = router({
                 resourceId,
               }),
               shouldCreateRedirect,
-              byUserId: user.id,
+              byUserId: ctx.user.id,
             })
           }
 
           return newResource
         })
 
-        await publishResource(user.id, result, ctx.logger)
+        await publishResource(ctx.user.id, result, ctx.logger)
 
         return pick(result, defaultFolderSelect)
       },

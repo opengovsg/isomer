@@ -49,7 +49,16 @@ describe("me.router", async () => {
 
       // Assert
       expect(result).toEqual({
-        ...pick(user, ["id", "email", "name", "phone", "createdAt"]),
+        ...pick(user, [
+          "id",
+          "email",
+          "name",
+          "phone",
+          "jobFunctions",
+          "designation",
+          "detailsConfirmedAt",
+          "createdAt",
+        ]),
       })
     })
   })

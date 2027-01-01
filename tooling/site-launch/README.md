@@ -1,6 +1,6 @@
 # Isomer Site Launch Tool
 
-An automated tool for launching Isomer sites that handles SSL certificate generation, search integration, GitHub configuration, and DNS record creation.
+An automated tool for launching Isomer sites that handles SSL certificate generation, search integration, and DNS record creation.
 
 ## Overview
 
@@ -8,8 +8,6 @@ This tool streamlines the process of launching a new Isomer site by automating s
 
 - **SSL Certificate Management**: Request and configure SSL certificates via AWS ACM
 - **Search Integration**: Set up SearchSG clients for site search functionality
-- **GitHub Configuration**: Update site configuration and create search pages
-- **Database Migration**: Migrate GitHub repository content to Studio (for GitHub sites)
 - **DNS Configuration**: Generate DNS indirection records via pull requests
 
 ## Prerequisites
@@ -22,10 +20,9 @@ Before using this tool, ensure you have:
    - `AWS_PROFILE`: Your AWS profile name
    - `SEARCHSG_API_KEY`: API key for SearchSG integration. This is the base64 of the
    - `GITHUB_TOKEN`: GitHub personal access token with repo permissions
-   - `S3_BUCKET_URI`: The URI of the s3 bucket to upload to after the assets are migrated onto Studio
    - `PUBLISHER_USER_ID`: This is the user ID of the user to assign as the publisher of all pages
    - `DATABASE_URL`: This is the database connection string to the Studio database
-4. **Database connection** (for GitHub sites): Run `pnpm run db:connect` in the main project
+4. **Database connection**: Run `pnpm run db:connect` in the main project
 5. **Permissions**: Access to AWS ACM, CloudFront, and GitHub repositories
 
 ## Installation
@@ -69,26 +66,13 @@ If you need an SSL certificate:
 
 - Enter the site's long name
 - Provide the CodeBuild project name (e.g., `ogp-corp`)
+- Enter the site's `siteId` in Isomer Studio
 
-### 5. Site Type Selection
+### 5. Studio Updates
 
-Choose between:
-
-- **GitHub Site**: Existing GitHub repository
-- **Studio Site**: Site created in Isomer Studio
-
-#### For GitHub Sites:
-
-- Enter the GitHub repository name
-- Automatic site configuration updates
-- Database migration from repository
-- Optional asset cleanup
-
-#### For Studio Sites:
-
-- Enter the brand color hex value
-- Manual configuration file generation
-- Requires manual database updates
+- Creates a SearchSG client and saves it to the site's config
+- Sets the site's CodeBuild project name
+- Creates the search page if the site doesn't have one
 
 ### 6. DNS Indirection
 
@@ -124,14 +108,11 @@ tooling/site-launch/
 - Creates SearchSG applications via API
 - Configures search themes and indexing
 - Updates site configurations automatically
-- Generates search pages for GitHub sites
 
 ### GitHub Operations (`github.ts`)
 
-- Commits to staging branches
-- Updates site configuration files
+- Commits DNS records to the `isomer-indirection` staging branch
 - Creates automated pull requests
-- Adds search.json templates
 
 ### DNS Configuration (`indirection.ts`)
 
@@ -152,8 +133,7 @@ The tool generates several files during operation:
 1. **SSL Certificates**: Always copy DNS validation records to ProdOps before allowing the tool to delete temporary certificates
 2. **Manual Steps**: Some configuration updates require manual database changes for Studio sites
 3. **Pull Requests**: The tool creates automated PRs that require engineer approval
-4. **Cleanup**: Asset cleanup for GitHub sites is optional but recommended
-5. **Region**: SSL certificates are always requested in `us-east-1` for CloudFront compatibility
+4. **Region**: SSL certificates are always requested in `us-east-1` for CloudFront compatibility
 
 ## Troubleshooting
 
@@ -161,7 +141,7 @@ The tool generates several files during operation:
 
 1. **AWS Profile**: Ensure `$AWS_PROFILE` is set and you've run `aws sso login`
 2. **GitHub Token**: Verify your `GITHUB_TOKEN` has sufficient permissions
-3. **Database Connection**: Ensure database connectivity for GitHub site migrations
+3. **Database Connection**: Ensure database connectivity to Studio
 
 ### Error Messages
 
