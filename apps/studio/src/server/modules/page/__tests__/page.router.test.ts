@@ -1,4 +1,7 @@
-import type { IsomerSchema } from "@opengovsg/isomer-components"
+import type {
+  IsomerComponent,
+  IsomerSchema,
+} from "@opengovsg/isomer-components"
 import type { z } from "zod"
 import type { reorderBlobSchema, updatePageBlobSchema } from "~/schemas/page"
 import { TRPCError } from "@trpc/server"
@@ -135,6 +138,7 @@ describe("page.router", async () => {
           content: jsonb({
             layout: "article",
             page: {
+              category: "Feature Articles",
               articlePageHeader: { summary: "Article summary text" },
               image: { src: "/images/article-thumb.jpg", alt: "Article image" },
             },
@@ -186,7 +190,10 @@ describe("page.router", async () => {
           content: jsonb({
             layout: "content",
             page: {
-              contentPageHeader: { summary: "Content page summary" },
+              contentPageHeader: {
+                summary: "Content page summary",
+                showThumbnail: false,
+              },
               image: { src: "/images/content-thumb.png", alt: "Content image" },
             },
             content: [],
@@ -237,7 +244,10 @@ describe("page.router", async () => {
           content: jsonb({
             layout: "index",
             page: {
-              contentPageHeader: { summary: "Index page summary" },
+              contentPageHeader: {
+                summary: "Index page summary",
+                showThumbnail: false,
+              },
               image: { src: "/images/index-thumb.png", alt: "Index image" },
             },
             content: [],
@@ -288,7 +298,11 @@ describe("page.router", async () => {
           content: jsonb({
             layout: "database",
             page: {
-              contentPageHeader: { summary: "Database page description" },
+              contentPageHeader: {
+                summary: "Database page description",
+                showThumbnail: false,
+              },
+              database: { dataSource: { type: "dgs", resourceId: "d_1" } },
             },
             content: [],
             version: "0.1.0",
@@ -384,6 +398,8 @@ describe("page.router", async () => {
           content: jsonb({
             layout: "link",
             page: {
+              ref: "https://www.example.com",
+              category: "",
               description: "Link description text",
               image: { src: "/images/link-thumb.png", alt: "Link image" },
             },
@@ -480,6 +496,7 @@ describe("page.router", async () => {
           content: jsonb({
             layout: "article",
             page: {
+              category: "Feature Articles",
               articlePageHeader: { summary: "Article without image" },
             },
             content: [],
@@ -584,7 +601,10 @@ describe("page.router", async () => {
           content: jsonb({
             layout: "index",
             page: {
-              contentPageHeader: { summary: "Folder index summary" },
+              contentPageHeader: {
+                summary: "Folder index summary",
+                showThumbnail: false,
+              },
               image: { src: "/images/folder-index.png", alt: "Folder" },
             },
             content: [],
@@ -1294,6 +1314,52 @@ describe("page.router", async () => {
         },
       })
     })
+
+    it("should refuse to move a block above the homepage's hero", async () => {
+      // Arrange
+      const content: IsomerComponent[] = [
+        {
+          type: "hero",
+          variant: "gradient",
+          title: "Welcome",
+          backgroundUrl: "/hero-banner.png",
+        },
+        { type: "infobar", title: "Read more" },
+      ]
+      await db
+        .updateTable("Blob")
+        .set({
+          content: jsonb({
+            version: "0.1.0",
+            layout: "homepage",
+            page: {},
+            content,
+          }),
+        })
+        .where("id", "=", pageToReorder.blob.id)
+        .execute()
+      await setupAdminPermissions({
+        userId: session.userId ?? undefined,
+        siteId: pageToReorder.site.id,
+      })
+
+      // Act
+      const result = caller.reorderBlock({
+        siteId: pageToReorder.site.id,
+        pageId: Number(pageToReorder.page.id),
+        from: 1,
+        to: 0,
+        blocks: content,
+      })
+
+      // Assert
+      await expect(result).rejects.toThrow(
+        new TRPCError({
+          code: "UNPROCESSABLE_CONTENT",
+          message: "Keep the hero as the homepage's first block",
+        }),
+      )
+    })
   })
 
   describe("updatePageBlob", () => {
@@ -1331,7 +1397,7 @@ describe("page.router", async () => {
         content: JSON.stringify({
           content: NEW_PAGE_BLOCKS,
           layout: "content",
-          page: pick(page, ["title", "permalink"]),
+          page: { contentPageHeader: { summary: "", showThumbnail: false } },
           version: "0.1.0",
         } satisfies UpdatePageOutput["content"]),
       }
@@ -1444,7 +1510,7 @@ describe("page.router", async () => {
         content: JSON.stringify({
           content: contentWithStylizedUnicode,
           layout: "content",
-          page: pick(pageToUpdate, ["title", "permalink"]),
+          page: { contentPageHeader: { summary: "", showThumbnail: false } },
           version: "0.1.0",
         } satisfies UpdatePageOutput["content"]),
       })

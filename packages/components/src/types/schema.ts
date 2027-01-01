@@ -1,4 +1,4 @@
-import type { Static } from "@sinclair/typebox"
+import type { ArrayOptions, Static, TUnion } from "@sinclair/typebox"
 import type { SimplifyDeep } from "type-fest"
 import type {
   ArticlePagePageProps,
@@ -11,10 +11,24 @@ import type {
   SearchPagePageProps,
 } from "~/types"
 import { Type } from "@sinclair/typebox"
+import {
+  IsomerComplexComponentsMap,
+  IsomerNativeComponentsMap,
+} from "~/schemas/components"
 import { ISOMER_PAGE_LAYOUTS } from "~/types/constants"
 
+import type { AllowedBlockSection } from "./allowedBlocks"
+import type { IsomerComponent, IsomerComponentTypes } from "./components"
 import type { NotFoundPageMetaProps, SearchPageMetaProps } from "./meta"
 import type { IsomerSiteProps } from "./site"
+import {
+  ADMIN_ONLY_BLOCKS,
+  ARTICLE_ALLOWED_BLOCKS,
+  CONTENT_ALLOWED_BLOCKS,
+  DATABASE_ALLOWED_BLOCKS,
+  HOMEPAGE_ALLOWED_BLOCKS,
+  INDEX_ALLOWED_BLOCKS,
+} from "./allowedBlocks"
 import { IsomerComponentsSchemas } from "./components"
 import {
   ArticlePageMetaSchema,
@@ -36,6 +50,49 @@ import {
   SearchPagePageSchema,
 } from "./page"
 
+const getBlockSchema = (type: IsomerComponentTypes) =>
+  type === "prose"
+    ? Type.Ref(IsomerNativeComponentsMap.prose)
+    : IsomerComplexComponentsMap[type]
+
+const getBlocksSchema = (types: IsomerComponentTypes[]) =>
+  Type.Union([...new Set([...types, ...ADMIN_ONLY_BLOCKS])].map(getBlockSchema))
+
+const getTypes = (sections: AllowedBlockSection[]) =>
+  sections.flatMap((section) => section.types)
+
+// Typed as any block, so code that handles every layout sees one content type.
+const getPageContentSchema = (
+  sections: AllowedBlockSection[],
+  options: ArrayOptions = {},
+) =>
+  Type.Unsafe<IsomerComponent[]>(
+    Type.Array(getBlocksSchema(getTypes(sections)), {
+      title: "Page content",
+      ...options,
+    }),
+  )
+
+const CHILDREN_PAGES_BLOCKS: AllowedBlockSection[] = [
+  { label: "Auto-link pages", types: ["childrenpages"] },
+]
+
+// Studio hides a child pages block instead of removing it, so a page keeps at
+// most one.
+const ONE_CHILDREN_PAGES_BLOCK: ArrayOptions = {
+  contains: Type.Object({ type: Type.Literal("childrenpages") }),
+  minContains: 0,
+  maxContains: 1,
+}
+
+// The hero can only lead the homepage, where Studio pins it.
+const HomePageContentSchema = Type.Unsafe<IsomerComponent[]>({
+  type: "array",
+  title: "Page content",
+  items: [getBlocksSchema([...getTypes(HOMEPAGE_ALLOWED_BLOCKS), "hero"])],
+  additionalItems: getBlocksSchema(getTypes(HOMEPAGE_ALLOWED_BLOCKS)),
+})
+
 const BaseItemSchema = Type.Object({
   version: Type.String({
     description: "The version of the Isomer Next schema to use",
@@ -50,9 +107,7 @@ export const ArticlePageSchema = Type.Object(
     }),
     meta: Type.Optional(ArticlePageMetaSchema),
     page: ArticlePagePageSchema,
-    content: Type.Array(IsomerComponentsSchemas, {
-      title: "Page content",
-    }),
+    content: getPageContentSchema(ARTICLE_ALLOWED_BLOCKS),
   },
   {
     title: "Article",
@@ -91,9 +146,12 @@ export const ContentPageSchema = Type.Object(
     }),
     meta: Type.Optional(ContentPageMetaSchema),
     page: ContentPagePageSchema,
-    content: Type.Array(IsomerComponentsSchemas, {
-      title: "Page content",
-    }),
+    // Folders' index pages can keep this layout, and Studio offers them the
+    // child pages block.
+    content: getPageContentSchema(
+      [...CONTENT_ALLOWED_BLOCKS, ...CHILDREN_PAGES_BLOCKS],
+      ONE_CHILDREN_PAGES_BLOCK,
+    ),
   },
   {
     title: "Default",
@@ -108,9 +166,7 @@ export const HomePageSchema = Type.Object(
     }),
     meta: Type.Optional(HomePageMetaSchema),
     page: HomePagePageSchema,
-    content: Type.Array(IsomerComponentsSchemas, {
-      title: "Page content",
-    }),
+    content: HomePageContentSchema,
   },
   {
     title: "Homepage",
@@ -142,9 +198,10 @@ export const IndexPageSchema = Type.Object(
     }),
     meta: Type.Optional(ContentPageMetaSchema),
     page: IndexPagePageSchema,
-    content: Type.Array(IsomerComponentsSchemas, {
-      title: "Page content",
-    }),
+    content: getPageContentSchema(
+      INDEX_ALLOWED_BLOCKS,
+      ONE_CHILDREN_PAGES_BLOCK,
+    ),
   },
   {
     title: "Default",
@@ -160,9 +217,7 @@ export const DatabasePageSchema = Type.Object(
     }),
     meta: Type.Optional(DatabasePageMetaSchema),
     page: DatabasePagePageSchema,
-    content: Type.Array(IsomerComponentsSchemas, {
-      title: "Page content",
-    }),
+    content: getPageContentSchema(DATABASE_ALLOWED_BLOCKS),
   },
   {
     title: "Database",
@@ -194,18 +249,27 @@ export const LinkRefSchema = Type.Object(
   },
 )
 
-export const IsomerPageSchema = Type.Composite([
+const PageLayoutSchemas = [
+  ArticlePageSchema,
+  CollectionPageSchema,
+  ContentPageSchema,
+  DatabasePageSchema,
+  HomePageSchema,
+  SearchPageSchema,
+  IndexPageSchema,
+  LinkRefSchema,
+]
+
+export const IsomerPageSchema = Type.Intersect([
   BaseItemSchema,
-  Type.Union([
-    ArticlePageSchema,
-    CollectionPageSchema,
-    ContentPageSchema,
-    DatabasePageSchema,
-    HomePageSchema,
-    SearchPageSchema,
-    IndexPageSchema,
-    LinkRefSchema,
-  ]),
+  // The discriminator makes Ajv check a page against its own layout only, and
+  // fill that layout's defaults; under anyOf it would do neither.
+  Type.Unsafe<Static<TUnion<typeof PageLayoutSchemas>>>({
+    type: "object",
+    required: ["layout"],
+    discriminator: { propertyName: "layout" },
+    oneOf: PageLayoutSchemas,
+  }),
 ])
 
 export type IsomerSchema = SimplifyDeep<Static<typeof IsomerPageSchema>>

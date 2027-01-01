@@ -1,3 +1,5 @@
+import type { LinkRefPageSchema } from "@opengovsg/isomer-components"
+import type { Static } from "@sinclair/typebox"
 import type { UnwrapTagged } from "type-fest"
 import { TAG_CATEGORY_TYPE } from "@opengovsg/isomer-components"
 import { TRPCError } from "@trpc/server"
@@ -520,20 +522,21 @@ export const collectionRouter = router({
             resourceId: resource.id,
           })
 
+          // Links keep the legacy tags that articles also carry.
+          const page: Static<typeof LinkRefPageSchema> & {
+            tags: typeof tags
+          } = {
+            description,
+            ref,
+            date,
+            category,
+            image,
+            tags,
+            tagged,
+            dateTagged,
+          }
           const blob = await updateBlobById(tx, {
-            content: {
-              ...content,
-              page: {
-                description,
-                ref,
-                date,
-                category,
-                image,
-                tags,
-                tagged,
-                dateTagged,
-              },
-            },
+            content: { ...content, page },
             pageId: linkId,
             siteId,
           })

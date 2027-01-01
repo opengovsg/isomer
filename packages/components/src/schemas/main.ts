@@ -4,7 +4,7 @@ import { IsomerPageSchema } from "~/types"
 import { componentSchemaDefinitions } from "./components"
 
 export const schema: TSchema = {
-  $schema: "http://json-schema.org/draft-07/schema#",
+  $schema: "https://json-schema.org/draft/2019-09/schema",
   title: "Isomer Next Page Schema",
   ...IsomerPageSchema,
   ...componentSchemaDefinitions,

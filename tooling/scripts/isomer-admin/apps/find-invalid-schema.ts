@@ -1,4 +1,5 @@
-import Ajv from "ajv";
+import Ajv2019 from "ajv/dist/2019";
+import draft7MetaSchema from "ajv/dist/refs/json-schema-draft-07.json";
 import fs from "fs";
 import path from "path";
 import { select, input } from "@inquirer/prompts";
@@ -7,7 +8,19 @@ import { withDbClient } from "../utils/db";
 
 const SCHEMA_URL = "https://schema.isomer.gov.sg";
 
-const ajv = new Ajv({ strict: false, logger: false });
+// Studio's options (apps/studio/src/utils/ajv.ts), so a page is reported only
+// if Studio would refuse it: defaults are filled first, and patterns keep
+// UTF-16 semantics, which NO_STYLIZED_UNICODE_REGEX needs.
+const ajv = new Ajv2019({
+  useDefaults: true,
+  allErrors: true,
+  strict: false,
+  logger: false,
+  discriminator: true,
+  unicodeRegExp: false,
+});
+// The published schema may still be the older draft-07 one.
+ajv.addMetaSchema(draft7MetaSchema);
 
 let cachedValidate: ReturnType<typeof ajv.compile> | null = null;
 

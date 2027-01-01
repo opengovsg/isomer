@@ -34,7 +34,6 @@ export const createCollectionLinkJson = ({}: {
     layout: "link",
     page: {
       ref: "",
-      summary: "",
       category: "",
       date: format(new Date(), "dd/MM/yyyy"),
     },

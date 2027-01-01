@@ -1,3 +1,4 @@
+import type { CollectionPagePageProps } from "@opengovsg/isomer-components"
 import type { UnwrapTagged } from "type-fest"
 import crypto from "crypto"
 import {
@@ -254,7 +255,7 @@ const collectionIndexBlobContent = (
     subtitle:
       "Read up-to-date news articles, speeches, and press releases here.",
     sortOrder: "date-desc",
-  },
+  } as CollectionPagePageProps,
   content: [],
   version: "0.1.0",
 })

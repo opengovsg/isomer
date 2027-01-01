@@ -20,7 +20,7 @@ import { versionRouter } from "../version.router"
 const createCaller = createCallerFactory(versionRouter)
 
 const makeContent = (text: string): IsomerSchema => ({
-  page: { title: "Page", permalink: "page" },
+  page: { contentPageHeader: { summary: "", showThumbnail: false } },
   layout: "content",
   version: "0.1.0",
   content: [

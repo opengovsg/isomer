@@ -37,7 +37,12 @@ const createPage = async ({
       content: jsonb({
         version: "0.1.0",
         layout: "content",
-        page: { contentPageHeader: { summary: `This is the ${title} page.` } },
+        page: {
+          contentPageHeader: {
+            summary: `This is the ${title} page.`,
+            showThumbnail: false,
+          },
+        },
         content: [
           {
             type: "prose",

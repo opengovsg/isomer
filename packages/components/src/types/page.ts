@@ -20,7 +20,6 @@ import {
 
 import {
   DATE_FILTER_STATUS,
-  DEFAULT_COLLECTION_SORT_ORDER,
   TAG_CATEGORY_DISPLAY_OPTIONS,
   TAG_CATEGORY_TYPE,
   type DateFilterStatusId,
@@ -369,7 +368,8 @@ export const CollectionPagePageSchema = Type.Intersect([
         errorMessage: {
           pattern: "must be a valid collection sort order",
         },
-        default: DEFAULT_COLLECTION_SORT_ORDER,
+        // No default: without sortOrder the renderer sorts by the legacy
+        // fields below, and a default would silently replace that order.
       }),
     ),
     // Deprecated, will be replaced with sortOrder above
@@ -404,7 +404,8 @@ export const CollectionPagePageSchema = Type.Intersect([
           description: "The default sort direction of the collection",
           format: "hidden",
           type: "string",
-          default: COLLECTION_PAGE_SORT_DIRECTION.desc,
+          // No default: the renderer's own depends on defaultSortBy (title
+          // sorts ascending), which one fixed value would get wrong.
         },
       ),
     ),

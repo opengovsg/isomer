@@ -30,7 +30,6 @@ import {
   BiSlider,
 } from "react-icons/bi"
 import { Disable } from "~/components/Disable"
-import { DEFAULT_BLOCKS } from "~/components/PageEditor/constants"
 import { BlockEditingPlaceholder } from "~/components/Svg"
 import { BRIEF_TOAST_SETTINGS } from "~/constants/toast"
 import { useEditorDrawerContext } from "~/contexts/useEditorDrawerContext"
@@ -44,6 +43,7 @@ import { IsomerAdminRole, ResourceType } from "~prisma/generated/generatedEnums"
 
 import { TYPE_TO_ICON } from "../../constants"
 import { pageSchema } from "../../schema"
+import { getIndexPageContent } from "../../utils/getIndexPageContent"
 import { getIsHeroFirstBlock } from "../../utils/getIsHeroFirstBlock"
 import { ActivateRawJsonEditorMode } from "../ActivateRawJsonEditorMode"
 import { BaseBlock } from "../Block/BaseBlock"
@@ -312,10 +312,7 @@ export default function RootStateDrawer() {
     // NOTE: This layout needs to be outside, otherwise it is treated as a
     // string type rather than the array of layout consts
     newPageState.layout = "index"
-    newPageState.content = [
-      ...savedPageState.content,
-      DEFAULT_BLOCKS.childrenpages,
-    ]
+    newPageState.content = getIndexPageContent(savedPageState.content)
     setPreviewPageState(newPageState)
     setIsPreviewingIndexPage(true)
   }, [savedPageState, setPreviewPageState])
@@ -368,7 +365,8 @@ export default function RootStateDrawer() {
   // saved page skip it; AJV still mutates `validateFn.errors`, so read those
   // inside this memo.
   const invalidBlockIndexes = useMemo(() => {
-    validateFn(savedPageState)
+    // A copy: AJV fills in schema defaults, which would mutate editor state.
+    validateFn(structuredClone(savedPageState))
     // instancePath for a content block is "/content/0", "/content/1", ...
     const contentIndexRegex = /^\/content\/(\d+)/
     return new Set(
