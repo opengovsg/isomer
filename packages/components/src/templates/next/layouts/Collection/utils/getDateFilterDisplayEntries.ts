@@ -1,7 +1,7 @@
 import type { DateFilterDisplayEntry } from "~/interfaces/internal/DateFilter"
 import type { ArticlePagePageProps, CollectionPagePageProps } from "~/types"
-import { format, isSameDay, parseISO } from "date-fns"
 import { isDateFilter } from "~/types/tagCategory"
+import { formatShortDate, parseIsoDateOrDateTime } from "~/utils/localDate"
 
 import { buildDateFilterStatusLabels } from "./buildDateFilterStatusLabels"
 
@@ -9,25 +9,33 @@ interface GetDateFilterDisplayEntriesResult {
   dateFilterDisplayEntries: DateFilterDisplayEntry[] | undefined
 }
 
+const parseDateFilterDate = (value: string): Date => {
+  const date = parseIsoDateOrDateTime(value)
+  if (Number.isNaN(date.getTime())) {
+    throw new RangeError(`Invalid ISO date: ${value}`)
+  }
+  return date
+}
+
 const formatDateFilterDateText = (
   dateStr: string,
   endDateStr?: string,
 ): string => {
-  const date = parseISO(dateStr)
+  const date = parseDateFilterDate(dateStr)
 
   if (!endDateStr) {
-    return format(date, "d MMM yyyy")
+    return formatShortDate(date)
   }
 
-  const endDate = parseISO(endDateStr)
+  const endDate = parseDateFilterDate(endDateStr)
 
-  if (isSameDay(date, endDate)) {
-    return format(date, "d MMM yyyy")
+  if (date.toDateString() === endDate.toDateString()) {
+    return formatShortDate(date)
   }
 
   const sameYear = date.getFullYear() === endDate.getFullYear()
 
-  return `${format(date, sameYear ? "d MMM" : "d MMM yyyy")} - ${format(endDate, "d MMM yyyy")}`
+  return `${formatShortDate(date, !sameYear)} - ${formatShortDate(endDate)}`
 }
 
 // NOTE: Shared by getCollectionItems (cards) and Article (article header) so both

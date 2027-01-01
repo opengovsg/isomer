@@ -66,7 +66,6 @@
     "@react-stately/toggle": "catalog:react-aria",
     "@sinclair/typebox": "catalog:",
     "algoliasearch": "catalog:",
-    "date-fns": "catalog:",
     "interweave": "catalog:",
     "interweave-ssr": "catalog:",
     "isomorphic-dompurify": "catalog:",

@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import type { CollectionPageSchemaType, IsomerSitemap } from "~/types"
-import { addDays, format } from "date-fns"
 import { expect, fireEvent, userEvent, within } from "storybook/test"
 import { generateSiteConfig } from "~/stories/helpers"
 import {
@@ -362,8 +361,11 @@ export const Blog: Story = {
 // real time here would compute dates relative to a "today" the app never
 // actually sees, landing every item in the same bucket regardless of intent.
 const STORYBOOK_MOCKED_DATE = "2025-08-09T12:00:00.000Z"
-const offsetDate = (days: number): string =>
-  format(addDays(new Date(STORYBOOK_MOCKED_DATE), days), "yyyy-MM-dd")
+const offsetDate = (days: number): string => {
+  const date = new Date(STORYBOOK_MOCKED_DATE)
+  date.setUTCDate(date.getUTCDate() + days)
+  return date.toISOString().slice(0, 10)
+}
 
 const EVENT_DATE_FILTER_ID = "event-date-filter"
 // Matches the Figma reference's exact bucket labels ("Ended", not the

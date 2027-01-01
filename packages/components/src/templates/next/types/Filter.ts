@@ -1,9 +1,7 @@
 import type { TagCategoryDisplay } from "~/types/constants"
 import type { TAG_CATEGORY_TYPE } from "~/types/constants"
 import type { DateFilterSidebarVisibility } from "~/types/page"
-import { format, isValid, parse } from "date-fns"
-
-const ISO_DATE_FORMAT = "yyyy-MM-dd"
+import { parseIsoDate } from "~/utils/localDate"
 
 export interface FilterItem {
   id: string
@@ -50,14 +48,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 // ISO calendar date (YYYY-MM-DD) from URL-parsed filter JSON. Rejects time, locale,
 // and calendrically impossible dates (e.g. 2026-02-30).
-const isIsoDateString = (value: string): boolean => {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    return false
-  }
-
-  const parsed = parse(value, ISO_DATE_FORMAT, new Date())
-  return isValid(parsed) && format(parsed, ISO_DATE_FORMAT) === value
-}
+const isIsoDateString = (value: string): boolean => parseIsoDate(value) !== null
 
 const isOptionalIsoDateString = (value: unknown): value is string | undefined =>
   value === undefined || (typeof value === "string" && isIsoDateString(value))

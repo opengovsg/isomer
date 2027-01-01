@@ -1,49 +1,44 @@
-import { isMatch, parse } from "date-fns"
+import { createLocalDate, MONTHS } from "./localDate"
 
-const TIMEZONE_DATE_FORMAT = "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'"
-const SUPPORTED_DATE_FORMATS = [
-  "dd/MM/yyyy",
-  "d MMM yyyy",
-  "d MMMM yyyy",
-  "dd MMM yyyy",
-  "dd MMMM yyyy",
-  "yyyy-MM-dd",
-  TIMEZONE_DATE_FORMAT,
+const SUPPORTED_DATE_PATTERNS = [
+  /^(?<day>\d{1,2})\/(?<month>\d{1,2})\/(?<year>\d{1,4})\s*$/,
+  /^(?<day>\d{1,2}) (?<month>[a-z]+) (?<year>\d{1,4})\s*$/i,
+  /^(?<year>\d{1,4})-(?<month>\d{1,2})-(?<day>\d{1,2})\s*$/,
 ]
 
-export const getParsedDate = (dateString: string) => {
-  const parsedDate = SUPPORTED_DATE_FORMATS.reduce<Date | undefined>(
-    (acc, format) => {
-      if (acc) {
-        // Date has already been parsed by an earlier format
-        return acc
-      }
+const parseMonthIndex = (month = ""): number =>
+  /^\d/.test(month)
+    ? Number(month) - 1
+    : MONTHS.findIndex((name) =>
+        [name, name.slice(0, 3), name.slice(0, 1)].some(
+          (candidate) => candidate.toLowerCase() === month.toLowerCase(),
+        ),
+      )
 
-      try {
-        if (isMatch(dateString, format)) {
-          let offsetDate = dateString
-          if (format === TIMEZONE_DATE_FORMAT) {
-            const localTimezoneOffsetInSeconds =
-              new Date().getTimezoneOffset() * 60 * 1000
-
-            offsetDate = new Date(
-              new Date(dateString).getTime() - localTimezoneOffsetInSeconds,
-            ).toISOString()
-          }
-          return parse(offsetDate, format, new Date())
-        }
-      } catch (e) {
-        return new Date()
-      }
-
-      return acc
-    },
-    undefined,
-  )
-
-  if (parsedDate) {
-    return parsedDate
+const parseUtcTimestamp = (dateString: string): Date | null => {
+  const instant = new Date(dateString)
+  if (Number.isNaN(instant.getTime()) || instant.toISOString() !== dateString) {
+    return null
   }
 
-  return new Date()
+  const currentOffsetMs = new Date().getTimezoneOffset() * 60 * 1000
+  const shifted = new Date(instant.getTime() - currentOffsetMs)
+  return new Date(shifted.toISOString().replace("Z", ""))
+}
+
+export const getParsedDate = (dateString: string): Date => {
+  for (const pattern of SUPPORTED_DATE_PATTERNS) {
+    const groups = pattern.exec(dateString)?.groups
+    if (groups) {
+      return (
+        createLocalDate(
+          Number(groups.year),
+          parseMonthIndex(groups.month),
+          Number(groups.day),
+        ) ?? new Date()
+      )
+    }
+  }
+
+  return parseUtcTimestamp(dateString) ?? new Date()
 }
