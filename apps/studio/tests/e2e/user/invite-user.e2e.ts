@@ -1,0 +1,143 @@
+import { roleTag, TEST_EMAILS } from "~e2e/helpers/auth"
+import { provisionE2ESite } from "~e2e/helpers/site.factory"
+import { expectUserRoleOnSite } from "~e2e/helpers/user.expect"
+import {
+  deleteUsersByEmail,
+  ensureUserOnboarded,
+  uniqueInviteeEmail,
+  uniqueVendorEmail,
+} from "~e2e/helpers/user.factory"
+import {
+  deleteWhitelistedVendorEmails,
+  whitelistVendorEmail,
+} from "~e2e/helpers/whitelist.factory"
+import { test } from "~e2e/test"
+import { RoleType } from "~prisma/generated/generatedEnums"
+
+let siteId: number
+let inviteeEmail: string | undefined
+let vendorEmail: string | undefined
+
+test.describe("admin", { tag: roleTag("admin") }, () => {
+  test.describe.configure({ mode: "serial" })
+
+  test.beforeAll(async () => {
+    const site = await provisionE2ESite({ roles: [RoleType.Admin] })
+    siteId = site.siteId
+  })
+
+  test.beforeEach(async () => {
+    await ensureUserOnboarded(TEST_EMAILS.admin)
+  })
+
+  test.afterEach(async () => {
+    await deleteUsersByEmail(inviteeEmail, vendorEmail)
+    if (vendorEmail) {
+      await deleteWhitelistedVendorEmails(vendorEmail)
+    }
+  })
+
+  test("admin can invite a new collaborator as Editor", async ({ users }) => {
+    inviteeEmail = uniqueInviteeEmail()
+
+    // Arrange / Act
+    await users.inviteCollaborator({
+      email: inviteeEmail,
+      role: "Editor",
+      siteId,
+    })
+
+    // Assert
+    await expectUserRoleOnSite(siteId, inviteeEmail).toBe("Editor")
+  })
+
+  test("admin can invite a new collaborator as Publisher", async ({
+    users,
+  }) => {
+    inviteeEmail = uniqueInviteeEmail()
+
+    // Arrange / Act
+    await users.inviteCollaborator({
+      email: inviteeEmail,
+      role: "Publisher",
+      siteId,
+    })
+
+    // Assert
+    await expectUserRoleOnSite(siteId, inviteeEmail).toBe("Publisher")
+  })
+
+  test("admin can invite a new collaborator as Admin", async ({ users }) => {
+    inviteeEmail = uniqueInviteeEmail()
+
+    // Arrange / Act
+    await users.inviteCollaborator({
+      email: inviteeEmail,
+      role: "Admin",
+      siteId,
+    })
+
+    // Assert
+    await expectUserRoleOnSite(siteId, inviteeEmail).toBe("Admin")
+  })
+
+  test("admin can invite a whitelisted vendor collaborator as Admin", async ({
+    users,
+  }) => {
+    vendorEmail = uniqueVendorEmail()
+
+    // Arrange
+    await whitelistVendorEmail(vendorEmail)
+
+    // Act
+    await users.inviteCollaborator({
+      email: vendorEmail,
+      role: "Admin",
+      siteId,
+    })
+
+    // Assert
+    await expectUserRoleOnSite(siteId, vendorEmail).toBe("Admin")
+  })
+
+  test("admin sees AddAdminWarning when selecting Admin role in invite modal", async ({
+    users,
+  }) => {
+    // Arrange / Act
+    await users.openInviteModal(siteId)
+    await users.selectInviteRole("Admin")
+
+    // Assert
+    await users.expectAddAdminWarningVisible()
+  })
+
+  test("admin cannot invite a non-whitelisted vendor collaborator", async ({
+    users,
+  }) => {
+    vendorEmail = uniqueVendorEmail()
+
+    // Arrange / Act
+    await users.openInviteModal(siteId)
+    await users.fillInviteForm(vendorEmail, "Editor")
+
+    // Assert
+    await users.expectNonGovSgWhitelistWarning()
+    await users.expectSendInviteDisabled()
+  })
+
+  test("admin cannot invite a non-whitelisted vendor collaborator, even as Admin", async ({
+    users,
+  }) => {
+    vendorEmail = uniqueVendorEmail()
+
+    // Arrange / Act
+    await users.openInviteModal(siteId)
+    await users.selectInviteRole("Admin")
+    await users.fillInviteEmail(vendorEmail)
+
+    // Assert
+    await users.expectInviteRoleEnabled("Admin")
+    await users.expectNonGovSgWhitelistWarning()
+    await users.expectSendInviteDisabled()
+  })
+})

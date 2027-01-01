@@ -4,14 +4,19 @@ import { describe, expect, it } from "vitest"
 
 const E2E_DIR = "tests/e2e"
 const CI_WORKFLOW = "../../.github/workflows/ci.yml"
-const NON_TEST_DIRS = new Set(["fixtures", "storage-state", "test-results"])
+const NON_TEST_DIRS = new Set([
+  "helpers",
+  "setup",
+  "storage-state",
+  "test-results",
+])
 
 function discoveredUnits(): string[] {
   const units: string[] = []
   for (const entry of readdirSync(E2E_DIR)) {
     if (NON_TEST_DIRS.has(entry)) continue
     const full = join(E2E_DIR, entry)
-    if (statSync(full).isDirectory() || entry.endsWith(".test.ts")) {
+    if (statSync(full).isDirectory() || entry.endsWith(".e2e.ts")) {
       units.push(full)
     }
   }
