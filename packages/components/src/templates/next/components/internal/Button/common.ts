@@ -14,9 +14,6 @@ export const buttonStyles = tv({
       default: "",
       inverse: "",
     },
-    isFocusVisible: {
-      true: "",
-    },
     isDisabled: {
       true: "cursor-not-allowed",
     },
@@ -27,6 +24,11 @@ export const buttonStyles = tv({
     },
   },
   compoundVariants: [
+    {
+      variant: ["solid", "outline"],
+      className:
+        "[&:where(:focus-visible)]:bg-utility-highlight [&:where(:focus-visible)]:text-base-content-strong [&:where(:focus-visible)]:transition-none",
+    },
     {
       variant: "solid",
       colorScheme: "default",
@@ -62,18 +64,6 @@ export const buttonStyles = tv({
       size: "base",
       // -1 px for border
       className: "px-[19px] py-[11px]",
-    },
-    {
-      variant: "solid",
-      isFocusVisible: true,
-      className:
-        "bg-utility-highlight text-base-content-strong transition-none",
-    },
-    {
-      variant: "outline",
-      isFocusVisible: true,
-      className:
-        "bg-utility-highlight text-base-content-strong transition-none",
     },
   ],
   defaultVariants: {

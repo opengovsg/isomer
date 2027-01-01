@@ -1,6 +1,7 @@
 import type { VariantProps } from "tailwind-variants"
 import type { LinkProps } from "~/interfaces/internal/Link"
 import { BiLinkExternal } from "react-icons/bi"
+import { tv } from "~/lib/tv"
 import { twMerge } from "~/lib/twMerge"
 import { isExternalUrl } from "~/utils/isExternalUrl"
 
@@ -9,6 +10,11 @@ import { Link } from "../Link"
 
 interface LinkButtonProps
   extends LinkProps, VariantProps<typeof buttonStyles> {}
+
+const linkButtonStyles = tv({
+  extend: buttonStyles,
+  base: "focus-visible:outline-0",
+})
 
 /**
  * Link that looks like a button.
@@ -28,7 +34,7 @@ export const LinkButton = ({
       <Link
         {...props}
         className={twMerge(
-          buttonStyles({ variant, size, className, colorScheme }),
+          linkButtonStyles({ variant, size, className, colorScheme }),
           className,
         )}
         isExternal={isExternalLink}
@@ -43,7 +49,7 @@ export const LinkButton = ({
     <Link
       {...props}
       className={twMerge(
-        buttonStyles({ variant, size, className, colorScheme }),
+        linkButtonStyles({ variant, size, className, colorScheme }),
         className,
       )}
     />

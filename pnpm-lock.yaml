@@ -576,9 +576,6 @@ catalogs:
     '@react-aria/checkbox':
       specifier: ^3.17.1
       version: 3.17.1
-    '@react-aria/focus':
-      specifier: ^3.22.1
-      version: 3.22.1
     '@react-aria/interactions':
       specifier: ^3.28.1
       version: 3.28.1
@@ -1402,9 +1399,6 @@ importers:
       '@react-aria/checkbox':
         specifier: catalog:react-aria
         version: 3.17.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      '@react-aria/focus':
-        specifier: catalog:react-aria
-        version: 3.22.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@react-aria/interactions':
         specifier: catalog:react-aria
         version: 3.28.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -17716,7 +17710,7 @@ snapshots:
       pathe: 2.0.3
       sirv: 3.0.2
       tinyrainbow: 3.2.0
-      vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jsdom@30.0.1(@noble/hashes@2.2.0))(msw@2.15.0(@types/node@26.6.12)(typescript@6.0.3))(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.1)(jiti@2.7.0)(sass@1.103.1)(terser@5.51.4)(tsx@4.23.15)(yaml@2.8.3))
+      vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jsdom@31.3.0(@noble/hashes@2.2.0))(msw@2.15.0(@types/node@26.6.12)(typescript@6.0.3))(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.1)(jiti@1.21.7)(sass@1.103.1)(terser@5.51.4)(tsx@4.23.13)(yaml@2.8.3))
 
   '@vitest/utils@5.1.2':
     dependencies:

@@ -4,11 +4,10 @@ import type { LinkProps } from "~/interfaces/internal/Link"
 import { tv } from "~/lib/tv"
 import { twMerge } from "~/lib/twMerge"
 import { useLinkComponent } from "~/templates/next/context/LinkComponentContext"
-import { focusRing, focusVisibleHighlight } from "~/utils/tailwind"
+import { focusVisibleHighlight } from "~/utils/tailwind"
 
 const linkStyles = tv({
-  extend: focusRing,
-  base: "",
+  base: "outline-0 outline-offset-2 outline-link",
 })
 
 const fvHighlightLinkStyles = tv({
