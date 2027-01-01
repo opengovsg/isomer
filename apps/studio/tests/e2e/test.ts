@@ -5,6 +5,7 @@ import { FolderSettingsPO } from "~e2e/folder/folder-settings.po"
 import { GodmodePO } from "~e2e/godmode/godmode.po"
 import { DashboardPO } from "~e2e/helpers/dashboard.po"
 import { PageEditorPO } from "~e2e/helpers/page-editor.po"
+import { PageSeoSettingsPO } from "~e2e/page/page-seo-settings.po"
 import { PageSettingsPO } from "~e2e/page/page-settings.po"
 import { NotFoundPO } from "~e2e/public/not-found.po"
 import { SiteAdminPO } from "~e2e/site/site-admin.po"
@@ -21,6 +22,7 @@ interface PageObjects {
   linkEditor: CollectionLinkPO
   notFound: NotFoundPO
   pageSettings: PageSettingsPO
+  seoSettings: PageSeoSettingsPO
   site: SitePO
   siteAdmin: SiteAdminPO
   sitesList: SitesListPO
@@ -51,6 +53,9 @@ export const test = base.extend<PageObjects>({
   },
   pageSettings: async ({ page }, provide) => {
     await provide(new PageSettingsPO(page))
+  },
+  seoSettings: async ({ page }, provide) => {
+    await provide(new PageSeoSettingsPO(page))
   },
   site: async ({ page }, provide) => {
     await provide(new SitePO(page))

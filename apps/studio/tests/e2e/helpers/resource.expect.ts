@@ -73,3 +73,12 @@ export const expectResourceScheduledAtChangesAfter = async (
   await expectResourceScheduledAt(resourceId).not.toBeNull()
   await expectResourceScheduledAt(resourceId).not.toEqual(before)
 }
+
+export const expectResourceDraftBlobUnchangedAfter = async (
+  resourceId: string,
+  action: () => Promise<void>,
+) => {
+  const before = await getResourceDraftBlobContent(resourceId)
+  await action()
+  await expect.poll(() => getResourceDraftBlobContent(resourceId)).toBe(before)
+}

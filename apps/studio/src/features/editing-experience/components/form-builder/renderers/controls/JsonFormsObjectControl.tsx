@@ -43,7 +43,7 @@ function JsonFormsObjectControl({
       setDataSnapshot(data)
       handleChange(path, undefined)
     } else {
-      handleChange(path, dataSnapshot)
+      handleChange(path, isEmpty(dataSnapshot) ? {} : dataSnapshot)
     }
     setIsChecked((prev) => !prev)
   }
@@ -91,6 +91,7 @@ function JsonFormsObjectControl({
 
             <Switch
               size="md"
+              aria-label={label}
               isChecked={isChecked}
               onChange={handleToggle}
               isDisabled={!enabled}

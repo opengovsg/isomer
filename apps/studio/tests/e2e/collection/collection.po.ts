@@ -422,6 +422,10 @@ export class CollectionPO {
     await expect(this.page.getByPlaceholder("Summary")).toHaveValue(summary)
   }
 
+  async expectCollectionSummaryFieldVisible() {
+    await expect(this.page.getByPlaceholder("Summary")).toBeVisible()
+  }
+
   async chooseLayout(layout: "1-column" | "2-column") {
     await this.page.getByRole("radio", { name: layout }).click({ force: true })
   }
