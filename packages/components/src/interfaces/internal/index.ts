@@ -56,7 +56,14 @@ export {
 } from "./SearchSGInputBox"
 export type { SidePaneProps } from "./SidePane"
 export type { SiderailProps } from "./Siderail"
-export type { TableOfContentsProps } from "./TableOfContents"
+export {
+  DEFAULT_TABLE_OF_CONTENTS_DISPLAY,
+  TABLE_OF_CONTENTS_DISPLAY_OPTIONS,
+  TableOfContentsSettingsSchema,
+  type TableOfContentsDisplay,
+  type TableOfContentsProps,
+  type TableOfContentsSettings,
+} from "./TableOfContents"
 export type { WogaaProps } from "./Wogaa"
 export {
   VicaSchema,

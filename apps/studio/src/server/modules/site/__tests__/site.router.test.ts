@@ -2213,6 +2213,214 @@ describe("site.router", async () => {
     })
   })
 
+  describe("getTableOfContents", () => {
+    // A published page whose blob holds the given level 2 headings.
+    const setupPublishedPageWithHeadings = async ({
+      siteId,
+      headings,
+      layout = "content",
+      permalink,
+      state = ResourceState.Published,
+    }: {
+      siteId: number
+      headings: string[]
+      layout?: string
+      permalink: string
+      state?: ResourceState
+    }) => {
+      const blob = await db
+        .insertInto("Blob")
+        .values({
+          content: jsonb({
+            layout,
+            page: {},
+            content: [
+              {
+                type: "prose",
+                content: headings.map((text) => ({
+                  type: "heading",
+                  attrs: { level: 2 },
+                  content: [{ type: "text", text }],
+                })),
+              },
+            ],
+            // Only the fields the table of contents reads are seeded.
+          } as unknown as PrismaJson.BlobJsonContent),
+        })
+        .returning("id")
+        .executeTakeFirstOrThrow()
+
+      return setupPageResource({
+        siteId,
+        blobId: blob.id,
+        resourceType: ResourceType.Page,
+        state,
+        userId: session.userId,
+        permalink,
+        title: permalink,
+      })
+    }
+
+    it("should throw 403 if user does not have read access to the site", async () => {
+      // Arrange
+      const { site } = await setupSite()
+
+      // Act
+      const result = caller.getTableOfContents({ siteId: site.id })
+
+      // Assert
+      await expect(result).rejects.toThrow(
+        new TRPCError({
+          code: "FORBIDDEN",
+          message:
+            "You do not have sufficient permissions to perform this action",
+        }),
+      )
+    })
+
+    it("should default to the box when the site has no setting", async () => {
+      // Arrange
+      const { site } = await setupSite()
+      await setupEditorPermissions({ userId: session.userId, siteId: site.id })
+
+      // Act
+      const result = await caller.getTableOfContents({ siteId: site.id })
+
+      // Assert
+      expect(result).toEqual({
+        display: "box",
+        pageCount: 0,
+        typicalPage: null,
+        longestPage: null,
+      })
+    })
+
+    it("should count only published pages that show a table of contents", async () => {
+      // Arrange
+      const { site } = await setupSite()
+      await setupEditorPermissions({ userId: session.userId, siteId: site.id })
+      await setupPublishedPageWithHeadings({
+        siteId: site.id,
+        headings: ["Who", "How"],
+        permalink: "short",
+      })
+      await setupPublishedPageWithHeadings({
+        siteId: site.id,
+        headings: ["Who can apply", "How to apply", "Contact us"],
+        permalink: "middle",
+      })
+      await setupPublishedPageWithHeadings({
+        siteId: site.id,
+        headings: [
+          "Who can apply for the grant",
+          "What the grant covers and what it does not",
+        ],
+        layout: "index",
+        permalink: "long",
+      })
+      // Not counted: one heading, an article, and a page never published
+      await setupPublishedPageWithHeadings({
+        siteId: site.id,
+        headings: ["Only one"],
+        permalink: "one-heading",
+      })
+      await setupPublishedPageWithHeadings({
+        siteId: site.id,
+        headings: ["First heading", "Second heading"],
+        layout: "article",
+        permalink: "article",
+      })
+      await setupPublishedPageWithHeadings({
+        siteId: site.id,
+        headings: ["First heading", "Second heading"],
+        permalink: "draft",
+        state: ResourceState.Draft,
+      })
+
+      // Act
+      const result = await caller.getTableOfContents({ siteId: site.id })
+
+      // Assert
+      expect(result.pageCount).toBe(3)
+      expect(result.typicalPage?.title).toBe("middle")
+      expect(result.longestPage?.title).toBe("long")
+    })
+  })
+
+  describe("setTableOfContents", () => {
+    beforeEach(async () => {
+      await resetTables("AuditLog")
+    })
+
+    it("should throw 401 if user is not logged in", async () => {
+      // Arrange
+      const unauthedSession = applySession()
+      const unauthedCaller = createCaller(createMockRequest(unauthedSession))
+
+      // Act
+      const result = unauthedCaller.setTableOfContents({
+        siteId: 1,
+        display: "bar",
+      })
+
+      // Assert
+      await expect(result).rejects.toThrow(
+        new TRPCError({ code: "UNAUTHORIZED" }),
+      )
+      await expect(db.selectFrom("AuditLog").execute()).resolves.toHaveLength(0)
+    })
+
+    it("should throw 403 if user has publisher access to the site", async () => {
+      // Arrange
+      const { site } = await setupSite()
+      await setupPublisherPermissions({
+        userId: session.userId,
+        siteId: site.id,
+      })
+
+      // Act
+      const result = caller.setTableOfContents({
+        siteId: site.id,
+        display: "bar",
+      })
+
+      // Assert
+      await expect(result).rejects.toThrow(
+        new TRPCError({
+          code: "FORBIDDEN",
+          message:
+            "You do not have sufficient permissions to perform this action",
+        }),
+      )
+      await expect(db.selectFrom("AuditLog").execute()).resolves.toHaveLength(0)
+    })
+
+    it("should save the choice and log it when the user is an admin", async () => {
+      // Arrange
+      const { site } = await setupSite()
+      await setupAdminPermissions({ userId: session.userId, siteId: site.id })
+
+      // Act
+      await caller.setTableOfContents({ siteId: site.id, display: "bar" })
+
+      // Assert
+      const { config } = await db
+        .selectFrom("Site")
+        .where("id", "=", site.id)
+        .select("Site.config")
+        .executeTakeFirstOrThrow()
+      expect(config.tableOfContents).toEqual({ display: "bar" })
+      // The rest of the config is kept
+      expect(config.siteName).toEqual(site.config.siteName)
+      const auditLog = await db
+        .selectFrom("AuditLog")
+        .where("eventType", "=", AuditLogEvent.SiteConfigUpdate)
+        .selectAll()
+        .executeTakeFirst()
+      expect(auditLog?.userId).toEqual(session.userId)
+    })
+  })
+
   describe("setSiteConfigByAdmin", () => {
     beforeEach(async () => {
       await resetTables("AuditLog", "Navbar", "Footer")

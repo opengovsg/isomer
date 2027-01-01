@@ -3,7 +3,6 @@ import type {
   IsomerPageSchemaType,
   IsomerSchema,
 } from "@opengovsg/isomer-components"
-import type { PropsWithChildren } from "react"
 import type { PartialDeep } from "type-fest"
 import { Skeleton } from "@chakra-ui/react"
 import {
@@ -13,12 +12,13 @@ import {
 } from "@opengovsg/isomer-components"
 import { merge } from "lodash-es"
 import Script from "next/script"
-import { forwardRef, useEffect } from "react"
+import { useEffect } from "react"
 import { withSuspense } from "~/hocs/withSuspense"
 import { ASSETS_BASE_URL } from "~/utils/generateAssetUrl"
 import { trpc } from "~/utils/trpc"
 
 import { useEditPageCarouselPreview } from "./EditPageCarouselPreviewProvider"
+import { PreviewLink } from "./PreviewLink"
 
 export type PreviewProps = IsomerSchema & {
   permalink: string
@@ -30,15 +30,6 @@ export type PreviewProps = IsomerSchema & {
   // resolve and the loading skeleton is replaced.
   onRendered?: () => void
 }
-
-// Add a fake link component to prevent the preview from navigating away
-const FakeLink = forwardRef<HTMLAnchorElement, PropsWithChildren<unknown>>(
-  ({ children, ...rest }, ref) => (
-    <a {...rest} ref={ref} onClick={(e) => e.preventDefault()}>
-      {children}
-    </a>
-  ),
-)
 
 const defaultLastModified = new Date().toISOString()
 
@@ -99,7 +90,7 @@ function SuspendablePreviewWithCustomSitemap({
   )
 
   return (
-    <LinkComponentProvider value={FakeLink}>
+    <LinkComponentProvider value={PreviewLink}>
       {heroCarousel ? (
         <HeroCarouselPreviewProvider value={heroCarousel}>
           {page}

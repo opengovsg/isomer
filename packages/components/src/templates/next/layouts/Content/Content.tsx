@@ -8,7 +8,10 @@ import { getTransformedPageContent } from "~/utils/getTransformedPageContent"
 import { BackToTopLink } from "../../components/internal/BackToTopLink"
 import { ContentPageHeader } from "../../components/internal/ContentPageHeader"
 import { Siderail } from "../../components/internal/Siderail"
-import { TableOfContents } from "../../components/internal/TableOfContents"
+import {
+  TableOfContents,
+  TableOfContentsBar,
+} from "../../components/internal/TableOfContents"
 import { renderPageContent } from "../../render"
 import { Skeleton } from "../Skeleton"
 
@@ -40,6 +43,11 @@ export const ContentLayout = ({
   // auto-inject ids for heading level 2 blocks if does not exist
   const transformedContent = getTransformedPageContent(content)
   const tableOfContents = getTableOfContents(site, transformedContent)
+  const hasTableOfContents = tableOfContents.length > 1
+  // Site-wide choice: the box above the content, or the sticky bar under the
+  // page header (TableOfContentsSettingsSchema).
+  const isTableOfContentsBar =
+    hasTableOfContents && site.tableOfContents?.display === "bar"
   const breadcrumb = getBreadcrumbFromSiteMap(
     site.siteMap,
     page.permalink.split("/").slice(1),
@@ -54,9 +62,10 @@ export const ContentLayout = ({
         site={site}
         lastUpdated={page.lastModified}
       />
+      {isTableOfContentsBar && <TableOfContentsBar items={tableOfContents} />}
       <div className={compoundStyles.container()}>
         <div className={compoundStyles.content()}>
-          {tableOfContents.length > 1 && (
+          {hasTableOfContents && !isTableOfContentsBar && (
             <TableOfContents items={tableOfContents} />
           )}
           <div>
@@ -72,7 +81,9 @@ export const ContentLayout = ({
         </div>
         <div className={compoundStyles.siderailContainer()}>
           {sideRail && <Siderail {...sideRail} />}
-          <BackToTopLink />
+          {/* Both stick to the top of the screen: keep the button's usual 2rem
+              gap, but below the bar instead of underneath it. */}
+          <BackToTopLink className={isTableOfContentsBar ? "top-20" : ""} />
         </div>
       </div>
     </Skeleton>

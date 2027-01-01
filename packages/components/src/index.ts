@@ -24,6 +24,9 @@ export {
   getAskgovIdFromString,
   resolveCollectionSortOrder,
   getFocalObjectPosition,
+  // Studio's tests check its page count against this, so the count in Site
+  // settings matches the live site.
+  getTableOfContents,
 } from "./utils"
 export * from "./schemas"
 export * from "./types"

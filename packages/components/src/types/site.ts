@@ -13,6 +13,7 @@ import {
   ZendeskSchema,
 } from "~/interfaces"
 import { NotificationSettingsSchema } from "~/interfaces/internal/Notification"
+import { TableOfContentsSettingsSchema } from "~/interfaces/internal/TableOfContents"
 import { GTM_ID_STRING_REGEX, NON_EMPTY_STRING_REGEX } from "~/utils/validation"
 
 import type { IsomerSitemap } from "./sitemap"
@@ -232,6 +233,7 @@ export const SiteConfigSchema = Type.Intersect([
     ),
   }),
   NotificationSettingsSchema,
+  TableOfContentsSettingsSchema,
 ])
 
 export type IsomerSiteConfigProps = Static<typeof SiteConfigSchema>

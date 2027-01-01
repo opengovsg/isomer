@@ -3,6 +3,7 @@ import type { Static } from "@sinclair/typebox"
 import {
   LogoSettingsSchema,
   NotificationSettingsSchema,
+  TABLE_OF_CONTENTS_DISPLAY_OPTIONS,
   SiteConfigSchema,
   SiteThemeSchema,
 } from "@opengovsg/isomer-components"
@@ -43,6 +44,18 @@ export const setNotificationSchema = z.object({
   notification: z.custom<Notification>((value) => {
     return notificationValidator(value)
   }, "Invalid notification content"),
+})
+
+export const getTableOfContentsSchema = z.object({
+  siteId: z.number().min(1),
+})
+
+export const setTableOfContentsSchema = z.object({
+  siteId: z.number().min(1),
+  display: z.enum([
+    TABLE_OF_CONTENTS_DISPLAY_OPTIONS.Box,
+    TABLE_OF_CONTENTS_DISPLAY_OPTIONS.Bar,
+  ]),
 })
 
 export const getNameSchema = z.object({
