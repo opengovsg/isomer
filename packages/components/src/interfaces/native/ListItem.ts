@@ -23,21 +23,30 @@ interface ListItem {
 export const listItemSchemaBuilder = <T extends TSchema, U extends TSchema>(
   orderedListSchema: T,
   unorderedListSchema: U,
-) =>
-  Type.Object(
+) => {
+  const contentItem = Type.Union([
+    Type.Ref(ParagraphSchema),
+    Type.Ref(orderedListSchema),
+    Type.Ref(unorderedListSchema),
+  ])
+  // Emit oneOf + discriminator, not Type.Union's anyOf: with Ajv's allErrors,
+  // anyOf fully validates a bullet list against the orderedList branch first,
+  // doubling validation time per level of nesting. The cast keeps the union's
+  // static type, which TypeBox resolves inside the recursive list schema.
+  const discriminatedContentItem = Type.Unsafe({
+    type: "object",
+    required: ["type"],
+    oneOf: contentItem.anyOf,
+    discriminator: { propertyName: "type" },
+  }) as unknown as typeof contentItem
+
+  return Type.Object(
     {
       type: Type.Literal("listItem", { default: "listItem" }),
-      content: Type.Array(
-        Type.Union([
-          Type.Ref(ParagraphSchema),
-          Type.Ref(orderedListSchema),
-          Type.Ref(unorderedListSchema),
-        ]),
-        {
-          title: "List item contents",
-          minItems: 1,
-        },
-      ),
+      content: Type.Array(discriminatedContentItem, {
+        title: "List item contents",
+        minItems: 1,
+      }),
     },
     {
       $id: "components-native-listItem",
@@ -46,6 +55,7 @@ export const listItemSchemaBuilder = <T extends TSchema, U extends TSchema>(
         "A list item that can contain paragraphs or nested ordered lists and unordered lists",
     },
   )
+}
 
 // NOTE: The ListItem interface and the underlying ListItemSchema needs to be
 // in sync with each other. Unsafe is used here to bypass errors in TypeScript

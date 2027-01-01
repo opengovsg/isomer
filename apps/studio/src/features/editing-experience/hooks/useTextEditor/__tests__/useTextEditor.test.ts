@@ -6,7 +6,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const useEditorMock = vi.fn((_options: unknown): object => ({}))
 
-vi.mock("@tiptap/react", () => ({
+vi.mock("@tiptap/react", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@tiptap/react")>()),
   useEditor: (options: unknown): object => useEditorMock(options),
 }))
 
