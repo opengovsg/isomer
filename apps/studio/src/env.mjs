@@ -87,6 +87,13 @@ const oneGovSgSchema = z.object({
   ONE_GOV_SG_REDIRECT_URI: z.string().url().optional(),
 })
 
+const twilioSchema = z.object({
+  TWILIO_ACCOUNT_SID: z.string().optional(),
+  TWILIO_API_KEY_SID: z.string().optional(),
+  TWILIO_API_KEY_SECRET: z.string().optional(),
+  TWILIO_SENDER_ID: z.string().optional(),
+})
+
 /**
  * Specify your server-side environment variables schema here. This way you can ensure the app isn't
  * built with invalid env vars.
@@ -132,6 +139,7 @@ const server = z
   .extend(r2Schema.shape)
   .extend(singpassSchema.shape)
   .extend(oneGovSgSchema.shape)
+  .extend(twilioSchema.shape)
   .extend(client.shape)
   .superRefine((data, ctx) => {
     // Which storage backend to use is decided by whether R2 credentials are
@@ -228,6 +236,10 @@ const processEnv = {
   ONE_GOV_SG_ISSUER: process.env.ONE_GOV_SG_ISSUER || undefined,
   ONE_GOV_SG_PRIVATE_KEY: process.env.ONE_GOV_SG_PRIVATE_KEY,
   ONE_GOV_SG_REDIRECT_URI: process.env.ONE_GOV_SG_REDIRECT_URI || undefined,
+  TWILIO_ACCOUNT_SID: process.env.TWILIO_ACCOUNT_SID,
+  TWILIO_API_KEY_SID: process.env.TWILIO_API_KEY_SID,
+  TWILIO_API_KEY_SECRET: process.env.TWILIO_API_KEY_SECRET,
+  TWILIO_SENDER_ID: process.env.TWILIO_SENDER_ID,
   STUDIO_SSM_WEBHOOK_API_KEY: process.env.STUDIO_SSM_WEBHOOK_API_KEY,
   DANGEROUSLY_SET_STATIC_OTP: process.env.DANGEROUSLY_SET_STATIC_OTP,
   POLYGLOT_SSO_PRIVATE_KEY: process.env.POLYGLOT_SSO_PRIVATE_KEY || undefined,
