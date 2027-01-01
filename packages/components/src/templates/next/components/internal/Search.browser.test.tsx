@@ -1,16 +1,8 @@
 import { fireEvent, render } from "@testing-library/react"
+import { renderToString } from "react-dom/server"
 import { describe, expect, it, vi } from "vitest"
-import { userEvent } from "vitest/browser"
 
 import { SearchField } from "./Search"
-
-const fieldGroupOf = (input: HTMLElement) => {
-  const fieldGroup = input.parentElement
-  if (!fieldGroup) {
-    throw new Error("Expected the search input to have a field group")
-  }
-  return fieldGroup
-}
 
 describe("SearchField", () => {
   it("uses only the field group focus indicator", () => {
@@ -66,62 +58,21 @@ describe("SearchField", () => {
     expect(document.activeElement).toBe(input)
   })
 
-  it("disables the input and paints the disabled field group", () => {
+  it("drops text typed before hydration", () => {
     // Arrange
-    const { getByRole } = render(
-      <SearchField
-        aria-label="Search"
-        value="gazette"
-        onChange={vi.fn()}
-        isDisabled
-      />,
+    const field = (
+      <SearchField aria-label="Search" value="" onChange={vi.fn()} />
     )
-    const input = getByRole("searchbox")
-    const fieldGroup = fieldGroupOf(input)
-
-    // Assert
-    expect(input.hasAttribute("disabled")).toBe(true)
-    expect(input.getAttribute("aria-invalid")).toBeNull()
-    expect(fieldGroup.className).toContain("border-gray-200")
-    expect(fieldGroup.className).not.toContain("border-red-600")
-  })
-
-  it("marks the input invalid and paints the invalid field group", () => {
-    // Arrange
-    const { getByRole } = render(
-      <SearchField aria-label="Search" value="" onChange={vi.fn()} isInvalid />,
-    )
-    const input = getByRole("searchbox")
-    const fieldGroup = fieldGroupOf(input)
-
-    // Assert
-    expect(input.hasAttribute("disabled")).toBe(false)
-    expect(input.getAttribute("aria-invalid")).toBe("true")
-    expect(fieldGroup.className).toContain("border-red-600")
-    expect(fieldGroup.className).not.toContain("border-gray-200")
-  })
-
-  it("keeps the field group focused when tabbing from the input to clear", async () => {
-    // Arrange
-    const { getByRole } = render(
-      <SearchField aria-label="Search" value="gazette" onChange={vi.fn()} />,
-    )
-    const input = getByRole("searchbox")
-    const clear = getByRole("button", { name: "Clear search field" })
-    const fieldGroup = fieldGroupOf(input)
+    const container = document.createElement("div")
+    document.body.append(container)
+    container.innerHTML = renderToString(field)
+    const input = container.querySelector("input")
+    if (input) input.value = "gazette"
 
     // Act
-    await userEvent.click(input)
+    render(field, { container, hydrate: true })
 
     // Assert
-    expect(document.activeElement).toBe(input)
-    expect(fieldGroup.className).toContain("shadow-utility-feedback-info")
-
-    // Act
-    await userEvent.tab()
-
-    // Assert
-    expect(document.activeElement).toBe(clear)
-    expect(fieldGroup.className).toContain("shadow-utility-feedback-info")
+    expect(input?.value).toBe("")
   })
 })

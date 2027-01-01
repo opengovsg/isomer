@@ -2,7 +2,7 @@
 
 import type { ClassNames } from "~/utils/rac"
 import { useFocusRing } from "@react-aria/focus"
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { BiSearch, BiX } from "react-icons/bi"
 import { tv } from "~/lib/tv"
 import { twMerge } from "~/lib/twMerge"
@@ -60,6 +60,10 @@ export function SearchField({
   const inputRef = useRef<HTMLInputElement>(null)
   const [isFocusWithin, setIsFocusWithin] = useState(false)
   const { focusProps } = useFocusRing()
+  useEffect(() => {
+    if (inputRef.current) inputRef.current.value = value
+  }, [value])
+
   const isEmpty = !value || value.length === 0
 
   const handleClear = () => {
