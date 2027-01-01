@@ -11,7 +11,7 @@ import { twMerge } from "~/lib/twMerge"
 import { focusRing } from "~/utils/tailwind"
 
 const iconButtonStyles = tv({
-  base: "box-border flex w-fit cursor-pointer items-center justify-center rounded text-center transition",
+  base: "box-border flex w-fit cursor-pointer touch-manipulation items-center justify-center rounded text-center transition",
   extend: focusRing,
   variants: {
     variant: {
@@ -86,7 +86,6 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
         disabled={isDisabled}
         ref={ref}
         className={twMerge(
-          "touch-manipulation",
           iconButtonStyles({
             isFocusVisible,
             isDisabled,

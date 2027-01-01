@@ -42,10 +42,10 @@ export function CheckboxGroup({
 }
 
 const checkboxStyles = tv({
-  base: "group prose-body-base flex touch-manipulation items-start gap-3 transition active:select-none",
+  base: "prose-body-base flex touch-manipulation items-start gap-3 transition active:select-none",
   variants: {
     isDisabled: {
-      false: "text-base-content-strong",
+      false: "group text-base-content-strong",
       true: "text-interaction-support-placeholder forced-colors:text-[GrayText]",
     },
   },
@@ -64,7 +64,7 @@ const boxStyles = tv({
       true: "[--color:theme(colors.red.700)] group-active:[--color:theme(colors.red.800)] forced-colors:![--color:Mark]",
     },
     isDisabled: {
-      true: "[--color:theme(colors.gray.200)] group-active:[--color:theme(colors.gray.200)] forced-colors:![--color:GrayText]",
+      true: "[--color:theme(colors.gray.200)] forced-colors:![--color:GrayText]",
     },
   },
 })
@@ -126,6 +126,11 @@ export function Checkbox({
     <label
       className={twMerge(checkboxStyles({ isDisabled }), className)}
       data-selected={isSelected || isIndeterminate ? "true" : undefined}
+      onClick={(event) => {
+        if (event.target === event.currentTarget.control) return
+        event.preventDefault()
+        event.currentTarget.control?.click()
+      }}
     >
       <input
         {...focusProps}
