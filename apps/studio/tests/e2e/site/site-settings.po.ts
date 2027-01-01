@@ -399,19 +399,16 @@ export class SitePO {
     return this.page.getByRole("tab", { name: "Customise" })
   }
 
-  /**
-   * Primary Call-to-Action section's on/off Switch (JsonFormsBoxedGroupControl)
-   * — first checkbox on the Customise tab. Scoped to the wrapping <label>
-   * (see askgovToggle() for why — clicking the checkbox input directly gets
-   * blocked by the label intercepting the pointer event).
-   */
-  ctaToggle() {
-    return this.page.getByRole("checkbox").first().locator("xpath=..")
+  private switchWrapperLabel(name: string) {
+    return this.page.getByRole("checkbox", { name }).locator("xpath=..")
   }
 
-  /** Utility links section's on/off Switch — always the last checkbox on the Customise tab, regardless of whether CTA is expanded. */
+  ctaToggle() {
+    return this.switchWrapperLabel("Primary Call-to-Action")
+  }
+
   utilityLinksToggle() {
-    return this.page.getByRole("checkbox").last().locator("xpath=..")
+    return this.switchWrapperLabel("Utility links")
   }
 
   ctaButtonTextField() {
@@ -473,7 +470,7 @@ export class SitePO {
   }
 
   redirectPathText(path: string) {
-    return this.page.getByText(path)
+    return this.page.getByText(path, { exact: true })
   }
 
   deleteRedirectButton(source: string) {

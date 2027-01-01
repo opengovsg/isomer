@@ -74,6 +74,10 @@ test.beforeAll(async () => {
 
 `godmode/publishing.e2e.ts` and other specs that need a publishable site **do** use `provisionE2ESite` (or a helper built on it).
 
+### Serial mode for shared mutable settings
+
+When 2+ tests in the same `describe` mutate the **same** `siteId`'s persisted settings (e.g. fill a form + publish, then assert the saved value), add `test.describe.configure({ mode: "serial" })` right after the `describe` opens. Playwright may otherwise run those tests in different workers/order, racing writes to the same row. Not needed when tests only read, or when a `describe` has a single test — see `site/settings-common.e2e.ts`, `settings-footer.e2e.ts`, `settings-logo.e2e.ts`, `settings-navbar.e2e.ts`, `settings-notification.e2e.ts`, `settings-colours.e2e.ts`, `settings-integrations.e2e.ts`, `settings-redirects.e2e.ts`, `admin-save.e2e.ts` for the pattern.
+
 ## Settings publisher gate
 
 Publisher permission gates for settings Publish buttons live in **one** file: `site/settings-permissions.e2e.ts`. Add new Publish-gated sections to `PUBLISH_GATED_SETTINGS_SECTIONS` in `site/site-settings.po.ts` — do not repeat permission-gate tests in individual settings happy-path files.
@@ -98,6 +102,10 @@ Each role project depends on a `setup:<role>` project that runs `auth.setup.ts` 
 - Multi-step flows live on the PO for the screen they start on (`dashboard.createPageViaWizard`, `users.inviteCollaborator`). Cross-role sessions are in `helpers/auth.ts` (`withSeededPageEditorAsRole`).
 - Constructor takes `Page`. **No DB writes in POs** — e.g. the test calls `setKnownOtp(email)` and passes the OTP to `SignInPO.fillToken`. A flow may read an ID back through a `.db.ts` getter.
 - A PO wraps `page.goto` when it is the canonical entry onto its screen (`editor.open(siteId, pageId)`, `users.openInviteModal(siteId)`).
+
+### Locators: match by label, not position
+
+Prefer `getByRole(role, { name })` / `getByLabel(...)` matched against the control's visible/aria label over positional locators like `getByRole("checkbox").first()/.last()` or `page.locator("textarea").nth(1)`. Positional locators silently point at the wrong element the moment a sibling control is added, reordered, or conditionally rendered. If the underlying component has no accessible name yet, add `aria-label={label}` to it (see `JsonFormsBoxedGroupControl.tsx`, `godmode/whitelist.tsx`) rather than falling back to position in the PO.
 
 ### `page.*` in test files
 
@@ -147,18 +155,20 @@ Examples: `expectResource`, `expectResourceByTitle`, `expectResourceTitle`, `exp
 
 ## Violation smells
 
-| Smell                                            | Fix                                                 |
-| ------------------------------------------------ | --------------------------------------------------- |
-| File under `tests/e2e/` outside the layout table | Rename/move it to fit the layout                    |
-| Hardcoded site ID or seed site name              | `provisionE2ESite` + assert returned `siteId`       |
-| Duplicated wizard/invite flow in a test          | Method on the PO for that screen                    |
-| `test.use({ storageState })`                     | `{ tag: roleTag(...) }` on `describe`               |
-| `get*` / `list*` from `.db.ts` in `*.e2e.ts`     | Matching `expect*` in `helpers/<entity>.expect.ts`  |
-| Inline `db.selectFrom` in `*.e2e.ts`             | `helpers/<entity>.db.ts` or `.expect.ts`            |
-| Inline `expect.poll(() => get…)` in `*.e2e.ts`   | `helpers/<entity>.expect.ts` helper                 |
-| Writes in a `.db.ts` file                        | Move to `helpers/<entity>.factory.ts`               |
-| `page.waitForURL` for dashboard nav              | `DashboardPO.expectOnFolder` / `expectOnPageEditor` |
-| Any other `page.*` in `*.e2e.ts`                 | PO for that surface                                 |
-| `page.clock.install` after navigation            | Move it before `goto` / `editor.open`               |
-| `new SomePO(page)` in a test                     | PO fixture from `~e2e/test`                         |
-| `../` import inside `tests/e2e/`                 | `~e2e/…` alias                                      |
+| Smell                                                                                 | Fix                                                                        |
+| ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| File under `tests/e2e/` outside the layout table                                      | Rename/move it to fit the layout                                           |
+| Hardcoded site ID or seed site name                                                   | `provisionE2ESite` + assert returned `siteId`                              |
+| Duplicated wizard/invite flow in a test                                               | Method on the PO for that screen                                           |
+| `test.use({ storageState })`                                                          | `{ tag: roleTag(...) }` on `describe`                                      |
+| `get*` / `list*` from `.db.ts` in `*.e2e.ts`                                          | Matching `expect*` in `helpers/<entity>.expect.ts`                         |
+| Inline `db.selectFrom` in `*.e2e.ts`                                                  | `helpers/<entity>.db.ts` or `.expect.ts`                                   |
+| Inline `expect.poll(() => get…)` in `*.e2e.ts`                                        | `helpers/<entity>.expect.ts` helper                                        |
+| Writes in a `.db.ts` file                                                             | Move to `helpers/<entity>.factory.ts`                                      |
+| `page.waitForURL` for dashboard nav                                                   | `DashboardPO.expectOnFolder` / `expectOnPageEditor`                        |
+| Any other `page.*` in `*.e2e.ts`                                                      | PO for that surface                                                        |
+| `page.clock.install` after navigation                                                 | Move it before `goto` / `editor.open`                                      |
+| `new SomePO(page)` in a test                                                          | PO fixture from `~e2e/test`                                                |
+| `../` import inside `tests/e2e/`                                                      | `~e2e/…` alias                                                             |
+| `.first()`/`.last()`/`.nth()` on a labeled control                                    | `getByRole(role, { name })` / `getByLabel`, adding `aria-label` if missing |
+| 2+ tests in one `describe` mutating the same shared `siteId` settings, no serial mode | `test.describe.configure({ mode: "serial" })`                              |
