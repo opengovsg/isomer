@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react"
 import { useState } from "react"
 import { afterEach, describe, expect, it } from "vitest"
 
@@ -35,7 +41,7 @@ describe("useRestoreFocusOnUnmount", () => {
     cleanup()
   })
 
-  it("restores focus to the trigger when closing from inside the panel", () => {
+  it("restores focus to the trigger when closing from inside the panel", async () => {
     // Arrange
     render(<Harness />)
     const trigger = screen.getByRole("button", { name: "Trigger" })
@@ -48,7 +54,23 @@ describe("useRestoreFocusOnUnmount", () => {
     fireEvent.click(closeButton)
 
     // Assert
-    expect(document.activeElement).toBe(trigger)
+    await waitFor(() => expect(document.activeElement).toBe(trigger))
+  })
+
+  it("does not restore focus when it was dropped before unmount", async () => {
+    // Arrange
+    render(<Harness />)
+    const trigger = screen.getByRole("button", { name: "Trigger" })
+    trigger.focus()
+    fireEvent.click(trigger)
+    trigger.blur()
+
+    // Act
+    fireEvent.click(screen.getByRole("button", { name: "Other" }))
+    await Promise.resolve()
+
+    // Assert
+    expect(document.activeElement).toBe(document.body)
   })
 
   it("does not steal focus when focus moved to another element before unmount", () => {

@@ -55,13 +55,14 @@ describe("NavItem megamenu Tab containment", () => {
     )
   })
 
-  it("keeps Tab in the panel after clicking non-focusable content", async () => {
+  it("continues Tab from the focused link after clicking non-focusable content", async () => {
     // Arrange
+    screen.getByRole("link", { name: "Team" }).focus()
     const heading = screen.getByRole("heading", { name: "About" })
     await userEvent.click(heading.parentElement!.parentElement!)
 
     // Act
-    await userEvent.tab({ shift: true })
+    await userEvent.tab()
 
     // Assert
     expect(document.activeElement).toBe(

@@ -199,11 +199,11 @@ function CheckboxRenderer({
         ref={inputRef}
         type="checkbox"
         checked={isSelected || isIndeterminate}
-        className="peer sr-only"
+        className="sr-only"
       />
       <div
         // Used to align icon with text
-        className="flex items-center justify-center before:invisible before:w-0 before:content-['hidden'] peer-focus-visible:[&>div]:outline-2"
+        className="flex items-center justify-center before:invisible before:w-0 before:content-['hidden']"
       >
         <div
           className={boxStyles({

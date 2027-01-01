@@ -6,6 +6,10 @@ import { twMerge } from "~/lib/twMerge"
 import { useLinkComponent } from "~/templates/next/context/LinkComponentContext"
 import { focusVisibleHighlight } from "~/utils/tailwind"
 
+const linkStyles = tv({
+  base: "outline-0 outline-offset-2 outline-link",
+})
+
 const fvHighlightLinkStyles = tv({
   extend: focusVisibleHighlight,
   base: "outline-none outline-0",
@@ -25,7 +29,7 @@ export const Link = ({
 }: LinkProps) => {
   const LinkComponent = useLinkComponent()
   const cssStyles = twMerge(
-    isWithFocusVisibleHighlight ? fvHighlightLinkStyles() : "outline-0",
+    isWithFocusVisibleHighlight ? fvHighlightLinkStyles() : linkStyles(),
     className,
   )
   const externalLinkProps = isExternal

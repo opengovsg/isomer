@@ -6,10 +6,8 @@ export const buttonStyles = tv({
   extend: focusRing,
   variants: {
     variant: {
-      solid:
-        "[&:where(:focus-visible)]:bg-utility-highlight [&:where(:focus-visible)]:text-base-content-strong [&:where(:focus-visible)]:transition-none",
-      outline:
-        "[&:where(:focus-visible)]:bg-utility-highlight [&:where(:focus-visible)]:text-base-content-strong [&:where(:focus-visible)]:transition-none",
+      solid: "",
+      outline: "",
       unstyled: "",
     },
     colorScheme: {
@@ -26,6 +24,11 @@ export const buttonStyles = tv({
     },
   },
   compoundVariants: [
+    {
+      variant: ["solid", "outline"],
+      className:
+        "[&:where(:focus-visible)]:bg-utility-highlight [&:where(:focus-visible)]:text-base-content-strong [&:where(:focus-visible)]:transition-none",
+    },
     {
       variant: "solid",
       colorScheme: "default",

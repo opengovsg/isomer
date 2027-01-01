@@ -24,7 +24,7 @@ type NavbarItemProps = NavbarProps["items"][number] & {
 
 const navbarItemStyles = tv({
   slots: {
-    megamenu: "max-h-full overflow-auto bg-white shadow-md focus:outline-none",
+    megamenu: "max-h-full overflow-auto bg-white shadow-md",
     item: "group prose-label-md-medium flex flex-row items-center gap-0.5 border-b-2 border-transparent pb-5 pt-6 text-base-content-strong outline-0 transition-colors hover:text-brand-interaction-hover motion-reduce:transition-none",
     chevron:
       "text-base transition-transform duration-300 ease-in-out motion-reduce:transition-none",
@@ -87,8 +87,8 @@ export const NavItem = forwardRef<HTMLButtonElement, NavbarItemProps>(
 )
 
 const containTab = (event: KeyboardEvent<HTMLElement>) => {
-  const { key, altKey, ctrlKey, metaKey, shiftKey, target } = event
-  if (key !== "Tab" || altKey || ctrlKey || metaKey) return
+  const { key, ctrlKey, metaKey, shiftKey, target } = event
+  if (key !== "Tab" || ctrlKey || metaKey) return
 
   event.preventDefault()
   const tabbables = Array.from(
@@ -98,7 +98,7 @@ const containTab = (event: KeyboardEvent<HTMLElement>) => {
   const next = shiftKey
     ? (tabbables[currentIdx - 1] ?? tabbables.at(-1))
     : (tabbables[currentIdx + 1] ?? tabbables[0])
-  next?.focus({ focusVisible: true })
+  next?.focus()
 }
 
 const Megamenu = ({
@@ -145,7 +145,13 @@ const Megamenu = ({
         className="absolute bottom-0 left-0 right-0 top-full z-[1] h-screen bg-canvas-overlay/40"
         onClick={onCloseMegamenu}
       />
-      <div className={megamenu()} tabIndex={-1} onKeyDown={containTab}>
+      <div
+        className={megamenu()}
+        onKeyDown={containTab}
+        onBlur={({ relatedTarget, target }) => {
+          if (!relatedTarget) target.focus()
+        }}
+      >
         <div className="mx-auto flex w-full max-w-screen-xl flex-col gap-8 px-10 pb-16 pt-12">
           <div className="flex w-full flex-row items-start">
             <div className="flex flex-col gap-1">
