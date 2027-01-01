@@ -23,6 +23,8 @@ export const useResourceQuery = ({
   showOnlyContainers,
   resourceIds,
 }: UseResourceQueryProps) => {
+  const useResourceIdsFromSearch = !!resourceIds
+
   const queryFn = showOnlyContainers
     ? trpc.resource.getFolderChildrenOf.useInfiniteQuery
     : trpc.resource.getChildrenOf.useInfiniteQuery
@@ -41,10 +43,11 @@ export const useResourceQuery = ({
     },
     {
       getNextPageParam: (lastPage) => lastPage.nextOffset,
+      // Selecting a search result moves the stack; refetching its folder
+      // here would blank the results while they stay on screen.
+      enabled: !useResourceIdsFromSearch,
     },
   )
-
-  const useResourceIdsFromSearch = !!resourceIds
 
   // Accumulated ancestry results for browse mode, keyed by resource id.
   // Storing in a ref means each Load-more triggers at most one new ancestry

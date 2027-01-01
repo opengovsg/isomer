@@ -52,8 +52,10 @@ const HomeHeader = ({
 
 const BackButtonHeader = ({
   handleOnClick,
+  label,
 }: {
   handleOnClick: SuspendableHeaderProps["handleClickBackButton"]
+  label: SuspendableHeaderProps["backButtonLabel"]
 }) => {
   return (
     <Link
@@ -72,7 +74,7 @@ const BackButtonHeader = ({
     >
       <HStack spacing="0.25rem" color="interaction.links.default">
         <BiLeftArrowAlt />
-        <Text textStyle="caption-1">Back to parent folder</Text>
+        <Text textStyle="caption-1">{label}</Text>
       </HStack>
     </Link>
   )
@@ -101,9 +103,10 @@ export const LoadingHeader = () => {
 }
 
 interface SuspendableHeaderProps {
-  isSearchQueryEmpty: boolean
+  isBrowsing: boolean
   hasParentInStack: boolean
   handleClickBackButton: () => void
+  backButtonLabel: string
   resourceItemsWithAncestryStack: ResourceItemContent[][] | undefined
   searchQuery: string
   isLoading: boolean
@@ -111,9 +114,10 @@ interface SuspendableHeaderProps {
   isHomeHighlighted: boolean
 }
 export const SuspendableHeader = ({
-  isSearchQueryEmpty,
+  isBrowsing,
   hasParentInStack,
   handleClickBackButton,
+  backButtonLabel,
   resourceItemsWithAncestryStack,
   searchQuery,
   handleOnClick,
@@ -122,10 +126,15 @@ export const SuspendableHeader = ({
 }: SuspendableHeaderProps) => {
   if (isLoading) return <LoadingHeader />
 
-  if (isSearchQueryEmpty && hasParentInStack)
-    return <BackButtonHeader handleOnClick={handleClickBackButton} />
+  if (isBrowsing && hasParentInStack)
+    return (
+      <BackButtonHeader
+        handleOnClick={handleClickBackButton}
+        label={backButtonLabel}
+      />
+    )
 
-  if (isSearchQueryEmpty || !resourceItemsWithAncestryStack)
+  if (isBrowsing || !resourceItemsWithAncestryStack)
     return (
       <HomeHeader
         handleOnClick={handleOnClick}
