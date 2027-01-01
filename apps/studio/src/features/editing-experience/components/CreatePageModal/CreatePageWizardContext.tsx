@@ -1,25 +1,37 @@
 import type { UseDisclosureReturn } from "@chakra-ui/react"
 import type { IsomerSchema } from "@opengovsg/isomer-components"
 import type { PropsWithChildren } from "react"
+import { useToast } from "@opengovsg/design-system-react"
+import { TRPCClientError } from "@trpc/client"
 import { merge } from "lodash-es"
 import { useRouter } from "next/router"
 import { createContext, useContext, useMemo, useState } from "react"
+import { BRIEF_TOAST_SETTINGS } from "~/constants/toast"
 import articleLayoutPreview from "~/features/editing-experience/data/articleLayoutPreview.json"
 import contentLayoutPreview from "~/features/editing-experience/data/contentLayoutPreview.json"
 import databaseLayoutPreview from "~/features/editing-experience/data/databaseLayoutPreview.json"
 import { useZodForm } from "~/lib/form"
 import { captureSiteEvent } from "~/lib/posthogCapture"
+import { DOCUMENT_PAGE_LAYOUTS } from "~/schemas/ai"
 import { createPageSchema } from "~/schemas/page"
 import { trpc } from "~/utils/trpc"
 
+import type { Layout } from "./constants"
+import { LAYOUT_RENDER_DATA } from "./constants"
+import { useDocumentPage } from "./useDocumentPage"
+
 export enum CreatePageFlowStates {
+  Start = "start",
   Layout = "layout",
   Details = "details",
 }
 
+export type PageSource = "scratch" | "document"
+
 const createPageFormSchema = createPageSchema.omit({
   siteId: true,
   folderId: true,
+  content: true,
 })
 
 interface CreatePageWizardProps extends Pick<UseDisclosureReturn, "onClose"> {
@@ -45,15 +57,49 @@ export const useCreatePageWizard = (): CreatePageWizardContextReturn => {
   return context
 }
 
-const INITIAL_STEP_STATE: CreatePageFlowStates = CreatePageFlowStates.Layout
-
 const useCreatePageWizardContext = ({
   siteId,
   folderId,
   onClose,
 }: CreatePageWizardProps) => {
-  const [currentStep, setCurrentStep] =
-    useState<CreatePageFlowStates>(INITIAL_STEP_STATE)
+  const [currentStep, setCurrentStep] = useState<CreatePageFlowStates>(
+    CreatePageFlowStates.Start,
+  )
+
+  const utils = trpc.useUtils()
+  const router = useRouter()
+  const getEditorUrl = (pageId: string) => `/sites/${siteId}/pages/${pageId}`
+
+  const preloadEditor = (pageId: string) => {
+    const page = { siteId, pageId: Number(pageId) }
+    void router.prefetch(getEditorUrl(pageId))
+    void utils.page.readPageAndBlob.prefetch(page)
+    void utils.page.getFullPermalink.prefetch(page)
+    void utils.page.readPage.prefetch(page)
+  }
+
+  const [isOpeningEditor, setIsOpeningEditor] = useState(false)
+  const handleOpenEditor = async (pageId: string) => {
+    setIsOpeningEditor(true)
+    try {
+      await router.push(getEditorUrl(pageId))
+      onClose()
+    } finally {
+      setIsOpeningEditor(false)
+    }
+  }
+
+  const [source, setSource] = useState<PageSource>("scratch")
+  const {
+    upload,
+    selectFile,
+    rejectFile,
+    build,
+    createFromDocument,
+    cancelBuild,
+    onRevealed,
+  } = useDocumentPage({ siteId, folderId, onSaved: preloadEditor })
+  const toast = useToast()
 
   const formMethods = useZodForm({
     schema: createPageFormSchema,
@@ -94,9 +140,6 @@ const useCreatePageWizardContext = ({
     }) as IsomerSchema
   }, [layout, title])
 
-  const utils = trpc.useUtils()
-  const router = useRouter()
-
   const { mutate, isPending } = trpc.page.createPage.useMutation({
     onSuccess: async () => {
       await utils.resource.listWithoutRoot.invalidate()
@@ -105,7 +148,52 @@ const useCreatePageWizardContext = ({
     // TODO: Error handling
   })
 
-  const handleCreatePage = formMethods.handleSubmit((values) => {
+  const handleCreateFromDocument = formMethods.handleSubmit(
+    async (values) => {
+      if (upload.status !== "ready") {
+        if (upload.status === "empty") {
+          rejectFile(new Error("Upload a document to continue."))
+        }
+        return
+      }
+      try {
+        const page = await createFromDocument(upload.document, values)
+        if (!page) return
+        captureSiteEvent("page_created", siteId, {
+          has_parent_folder: !!folderId,
+          layout: values.layout,
+          created_from: "document",
+        })
+        void utils.resource.listWithoutRoot.invalidate()
+      } catch (error) {
+        const code =
+          error instanceof TRPCClientError
+            ? (error.data as { code?: string } | null)?.code
+            : undefined
+        const message = error instanceof Error ? error.message : ""
+        if (code === "CONFLICT") {
+          formMethods.setError("permalink", { message })
+          return
+        }
+        toast({
+          status: "error",
+          title: "We couldn't create your page",
+          description:
+            code === "TOO_MANY_REQUESTS"
+              ? message
+              : "Your document and page details are still here. Try again.",
+          ...BRIEF_TOAST_SETTINGS,
+        })
+      }
+    },
+    () => {
+      if (upload.status === "empty") {
+        rejectFile(new Error("Upload a document to continue."))
+      }
+    },
+  )
+
+  const handleCreateFromScratch = formMethods.handleSubmit((values) => {
     mutate(
       {
         siteId,
@@ -135,6 +223,18 @@ const useCreatePageWizardContext = ({
     )
   })
 
+  const handleStart = (newSource: PageSource) => {
+    setSource(newSource)
+    if (newSource === "document" && layout === "database") {
+      formMethods.setValue("layout", "content")
+    }
+    setCurrentStep(CreatePageFlowStates.Layout)
+  }
+
+  const handleBackToStartScreen = () => {
+    setCurrentStep(CreatePageFlowStates.Start)
+  }
+
   const handleNextToDetailScreen = () => {
     setCurrentStep(CreatePageFlowStates.Details)
   }
@@ -147,7 +247,25 @@ const useCreatePageWizardContext = ({
     siteId,
     currentStep,
     formMethods,
-    handleCreatePage,
+    handleCreatePage:
+      source === "document"
+        ? handleCreateFromDocument
+        : handleCreateFromScratch,
+    source,
+    layoutOptions:
+      source === "document"
+        ? DOCUMENT_PAGE_LAYOUTS
+        : (Object.keys(LAYOUT_RENDER_DATA) as Layout[]),
+    upload,
+    selectFile,
+    rejectFile,
+    build,
+    cancelBuild,
+    onRevealed,
+    isOpeningEditor,
+    handleOpenEditor,
+    handleStart,
+    handleBackToStartScreen,
     isLoading: isPending || (!!folderId && isPermalinkLoading),
     handleNextToDetailScreen,
     handleBackToLayoutScreen,

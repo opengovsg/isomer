@@ -136,21 +136,21 @@ const LayoutOptionRadio = forwardRef<HTMLInputElement, LayoutTileProps>(
   },
 )
 
-type LayoutOptionsInputProps = UseRadioGroupProps
+interface LayoutOptionsInputProps extends UseRadioGroupProps {
+  options: readonly Layout[]
+}
 
 export const LayoutOptionsInput = forwardRef<
   HTMLInputElement,
   LayoutOptionsInputProps
->((props, ref) => {
+>(({ options, ...props }, ref) => {
   const { getRootProps, getRadioProps } = useRadioGroup(props)
 
   const group = getRootProps()
 
-  const layoutKeys = Object.keys(LAYOUT_RENDER_DATA) as Layout[]
-
   return (
     <Stack {...group} gap="2rem">
-      {layoutKeys.map((key, index) => {
+      {options.map((key, index) => {
         const radio = getRadioProps({ value: key })
         return (
           <LayoutOptionRadio

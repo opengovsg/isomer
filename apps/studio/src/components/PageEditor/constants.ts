@@ -532,12 +532,12 @@ export const BLOCK_TO_META: Record<
   },
 } as const
 
-type AllowedBlockSections = {
+type AllowedBlockSections = readonly {
   label: string
-  types: IsomerComponent["type"][]
+  types: readonly IsomerComponent["type"][]
 }[]
 
-export const ARTICLE_ALLOWED_BLOCKS: AllowedBlockSections = [
+export const ARTICLE_ALLOWED_BLOCKS = [
   {
     label: "Basic content blocks",
     types: [
@@ -551,9 +551,9 @@ export const ARTICLE_ALLOWED_BLOCKS: AllowedBlockSections = [
     ],
   },
   { label: "Embed external content", types: ["map", "video"] },
-]
+] as const satisfies AllowedBlockSections
 
-export const CONTENT_ALLOWED_BLOCKS: AllowedBlockSections = [
+export const CONTENT_ALLOWED_BLOCKS = [
   {
     label: "Basic content blocks",
     types: [
@@ -573,7 +573,7 @@ export const CONTENT_ALLOWED_BLOCKS: AllowedBlockSections = [
     types: ["infocards", "infocols", "keystatistics", "steps", "timeline"],
   },
   { label: "Embed external content", types: ["map", "video", "formsg"] },
-]
+] as const satisfies AllowedBlockSections
 
 export const INDEX_ALLOWED_BLOCKS: AllowedBlockSections = [
   { label: "Auto-link pages", types: ["childrenpages"] },

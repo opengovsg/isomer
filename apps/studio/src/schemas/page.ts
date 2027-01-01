@@ -64,19 +64,20 @@ export const reorderBlobSchema = z.object({
   blocks: z.array(z.looseObject({ type: z.string() })),
 })
 
+const pageContentSchema = z.string().transform((value, ctx) => {
+  const parsed: unknown = safeJsonParse(value)
+  if (schemaValidator(parsed)) {
+    return parsed
+  }
+  ctx.addIssue({
+    code: z.ZodIssueCode.custom,
+    message: "Invalid page content",
+  })
+  return z.NEVER
+})
+
 export const updatePageBlobSchema = basePageSchema.extend({
-  content: z.string().transform((value, ctx) => {
-    // oxlint-disable-next-line @typescript-eslint/no-unsafe-assignment
-    const parsed = safeJsonParse(value)
-    if (schemaValidator(parsed)) {
-      return parsed
-    }
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      message: "Invalid page content",
-    })
-    return z.NEVER
-  }),
+  content: pageContentSchema,
   siteId: z.number().min(1),
 })
 
@@ -87,6 +88,7 @@ export const createPageSchema = z.object({
   siteId: z.number().min(1),
   // NOTE: implies that top level pages are allowed
   folderId: z.number().min(1).optional(),
+  content: pageContentSchema.optional(),
 })
 
 // TODO: siteId should be taken from user's context (not input)
@@ -115,6 +117,7 @@ export const createCollectionPageFormSchema = z
         layout: true,
         folderId: true,
         siteId: true,
+        content: true,
       })
       .extend({
         category: z.string().optional(),

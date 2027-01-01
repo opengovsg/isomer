@@ -14,8 +14,14 @@ import { LayoutOptionsInput } from "./LayoutOptionsInput"
 import { PreviewLayout } from "./PreviewLayout"
 
 export const CreatePageLayoutScreen = () => {
-  const { formMethods, onClose, handleNextToDetailScreen } =
-    useCreatePageWizard()
+  const {
+    formMethods,
+    onClose,
+    handleBackToStartScreen,
+    handleNextToDetailScreen,
+    layoutOptions,
+    source,
+  } = useCreatePageWizard()
 
   const { control } = formMethods
 
@@ -43,8 +49,13 @@ export const CreatePageLayoutScreen = () => {
             <Button variant="clear" onClick={onClose}>
               Cancel
             </Button>
+            <Button variant="outline" onClick={handleBackToStartScreen}>
+              Back
+            </Button>
             <Button onClick={handleNextToDetailScreen}>
-              Next: Page title and URL
+              {source === "document"
+                ? "Next: Page details and document"
+                : "Next: Page title and URL"}
             </Button>
           </Wrap>
         </Stack>
@@ -65,7 +76,9 @@ export const CreatePageLayoutScreen = () => {
               <Controller
                 control={control}
                 name="layout"
-                render={({ field }) => <LayoutOptionsInput {...field} />}
+                render={({ field }) => (
+                  <LayoutOptionsInput options={layoutOptions} {...field} />
+                )}
               />
             </Flex>
           </Stack>

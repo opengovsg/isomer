@@ -24,10 +24,14 @@ import { AppGrid } from "~/templates/AppGrid"
 
 import { generateResourceUrl } from "../utils"
 import { useCreatePageWizard } from "./CreatePageWizardContext"
+import { DocumentPreview } from "./DocumentPreview"
+import { DocumentUploadField } from "./DocumentUpload"
 import { PreviewLayout } from "./PreviewLayout"
 
 export const CreatePageDetailsScreen = () => {
   const {
+    source,
+    upload,
     formMethods,
     onClose,
     handleBackToLayoutScreen,
@@ -35,6 +39,7 @@ export const CreatePageDetailsScreen = () => {
     isLoading,
     fullPermalink,
   } = useCreatePageWizard()
+  const isFromDocument = source === "document"
 
   const {
     register,
@@ -101,29 +106,40 @@ export const CreatePageDetailsScreen = () => {
               Choose different layout
             </Button>
             <Button onClick={handleCreatePage} isLoading={isLoading}>
-              Start editing
+              {isFromDocument ? "Create page" : "Start editing"}
             </Button>
           </Wrap>
         </Stack>
       </ModalHeader>
       <ModalBody p={0} overflow="hidden" bg="white">
-        <AppGrid height="100%" px={0}>
+        <AppGrid height="100%" px={0} templateRows="minmax(0, 1fr)">
           <Stack gridColumn="1 / 5" height={0} minH="100%" overflow="auto">
-            <Stack gap="2rem" px="3rem" pb="2rem" pt="10vh">
-              <Stack>
-                <Text as="h2" textStyle="h4">
-                  What is your page about?
-                </Text>
-                <Text textStyle="body-2">You can change these later.</Text>
-              </Stack>
+            <Stack
+              gap="2rem"
+              px="3rem"
+              pb="2rem"
+              pt={isFromDocument ? "2rem" : "10vh"}
+            >
+              {!isFromDocument && (
+                <Stack>
+                  <Text as="h2" textStyle="h4">
+                    What is your page about?
+                  </Text>
+                  <Text textStyle="body-2">You can change these later.</Text>
+                </Stack>
+              )}
               <Stack gap="1.5rem">
+                {isFromDocument && <DocumentUploadField />}
+
                 {/* Section 1: Page Title */}
                 <FormControl isRequired isInvalid={!!errors.title}>
                   <FormLabel color="base.content.strong" mb={0}>
                     Page title
-                    <FormHelperText color="base.content.default">
-                      Title should be descriptive
-                    </FormHelperText>
+                    {!isFromDocument && (
+                      <FormHelperText color="base.content.default">
+                        Title should be descriptive
+                      </FormHelperText>
+                    )}
                   </FormLabel>
 
                   <Input
@@ -145,9 +161,11 @@ export const CreatePageDetailsScreen = () => {
                 <FormControl isRequired isInvalid={!!errors.permalink}>
                   <FormLabel>
                     Page URL
-                    <FormHelperText>
-                      URL should be short and simple
-                    </FormHelperText>
+                    {!isFromDocument && (
+                      <FormHelperText>
+                        URL should be short and simple
+                      </FormHelperText>
+                    )}
                   </FormLabel>
                   <Controller
                     control={control}
@@ -197,7 +215,11 @@ export const CreatePageDetailsScreen = () => {
             </Stack>
           </Stack>
           <Flex gridColumn="5 / 13">
-            <PreviewLayout />
+            {isFromDocument && upload.status === "ready" ? (
+              <DocumentPreview document={upload.document} />
+            ) : (
+              <PreviewLayout />
+            )}
           </Flex>
         </AppGrid>
       </ModalBody>

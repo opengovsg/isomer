@@ -229,6 +229,7 @@ const rateLimitMiddleware = t.middleware(async ({ next, ctx, meta }) => {
     req: ctx.req,
     rateLimitOptions: meta.rateLimitOptions,
     prisma: ctx.prisma,
+    userId: ctx.session?.userId,
   })
 
   return next()
