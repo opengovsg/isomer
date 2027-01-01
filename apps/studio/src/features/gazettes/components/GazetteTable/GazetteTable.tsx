@@ -90,7 +90,11 @@ export const GazetteTable = ({
   collectionId: number
 }): JSX.Element => {
   const columns = useMemo(() => getColumns(siteId), [siteId])
-  const { isOpen, onOpen, onClose } = useDisclosure()
+  const {
+    isOpen: isModifyGazetteModalOpen,
+    onOpen: onModifyGazetteModalOpen,
+    onClose: onModifyGazetteModalClose,
+  } = useDisclosure()
   const {
     isOpen: isViewOpen,
     onOpen: onViewOpen,
@@ -187,15 +191,15 @@ export const GazetteTable = ({
           if (row.original.status === "published") {
             onViewOpen()
           } else {
-            onOpen()
+            onModifyGazetteModalOpen()
           }
         }}
       />
 
       {selectedGazette && (
         <ModifyGazetteModal
-          isOpen={isOpen}
-          onClose={onClose}
+          isOpen={isModifyGazetteModalOpen}
+          onClose={onModifyGazetteModalClose}
           gazetteId={selectedGazette.id}
           siteId={siteId}
           collectionId={collectionId}

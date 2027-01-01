@@ -20,6 +20,16 @@ export const Dashboard: Story = {
   },
 }
 
+// Ten agency names, some very long, in id order: shows the A–Z sort and
+// that long names show in full
+export const ManyLongNames: Story = {
+  parameters: {
+    msw: {
+      handlers: [sitesHandlers.list.longNames()],
+    },
+  },
+}
+
 export const Loading: Story = {
   parameters: {
     msw: {

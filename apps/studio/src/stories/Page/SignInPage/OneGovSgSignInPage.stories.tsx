@@ -46,7 +46,7 @@ export const Default: Story = {
     ).toBeInTheDocument()
     await expect(
       canvas.getByText(
-        "Select this option to log in using Singpass or WOG AD.",
+        "Select this option to log in using Singpass, WOG AD or Edupass.",
       ),
     ).toBeInTheDocument()
   },

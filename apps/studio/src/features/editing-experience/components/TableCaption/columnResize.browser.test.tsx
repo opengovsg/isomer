@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { EditorContent } from "@tiptap/react"
 import { useState } from "react"
 import { describe, expect, it } from "vitest"
-import { useTextEditor } from "~/features/editing-experience/hooks/useTextEditor"
+import { useTextEditor } from "~/features/editing-experience/hooks/useTextEditor/useTextEditor"
 import { theme } from "~/theme"
 
 const content: JSONContent = {
@@ -138,13 +138,9 @@ describe("column resize", () => {
   it("restores the original widths when a drag is cancelled", async () => {
     // Arrange
     let editor: TiptapEditor | undefined
-    let changes = 0
     render(
       <ThemeProvider theme={theme}>
         <Harness
-          onChange={() => {
-            changes += 1
-          }}
           onEditorReady={(next) => {
             editor = next
           }}

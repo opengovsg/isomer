@@ -1,7 +1,11 @@
 import type { Static } from "@sinclair/typebox"
 import type { IsomerSiteProps } from "~/types"
 import { Type } from "@sinclair/typebox"
-import { LINK_HREF_PATTERN, NON_EMPTY_STRING_REGEX } from "~/utils/validation"
+import {
+  LINK_HREF_PATTERN,
+  NON_EMPTY_STRING_ERROR_MESSAGE,
+  NON_EMPTY_STRING_REGEX,
+} from "~/utils/validation"
 
 import { ARRAY_RADIO_FORMAT } from "../format"
 import { IsomerString } from "../primitives/IsomerString"
@@ -33,9 +37,7 @@ export const ButtonSchema = Type.Object(
         "A descriptive text. Avoid generic text such as “Click here” or “Learn more”",
       maxLength: 50,
       pattern: NON_EMPTY_STRING_REGEX,
-      errorMessage: {
-        pattern: "cannot be empty or contain only spaces",
-      },
+      errorMessage: NON_EMPTY_STRING_ERROR_MESSAGE,
     }),
     buttonUrl: Type.String({
       title: "Button destination",
@@ -50,9 +52,7 @@ export const ButtonSchema = Type.Object(
           "A descriptive text. Avoid generic text such as “Click here” or “Learn more”",
         maxLength: 50,
         pattern: NON_EMPTY_STRING_REGEX,
-        errorMessage: {
-          pattern: "cannot be empty or contain only spaces",
-        },
+        errorMessage: NON_EMPTY_STRING_ERROR_MESSAGE,
       }),
     ),
     secondaryButtonUrl: Type.Optional(

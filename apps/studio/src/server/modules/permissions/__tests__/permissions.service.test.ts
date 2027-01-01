@@ -22,6 +22,8 @@ import {
   definePermissionsForSite,
   getResourcePermission,
   isActiveIsomerAdmin,
+  updateUserMainPoc,
+  updateUserSitewidePermission,
   validatePermissionsForManagingUsers,
   validateUserIsIsomerAdmin,
   validateUserIsSiteAdmin,
@@ -1897,5 +1899,102 @@ describe("validatePermissionsForManagingUsers", () => {
     ).rejects.toThrow(
       "You do not have sufficient permissions to perform this action",
     )
+  })
+})
+
+describe("updateUserMainPoc", () => {
+  beforeEach(async () => {
+    await resetTables("AuditLog", "ResourcePermission", "User", "Site")
+  })
+
+  it("should mark the active permission, not one a role change removed", async () => {
+    // Arrange: a role change replaced the Admin permission with an Editor one
+    const byUser = await setupUser({ email: "admin@example.com" })
+    const user = await setupUser({ email: "test@example.com" })
+    const { site } = await setupSite()
+    const removedPermission = await setupAdminPermissions({
+      userId: user.id,
+      siteId: site.id,
+      isDeleted: true,
+    })
+    const activePermission = await setupEditorPermissions({
+      userId: user.id,
+      siteId: site.id,
+    })
+
+    // Act
+    await updateUserMainPoc({
+      byUserId: byUser.id,
+      userId: user.id,
+      siteId: site.id,
+      isMainPoc: true,
+    })
+
+    // Assert
+    const permissions = await db
+      .selectFrom("ResourcePermission")
+      .where("userId", "=", user.id)
+      .select(["id", "isMainPoc"])
+      .execute()
+    expect(permissions).toEqual(
+      expect.arrayContaining([
+        { id: removedPermission.id, isMainPoc: false },
+        { id: activePermission.id, isMainPoc: true },
+      ]),
+    )
+  })
+})
+
+describe("updateUserSitewidePermission", () => {
+  beforeEach(async () => {
+    await resetTables("AuditLog", "ResourcePermission", "User", "Site")
+  })
+
+  it("should keep a main POC change that commits while the role is saved", async () => {
+    // Arrange
+    const byUser = await setupUser({ email: "admin@example.com" })
+    const user = await setupUser({ email: "test@example.com" })
+    const { site } = await setupSite()
+    const permission = await setupAdminPermissions({
+      userId: user.id,
+      siteId: site.id,
+    })
+    // Long enough for the role save to read the row before the star commits
+    const roleSaveHeadStartMs = 200
+
+    // Act: a star change holds the row while the same role is saved
+    let roleSave: Promise<unknown> | undefined
+    await db.transaction().execute(async (tx) => {
+      await tx
+        .selectFrom("ResourcePermission")
+        .where("id", "=", permission.id)
+        .forUpdate()
+        .execute()
+
+      roleSave = updateUserSitewidePermission({
+        byUserId: byUser.id,
+        userId: user.id,
+        siteId: site.id,
+        role: RoleType.Admin,
+      })
+      await new Promise((resolve) => setTimeout(resolve, roleSaveHeadStartMs))
+
+      await tx
+        .updateTable("ResourcePermission")
+        .where("id", "=", permission.id)
+        .set({ isMainPoc: true })
+        .execute()
+    })
+    await roleSave
+
+    // Assert
+    const activePermission = await db
+      .selectFrom("ResourcePermission")
+      .where("userId", "=", user.id)
+      .where("siteId", "=", site.id)
+      .where("deletedAt", "is", null)
+      .select("isMainPoc")
+      .executeTakeFirstOrThrow()
+    expect(activePermission.isMainPoc).toBe(true)
   })
 })

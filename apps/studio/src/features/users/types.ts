@@ -14,6 +14,7 @@ export interface AddUserModalState {
 export interface RemoveUserModalState {
   siteId: number
   userId: string
+  isMainPoc: boolean
 }
 
 export type ExportAccessLogsModalState = UnopenedModalState | OpenedModalState

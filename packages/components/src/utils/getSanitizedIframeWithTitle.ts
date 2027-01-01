@@ -31,6 +31,10 @@ export const getSanitizedIframeWithTitle = (content: string, title: string) => {
     RETURN_DOM_FRAGMENT: true,
   })
 
+  if (!sanitizedFragment) {
+    return null
+  }
+
   const iframe = sanitizedFragment.querySelector<HTMLIFrameElement>("iframe")
 
   if (!iframe) {

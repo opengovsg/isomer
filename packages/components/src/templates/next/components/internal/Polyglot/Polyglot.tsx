@@ -2,13 +2,16 @@ import type { PolyglotProps } from "~/interfaces"
 
 import { PolyglotClient } from "./PolyglotClient"
 
-export const Polyglot = ({ environment }: PolyglotProps) => {
+// Chosen server-side so the staging URL stays out of the client bundle.
+const POLYGLOT_WIDGET_URL = "https://assets.polyglot.gov.sg/widget.js"
+const POLYGLOT_STAGING_WIDGET_URL =
+  "https://staging-assets.polyglot.gov.sg/widget.js"
+
+export const Polyglot = ({ useStagingScript }: PolyglotProps) => {
   return (
     <PolyglotClient
       scriptUrl={
-        environment === "staging"
-          ? "https://staging-assets.polyglot.gov.sg/widget.js"
-          : "https://assets.polyglot.gov.sg/widget.js"
+        useStagingScript ? POLYGLOT_STAGING_WIDGET_URL : POLYGLOT_WIDGET_URL
       }
     />
   )

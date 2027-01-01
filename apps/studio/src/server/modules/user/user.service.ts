@@ -1,4 +1,4 @@
-import type { AdminType } from "~/schemas/user"
+import type { AdminType, JobFunction } from "~/schemas/user"
 import type { ResourcePermission, User } from "~prisma/generated/generatedTypes"
 import { createId } from "@paralleldrive/cuid2"
 import { TRPCError } from "@trpc/server"
@@ -56,12 +56,6 @@ export const createUserWithPermission = async ({
     })
   }
 
-  const byUser = await db
-    .selectFrom("User")
-    .where("id", "=", byUserId)
-    .selectAll()
-    .executeTakeFirstOrThrow()
-
   const createUserInTransaction = async () => {
     const user = await tx
       .insertInto("User")
@@ -79,7 +73,7 @@ export const createUserWithPermission = async ({
     if (user) {
       await logUserEvent(tx, {
         eventType: AuditLogEvent.UserCreate,
-        by: byUser,
+        by: { id: byUserId },
         delta: { before: null, after: user },
       })
       return user
@@ -118,7 +112,7 @@ export const createUserWithPermission = async ({
 
     await logPermissionEvent(tx, {
       eventType: AuditLogEvent.PermissionCreate,
-      by: byUser,
+      by: { id: byUserId },
       delta: { before: null, after: resourcePermission },
       siteId,
     })
@@ -187,6 +181,15 @@ export const getUsersQuery = ({ siteId, adminType }: GetUsersQueryProps) => {
     )
 }
 
+export const hasMainPoc = async (siteId: number) => {
+  const mainPoc = await getUsersQuery({ siteId, adminType: "agency" })
+    .where("ActiveResourcePermission.isMainPoc", "=", true)
+    .select("ActiveUser.id")
+    .executeTakeFirst()
+
+  return !!mainPoc
+}
+
 interface DeleteUserPermissionProps {
   byUserId: User["id"]
   userId: User["id"]
@@ -202,12 +205,6 @@ export const deleteUserPermission = async ({
   siteId,
 }: DeleteUserPermissionProps) => {
   // Putting outside the tx to reduce unnecessary extended DB locks
-  const byUser = await db
-    .selectFrom("User")
-    .where("id", "=", byUserId)
-    .selectAll()
-    .executeTakeFirstOrThrow()
-
   await db.transaction().execute(async (tx) => {
     const userPermissionsToDelete = await tx
       .selectFrom("ResourcePermission")
@@ -262,7 +259,7 @@ export const deleteUserPermission = async ({
 
       await logPermissionEvent(tx, {
         eventType: AuditLogEvent.PermissionDelete,
-        by: byUser,
+        by: { id: byUserId },
         delta: { before, after: deletedUserPermission },
         siteId,
       })
@@ -274,12 +271,16 @@ interface UpdateUserDetailsProps {
   userId: User["id"]
   name?: string
   phone?: string
+  jobFunctions?: JobFunction[]
+  designation?: string
 }
 
 export const updateUserDetails = async ({
   userId,
   name,
   phone,
+  jobFunctions,
+  designation,
 }: UpdateUserDetailsProps) => {
   const user = await db
     .selectFrom("User")
@@ -291,24 +292,23 @@ export const updateUserDetails = async ({
     const updatedUser = await tx
       .updateTable("User")
       .where("id", "=", user.id)
-      .set({ name, phone })
+      // Every save counts as the user confirming their details
+      .set({
+        name,
+        phone,
+        jobFunctions,
+        designation,
+        detailsConfirmedAt: new Date(),
+      })
       .returningAll()
       .executeTakeFirstOrThrow()
 
     await logUserEvent(tx, {
       eventType: AuditLogEvent.UserUpdate,
-      by: user,
+      by: { id: user.id },
       delta: { before: user, after: updatedUser },
     })
 
     return updatedUser
   })
-}
-
-export const getUserById = async (userId: string) => {
-  return await db
-    .selectFrom("User")
-    .selectAll()
-    .where("id", "=", userId)
-    .executeTakeFirstOrThrow()
 }

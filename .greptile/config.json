@@ -1,0 +1,29 @@
+{
+  "instructions": "Isomer Next (Open Government Products, Singapore): a CMS for government websites. pnpm + Turborepo monorepo. apps/studio is the Next.js 16 CMS (tRPC, Prisma/Kysely, Postgres, pg-boss workers in the same process). apps/template and packages/components render the static public sites, built by tooling/build/scripts/publisher.sh in CodeBuild, synced to S3 under /<site>/<build>/latest, and served by CloudFront. CloudFront distributions are managed by Pulumi in a separate repo (isomer-next-infra); this repo writes each distribution's OriginPath outside Pulumi on every publish. Also hosts eGazette, the Government Gazette: published gazettes are legally authoritative, immutable (S3 Object Lock) and embargoed until publish. Top risks: sites going down, sites being defaced through injected content, unauthorised edits, and gazette tampering or early disclosure.",
+  "ignorePatterns": "pnpm-lock.yaml\n**/dist/**",
+  "rules": [
+    {
+      "id": "cloudfront-origin-switch-verified",
+      "rule": "Code that writes a CloudFront distribution's OriginPath must (1) read the live config with get-distribution / GetDistributionConfig and pass its ETag as IfMatch, (2) change only the origin path and submit every other field exactly as read, and (3) confirm s3://<bucket><originPath>/index.html exists (HeadObject) before switching. Never build origins from a cached or stored value. A full-config update with a stale origin pointed 30 live sites at archived builds (IR-1474: https://app.notion.com/p/40177dbba788819880a4f18e72ac8843; IR-1231: https://app.notion.com/p/39677dbba7888109827fd9b98d8cb3b6). Correct pattern: tooling/scripts/isomer-admin/apps/restore-cloudfront-origins.ts.",
+      "scope": [
+        "tooling/build/scripts/**",
+        "tooling/scripts/isomer-admin/**",
+        "tooling/site-launch/**",
+        "apps/studio/src/server/modules/aws/**"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "build-prefix-layout-contract",
+      "rule": "The numbered build layout /<SITE_NAME>/<CODEBUILD_BUILD_NUMBER>/latest is owned by this repo: publisher.sh writes it into the distribution's OriginPath on every publish, and tooling/site-launch/indirection.ts and restore-cloudfront-origins.ts (toOriginPath) read it. isomer-next-infra only sets a default /<site>/latest origin and ignores later origin changes, but Pulumi can still re-submit a stale origin from its state. Flag a layout change that does not update every reader and writer in this repo together. Flag code that deletes or archives S3 objects under a build prefix (e.g. tooling/s3/remove) unless it keeps the prefix currently live in OriginPath and every build that could still be a rollback target, including one that Pulumi state may revert to. Deleting a build that CloudFront is reverted to causes an outage (IR-1474: https://app.notion.com/p/40177dbba788819880a4f18e72ac8843, IR-1231: https://app.notion.com/p/39677dbba7888109827fd9b98d8cb3b6).",
+      "scope": ["tooling/**", "apps/studio/src/server/modules/aws/**"],
+      "severity": "high"
+    },
+    {
+      "id": "gazette-admin-scripts-immutability",
+      "rule": "Admin scripts that touch gazette objects (tooling/scripts/isomer-admin, e.g. repair-gazette-search-records.ts) must only remove the scheduledAt tag from gazettes that are already published (Version.publishedAt set), and must never delete, overwrite or shorten the Object Lock retention of a gazette object in the gazette bucket. Published gazettes are legal records and scheduled ones are embargoed. The normal publish path is setAssetAsPublished in apps/studio/src/lib/s3.ts. Threat: eGazette integrity and embargo.",
+      "scope": ["tooling/scripts/isomer-admin/**"],
+      "severity": "high"
+    }
+  ]
+}
