@@ -13,6 +13,7 @@ import {
   getChildrenOutputSchema,
   getChildrenSchema,
   getFullPermalinkSchema,
+  getIdsByPermalinksSchema,
   getIndexPageOutputSchema,
   getIndexPageSchema,
   getMetadataSchema,
@@ -60,6 +61,7 @@ import {
   getChildLiveStatusMap,
   getMoveLockInfo,
   getResourceFullPermalink,
+  getResourceIdsByPermalinks,
   getSearchRecentlyEdited,
   getSearchResults,
   getSearchWithResourceIds,
@@ -1126,5 +1128,18 @@ export const resourceRouter = router({
       }
 
       return parent
+    }),
+
+  getIdsByPermalinks: protectedProcedure
+    .input(getIdsByPermalinksSchema)
+    .query(async ({ ctx, input: { siteId, permalinks } }) => {
+      await validateUserPermissionsForSite({
+        siteId,
+        userId: ctx.user.id,
+        action: "read",
+      })
+
+      const ids = await getResourceIdsByPermalinks(siteId, permalinks)
+      return Object.fromEntries(ids)
     }),
 })
