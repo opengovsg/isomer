@@ -1,16 +1,12 @@
 import { useEffect } from "react"
 
-export function useRestoreFocusOnUnmount(): void {
+export const useRestoreFocusOnUnmount = () => {
   useEffect(() => {
-    const target = document.activeElement
+    const previouslyFocused = document.activeElement
     return () => {
-      if (
-        (!document.activeElement || document.activeElement === document.body) &&
-        target instanceof HTMLElement &&
-        target !== document.body &&
-        document.contains(target)
-      ) {
-        target.focus()
+      const isFocusLost = document.activeElement === document.body
+      if (isFocusLost && previouslyFocused instanceof HTMLElement) {
+        previouslyFocused.focus({ preventScroll: true })
       }
     }
   }, [])

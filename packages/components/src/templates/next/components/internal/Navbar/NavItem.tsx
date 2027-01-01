@@ -1,5 +1,6 @@
 "use client"
 
+import type { KeyboardEvent } from "react"
 import type { NavbarProps } from "~/interfaces/internal/Navbar"
 import { forwardRef } from "react"
 import { BiChevronDown, BiRightArrowAlt, BiX } from "react-icons/bi"
@@ -14,7 +15,6 @@ import {
 
 import { IconButton } from "../IconButton"
 import { Link } from "../Link"
-import { containTabKeyDown } from "./containTabKeyDown"
 
 type NavbarItemProps = NavbarProps["items"][number] & {
   isOpen: boolean
@@ -24,7 +24,7 @@ type NavbarItemProps = NavbarProps["items"][number] & {
 
 const navbarItemStyles = tv({
   slots: {
-    megamenu: "max-h-full overflow-auto bg-white shadow-md",
+    megamenu: "max-h-full overflow-auto bg-white shadow-md outline-none",
     item: "group prose-label-md-medium flex flex-row items-center gap-0.5 border-b-2 border-transparent pb-5 pt-6 text-base-content-strong outline-0 transition-colors hover:text-brand-interaction-hover motion-reduce:transition-none",
     chevron:
       "text-base transition-transform duration-300 ease-in-out motion-reduce:transition-none",
@@ -86,6 +86,21 @@ export const NavItem = forwardRef<HTMLButtonElement, NavbarItemProps>(
   },
 )
 
+const containTab = (event: KeyboardEvent<HTMLElement>) => {
+  const { key, altKey, ctrlKey, metaKey, shiftKey, target } = event
+  if (key !== "Tab" || altKey || ctrlKey || metaKey) return
+
+  event.preventDefault()
+  const tabbables = Array.from(
+    event.currentTarget.querySelectorAll<HTMLElement>("a[href], button"),
+  )
+  const currentIdx = tabbables.findIndex((element) => element === target)
+  const next = shiftKey
+    ? (tabbables[currentIdx - 1] ?? tabbables.at(-1))
+    : (tabbables[currentIdx + 1] ?? tabbables[0])
+  next?.focus()
+}
+
 const Megamenu = ({
   name,
   description,
@@ -130,7 +145,7 @@ const Megamenu = ({
         className="absolute bottom-0 left-0 right-0 top-full z-[1] h-screen bg-canvas-overlay/40"
         onClick={onCloseMegamenu}
       />
-      <div className={megamenu()} onKeyDown={containTabKeyDown}>
+      <div className={megamenu()} tabIndex={-1} onKeyDown={containTab}>
         <div className="mx-auto flex w-full max-w-screen-xl flex-col gap-8 px-10 pb-16 pt-12">
           <div className="flex w-full flex-row items-start">
             <div className="flex flex-col gap-1">
