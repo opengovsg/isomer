@@ -16,6 +16,7 @@ import { readFolderSchema } from "~/schemas/folder"
 import { createCollectionPageSchema } from "~/schemas/page"
 import { protectedProcedure, router } from "~/server/trpc"
 
+import { syncDraftAssetLinks } from "../asset/assetUsage.service"
 import { logResourceEvent } from "../audit/audit.service"
 import {
   AuditLogEvent,
@@ -226,6 +227,13 @@ export const collectionRouter = router({
               throw err
             })
 
+          await syncDraftAssetLinks(tx, {
+            gb: ctx.gb,
+            siteId,
+            resourceId: indexPage.id,
+            content: indexJson,
+          })
+
           await logResourceEvent(tx, {
             siteId,
             by: ctx.user,
@@ -305,6 +313,13 @@ export const collectionRouter = router({
             }
             throw err
           })
+
+        await syncDraftAssetLinks(tx, {
+          gb: ctx.gb,
+          siteId,
+          resourceId: addedResource.id,
+          content: newPage,
+        })
 
         await logResourceEvent(tx, {
           siteId,
@@ -536,6 +551,7 @@ export const collectionRouter = router({
             },
             pageId: linkId,
             siteId,
+            gb: ctx.gb,
           })
 
           await logResourceEvent(tx, {

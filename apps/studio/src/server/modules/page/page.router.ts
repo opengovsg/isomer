@@ -53,6 +53,7 @@ import {
   ResourceType,
 } from "~prisma/generated/generatedEnums"
 
+import { syncDraftAssetLinks } from "../asset/assetUsage.service"
 import { logResourceEvent } from "../audit/audit.service"
 import { alertPublishWhenSingpassDisabled } from "../auth/email/email.service"
 import { db, jsonb, sql } from "../database"
@@ -362,6 +363,7 @@ export const pageRouter = router({
           pageId,
           content: { ...fullPage.content, content: actualBlocks },
           siteId,
+          gb: ctx.gb,
         })
         await logResourceEvent(tx, {
           siteId,
@@ -485,7 +487,7 @@ export const pageRouter = router({
           db: tx,
           resourceId: String(input.pageId),
         })
-        const updatedBlob = await updateBlobById(tx, input)
+        const updatedBlob = await updateBlobById(tx, { ...input, gb: ctx.gb })
 
         await logResourceEvent(tx, {
           siteId: input.siteId,
@@ -530,6 +532,7 @@ export const pageRouter = router({
                 parentId: folderId ? String(folderId) : null,
                 blobContent: newPage,
                 type: ResourceType.Page,
+                gb: ctx.gb,
               })
 
             await logResourceEvent(tx, {
@@ -726,6 +729,7 @@ export const pageRouter = router({
           pageId: Number(resourceId),
           content: newContent,
           siteId,
+          gb: ctx.gb,
         })
 
         await logResourceEvent(tx, {
@@ -999,6 +1003,13 @@ export const pageRouter = router({
             }
             throw err
           })
+
+        await syncDraftAssetLinks(tx, {
+          gb: ctx.gb,
+          siteId,
+          resourceId: addedResource.id,
+          content: blobContent,
+        })
 
         await logResourceEvent(tx, {
           siteId,
