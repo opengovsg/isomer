@@ -6,10 +6,8 @@ import {
   DialogPanel,
   DialogTitle,
 } from "@headlessui/react"
-import { useButton } from "@react-aria/button"
 import { useFocusRing } from "@react-aria/focus"
-import { mergeProps } from "@react-aria/utils"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useState } from "react"
 import { BiChevronDown, BiX } from "react-icons/bi"
 import { tv } from "~/lib/tv"
 import { twMerge } from "~/lib/twMerge"
@@ -29,7 +27,7 @@ import { filterChevronStyles } from "./filterStyles"
 
 const expandFilterButtonStyle = tv({
   extend: focusRing,
-  base: "prose-headline-base-semibold flex w-full flex-row items-center justify-between gap-4 text-left text-base-content",
+  base: "prose-headline-base-semibold flex w-full touch-manipulation flex-row items-center justify-between gap-4 text-left text-base-content",
 })
 
 interface ExpandFilterButtonProps {
@@ -45,15 +43,14 @@ const ExpandFilterButton = ({
   onPress,
   panelId,
 }: ExpandFilterButtonProps) => {
-  const buttonRef = useRef<HTMLButtonElement>(null)
-  const { buttonProps } = useButton({ onPress }, buttonRef)
   const { focusProps, isFocusVisible } = useFocusRing()
-  const mergedProps = mergeProps(buttonProps, focusProps)
 
   return (
     <button
-      {...mergedProps}
-      ref={buttonRef}
+      {...focusProps}
+      type="button"
+      tabIndex={0}
+      onClick={onPress}
       aria-expanded={isExpanded}
       aria-controls={panelId}
       className={twMerge(

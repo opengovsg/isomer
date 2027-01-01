@@ -2,10 +2,8 @@
 
 import type { Dispatch, SetStateAction } from "react"
 import type { NavbarClientProps } from "~/interfaces"
-import { useButton } from "@react-aria/button"
 import { FocusScope, useFocusRing } from "@react-aria/focus"
-import { mergeProps } from "@react-aria/utils"
-import { forwardRef, useRef } from "react"
+import { forwardRef } from "react"
 import { useScrollLock } from "usehooks-ts"
 import { isExternalUrl } from "~/utils/isExternalUrl"
 import { focusVisibleHighlight } from "~/utils/tailwind"
@@ -43,10 +41,7 @@ export const MobileNavMenu = forwardRef<HTMLDivElement, MobileNavMenuProps>(
     mobileMenuRef,
   ) => {
     useScrollLock()
-    const buttonRef = useRef<HTMLButtonElement>(null)
-    const { buttonProps } = useButton({ onPress: onCloseMenu }, buttonRef)
     const { focusProps } = useFocusRing()
-    const mergedButtonProps = mergeProps(buttonProps, focusProps)
 
     return (
       <div
@@ -127,11 +122,13 @@ export const MobileNavMenu = forwardRef<HTMLDivElement, MobileNavMenuProps>(
             )}
 
             <button
-              {...mergedButtonProps}
-              ref={buttonRef}
+              {...focusProps}
+              type="button"
+              tabIndex={0}
+              onClick={onCloseMenu}
               className={focusVisibleHighlight({
                 className:
-                  "prose-headline-base-medium absolute -left-[100000px] flex h-[1px] w-[1px] items-center justify-between gap-6 overflow-hidden px-6 py-3 text-left text-base-content focus:static focus:h-auto focus:w-full",
+                  "prose-headline-base-medium absolute -left-[100000px] flex h-[1px] w-[1px] items-center justify-between gap-6 overflow-hidden px-6 py-3 text-left text-base-content focus:static focus:h-auto focus:w-full touch-manipulation",
               })}
             >
               Exit navigation menu

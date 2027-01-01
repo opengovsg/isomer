@@ -1,11 +1,10 @@
 "use client"
 
-import type { AriaButtonProps } from "@react-aria/button"
+import type { ComponentPropsWithoutRef } from "react"
 import type { VariantProps } from "tailwind-variants"
-import { useButton } from "@react-aria/button"
 import { useFocusRing } from "@react-aria/focus"
 import { mergeProps } from "@react-aria/utils"
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { BiDownload, BiLoaderAlt } from "react-icons/bi"
 import { tv } from "~/lib/tv"
 import { twMerge } from "~/lib/twMerge"
@@ -32,9 +31,10 @@ const downloadFile = (url: string) => {
 }
 
 interface DownloadButtonProps
-  extends AriaButtonProps<"button">, VariantProps<typeof buttonStyles> {
+  extends
+    ComponentPropsWithoutRef<"button">,
+    VariantProps<typeof buttonStyles> {
   url: string // URL to download the file from
-  className?: string
 }
 
 /**
@@ -51,7 +51,6 @@ export const DownloadButton = ({
 }: DownloadButtonProps) => {
   const [text, setText] = useState<string>("Download")
   const [isDownloading, setIsDownloading] = useState<boolean>(false)
-  const ref = useRef<HTMLButtonElement>(null)
 
   const strategy = useMemo(
     () =>
@@ -93,25 +92,16 @@ export const DownloadButton = ({
     void updateDisplayText()
   }, [url, strategy])
 
-  const { buttonProps } = useButton(
-    {
-      ...props,
-      isDisabled: isDownloading,
-      onPress: () => {
-        void handleDownload()
-      },
-    },
-    ref,
-  )
   const { focusProps, isFocusVisible } = useFocusRing()
-
-  const mergedProps = mergeProps(buttonProps, focusProps)
 
   return (
     <button
-      {...mergedProps}
-      ref={ref}
+      type="button"
+      tabIndex={0}
+      {...mergeProps({ onClick: handleDownload }, props, focusProps)}
+      disabled={isDownloading}
       className={twMerge(
+        "touch-manipulation",
         buttonStyles({
           isFocusVisible,
           isDisabled: isDownloading,
