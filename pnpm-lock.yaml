@@ -195,8 +195,8 @@ catalogs:
       specifier: ^1.8.1
       version: 1.8.1
     '@fontsource/ibm-plex-mono':
-      specifier: ^5.3.0
-      version: 5.3.0
+      specifier: ^6.0.0
+      version: 6.0.0
     '@formkit/auto-animate':
       specifier: ^0.11.0
       version: 0.11.0
@@ -819,7 +819,7 @@ importers:
         version: 1.8.1
       '@fontsource/ibm-plex-mono':
         specifier: 'catalog:'
-        version: 5.3.0
+        version: 6.0.0
       '@formkit/auto-animate':
         specifier: 'catalog:'
         version: 0.11.0
@@ -3872,6 +3872,9 @@ packages:
 
   '@fontsource/ibm-plex-mono@5.3.0':
     resolution: {integrity: sha512-eTgnZjZEGk1QtD3ZstF+Vclo2HLAni8YMy34/DxllwZvyz1lR/1RF/xTiAquOBO7MvqBx8D2Ig2WCPMVfdZu7Q==}
+
+  '@fontsource/ibm-plex-mono@6.0.0':
+    resolution: {integrity: sha512-tx9ksbWJzCJLroqro+mscU1O82pkhY1EnMmzToY6GPJ+wmVPYiQfgykYzzk/XX59PP0PexpbpDZANHbidMAsQw==}
 
   '@formkit/auto-animate@0.11.0':
     resolution: {integrity: sha512-UgxBCHi9eh+PvDbuh+E8tLuqIjhewypZ6ueDFSu8cf3BjdGmTUcrt0AGQzKzoZ/TADlX0vS1xQftZpKx084Wpw==}
@@ -14524,6 +14527,8 @@ snapshots:
   '@floating-ui/utils@0.2.13': {}
 
   '@fontsource/ibm-plex-mono@5.3.0': {}
+
+  '@fontsource/ibm-plex-mono@6.0.0': {}
 
   '@formkit/auto-animate@0.11.0': {}
 
