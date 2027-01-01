@@ -4,10 +4,9 @@ import {
   useRef,
   useState,
   type FocusEvent,
-  type MouseEvent,
-  type PointerEvent,
 } from "react"
 import { useIntersectionObserver } from "usehooks-ts"
+import { useSwipe } from "~/hooks/useSwipe"
 import { HERO_CAROUSEL_SLIDE_LIMITS } from "~/interfaces/complex/Hero/constants"
 
 import { HERO_CAROUSEL_ROTATION_INTERVAL_MS } from "../constants"
@@ -15,7 +14,6 @@ import { useHeroCarouselPreview } from "../HeroCarouselPreviewContext"
 import { useNavigation } from "./useNavigation"
 
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)"
-const SWIPE_THRESHOLD_PX = 40
 const SLIDE_NAV_LABELS = new Set(["Previous slide", "Next slide"])
 
 type RotationPhase = "pending" | "rotating" | "stopped"
@@ -33,12 +31,6 @@ export const useRotation = (slideCount: number) => {
   const [isDocumentHidden, setIsDocumentHidden] = useState(false)
   const elapsedMsRef = useRef(0)
   const runningSinceRef = useRef<number | null>(null)
-  const swipeRef = useRef<{
-    pointerId: number
-    x: number
-    y: number
-  } | null>(null)
-  const suppressClickRef = useRef(false)
 
   const resetElapsed = useCallback(() => {
     elapsedMsRef.current = 0
@@ -162,54 +154,7 @@ export const useRotation = (slideCount: number) => {
     stop()
   }
 
-  const onPointerDown = (event: PointerEvent<HTMLElement>) => {
-    suppressClickRef.current = false
-    // Only touch can swipe; mouse drags (e.g. text selection) must not change slides.
-    if (event.pointerType !== "touch") {
-      swipeRef.current = null
-      return
-    }
-    swipeRef.current = {
-      pointerId: event.pointerId,
-      x: event.clientX,
-      y: event.clientY,
-    }
-  }
-
-  const onPointerUp = (event: PointerEvent<HTMLElement>) => {
-    const start = swipeRef.current
-    swipeRef.current = null
-    if (!start || start.pointerId !== event.pointerId) {
-      return
-    }
-
-    const dx = event.clientX - start.x
-    const dy = event.clientY - start.y
-    if (Math.abs(dx) < SWIPE_THRESHOLD_PX || Math.abs(dx) <= Math.abs(dy)) {
-      return
-    }
-
-    // Block the synthetic click after a swipe so links under the finger do not fire.
-    suppressClickRef.current = true
-    if (dx < 0) {
-      onUserNext()
-    } else {
-      onUserPrev()
-    }
-  }
-
-  const onPointerCancel = () => {
-    swipeRef.current = null
-  }
-
-  const onClickCapture = (event: MouseEvent<HTMLElement>) => {
-    if (!suppressClickRef.current) {
-      return
-    }
-    suppressClickRef.current = false
-    event.preventDefault()
-    event.stopPropagation()
-  }
+  const swipeProps = useSwipe({ onPrev: onUserPrev, onNext: onUserNext })
 
   const onRotationChange = useCallback(
     (next: "rotating" | "stopped") => {
@@ -235,10 +180,7 @@ export const useRotation = (slideCount: number) => {
       // reach the call to action and pause control. Slide arrows and swipes keep
       // rotating and restart the interval. Hover and touch scrolling do not stop rotation.
       onFocus: onSectionFocus,
-      onPointerDown,
-      onPointerUp,
-      onPointerCancel,
-      onClickCapture,
+      ...swipeProps,
     },
     controlProps: {
       slideCount,
