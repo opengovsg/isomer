@@ -24,7 +24,7 @@ type NavbarItemProps = NavbarProps["items"][number] & {
 
 const navbarItemStyles = tv({
   slots: {
-    megamenu: "max-h-full overflow-auto bg-white shadow-md outline-none",
+    megamenu: "max-h-full overflow-auto bg-white shadow-md focus:outline-none",
     item: "group prose-label-md-medium flex flex-row items-center gap-0.5 border-b-2 border-transparent pb-5 pt-6 text-base-content-strong outline-0 transition-colors hover:text-brand-interaction-hover motion-reduce:transition-none",
     chevron:
       "text-base transition-transform duration-300 ease-in-out motion-reduce:transition-none",
@@ -98,7 +98,7 @@ const containTab = (event: KeyboardEvent<HTMLElement>) => {
   const next = shiftKey
     ? (tabbables[currentIdx - 1] ?? tabbables.at(-1))
     : (tabbables[currentIdx + 1] ?? tabbables[0])
-  next?.focus()
+  next?.focus({ focusVisible: true })
 }
 
 const Megamenu = ({
